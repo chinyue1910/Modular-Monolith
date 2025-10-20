@@ -22,7 +22,7 @@ class DocumentRegistry:
     }
 
     @classmethod
-    def get_by_type(cls, document_type: DocumentType) -> list[Document]:
+    def get_by_type(cls, document_type: DocumentType) -> Document | None:
         return cls._documents.get(document_type, None)
 
     @classmethod

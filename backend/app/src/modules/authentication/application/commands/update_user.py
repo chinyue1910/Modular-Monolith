@@ -1,45 +1,43 @@
 from dataclasses import dataclass, field
 
-
-from src.modules.shared.domain.value_objects import RoleId, UserId
+from src.modules.authentication.application import authentication_module
 from src.seedwork.application.commands import Command
-from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.application.providers import UnitOfWorkProvider
 
 from ...domain.events import UserHierarchyPermissionsUpdatedEvent
 from ...domain.repositories import UserRepository
+from ...domain.services import UserHierarchyService
 from ...domain.value_objects import AlarmLevel
+from ..providers import CurrentUserProvider
 
 
 @dataclass
 class UpdateUserCommand(Command):
-    user_id: UserId
+    user_id: GenericUUID
     name: str
+    email: str
     alarm_level: AlarmLevel | None = None
-    role_ids: list[RoleId] = field(default_factory=list)
-    current_user_id: UserId
+    role_ids: list[GenericUUID] = field(default_factory=list)
 
 
-
-async def update_user(command: UpdateUserCommand, user_repository: UserRepository):
-    descendants = await user_repository.get_descendants(
-        entity_id=command.current_user_id, include_self=True
+@authentication_module.handler(UpdateUserCommand)
+async def update_user(
+    command: UpdateUserCommand,
+    user_repository: UserRepository,
+    current_user_provider: CurrentUserProvider,
+    user_hierarchy_service: UserHierarchyService,
+    uow_provider: UnitOfWorkProvider,
+):
+    current_user = await current_user_provider.get_current_user()
+    user = await user_hierarchy_service.is_descendant(
+        user_id=command.user_id, current_user_id=current_user.id
     )
-    user = next(
-        (descendant for descendant in descendants if descendant.id == command.user_id), None
-    )
-    if user is None:
-        raise ApplicationException(message="無權限查看該使用者的資訊", status_code=403)
+    user = await user_hierarchy_service.assign_role(user_id=user.id, role_ids=command.role_ids)
 
-    current_user = next(
-        descendant for descendant in descendants if descendant.id == command.current_user_id
-    )
-    if not set(command.role_ids).issubset(
-        {created_role_id for created_role_id in current_user.created_role_ids}
-    ):
-        raise ApplicationException(message="無權限為該帳號分配角色。", status_code=403)
-
+    user.email = command.email
     user.name = command.name
     user.alarm_level = command.alarm_level
-    user.role_ids = command.role_ids
     user.register_event(UserHierarchyPermissionsUpdatedEvent(user_id=user.id))
     await user_repository.persist(user)
+    await uow_provider.commit()

@@ -1,52 +1,47 @@
 from dataclasses import dataclass
 
-
-from src.modules.shared.application.providers import EventBusProvider
-from src.modules.shared.domain.value_objects import UserId
+from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import UnitOfWorkProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.events import UserDeletedEvent
-from ...domain.repositories import UserRepository
+from ...domain.repositories import RoleRepository, UserRepository
+from ...domain.services import UserHierarchyService
+from ..providers import CurrentUserProvider
 
 
 @dataclass
 class DeleteUserCommand(Command):
-    user_id: UserId
-    current_user_id: UserId
+    user_id: GenericUUID
 
 
+@authentication_module.handler(DeleteUserCommand)
 async def delete_user(
     command: DeleteUserCommand,
     user_repository: UserRepository,
-    event_bus: EventBusProvider,
+    role_repository: RoleRepository,
+    user_hierarchy_service: UserHierarchyService,
+    current_user_provider: CurrentUserProvider,
+    uow_provider: UnitOfWorkProvider,
 ):
-    descendants = await user_repository.get_descendants(
-        entity_id=command.current_user_id, include_self=True
-    )
-    user = next((user for user in descendants if user.id == command.user_id), None)
-    if user is None:
-        raise ApplicationException(message="無權限查看該使用者的資訊", status_code=403)
-
-    current_user = next(
-        descendant for descendant in descendants if descendant.id == command.current_user_id
-    )
-    if user.created_by_id == command.current_user_id and current_user.is_root:
-        raise ApplicationException(message="無法刪除管理者。", status_code=400)
-
-    children = [
-        descendant for descendant in descendants if descendant.created_by_id == command.user_id
-    ]
-    for child in children:
-        child.created_by_id = user.created_by_id
-    await user_repository.persist_all()
-    await user_repository.remove(user)
-
-    await event_bus.publish_event(
-        UserDeletedEvent(
-            user_ids=[child.id for child in children],
-            role_ids=user.created_role_ids,
-            original_created_by_id=user.id,
-            new_created_by_id=user.created_by_id,
+    async with uow_provider as uow:
+        current_user = await current_user_provider.get_current_user()
+        user = await user_hierarchy_service.is_descendant(
+            user_id=command.user_id, current_user_id=current_user.id
         )
-    )
+        if user.created_by_id == current_user.id and current_user.is_root:
+            raise ApplicationException(message="無法刪除管理者。", status_code=400)
+
+        children = await user_repository.get_by_creator_id(user.id)
+        for child in children:
+            child.created_by_id = user.created_by_id
+        await user_repository.persist_all()
+
+        created_roles = await role_repository.get_by_creator_id(user.id)
+        for role in created_roles:
+            role.created_by_id = user.created_by_id
+        await role_repository.persist_all()
+
+        await user_repository.remove(user)
+        await uow.commit()

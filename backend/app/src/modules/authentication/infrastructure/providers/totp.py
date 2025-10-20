@@ -1,12 +1,17 @@
 import pyotp
 import qrcode
 
+from src.config import default_settings
+
 from ...application.providers import OtpProvider
 
 
 class TotpProvider(OtpProvider):
-    def __init__(self, issuer: str):
+    def __init__(self, issuer: str = default_settings.PROJECT_NAME):
         self.issuer = issuer
+
+    def create_secret(self) -> str:
+        return pyotp.random_base32()
 
     def generate_totp(self, secret: str) -> str:
         totp = pyotp.TOTP(secret)

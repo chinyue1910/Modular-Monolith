@@ -7,10 +7,10 @@ from ..dtos import PlantDto, RoleDto, UserDto
 
 class UserAssembler:
     def __init__(self, role_repository: RoleRepository):
-        self.role_repository = role_repository
+        self._role_repository = role_repository
 
     async def to_dto(self, user: User) -> UserDto:
-        roles = await self.role_repository.get_by_user_id(user.id)
+        roles = await self._role_repository.get_by_user_id(user.id)
         plants = {plant.id: plant for role in roles for plant in role.plants}.values()
 
         return UserDto(

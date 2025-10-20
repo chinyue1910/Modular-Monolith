@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta
 
 import jwt
@@ -11,9 +12,9 @@ from ...application.providers import TokenProvider
 class JwtTokenProvider(TokenProvider):
     def __init__(
         self,
-        secret_key: str,
-        algorithm: str,
-        expires_delta: timedelta,
+        secret_key: str = secrets.token_urlsafe(),
+        algorithm: str = "HS256",
+        expires_delta: timedelta = timedelta(days=1),
     ):
         self.secret_key = secret_key
         self.algorithm = algorithm

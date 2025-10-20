@@ -1,25 +1,23 @@
-from pathlib import Path
-from uuid import UUID
 from dataclasses import asdict
+from pathlib import Path
+from src.seedwork.domain.value_objects import GenericUUID
 
 from fastapi import APIRouter, Depends, status
 
+from src.modules.authentication.application.commands import (
+    CreateRoleCommand,
+    DeleteRoleCommand,
+    UpdateRoleCommand,
+)
 from src.modules.authentication.application.queries import (
-    GetCreatedRolesQuery,
+    GetAllowableRolesQuery,
     GetDocumentsQuery,
     GetPermissionsQuery,
-    GetPlantsQuery,
     GetRoleQuery,
     GetScadasQuery,
 )
 
-from src.modules.authentication.application.commands import (
-    CreateRoleCommand,
-    UpdateRoleCommand,
-    DeleteRoleCommand,
-)
-
-from ..dependencies import ApplicationDep, CurrentUserDep, PaginationQueryDep, authenticate
+from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.data_export import DocumentInfo
 from ..schemas.paginate import PaginationResponse
 from ..schemas.role_setting import (
@@ -32,7 +30,7 @@ from ..schemas.role_setting import (
 )
 from ..schemas.system_setting import PlantInfo
 
-module_item = Path(__file__).parents[2].name
+module_item = Path(__file__).stem
 
 router = APIRouter(
     prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
@@ -40,19 +38,18 @@ router = APIRouter(
 
 
 @router.get(
-    "/roles",
+    "/users/{user_id}/allowable_roles",
     summary="取得所有角色資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PaginationResponse[RoleInfo],
 )
 async def get_all_roles(
-    application: ApplicationDep, pagination: PaginationQueryDep, current_user_id: CurrentUserDep
+    user_id: GenericUUID, application: ApplicationDep, pagination: PaginationQueryDep
 ):
-    query = GetCreatedRolesQuery(current_user_id=current_user_id)
+    query = GetAllowableRolesQuery(user_id=user_id)
     total, roles = await application.execute_query(query, pagination)
     return PaginationResponse[RoleInfo](
-        total=total,
-        items=[RoleInfo(**asdict(role)) for role in roles],
+        **asdict(pagination), total=total, items=[RoleInfo(**asdict(role)) for role in roles]
     )
 
 
@@ -62,10 +59,8 @@ async def get_all_roles(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=RoleResponse,
 )
-async def get_single_role(
-    role_id: UUID, application: ApplicationDep, current_user_id: CurrentUserDep
-):
-    query = GetRoleQuery(role_id=role_id, current_user_id=current_user_id)
+async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
+    query = GetRoleQuery(role_id=role_id)
     role = await application.execute_query(query)
     return RoleResponse(
         **asdict(role),

@@ -9,15 +9,23 @@ from ..dtos import DocumentDto, PermissionDto, PlantDto, RoleDto, ScadaDto
 
 class RoleAssembler:
     def __init__(self, user_repository: UserRepository):
-        self.user_repository = user_repository
+        self._user_repository = user_repository
 
     async def to_dto(self, role: Role) -> RoleDto:
         creator = (
-            await self.user_repository.get_by_id(role.created_by_id) if role.created_by_id else None
+            await self._user_repository.get_by_id(role.created_by_id)
+            if role.created_by_id
+            else None
         )
         permissions = [
-            PermissionRegistry.get_by_module_item_permission_name(module_item_permission_name)
+            permission
             for module_item_permission_name in role.module_item_permission_names
+            if (
+                permission := PermissionRegistry.get_by_module_item_permission_name(
+                    module_item_permission_name
+                )
+            )
+            is not None
         ]
 
         return RoleDto(

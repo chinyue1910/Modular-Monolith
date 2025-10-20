@@ -91,6 +91,6 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def __model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
             **model.__dict__,
-            role_ids=[role.id for role in model.active_roles],
-            created_role_ids=[role_child.id for role_child in model.role_children],
+            role_ids=[GenericUUID(role.id.hex) for role in model.active_roles],
+            created_role_ids=[GenericUUID(role_child.id.hex) for role_child in model.role_children],
         )

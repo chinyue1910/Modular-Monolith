@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 from typing import Generic, Type, TypeVar, overload
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from src.seedwork.infrastructure.database import SoftDeleteMixin

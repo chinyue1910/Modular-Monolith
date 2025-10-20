@@ -4,7 +4,7 @@ from ..dtos import PermissionDto
 
 
 class PermissionAssembler:
-    def to_dto(permission: Permission) -> PermissionDto:
+    def to_dto(self, permission: Permission) -> PermissionDto:
         return PermissionDto(
             operation_en_name=permission.en_name,
             operation_zh_name=permission.zh_name,

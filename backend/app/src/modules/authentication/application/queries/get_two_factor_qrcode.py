@@ -1,30 +1,27 @@
 from dataclasses import dataclass
 
-
-from src.modules.shared.domain.value_objects import UserId
+from src.modules.authentication.application import authentication_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 
-from ...domain.repositories import UserRepository
-from ..providers import OtpProvider
+from ..providers import CurrentUserProvider, OtpProvider
 
 
 @dataclass
-class GetTwoFactorQRcodeQuery(Query[str]):
-    current_user_id: UserId
+class GetTwoFactorQRcodeQuery(Query[str]): ...
 
 
-
+@authentication_module.handler(GetTwoFactorQRcodeQuery)
 async def get_two_factor_qrcode(
-    query: GetTwoFactorQRcodeQuery, user_repository: UserRepository, otp_provider: OtpProvider
+    otp_provider: OtpProvider, current_user_provider: CurrentUserProvider
 ) -> str:
-    current_user = await user_repository.get_by_id(query.current_user_id)
+    current_user = await current_user_provider.get_current_user()
 
     if current_user.ip is not None:
         raise ApplicationException(message="不允許重複驗證", status_code=400)
 
-    file_path = await otp_provider.generate_totp_qrcode(
-        secret=current_user.two_factor, name=current_user.account
+    file_path = otp_provider.generate_totp_qrcode(
+        secret=current_user.two_factor, name=current_user.name, account=current_user.account
     )
 
     return file_path

@@ -1,30 +1,26 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-
+from src.modules.authentication.application import authentication_module
 from src.modules.shared.application.providers import CacheProvider, EmailProvider
-from src.modules.shared.domain.value_objects import UserId
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
-from ...domain.repositories import UserRepository
-from ..providers import OtpProvider
+from ..providers import CurrentUserProvider, OtpProvider
 
 
 @dataclass
-class SendEmailVerifyCommand(Command):
-    current_user_id: UserId
+class SendEmailVerifyCommand(Command): ...
 
 
-
+@authentication_module.handler(SendEmailVerifyCommand)
 async def send_email_verify(
-    command: SendEmailVerifyCommand,
-    user_repository: UserRepository,
+    current_user_provider: CurrentUserProvider,
     cache_provider: CacheProvider,
     otp_provider: OtpProvider,
     email_provider: EmailProvider,
 ):
-    current_user = await user_repository.get_by_id(command.current_user_id)
+    current_user = await current_user_provider.get_current_user()
 
     if cache_provider.ttl(f"email_verification:{current_user.email}") > 10 * 60:
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)
@@ -32,7 +28,7 @@ async def send_email_verify(
     verify_code = otp_provider.generate_totp(current_user.two_factor)
     cache_provider.set(f"email_verification:{current_user.email}", verify_code, 10 * 60)
 
-    await email_provider.send_email(
+    email_provider.send_email(
         to=current_user.email,
         subject="信箱驗證",
         email_template=EmailProvider.EmailTemplate.EMAIL_VERIFICATION,

@@ -1,7 +1,9 @@
 from collections import defaultdict
 
 
-from src.modules.shared.domain.value_objects import ScadaId, ScadaPermission
+from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.domain.value_objects import ScadaPermission
+from src.modules.authentication.application import authentication_module
 
 from ...domain.entities import Scada
 from ...domain.events import PermissionChangedEvent, UserHierarchyPermissionsUpdatedEvent
@@ -9,7 +11,7 @@ from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.value_objects import ScadaAccessPermission
 
 
-
+@authentication_module.handler(UserHierarchyPermissionsUpdatedEvent)
 async def user_hierarchy_permissions_updated(
     event: UserHierarchyPermissionsUpdatedEvent,
     user_repository: UserRepository,
@@ -22,8 +24,10 @@ async def user_hierarchy_permissions_updated(
     }
     allow_plant_ids = {plant.id for role in roles for plant in role.plants}
     allow_document_types = {document.type for role in roles for document in role.documents}
-    allow_scada_permissions: defaultdict[ScadaId, ScadaAccessPermission] = defaultdict(
-        lambda: ScadaAccessPermission(local=ScadaPermission.DISABLE, remote=ScadaPermission.DISABLE)
+    allow_scada_permissions: defaultdict[GenericUUID, ScadaAccessPermission] = defaultdict(
+        lambda: ScadaAccessPermission(
+            id=GenericUUID.next_id(), local=ScadaPermission.DISABLE, remote=ScadaPermission.DISABLE
+        )
     )
 
     descendants = await user_repository.get_descendants(

@@ -1,23 +1,23 @@
 import re
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from src.modules.authentication.domain.value_objects import AlarmLevel
+from src.seedwork.domain.value_objects import GenericUUID
 
 
 class PlantInfo(BaseModel):
-    id: UUID
+    id: GenericUUID
     name: str
 
 
 class RoleInfo(BaseModel):
-    id: UUID
+    id: GenericUUID
     name: str
 
 
 class UserInfo(BaseModel):
-    id: UUID
+    id: GenericUUID
     account: str
     name: str
     plants: list[PlantInfo] = []
@@ -37,8 +37,8 @@ class CreateUser(BaseModel):
     name: str
     email: EmailStr
     password: str
-    tenant_id: int | None = None
-    role_ids: list[int] = Field(min_length=1)
+    tenant_id: GenericUUID | None = None
+    role_ids: list[GenericUUID] = Field(min_length=1)
 
     @field_validator("password")
     def pwd_format_checker(cls, value):
@@ -50,8 +50,8 @@ class CreateUser(BaseModel):
 class UpdateUser(BaseModel):
     name: str
     email: EmailStr
-    role_ids: list[int] = Field(min_length=1)
     alarm_level: AlarmLevel | None = None
+    role_ids: list[GenericUUID] = Field(min_length=1)
 
     model_config = ConfigDict(use_enum_values=True)
 

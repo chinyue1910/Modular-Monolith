@@ -11,7 +11,8 @@ class RedisCacheProvider(CacheProvider):
 
     def get(self, key: str) -> str | None:
         with self._client as client:
-            return client.get(key)
+            result = client.get(key)
+            return result if isinstance(result, str) else None
 
     def set(self, key: str, value: str, expire: int = 0) -> None:
         with self._client as client:
@@ -19,11 +20,13 @@ class RedisCacheProvider(CacheProvider):
 
     def ttl(self, key: str) -> int:
         with self._client as client:
-            return client.ttl(key)
+            result = client.ttl(key)
+            return result if isinstance(result, int) else -2
 
     def get_set(self, key: str) -> Set[str]:
         with self._client as client:
-            return set(client.smembers(key))
+            result = client.smembers(key)
+            return result if isinstance(result, set) else set()
 
     def add_to_set(self, key: str, *values: str) -> None:
         with self._client as client:

@@ -3,6 +3,9 @@ from abc import ABC, abstractmethod
 
 class OtpProvider(ABC):
     @abstractmethod
+    def create_secret(self) -> str: ...
+
+    @abstractmethod
     def generate_totp(self, secret: str) -> str: ...
 
     @abstractmethod

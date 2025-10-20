@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 
-from src.seedwork.domain.value_objects import GenericUUID, ValueObject
+from src.seedwork.domain.value_objects import ValueObject
 
 
 class RangeType(IntEnum):
@@ -91,11 +91,6 @@ class Document(ValueObject):
     range_type: RangeType
     multiple_type: MultipleType
     range_limit: int
-
-
-@dataclass(frozen=True, kw_only=True)
-class PermissionName(ValueObject):
-    name: str
 
 
 @dataclass(frozen=True)

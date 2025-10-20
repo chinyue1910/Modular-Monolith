@@ -1,11 +1,10 @@
+from src.modules.authentication.application import authentication_module
 from src.modules.authentication.domain.events import PermissionChangedEvent
-from src.modules.shared.application import shared_module
-
-from ...domain.value_objects import PermissionMessage
-from ..providers import CacheProvider, NotifyProvider
+from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.shared.domain.value_objects import PermissionMessage
 
 
-@shared_module.handler(PermissionChangedEvent)
+@authentication_module.handler(PermissionChangedEvent)
 async def permission_changed(
     event: PermissionChangedEvent,
     cache_provider: CacheProvider,

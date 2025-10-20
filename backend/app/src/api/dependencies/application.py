@@ -1,22 +1,31 @@
 import asyncio
 import inspect
-from typing import Callable, TypeVar, overload, Annotated, Type
-from fastapi import Depends
+from typing import Annotated, Callable, Type, TypeVar, overload
 
-from src.modules.authentication.dependencies import AuthenticationModuleDependencies
+from fastapi import Depends, BackgroundTasks
+
+from src.modules.authentication.dependencies import AuthenticationModuleDep
 from src.seedwork.application import ApplicationModule
 from src.seedwork.application.commands import Command
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository
+from src.modules.shared.dependencies import SharedModuleDep
 
 TResult = TypeVar("TResult")
 TDependency = TypeVar("TDependency")
 
 
 class DependencyProvider:
-    def __init__(self, authenticate_dep: AuthenticationModuleDependencies):
-        self._dependencies = {**authenticate_dep.dependencies}
+    def __init__(
+        self,
+        authentication_module_dep: AuthenticationModuleDep,
+        shared_module_dep: SharedModuleDep,
+    ):
+        self._dependencies = {
+            **authentication_module_dep.dependencies,
+            **shared_module_dep.dependencies,
+        }
 
     def get_dependency(self, annotation: Type[TDependency]) -> TDependency:
         if annotation in self._dependencies:
@@ -24,11 +33,14 @@ class DependencyProvider:
 
         raise Exception(f"Cannot resolve dependency: {annotation}")
 
+    def add_dependency(self, annotation: Type[TDependency], dependency: TDependency):
+        self._dependencies[annotation] = dependency
+
 
 DependencyProviderDep = Annotated[DependencyProvider, Depends(DependencyProvider)]
 
 
-class Application(ApplicationModule, EventBusProvider):
+class EventBus(ApplicationModule):
     def __init__(self, name: str, dependency_provider: DependencyProviderDep):
         super().__init__(name=name)
         self._dependency_provider = dependency_provider
@@ -103,4 +115,4 @@ class Application(ApplicationModule, EventBusProvider):
             await self.call(handler, domain_event)
 
 
-ApplicationDep = Annotated[Application, Depends(Application)]
+ApplicationDep = Annotated[EventBus, Depends(EventBus)]
