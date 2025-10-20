@@ -1,0 +1,136 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      TZ: Asia/Taipei
+      PYDEVD_DISABLE_FILE_VALIDATION: 1
+    working_dir: /code
+    ports:
+      - 5102:5102
+      - 5678:5678
+    volumes:
+      - ./backend/app:/code/app
+    # command: ["fastapi", "dev", "--host", "0.0.0.0", "--port", "5102", "app/src/main.py"]
+    command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m fastapi dev --host 0.0.0.0 --port 5102 app/src/main.py"
+    depends_on:
+      - mongodb
+      - redis
+      - minio
+      - postgres
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
+  mongodb:
+    image: mongo
+    restart: always
+    environment:
+      TZ: Asia/Taipei
+      MONGO_INITDB_ROOT_USERNAME: acmepoint
+      MONGO_INITDB_ROOT_PASSWORD: 93614849
+      MONGO_INITDB_DATABASE: ACMEPOINT
+    ports:
+      - 27017:27017
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/config
+      - mongo_config_db:/data/configdb
+    entrypoint: >
+      /bin/bash -c '
+      openssl rand -base64 756 > /data/keyfile.key &&
+      chmod 400 /data/keyfile.key &&
+      chown mongodb:mongodb /data/keyfile.key &&
+      /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile.key --bind_ip_all'
+    healthcheck:
+      test: mongosh --port 27017
+        -u $${MONGO_INITDB_ROOT_USERNAME}
+        -p $${MONGO_INITDB_ROOT_PASSWORD}
+        --eval "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}) }"
+      interval: 5s
+      timeout: 30s
+      start_period: 0s
+      start_interval: 1s
+      retries: 30
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
+  timescaledb:
+    image: timescale/timescaledb
+    restart: always
+    environment:
+      TZ: Asia/Taipei
+      POSTGRES_USER: acmepoint
+      POSTGRES_PASSWORD: 93614849
+      POSTGRES_DB: ACMEPOINT
+    ports:
+      - 5432:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
+  pgadmin:
+    image: dpage/pgadmin4
+    restart: always
+    environment:
+      TZ: Asia/Taipei
+      PGADMIN_DEFAULT_EMAIL: milochuang@acmepoint.com
+      PGADMIN_DEFAULT_PASSWORD: 93614849
+    ports:
+      - 5050:80
+    volumes:
+      - pgadmin:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
+  redis:
+    image: redis
+    restart: always
+    volumes:
+      - redis_data:/data
+    environment:
+      TZ: Asia/Taipei
+    ports:
+      - 6379:6379
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
+  minio:
+    image: minio/minio
+    restart: always
+    environment:
+      TZ: Asia/Taipei
+      MINIO_ROOT_USER: acmepoint
+      MINIO_ROOT_PASSWORD: 93614849
+    volumes:
+      - minio_data:/data
+    ports:
+      - 9000:9000
+      - 9090:9090
+    command: ["server", "/data", "--console-address", ":9090"]
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
+volumes:
+  mongo_data:
+  mongo_config:
+  mongo_config_db:
+  postgres_data:
+  pgadmin:
+  redis_data:
+  minio_data:

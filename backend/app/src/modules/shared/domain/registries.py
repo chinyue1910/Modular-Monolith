@@ -1,0 +1,416 @@
+from ..domain.value_objects import (
+    Document,
+    DocumentType,
+    DocumentTypeMapper,
+    Module,
+    ModuleItem,
+    MultipleType,
+    Permission,
+    RangeType,
+)
+
+
+class DocumentRegistry:
+    _documents: dict[DocumentType, Document] = {
+        DocumentType.RAW_DATA: Document(
+            title=DocumentTypeMapper.RAW_DATA,
+            type=DocumentType.RAW_DATA,
+            range_type=RangeType.DAY,
+            multiple_type=MultipleType.COMPLEX,
+            range_limit=1,
+        )
+    }
+
+    @classmethod
+    def get_by_type(cls, document_type: DocumentType) -> list[Document]:
+        return cls._documents.get(document_type, None)
+
+    @classmethod
+    def get_all(cls) -> list[Document]:
+        return list(cls._documents.values())
+
+
+class PermissionRegistry:
+    _modules: dict[str, Module] = {
+        "overview": Module(en_name="overview", zh_name="總覽"),
+        "scada": Module(en_name="scada", zh_name="SCADA"),
+        "device": Module(en_name="device", zh_name="設備管理"),
+        "alert": Module(en_name="alert", zh_name="告警統計"),
+        "chiller": Module(en_name="chiller", zh_name="冰機管理"),
+        "air_compressor": Module(en_name="air_compressor", zh_name="空壓機管理"),
+        "energy_saving": Module(en_name="energy_saving", zh_name="節能管理"),
+        "pgm": Module(en_name="pgm", zh_name="發電管理"),
+        "ems": Module(en_name="ems", zh_name="電能管理"),
+        "work_order": Module(en_name="work_order", zh_name="維運管理"),
+        "assets": Module(en_name="assets", zh_name="資產管理"),
+        "file_manage": Module(en_name="file_manage", zh_name="檔案管理"),
+        "income": Module(en_name="income", zh_name="收益管理"),
+        "plant_manage": Module(en_name="plant_manage", zh_name="案場管理"),
+        "system_setting": Module(en_name="system_setting", zh_name="系統設定"),
+        "platform_setting": Module(en_name="platform_setting", zh_name="平台設定"),
+    }
+
+    _module_items: dict[str, ModuleItem] = {
+        "custom_overview": ModuleItem(
+            en_name="custom_overview",
+            zh_name="客製化總覽",
+            module=_modules["overview"],
+        ),
+        "scada": ModuleItem(
+            en_name="scada",
+            zh_name="SCADA",
+            module=_modules["scada"],
+        ),
+        "device_list": ModuleItem(
+            en_name="device_list",
+            zh_name="設備清單",
+            module=_modules["device"],
+        ),
+        "realtime_monitor": ModuleItem(
+            en_name="realtime_monitor",
+            zh_name="即時監控",
+            module=_modules["device"],
+        ),
+        "running_hours": ModuleItem(
+            en_name="running_hours",
+            zh_name="運轉時數",
+            module=_modules["device"],
+        ),
+        "alarm_list": ModuleItem(
+            en_name="alarm_list",
+            zh_name="設備告警清單",
+            module=_modules["alert"],
+        ),
+        "chiller_overview": ModuleItem(
+            en_name="chiller_overview",
+            zh_name="冰機總覽",
+            module=_modules["chiller"],
+        ),
+        "air_compressor_overview": ModuleItem(
+            en_name="air_compressor_overview",
+            zh_name="空壓機總覽",
+            module=_modules["air_compressor"],
+        ),
+        "energy_saving_overview": ModuleItem(
+            en_name="energy_saving_overview",
+            zh_name="節能總覽",
+            module=_modules["energy_saving"],
+        ),
+        "realtime_data": ModuleItem(
+            en_name="realtime_data",
+            zh_name="即時電力查詢",
+            module=_modules["energy_saving"],
+        ),
+        "cross_factor_analysis": ModuleItem(
+            en_name="cross_factor_analysis",
+            zh_name="參數交叉分析",
+            module=_modules["energy_saving"],
+        ),
+        "power_ratio": ModuleItem(
+            en_name="power_ratio",
+            zh_name="節用電比例分布",
+            module=_modules["energy_saving"],
+        ),
+        "power_statistics": ModuleItem(
+            en_name="power_statistics",
+            zh_name="節能數據統計",
+            module=_modules["energy_saving"],
+        ),
+        "daily_saving_list": ModuleItem(
+            en_name="daily_saving_list",
+            zh_name="每日設備節能清單",
+            module=_modules["energy_saving"],
+        ),
+        "power_overview": ModuleItem(
+            en_name="power_overview",
+            zh_name="發電總覽",
+            module=_modules["pgm"],
+        ),
+        "instance_power_generation": ModuleItem(
+            en_name="instance_power_generation",
+            zh_name="實時發電數據",
+            module=_modules["pgm"],
+        ),
+        "power_generation_statistics": ModuleItem(
+            en_name="power_generation_statistics",
+            zh_name="發電數據統計",
+            module=_modules["pgm"],
+        ),
+        "power_generation_efficiency_analysis": ModuleItem(
+            en_name="power_generation_efficiency_analysis",
+            zh_name="發電量分析",
+            module=_modules["pgm"],
+        ),
+        "power_generation_analysis": ModuleItem(
+            en_name="power_generation_analysis",
+            zh_name="發電效率分析",
+            module=_modules["pgm"],
+        ),
+        "operating_instructions": ModuleItem(
+            en_name="operating_instructions",
+            zh_name="操作導引",
+            module=_modules["pgm"],
+        ),
+        "usage_overview": ModuleItem(
+            en_name="usage_overview",
+            zh_name="用電總覽",
+            module=_modules["ems"],
+        ),
+        "electric_consume_ratio": ModuleItem(
+            en_name="electric_consume_ratio",
+            zh_name="用電佔比",
+            module=_modules["ems"],
+        ),
+        "electric_consume_statistics": ModuleItem(
+            en_name="electric_consume_statistics",
+            zh_name="用電統計",
+            module=_modules["ems"],
+        ),
+        "electric_consume_trend": ModuleItem(
+            en_name="electric_consume_trend",
+            zh_name="用電趨勢",
+            module=_modules["ems"],
+        ),
+        "maintain_overview": ModuleItem(
+            en_name="maintain_overview",
+            zh_name="維運總覽",
+            module=_modules["work_order"],
+        ),
+        "maintain_rule_check": ModuleItem(
+            en_name="maintain_rule_check",
+            zh_name="維運規則檢核",
+            module=_modules["work_order"],
+        ),
+        "work_order_list": ModuleItem(
+            en_name="work_order_list",
+            zh_name="工單清單",
+            module=_modules["work_order"],
+        ),
+        "maintain_record": ModuleItem(
+            en_name="maintain_record",
+            zh_name="維護紀錄",
+            module=_modules["work_order"],
+        ),
+        "assets_list": ModuleItem(
+            en_name="assets_list",
+            zh_name="資產清單",
+            module=_modules["assets"],
+        ),
+        "assets_inventory": ModuleItem(
+            en_name="assets_inventory",
+            zh_name="資產盤點",
+            module=_modules["assets"],
+        ),
+        "assets_map": ModuleItem(
+            en_name="assets_map",
+            zh_name="場外資產位置圖",
+            module=_modules["assets"],
+        ),
+        "assets_custody": ModuleItem(
+            en_name="assets_custody",
+            zh_name="我的保管資產",
+            module=_modules["assets"],
+        ),
+        "data_export": ModuleItem(
+            en_name="data_export",
+            zh_name="資料下載",
+            module=_modules["file_manage"],
+        ),
+        "income_overview": ModuleItem(
+            en_name="income_overview",
+            zh_name="收益總覽",
+            module=_modules["income"],
+        ),
+        "income_statistics": ModuleItem(
+            en_name="income_statistics",
+            zh_name="收益統計",
+            module=_modules["income"],
+        ),
+        "income_record": ModuleItem(
+            en_name="income_record",
+            zh_name="收益紀錄",
+            module=_modules["income"],
+        ),
+        "power_comparision": ModuleItem(
+            en_name="power_comparision",
+            zh_name="發電量對比",
+            module=_modules["income"],
+        ),
+        "income_actual_overview": ModuleItem(
+            en_name="income_actual_overview",
+            zh_name="實際收益總覽",
+            module=_modules["income"],
+        ),
+        "device_expenses": ModuleItem(
+            en_name="device_expenses",
+            zh_name="發電設備支出",
+            module=_modules["income"],
+        ),
+        "electric_bill": ModuleItem(
+            en_name="electric_bill",
+            zh_name="帳單管理",
+            module=_modules["income"],
+        ),
+        "alarm_setting": ModuleItem(
+            en_name="alarm_setting",
+            zh_name="告警設定",
+            module=_modules["plant_manage"],
+        ),
+        "scada_setting": ModuleItem(
+            en_name="scada_setting",
+            zh_name="Scada 設定",
+            module=_modules["plant_manage"],
+        ),
+        "ems_setting": ModuleItem(
+            en_name="ems_setting",
+            zh_name="電能可視化設定",
+            module=_modules["plant_manage"],
+        ),
+        "system_setting": ModuleItem(
+            en_name="system_setting",
+            zh_name="系統設定",
+            module=_modules["system_setting"],
+        ),
+        "role_setting": ModuleItem(
+            en_name="role_setting",
+            zh_name="角色管理",
+            module=_modules["platform_setting"],
+        ),
+        "user_manage": ModuleItem(
+            en_name="user_manage",
+            zh_name="帳號管理",
+            module=_modules["platform_setting"],
+        ),
+        "line_bot_setting": ModuleItem(
+            en_name="line_bot_setting",
+            zh_name="LINE Bot 設定",
+            module=_modules["platform_setting"],
+        ),
+        "line_user_manage": ModuleItem(
+            en_name="line_user_manage",
+            zh_name="前台使用者管理",
+            module=_modules["platform_setting"],
+        ),
+    }
+
+    _permissions: dict[str, Permission] = {
+        "user_manage:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["user_manage"],
+        ),
+        "user_manage:create_user": Permission(
+            en_name="create_user",
+            zh_name="建立帳號",
+            module_item=_module_items["user_manage"],
+        ),
+        "user_manage:update_user": Permission(
+            en_name="update_user",
+            zh_name="更新帳號",
+            module_item=_module_items["user_manage"],
+        ),
+        "user_manage:delete_user": Permission(
+            en_name="delete_user",
+            zh_name="刪除帳號",
+            module_item=_module_items["user_manage"],
+        ),
+        "user_manage:reset_password": Permission(
+            en_name="reset_password",
+            zh_name="重設密碼",
+            module_item=_module_items["user_manage"],
+        ),
+        "role_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["role_setting"],
+        ),
+        "role_setting:create_role": Permission(
+            en_name="create_role",
+            zh_name="建立角色",
+            module_item=_module_items["role_setting"],
+        ),
+        "role_setting:update_role": Permission(
+            en_name="update_role",
+            zh_name="更新角色",
+            module_item=_module_items["role_setting"],
+        ),
+        "role_setting:delete_role": Permission(
+            en_name="delete_role",
+            zh_name="刪除角色",
+            module_item=_module_items["role_setting"],
+        ),
+        "system_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["system_setting"],
+        ),
+        "system_setting:update_setting": Permission(
+            en_name="update_setting",
+            zh_name="更新設定",
+            module_item=_module_items["system_setting"],
+        ),
+        "scada_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["scada_setting"],
+        ),
+        "scada_setting:create_scada": Permission(
+            en_name="create_scada",
+            zh_name="建立Scada",
+            module_item=_module_items["scada_setting"],
+        ),
+        "scada_setting:update_scada": Permission(
+            en_name="update_scada",
+            zh_name="更新Scada",
+            module_item=_module_items["scada_setting"],
+        ),
+        "scada_setting:delete_scada": Permission(
+            en_name="delete_scada",
+            zh_name="刪除Scada",
+            module_item=_module_items["scada_setting"],
+        ),
+        "line_bot_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["line_bot_setting"],
+        ),
+        "line_bot_setting:create_line_bot": Permission(
+            en_name="create_line_bot",
+            zh_name="建立LINE Bot",
+            module_item=_module_items["line_bot_setting"],
+        ),
+        "line_bot_setting:update_line_bot": Permission(
+            en_name="update_line_bot",
+            zh_name="更新LINE Bot",
+            module_item=_module_items["line_bot_setting"],
+        ),
+        "line_bot_setting:delete_line_bot": Permission(
+            en_name="delete_line_bot",
+            zh_name="刪除LINE Bot",
+            module_item=_module_items["line_bot_setting"],
+        ),
+    }
+
+    @classmethod
+    def get_by_module_item_permission_name(cls, name: str) -> Permission | None:
+        return cls._permissions.get(name, None)
+
+    @classmethod
+    def get_all_modules(cls) -> list[Module]:
+        return list(cls._modules.values())
+
+    @classmethod
+    def get_all_module_items(cls) -> list[ModuleItem]:
+        return list(cls._module_items.values())
+
+    @classmethod
+    def get_module_items_by_module(cls, module: Module) -> list[ModuleItem]:
+        return [
+            module_item
+            for module_item in cls._module_items.values()
+            if module_item.module.en_name == module.en_name
+        ]
+
+    @classmethod
+    def get_all_permission(cls) -> list[Permission]:
+        return list(cls._permissions.values())

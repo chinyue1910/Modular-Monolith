@@ -1,0 +1,42 @@
+from datetime import datetime
+
+from sqlalchemy import event
+from sqlalchemy.orm import ORMExecuteState, with_loader_criteria, UOWTransaction, Session
+
+from .mixin import OperationMixin, SoftDeleteMixin
+
+
+@event.listens_for(Session, "before_flush", propagate=True)
+def before_flush(session: Session, flush_context: UOWTransaction, instances):
+    for obj in session.deleted:
+        if isinstance(obj, SoftDeleteMixin):
+            session.expunge(obj)
+            obj.deleted_at = datetime.now()
+            session.add(obj)
+
+    for obj in session.new:
+        if isinstance(obj, OperationMixin):
+            user_id = session.info.get("user_id", None)
+            obj.created_by_id = user_id
+            obj.updated_by_id = user_id
+
+    for obj in session.dirty:
+        if isinstance(obj, OperationMixin):
+            user_id = session.info.get("user_id", None)
+            obj.updated_by_id = user_id
+
+
+@event.listens_for(Session, "do_orm_execute")
+def do_orm_execute(orm_execute_state: ORMExecuteState):
+    skip_filter = orm_execute_state.execution_options.get("skip_filter", False)
+    if orm_execute_state.is_select and not skip_filter:
+        orm_execute_state.statement = orm_execute_state.statement.options(
+            with_loader_criteria(
+                entity_or_base=SoftDeleteMixin,
+                where_criteria=lambda cls: (
+                    cls.deleted_at.is_(None) if hasattr(cls, "deleted_at") else None
+                ),
+                include_aliases=True,
+                propagate_to_loaders=True,
+            ),
+        )

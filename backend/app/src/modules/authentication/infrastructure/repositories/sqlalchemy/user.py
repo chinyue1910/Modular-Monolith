@@ -1,0 +1,96 @@
+from dataclasses import asdict
+from typing import overload
+
+from sqlalchemy import select
+from sqlalchemy.orm import aliased
+
+from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure.database import SoftDeleteMixin
+from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+
+from ....domain.entities import User as UserEntity
+from ....domain.repositories import UserRepository
+from ...models import Role as RoleModel
+from ...models import User as UserModel
+
+
+class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
+    async def get_by_account(self, account: str, skip_filter: bool = False) -> UserEntity | None:
+        stmt = (
+            select(UserModel)
+            .where(UserModel.account == account)
+            .execution_options(skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin))
+        )
+        instance = self._session.scalar(stmt)
+        return await self._get_entity(instance) if instance else None
+
+    @overload
+    async def get_descendants(
+        self,
+        entity_id: GenericUUID,
+        page: None = None,
+        size: None = None,
+        skip_filter: bool = False,
+        include_self: bool = False,
+    ) -> list[UserEntity]: ...
+
+    @overload
+    async def get_descendants(
+        self,
+        entity_id: GenericUUID,
+        page: int = 1,
+        size: int = 10,
+        skip_filter: bool = False,
+        include_self: bool = False,
+    ) -> tuple[int, list[UserEntity]]: ...
+
+    async def get_descendants(
+        self,
+        entity_id: GenericUUID,
+        page: int | None = None,
+        size: int | None = None,
+        skip_filter: bool = False,
+        include_self: bool = False,
+    ) -> list[UserEntity] | tuple[int, list[UserEntity]]:
+        cte = (
+            select(UserModel).where(UserModel.id == entity_id).cte(name="sub_users", recursive=True)
+        )
+        cte_alias = aliased(cte)
+        recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
+        cte = aliased(UserModel, cte.union_all(recursive))
+
+        stmt = select(cte).execution_options(
+            skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin)
+        )
+
+        if not include_self:
+            stmt = stmt.where(cte.id != entity_id)
+
+        if page is not None and size is not None:
+            total, users = await self._paginate(stmt, page, size)
+            return total, [await self._get_entity(user) for user in users]
+
+        instances = self._session.scalars(stmt).unique().all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def get_by_creator_id(self, entity_id: GenericUUID) -> list[UserEntity]:
+        stmt = select(UserModel).where(UserModel.created_by_id == entity_id)
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def get_by_role_id(self, entity_id: GenericUUID) -> list[UserEntity]:
+        stmt = select(UserModel).where(UserModel.roles.any(RoleModel.id == entity_id))
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def __entity_to_model(self, entity: UserEntity) -> UserModel:
+        stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
+        roles = self._session.scalars(stmt).all()
+        return UserModel(**asdict(entity), roles=roles)
+
+    async def __model_to_entity(self, model: UserModel) -> UserEntity:
+        return UserEntity(
+            **model.__dict__,
+            role_ids=[role.id for role in model.active_roles],
+            created_role_ids=[role_child.id for role_child in model.role_children],
+        )
