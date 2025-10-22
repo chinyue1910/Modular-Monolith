@@ -1,14 +1,13 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import UnitOfWorkProvider
+from src.modules.shared.application.providers import OAuth2Provider, UnitOfWorkProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.services import AccessPolicyService
-from ..providers import OAuth2Provider
 
 
 @dataclass

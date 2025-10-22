@@ -11,10 +11,15 @@ class UserCreatedEvent(DomainEvent):
 
 
 @dataclass
-class PermissionChangedEvent(DomainEvent):
+class RoleUpdatedEvent(DomainEvent):
     user_id: GenericUUID
 
 
 @dataclass
-class UserHierarchyPermissionsUpdatedEvent(DomainEvent):
+class RoleDeletedEvent(DomainEvent):
+    user_id: GenericUUID
+
+
+@dataclass
+class PermissionChangedEvent(DomainEvent):
     user_id: GenericUUID

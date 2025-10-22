@@ -1,12 +1,12 @@
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
 from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..dtos import UserDto
-from ..providers import OAuth2Provider
 
 
 @dataclass

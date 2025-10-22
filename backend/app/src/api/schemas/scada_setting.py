@@ -1,11 +1,6 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Self
 
-from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict
-
-if TYPE_CHECKING:
-    from src.model import Tag, Scada
 
 
 class ScadaInfo(BaseModel):
@@ -27,14 +22,6 @@ class ScadaResponse(ScadaInfo):
     path: str | None = None
     plant_id: int
     plant_name: str | None = None
-
-    @classmethod
-    def from_orm(cls, scada: "Scada") -> Self:
-        return cls(
-            **jsonable_encoder(scada),
-            creator=scada.creator,
-            plant_name=scada.plant.name,
-        )
 
 
 class CreateScada(BaseModel):
@@ -65,28 +52,3 @@ class ScadaModuleInfo(BaseModel):
     scada_module_items: list[ScadaModuleItemInfo]
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class TagInfo(BaseModel):
-    id: int
-    name: str | None
-    topic: str
-    column: str | None
-    control: bool
-    remark: str | None
-    tag_uid: str
-    column: str
-    device_name: str | None
-    station_name: str | None
-    gateway_name: str | None
-
-    model_config = ConfigDict(from_attributes=True)
-
-    @classmethod
-    def from_orm(cls, tag: "Tag") -> Self:
-        return cls(
-            **jsonable_encoder(tag),
-            device_name=tag.node.name if tag.node_id else None,
-            station_name=tag.node.parent.name if tag.node_id and tag.node.parent_id else None,
-            gateway_name=tag.gateway.name if tag.gateway_id else None,
-        )

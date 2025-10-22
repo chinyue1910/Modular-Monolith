@@ -1,31 +1,32 @@
 from dataclasses import dataclass
 
-from src.modules.shared.application.providers import EventBusProvider
-from src.modules.shared.domain.value_objects import RoleId, UserId
+from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.application.commands import Command
-from src.seedwork.application.exceptions import ApplicationException
+from src.modules.shared.application.providers import OAuth2Provider, UnitOfWorkProvider
 
-from ...domain.events import UserHierarchyPermissionsUpdatedEvent
 from ...domain.repositories import RoleRepository, UserRepository
+from ...domain.services import AccessPolicyService
+from ...domain.events import RoleDeletedEvent
 
 
 @dataclass
 class DeleteRoleCommand(Command):
-    role_id: RoleId
-    current_user_id: UserId
+    role_id: GenericUUID
 
 
 async def delete_role(
     command: DeleteRoleCommand,
     user_repository: UserRepository,
     role_repository: RoleRepository,
-    event_bus: EventBusProvider,
+    oauth2_provider: OAuth2Provider,
+    access_policy_service: AccessPolicyService,
+    uow_provider: UnitOfWorkProvider,
 ):
-    roles = await role_repository.get_by_creator_id(command.current_user_id)
-    role = next((role for role in roles if role.id == command.role_id), None)
-    if not role:
-        raise ApplicationException(message="找不到角色。", status_code=404)
-
+    current_user = await oauth2_provider.get_current_user()
+    role = await access_policy_service.can_access_role(
+        role_id=command.role_id, current_user_id=current_user.id
+    )
     for user in await user_repository.get_by_role_id(role.id):
-        event_bus.publish_event(UserHierarchyPermissionsUpdatedEvent(user_id=user.id))
+        user.register_event(RoleDeletedEvent(user_id=user.id))
     await role_repository.remove(role)
+    await uow_provider.commit()

@@ -17,13 +17,13 @@ class SqlAlchemyPlantRepository(
     PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
 ):
     async def get_by_user_id(
-        self, entity_id: GenericUUID, skip_filter: bool = False
+        self, user_id: GenericUUID, skip_filter: bool = False
     ) -> list[PlantEntity]:
         stmt = (
             select(PlantModel)
             .where(
                 PlantModel.roles.any(
-                    and_(RoleModel.users.any(UserModel.id == entity_id), RoleModel.active.is_(True))
+                    and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
                 )
             )
             .execution_options(skip_filter=skip_filter and issubclass(PlantModel, SoftDeleteMixin))
@@ -31,16 +31,8 @@ class SqlAlchemyPlantRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def get_by_role_id(
-        self, entity_id: GenericUUID, skip_filter: bool = False
-    ) -> list[PlantEntity]:
-        stmt = (
-            select(PlantModel)
-            .where(
-                PlantModel.roles.any(and_(RoleModel.id == entity_id, RoleModel.active.is_(True)))
-            )
-            .execution_options(skip_filter=skip_filter and issubclass(PlantModel, SoftDeleteMixin))
-        )
+    async def get_by_ids(self, plant_ids: list[GenericUUID]) -> list[PlantEntity]:
+        stmt = select(PlantModel).where(PlantModel.id.in_(plant_ids))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 

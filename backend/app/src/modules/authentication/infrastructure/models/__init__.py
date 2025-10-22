@@ -1,1 +1,1 @@
-from .sqlalchemy import Role, User, Tenant, RoleScada, RolePermission, RoleDocument, Plant
+from .sqlalchemy import Role, User, Tenant, RolePermission, Scada, Plant

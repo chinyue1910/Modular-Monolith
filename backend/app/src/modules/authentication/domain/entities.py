@@ -1,25 +1,23 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import datetime
 from ipaddress import IPv4Address
 
-from src.modules.scada.domain.value_objects import ScadaPermission
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .events import UserCreatedEvent
-from .value_objects import AlarmLevel, ScadaAccessPermission
-
-
-@dataclass(kw_only=True)
-class Plant(AggregateRoot):
-    name: str | None = None
+from .value_objects import AlarmLevel
 
 
 @dataclass(kw_only=True)
 class Scada(Entity):
     name: str | None = None
-    local: ScadaPermission
-    remote: ScadaPermission
+
+
+@dataclass(kw_only=True)
+class Plant(AggregateRoot):
+    name: str | None = None
+    scadas: list["Scada"] = field(default_factory=list, repr=False)
 
 
 @dataclass(kw_only=True)
@@ -37,7 +35,7 @@ class Role(AggregateRoot):
         active: bool,
         permissions: list[str],
         plant_ids: list[GenericUUID],
-        scadas: list[ScadaAccessPermission],
+        scada_ids: list[GenericUUID],
     ) -> "Role":
         return Role(
             id=GenericUUID.next_id(),
@@ -45,7 +43,7 @@ class Role(AggregateRoot):
             active=active,
             module_item_permission_names=permissions,
             plants=[Plant(id=plant_id) for plant_id in plant_ids],
-            scadas=[Scada(**asdict(scada)) for scada in scadas],
+            scadas=[Scada(id=scada_id) for scada_id in scada_ids],
         )
 
 
@@ -75,9 +73,6 @@ class User(AggregateRoot):
     @property
     def is_root(self) -> bool:
         return self.created_by_id is None
-
-    def change_password(self, new_hashed_password: str):
-        self.password = new_hashed_password
 
     @staticmethod
     def create(

@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 
+from src.modules.iot_infra.application import iot_infra_module
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
-from src.modules.iot_infra.application import iot_infra_module
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import PlantRepository
-from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.authentication.application.providers import OAuth2Provider
 from ..assemblers import PlantAssembler
 from ..dtos import PlantDto
 

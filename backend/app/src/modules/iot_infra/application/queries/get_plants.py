@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import PaginationQuery, Query
 
 from ...domain.repositories import PlantRepository
@@ -10,11 +10,12 @@ from ..dtos import PlantDto
 
 
 @dataclass
-class GetPlantsQuery(Query[list[PlantDto]]): ...
+class GetPlantsQuery(Query[list[PlantDto]]):
 
 
 @iot_infra_module.handler(GetPlantsQuery)
 async def get_plants(
+    query: GetPlantsQuery,
     pagination: PaginationQuery | None,
     plant_repository: PlantRepository,
     plant_assembler: PlantAssembler,

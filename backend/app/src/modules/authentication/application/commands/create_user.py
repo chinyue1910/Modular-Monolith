@@ -36,6 +36,10 @@ async def create_user(
         raise ApplicationException(message="使用者帳號已存在。", status_code=400)
 
     current_user = await oauth2_provider.get_current_user()
+    current_user = await user_repository.get_by_id(current_user.id)
+    if current_user is None:
+        raise ApplicationException(message="當前使用者不存在。", status_code=404)
+
     command.tenant_id = current_user.tenant_id or command.tenant_id
     if command.tenant_id is None:
         raise ApplicationException(message="租戶 ID 不能為空。", status_code=400)

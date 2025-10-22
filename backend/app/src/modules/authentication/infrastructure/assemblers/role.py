@@ -1,8 +1,10 @@
+from typing import Annotated
+
+from fastapi import Depends
+
 from ...application.assemblers import RoleAssembler
 from ...domain.repositories import UserRepository
 from ..repositories import SqlAlchemyUserRepository
-from typing import Annotated
-from fastapi import Depends
 
 
 class RoleAssemblerFactory(RoleAssembler):

@@ -15,7 +15,7 @@ class PlantRepository(GenericRepository[Plant], ABC):
     @overload
     async def get_by_user_id(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: None = None,
         size: None = None,
         skip_filter: bool = False,
@@ -25,7 +25,7 @@ class PlantRepository(GenericRepository[Plant], ABC):
     @overload
     async def get_by_user_id(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int = 1,
         size: int = 10,
         skip_filter: bool = False,
@@ -35,7 +35,7 @@ class PlantRepository(GenericRepository[Plant], ABC):
     @abstractmethod
     async def get_by_user_id(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int | None = None,
         size: int | None = None,
         skip_filter: bool = False,
@@ -55,20 +55,20 @@ class TagRepository(GenericRepository[Tag], ABC): ...
 class UserRepository(GenericRepository[User], ABC):
     @abstractmethod
     async def get_by_tenant_id(
-        self, entity_id: GenericUUID | None, skip_filter: bool = False
+        self, tenant_id: GenericUUID | None, skip_filter: bool = False
     ) -> list[User]:
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_role_plant_id(
-        self, entity_id: GenericUUID, skip_filter: bool = False
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, skip_filter: bool = False
     ) -> list[User]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[User]:

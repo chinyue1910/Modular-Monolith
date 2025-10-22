@@ -27,7 +27,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     @overload
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: None = None,
         size: None = None,
         skip_filter: bool = False,
@@ -37,7 +37,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     @overload
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int = 1,
         size: int = 10,
         skip_filter: bool = False,
@@ -46,14 +46,14 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int | None = None,
         size: int | None = None,
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[UserEntity] | tuple[int, list[UserEntity]]:
         cte = (
-            select(UserModel).where(UserModel.id == entity_id).cte(name="sub_users", recursive=True)
+            select(UserModel).where(UserModel.id == user_id).cte(name="sub_users", recursive=True)
         )
         cte_alias = aliased(cte)
         recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
@@ -64,7 +64,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         )
 
         if not include_self:
-            stmt = stmt.where(cte.id != entity_id)
+            stmt = stmt.where(cte.id != user_id)
 
         if page is not None and size is not None:
             total, users = await self._paginate(stmt, page, size)
@@ -73,13 +73,13 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def get_by_creator_id(self, entity_id: GenericUUID) -> list[UserEntity]:
-        stmt = select(UserModel).where(UserModel.created_by_id == entity_id)
+    async def get_by_creator_id(self, user_id: GenericUUID) -> list[UserEntity]:
+        stmt = select(UserModel).where(UserModel.created_by_id == user_id)
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def get_by_role_id(self, entity_id: GenericUUID) -> list[UserEntity]:
-        stmt = select(UserModel).where(UserModel.roles.any(RoleModel.id == entity_id))
+    async def get_by_role_id(self, role_id: GenericUUID) -> list[UserEntity]:
+        stmt = select(UserModel).where(UserModel.roles.any(RoleModel.id == role_id))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 

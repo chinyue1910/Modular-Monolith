@@ -6,18 +6,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:
-    from .role_scada import RoleScada
+    from .plant import Plant
+    from .role import Role
 
 
 class Scada(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
 
-    role_links: Mapped[list["RoleScada"]] = relationship(
-        back_populates="scada",
-        cascade="all, delete-orphan",
-        single_parent=True,
-        passive_deletes=True,
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="scadas", secondary="role_scadas", passive_deletes=True
     )
-
-    __table_args__ = {"extend_existing": True}
+    plant: Mapped["Plant"] = relationship(back_populates="scadas")

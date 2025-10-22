@@ -12,7 +12,7 @@ from src.modules.authentication.domain.value_objects import PermissionName
 from ....domain.entities import Role as RoleEntity
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
-from ....domain.value_objects import PlantId, TenantId, UserId
+from src.seedwork.domain.value_objects import GenericUUID
 from ...models import Plant as PlantModel
 
 
@@ -21,24 +21,24 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserM
         super().__init__(session, UserModel)
 
     async def get_by_tenant_id(
-        self, entity_id: TenantId | None, skip_filter: bool = False
+        self, tenant_id: GenericUUID | None, skip_filter: bool = False
     ) -> list[UserEntity]:
         stmt = (
             select(UserModel)
-            .where(UserModel.tenant_id == entity_id)
+            .where(UserModel.tenant_id == tenant_id)
             .execution_options(skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin))
         )
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def get_by_role_plant_id(
-        self, entity_id: PlantId, skip_filter: bool = False
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, skip_filter: bool = False
     ) -> list[UserEntity]:
         stmt = (
             select(UserModel)
             .where(
                 UserModel.roles.any(
-                    RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == entity_id)
+                    RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id)
                 )
             )
             .execution_options(skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin))
@@ -48,13 +48,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserM
 
     async def get_descendants(
         self,
-        entity_id: UserId,
+        user_id: GenericUUID,
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[UserEntity]:
-        cte = (
-            select(UserModel).where(UserModel.id == entity_id).cte(name="sub_users", recursive=True)
-        )
+        cte = select(UserModel).where(UserModel.id == user_id).cte(name="sub_users", recursive=True)
         cte_alias = aliased(cte)
         recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
@@ -64,7 +62,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserM
         )
 
         if not include_self:
-            stmt = stmt.where(cte.id != entity_id)
+            stmt = stmt.where(cte.id != user_id)
 
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]

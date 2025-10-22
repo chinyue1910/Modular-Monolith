@@ -5,5 +5,3 @@ from .get_descendants import GetDescendantsQuery
 from .get_user import GetUserQuery
 from .get_created_roles import GetCreatedRolesQuery
 from .get_role import GetRoleQuery
-from .get_scadas import GetScadasQuery
-from .get_plants import GetPlantsQuery

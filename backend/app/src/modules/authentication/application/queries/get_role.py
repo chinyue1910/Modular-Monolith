@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..assemblers import RoleAssembler
 from ..dtos import RoleDto
-from ..providers import OAuth2Provider
 
 
 @dataclass

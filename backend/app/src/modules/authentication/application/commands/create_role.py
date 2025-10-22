@@ -1,15 +1,13 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
-from backend.app.src.seedwork.domain.registries import PermissionRegistry
-from src.modules.shared.domain.value_objects import DocumentType
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.entities import Scada
-from ...domain.repositories import RoleRepository
-from ...domain.value_objects import ScadaAccessPermission
-from ..dtos import CreateRoleScadaInput
+from ...domain.entities import Role
+from ...domain.repositories import RoleRepository, PlantRepository
+from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import OAuth2Provider, UnitOfWorkProvider
 
 
 @dataclass
@@ -17,54 +15,46 @@ class CreateRoleCommand(Command):
     name: str
     active: bool = True
     permissions: list[str] = field(default_factory=list)
-    plants: list[GenericUUID] = field(default_factory=list)
-    documents: list[DocumentType] = field(default_factory=list)
-    scadas: list[CreateRoleScadaInput] = field(default_factory=list)
+    plant_ids: list[GenericUUID] = field(default_factory=list)
+    scada_ids: list[GenericUUID] = field(default_factory=list)
 
 
+@authentication_module.handler(CreateRoleCommand)
 async def create_role(
-    command: CreateRoleCommand, role_repository: RoleRepository, role_factory: RoleFactory
+    command: CreateRoleCommand,
+    role_repository: RoleRepository,
+    plant_repository: PlantRepository,
+    oauth2_provider: OAuth2Provider,
+    uow_provider: UnitOfWorkProvider,
 ):
-    roles = await role_repository.get_by_creator_id(command.current_user_id)
-    if any(role.name == command.name for role in roles):
+    current_user = await oauth2_provider.get_current_user()
+    created_roles = await role_repository.get_by_creator_id(current_user.id)
+    if any(role.name == command.name for role in created_roles):
         raise ApplicationException(message="角色名稱已存在。", status_code=400)
 
-    if not set(command.permissions).issubset(
-        {
-            f"{permission.module_item.en_name}:{permission.en_name}"
-            for permission in PermissionRegistry.get_all_permission()
-        }
-    ):
+    roles = await role_repository.get_by_user_id(current_user.id)
+    permissions = {permission for role in roles for permission in role.module_item_permission_names}
+    plant_ids = {plant.id for role in roles for plant in role.plants}
+    scada_ids = {scada.id for role in roles for scada in role.scadas}
+
+    if not set(command.permissions).issubset(permissions):
         raise ApplicationException(message="包含未註冊的權限。", status_code=400)
 
-    plants = {plant.id: plant for role in roles for plant in role.plants}.values()
-    if not set(command.plants).issubset({plant.id for plant in plants}):
+    if not set(command.plant_ids).issubset(plant_ids):
         raise ApplicationException(message="包含無權限的廠區。", status_code=400)
 
-    documents = {docuemnt.type: docuemnt for role in roles for docuemnt in role.documents}.values()
-    if not set(command.documents).issubset({document.type for document in documents}):
-        raise ApplicationException(message="包含無權限的文件。", status_code=400)
+    plants = await plant_repository.get_by_ids(command.plant_ids)
+    allow_scada_ids = {scada.id for plant in plants for scada in plant.scadas}
 
-    scadas: dict[ScadaId, Scada] = {}
-    for role in roles:
-        for scada in role.scadas:
-            if scada.id not in scadas:
-                scadas[scada.id] = scada
-            else:
-                scadas[scada.id].local = max(scadas[scada.id].local, scada.local)
-                scadas[scada.id].remote = max(scadas[scada.id].remote, scada.remote)
-    for scada in command.scadas:
-        if scada.id not in scadas:
-            raise ApplicationException(message="包含無權限的SCADA。", status_code=400)
-        if scada.local > scadas[scada.id].local or scada.remote > scadas[scada.id].remote:
-            raise ApplicationException(message="包含無權限的SCADA存取權限。", status_code=400)
+    if not set(command.scada_ids).issubset(scada_ids & allow_scada_ids):
+        raise ApplicationException(message="包含無權限的SCADA。", status_code=400)
 
-    role = role_factory.create(
+    role = Role.create(
         name=command.name,
         active=command.active,
         permissions=command.permissions,
-        plants=command.plants,
-        documents=command.documents,
-        scadas=[ScadaAccessPermission(**asdict(scada)) for scada in command.scadas],
+        plant_ids=command.plant_ids,
+        scada_ids=command.scada_ids,
     )
     await role_repository.add(role)
+    await uow_provider.commit()

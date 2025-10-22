@@ -1,17 +1,18 @@
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.scada.application import scada_module
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import ScadaRepository
+from ...domain.services import AccessPolicyService
 from ..dtos import ScadaDto
 
 
 @dataclass
 class GetPlantScadasQuery(Query[list[ScadaDto]]):
-    plant_id: GenericUUID
+    plant_id: GenericUUID | None = None
 
 
 @scada_module.handler(GetPlantScadasQuery)
@@ -20,13 +21,28 @@ async def get_plant_scadas(
     pagination: PaginationQuery | None,
     scada_repository: ScadaRepository,
     oauth2_provider: OAuth2Provider,
+    access_policy_service: AccessPolicyService,
 ) -> list[ScadaDto] | tuple[int, list[ScadaDto]]:
     current_user = await oauth2_provider.get_current_user()
+    if query.plant_id:
+        await access_policy_service.can_access_plant(
+            plant_id=query.plant_id, current_user_id=current_user.id
+        )
     if pagination is None:
-        scadas = await scada_repository.get_by_plant_id(query.plant_id)
+        scadas = (
+            await scada_repository.get_by_plant_id(query.plant_id)
+            if query.plant_id
+            else await scada_repository.get_by_user_id(current_user.id)
+        )
         return [ScadaDto(**asdict(scada)) for scada in scadas]
 
-    total, scadas = await scada_repository.get_by_plant_id(
-        query.plant_id, page=pagination.page, size=pagination.size
+    total, scadas = (
+        await scada_repository.get_by_plant_id(
+            query.plant_id, page=pagination.page, size=pagination.size
+        )
+        if query.plant_id
+        else await scada_repository.get_by_user_id(
+            current_user.id, page=pagination.page, size=pagination.size
+        )
     )
     return total, [ScadaDto(**asdict(scada)) for scada in scadas]

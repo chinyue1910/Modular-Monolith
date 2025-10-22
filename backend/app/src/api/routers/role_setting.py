@@ -10,11 +10,11 @@ from src.modules.authentication.application.commands import (
 )
 from src.modules.authentication.application.queries import (
     GetCreatedRolesQuery,
-    GetRoleQuery,
-    GetScadasQuery,
     GetPermissionsQuery,
-    GetPlantsQuery,
+    GetRoleQuery,
 )
+from src.modules.iot_infra.application.queries import GetPlantsQuery
+from src.modules.scada.application.queries import GetPlantScadasQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
@@ -24,8 +24,8 @@ from ..schemas.role_setting import (
     PermissionModuleItem,
     RoleInfo,
     RoleResponse,
-    RoleScadaPermissionInfo,
     UpdateRole,
+    ScadaInfo,
 )
 from ..schemas.system_setting import PlantInfo
 
@@ -75,7 +75,7 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
             for permission in role.permissions
         ],
         plants=[PlantInfo(**asdict(plant)) for plant in role.plants],
-        scadas=[RoleScadaPermissionInfo(**asdict(scada)) for scada in role.scadas],
+        scadas=[ScadaInfo(**asdict(scada)) for scada in role.scadas],
     )
 
 
@@ -114,35 +114,15 @@ async def get_permissions(application: ApplicationDep):
 
 
 @router.get(
-    "/documents",
-    summary="取得角色可授權的文件資訊",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[DocumentInfo],
-)
-async def get_documents(application: ApplicationDep):
-    query = GetDocumentsQuery()
-    documents = await application.execute_query(query)
-    return [DocumentInfo(**asdict(document)) for document in documents]
-
-
-@router.get(
     "/scadas",
     summary="取得角色可授權的SCADA資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[RoleScadaPermissionInfo],
+    response_model=list[ScadaInfo],
 )
 async def get_scadas(application: ApplicationDep):
-    query = GetScadasQuery()
+    query = GetPlantScadasQuery()
     scadas = await application.execute_query(query)
-    return [
-        RoleScadaPermissionInfo(
-            id=scada.id,
-            name=scada.name,
-            local=scada.local,
-            remote=scada.remote,
-        )
-        for scada in scadas
-    ]
+    return [ScadaInfo(**asdict(scada)) for scada in scadas]
 
 
 @router.post(
@@ -157,11 +137,10 @@ async def create_role(data: CreateRole, application: ApplicationDep):
         name=data.name,
         active=data.active,
         permissions=data.permissions,
-        plants=data.plants,
-        documents=data.documents,
-        scadas=data.scadas,
+        plant_ids=data.plant_ids,
+        scada_ids=data.scada_ids,
     )
-    await application.execute_command(command, current_user_id=current_user_id)
+    await application.execute_command(command)
 
 
 @router.patch(
@@ -170,23 +149,16 @@ async def create_role(data: CreateRole, application: ApplicationDep):
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_role"]))],
     response_model=RoleResponse,
 )
-async def update_role(
-    role_id: UUID,
-    data: UpdateRole,
-    application: ApplicationDep,
-    current_user_id: CurrentUserDep,
-):
+async def update_role(role_id: GenericUUID, data: UpdateRole, application: ApplicationDep):
     command = UpdateRoleCommand(
         role_id=role_id,
         name=data.name,
         active=data.active,
         permissions=data.permissions,
-        plants=data.plants,
-        documents=data.documents,
-        scadas=data.scadas,
-        current_user_id=current_user_id,
+        plant_ids=data.plant_ids,
+        scada_ids=data.scada_ids,
     )
-    await application.execute_command(command, current_user_id=current_user_id)
+    await application.execute_command(command)
 
 
 @router.delete(
@@ -195,10 +167,6 @@ async def update_role(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["delete_role"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
-async def delete_role(
-    role_id: UUID,
-    application: ApplicationDep,
-    current_user_id: CurrentUserDep,
-):
-    command = DeleteRoleCommand(role_id=role_id, current_user_id=current_user_id)
-    await application.execute_command(command, current_user_id=current_user_id)
+async def delete_role(role_id: GenericUUID, application: ApplicationDep):
+    command = DeleteRoleCommand(role_id=role_id)
+    await application.execute_command(command)

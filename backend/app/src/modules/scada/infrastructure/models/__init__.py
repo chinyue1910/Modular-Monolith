@@ -1,1 +1,1 @@
-from .sqlalchemy import Scada, ScadaModule, ScadaModuleItem
+from .sqlalchemy import Plant, Scada, ScadaModule, ScadaModuleItem

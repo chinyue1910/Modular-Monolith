@@ -10,7 +10,7 @@ from ..repositories import SqlAlchemyUserRepository
 from .jwt_token import JwtTokenProvider
 
 
-class OAuth2Provider(OAuth2Provider):
+class CurrentUserProvider(OAuth2Provider):
     def __init__(
         self,
         token: Annotated[str, Depends(OAuth2PasswordBearer)],

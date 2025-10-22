@@ -34,7 +34,7 @@ class SqlAlchemyPlantRepository(
     @overload
     async def get_by_user_id(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: None = None,
         size: None = None,
         skip_filter: bool = False,
@@ -44,7 +44,7 @@ class SqlAlchemyPlantRepository(
     @overload
     async def get_by_user_id(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int = 1,
         size: int = 10,
         skip_filter: bool = False,
@@ -53,7 +53,7 @@ class SqlAlchemyPlantRepository(
 
     async def get_by_user_id(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int | None = None,
         size: int | None = None,
         skip_filter: bool = False,
@@ -62,7 +62,7 @@ class SqlAlchemyPlantRepository(
             select(PlantModel)
             .where(
                 PlantModel.roles.any(
-                    and_(RoleModel.users.any(UserModel.id == entity_id), RoleModel.active.is_(True))
+                    and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
                 )
             )
             .execution_options(skip_filter=skip_filter and issubclass(PlantModel, SoftDeleteMixin))

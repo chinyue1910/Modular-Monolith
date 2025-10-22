@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from src.modules.scada.domain.value_objects import ScadaPermission
 from src.seedwork.domain.value_objects import GenericUUID
 
 
@@ -36,8 +35,6 @@ class PlantDto:
 class ScadaDto:
     id: GenericUUID
     name: str
-    local: ScadaPermission
-    remote: ScadaPermission
 
 
 @dataclass(kw_only=True)
@@ -61,10 +58,3 @@ class UserDto:
     tenant_id: GenericUUID | None = None
     roles: list[RoleDto] = field(default_factory=list)
     plants: list[PlantDto] = field(default_factory=list)
-
-
-@dataclass(kw_only=True)
-class CreateRoleScadaInput:
-    id: GenericUUID
-    local: ScadaPermission
-    remote: ScadaPermission

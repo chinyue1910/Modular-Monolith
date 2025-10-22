@@ -15,7 +15,7 @@ class UserRepository(GenericRepository[User], ABC):
     @overload
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: None = None,
         size: None = None,
         skip_filter: bool = False,
@@ -25,7 +25,7 @@ class UserRepository(GenericRepository[User], ABC):
     @overload
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int = 1,
         size: int = 10,
         skip_filter: bool = False,
@@ -35,7 +35,7 @@ class UserRepository(GenericRepository[User], ABC):
     @abstractmethod
     async def get_descendants(
         self,
-        entity_id: GenericUUID,
+        user_id: GenericUUID,
         page: int | None = None,
         size: int | None = None,
         skip_filter: bool = False,
@@ -44,39 +44,43 @@ class UserRepository(GenericRepository[User], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_creator_id(self, entity_id: GenericUUID) -> list[User]:
+    async def get_by_creator_id(self, user_id: GenericUUID) -> list[User]:
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_role_id(self, entity_id: GenericUUID) -> list[User]:
+    async def get_by_role_id(self, role_id: GenericUUID) -> list[User]:
         raise NotImplementedError()
 
 
 class RoleRepository(GenericRepository[Role], ABC):
     @overload
     async def get_by_creator_id(
-        self, entity_id: GenericUUID, page: None = None, size: None = None
+        self, user_id: GenericUUID, page: None = None, size: None = None
     ) -> list[Role]:
         raise NotImplementedError()
 
     @overload
     async def get_by_creator_id(
-        self, entity_id: GenericUUID, page: int = 1, size: int = 10
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[Role]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_by_creator_id(
-        self, entity_id: GenericUUID, page: int | None = None, size: int | None = None
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[Role] | tuple[int, list[Role]]:
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_user_id(self, entity_id: GenericUUID) -> list[Role]:
+    async def get_by_user_id(self, user_id: GenericUUID) -> list[Role]:
         raise NotImplementedError()
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
     @abstractmethod
-    async def get_by_user_id(self, entity_id: GenericUUID) -> list[Plant]:
+    async def get_by_user_id(self, user_id: GenericUUID) -> list[Plant]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_ids(self, plant_ids: list[GenericUUID]) -> list[Plant]:
         raise NotImplementedError()

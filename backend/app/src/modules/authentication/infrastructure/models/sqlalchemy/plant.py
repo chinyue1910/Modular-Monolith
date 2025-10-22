@@ -9,6 +9,7 @@ from src.seedwork.infrastructure.database import (
 
 if TYPE_CHECKING:
     from .role import Role
+    from .scada import Scada
 
 
 class Plant(Base):
@@ -16,5 +17,4 @@ class Plant(Base):
     name: Mapped[str] = mapped_column(nullable=False)
 
     roles: Mapped[list["Role"]] = relationship(back_populates="plants", secondary="role_plants")
-
-    __table_args__ = {"extend_existing": True}
+    scadas: Mapped[list["Scada"]] = relationship(back_populates="plant")

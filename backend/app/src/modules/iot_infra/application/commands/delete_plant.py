@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.domain.events import PermissionChangedEvent
 
 from ...domain.repositories import PlantRepository, UserRepository
 from ...domain.value_objects import UserId

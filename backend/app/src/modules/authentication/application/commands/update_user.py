@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import UnitOfWorkProvider
+from src.modules.shared.application.providers import UnitOfWorkProvider, OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -9,7 +9,6 @@ from ...domain.events import UserHierarchyPermissionsUpdatedEvent
 from ...domain.repositories import UserRepository
 from ...domain.services import AccessPolicyService, UserRoleAssignmentService
 from ...domain.value_objects import AlarmLevel
-from ..providers import OAuth2Provider
 
 
 @dataclass

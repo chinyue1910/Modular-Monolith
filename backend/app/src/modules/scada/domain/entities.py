@@ -9,5 +9,5 @@ class Scada(Entity):
     path: str | None = None
 
 
-class User(Entity):
+class Plant(Entity):
     name: str

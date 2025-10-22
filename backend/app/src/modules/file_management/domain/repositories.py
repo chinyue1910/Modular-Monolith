@@ -8,11 +8,11 @@ from .entities import Role, User
 
 class UserRepository(GenericRepository[User], ABC):
     @abstractmethod
-    async def get_descendants(self, entity_id: GenericUUID) -> list[User]:
+    async def get_descendants(self, user_id: GenericUUID) -> list[User]:
         raise NotImplementedError()
 
 
 class RoleRepository(GenericRepository[Role], ABC):
     @abstractmethod
-    async def get_by_user_id(self, entity_id: GenericUUID) -> list[Role]:
+    async def get_by_user_id(self, user_id: GenericUUID) -> list[Role]:
         raise NotImplementedError()

@@ -2,7 +2,6 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-import pyotp
 from sqlalchemy import Enum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,7 +26,7 @@ class User(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     name: Mapped[str] = mapped_column(nullable=False)
     ip: Mapped[str | None]
     email: Mapped[str] = mapped_column(nullable=False)
-    two_factor: Mapped[str] = mapped_column(default=pyotp.random_base32)
+    two_factor: Mapped[str] = mapped_column(nullable=False)
     verified_at: Mapped[datetime | None]
     alarm_level: Mapped[AlarmLevel | None] = mapped_column(Enum(AlarmLevel))
 

@@ -1,13 +1,13 @@
 from dataclasses import asdict, dataclass
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.file_management.application import file_management_module
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.services import AccessPolicyService
 from ...application.dtos import DocumentDto
 from ...domain.repositories import RoleRepository
+from ...domain.services import AccessPolicyService
 
 
 @dataclass

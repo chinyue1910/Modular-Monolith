@@ -17,7 +17,7 @@ from .infrastructure.providers import (
     MinioStorageProvider,
     UnitOfWork,
     JwtTokenProvider,
-    OAuth2Provider,
+    CurrentUserProvider,
 )
 
 from fastapi import Depends
@@ -51,4 +51,4 @@ class SharedModule:
 
 SharedModuleDep = Annotated[SharedModule, Depends(SharedModule)]
 
-OAuth2ProviderDep = Annotated[OAuth2Provider, Depends(OAuth2Provider)]
+OAuth2ProviderDep = Annotated[OAuth2Provider, Depends(CurrentUserProvider)]

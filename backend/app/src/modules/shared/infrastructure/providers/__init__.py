@@ -5,4 +5,4 @@ from .websocket_connection import WebSocketConnectionProvider
 from .websocket_notify import WebSocketNotifyProvider
 from .uow import UnitOfWork
 from .jwt_token import JwtTokenProvider
-from .current_user import OAuth2Provider
+from .current_user import CurrentUserProvider

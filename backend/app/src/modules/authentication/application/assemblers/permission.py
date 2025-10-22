@@ -1,4 +1,4 @@
-from src.modules.shared.domain.value_objects import Permission
+from src.seedwork.domain.value_objects import Permission
 
 from ..dtos import PermissionDto
 

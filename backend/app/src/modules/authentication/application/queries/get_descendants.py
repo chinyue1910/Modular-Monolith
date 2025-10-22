@@ -3,11 +3,11 @@ from dataclasses import dataclass, asdict
 from src.modules.authentication.application import authentication_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.application.providers import OAuth2Provider
 
 from ...domain.repositories import UserRepository
 from ...domain.services import AccessPolicyService
 from ..dtos import UserDto
-from ..providers import OAuth2Provider
 
 
 @dataclass
@@ -33,6 +33,6 @@ async def ge_descendants(
         return [UserDto(**asdict(descendant)) for descendant in descendants]
 
     total, paginated_descendants = await user_repository.get_descendants(
-        entity_id=user.id, page=pagination.page, size=pagination.size
+        user.id, page=pagination.page, size=pagination.size
     )
     return total, [UserDto(**asdict(descendant)) for descendant in paginated_descendants]
