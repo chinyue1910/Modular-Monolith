@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.domain.repositories import GenericRepository
 
-from .entities import Role, User
+from .entities import Role, User, Plant
 
 
 class UserRepository(GenericRepository[User], ABC):
@@ -53,14 +53,12 @@ class UserRepository(GenericRepository[User], ABC):
 
 
 class RoleRepository(GenericRepository[Role], ABC):
-    @abstractmethod
     @overload
     async def get_by_creator_id(
         self, entity_id: GenericUUID, page: None = None, size: None = None
     ) -> list[Role]:
         raise NotImplementedError()
 
-    @abstractmethod
     @overload
     async def get_by_creator_id(
         self, entity_id: GenericUUID, page: int = 1, size: int = 10
@@ -75,4 +73,10 @@ class RoleRepository(GenericRepository[Role], ABC):
 
     @abstractmethod
     async def get_by_user_id(self, entity_id: GenericUUID) -> list[Role]:
+        raise NotImplementedError()
+
+
+class PlantRepository(GenericRepository[Plant], ABC):
+    @abstractmethod
+    async def get_by_user_id(self, entity_id: GenericUUID) -> list[Plant]:
         raise NotImplementedError()

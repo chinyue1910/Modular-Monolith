@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from src.dependency import authenticate, CurrentUserDep
 from src.service import DocumentServiceDep, PlantSettingServiceDep
 from src.constant import Document
-from backend.app.src.api.schemas.data_export import PlantInterval
+from src.api.schemas.data_export import PlantInterval
 from src.schema.pagination import PaginationResponse
 
 

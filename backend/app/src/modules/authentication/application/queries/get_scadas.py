@@ -1,28 +1,26 @@
 from dataclasses import asdict, dataclass
 
-
-from src.modules.shared.domain.value_objects import ScadaId, UserId
+from src.modules.authentication.application import authentication_module
+from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.queries import Query
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import Scada
-from ...domain.repositories import RoleRepository, UserRepository
+from ...domain.repositories import RoleRepository
 from ..dtos import ScadaDto
 
 
 @dataclass
-class GetScadasQuery(Query[list[ScadaDto]]):
-    current_user_id: UserId
+class GetScadasQuery(Query[list[ScadaDto]]): ...
 
 
-
+@authentication_module.handler(GetScadasQuery)
 async def get_scadas(
-    query: GetScadasQuery,
-    user_repository: UserRepository,
-    role_repository: RoleRepository,
+    role_repository: RoleRepository, oauth2_provider: OAuth2Provider
 ) -> list[ScadaDto]:
-    user = await user_repository.get_by_id(query.current_user_id)
-    roles = [await role_repository.get_by_id(role_id) for role_id in user.role_ids]
-    scada_mapper: dict[ScadaId, Scada] = {}
+    current_user = await oauth2_provider.get_current_user()
+    roles = await role_repository.get_by_user_id(current_user.id)
+    scada_mapper: dict[GenericUUID, Scada] = {}
 
     for role in roles:
         for scada in role.scadas:
@@ -31,5 +29,5 @@ async def get_scadas(
             else:
                 scada_mapper[scada.id].local = max(scada_mapper[scada.id].local, scada.local)
                 scada_mapper[scada.id].remote = max(scada_mapper[scada.id].remote, scada.remote)
-    scadas = scada_mapper.values()
-    return [ScadaDto(**asdict(scada)) for scada in scadas]
+
+    return [ScadaDto(**asdict(scada)) for scada in scada_mapper.values()]

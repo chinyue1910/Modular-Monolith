@@ -6,7 +6,7 @@ from src.modules.shared.application.providers import CacheProvider, EmailProvide
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
-from ..providers import CurrentUserProvider, OtpProvider
+from ..providers import OAuth2Provider, OtpProvider
 
 
 @dataclass
@@ -18,9 +18,9 @@ async def forgot_two_factor(
     otp_provider: OtpProvider,
     cache_provider: CacheProvider,
     email_provider: EmailProvider,
-    current_user_provider: CurrentUserProvider,
+    oauth2_provider: OAuth2Provider,
 ):
-    current_user = await current_user_provider.get_current_user()
+    current_user = await oauth2_provider.get_current_user()
 
     if cache_provider.ttl(f"otp_verification:{current_user.email}") > 5 * 60:
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)

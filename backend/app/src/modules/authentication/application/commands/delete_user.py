@@ -7,8 +7,8 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import RoleRepository, UserRepository
-from ...domain.services import UserHierarchyService
-from ..providers import CurrentUserProvider
+from ...domain.services import AccessPolicyService
+from ..providers import OAuth2Provider
 
 
 @dataclass
@@ -21,13 +21,13 @@ async def delete_user(
     command: DeleteUserCommand,
     user_repository: UserRepository,
     role_repository: RoleRepository,
-    user_hierarchy_service: UserHierarchyService,
-    current_user_provider: CurrentUserProvider,
+    access_policy_service: AccessPolicyService,
+    oauth2_provider: OAuth2Provider,
     uow_provider: UnitOfWorkProvider,
 ):
     async with uow_provider as uow:
-        current_user = await current_user_provider.get_current_user()
-        user = await user_hierarchy_service.is_descendant(
+        current_user = await oauth2_provider.get_current_user()
+        user = await access_policy_service.can_access_user(
             user_id=command.user_id, current_user_id=current_user.id
         )
         if user.created_by_id == current_user.id and current_user.is_root:

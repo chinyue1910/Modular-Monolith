@@ -6,7 +6,7 @@ from src.modules.shared.application.providers import CacheProvider, EmailProvide
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
-from ..providers import CurrentUserProvider, OtpProvider
+from ..providers import OAuth2Provider, OtpProvider
 
 
 @dataclass
@@ -15,12 +15,12 @@ class SendEmailVerifyCommand(Command): ...
 
 @authentication_module.handler(SendEmailVerifyCommand)
 async def send_email_verify(
-    current_user_provider: CurrentUserProvider,
+    oauth2_provider: OAuth2Provider,
     cache_provider: CacheProvider,
     otp_provider: OtpProvider,
     email_provider: EmailProvider,
 ):
-    current_user = await current_user_provider.get_current_user()
+    current_user = await oauth2_provider.get_current_user()
 
     if cache_provider.ttl(f"email_verification:{current_user.email}") > 10 * 60:
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)

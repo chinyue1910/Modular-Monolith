@@ -1,15 +1,15 @@
 from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import UnitOfWorkProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.shared.application.providers import UnitOfWorkProvider
 
 from ...domain.events import UserHierarchyPermissionsUpdatedEvent
 from ...domain.repositories import UserRepository
-from ...domain.services import UserHierarchyService
+from ...domain.services import AccessPolicyService, UserRoleAssignmentService
 from ...domain.value_objects import AlarmLevel
-from ..providers import CurrentUserProvider
+from ..providers import OAuth2Provider
 
 
 @dataclass
@@ -25,15 +25,18 @@ class UpdateUserCommand(Command):
 async def update_user(
     command: UpdateUserCommand,
     user_repository: UserRepository,
-    current_user_provider: CurrentUserProvider,
-    user_hierarchy_service: UserHierarchyService,
+    oauth2_provider: OAuth2Provider,
+    access_policy_service: AccessPolicyService,
+    user_role_assignment_service: UserRoleAssignmentService,
     uow_provider: UnitOfWorkProvider,
 ):
-    current_user = await current_user_provider.get_current_user()
-    user = await user_hierarchy_service.is_descendant(
+    current_user = await oauth2_provider.get_current_user()
+    user = await access_policy_service.can_access_user(
         user_id=command.user_id, current_user_id=current_user.id
     )
-    user = await user_hierarchy_service.assign_role(user_id=user.id, role_ids=command.role_ids)
+    user = await user_role_assignment_service.assign_roles(
+        user_id=user.id, role_ids=command.role_ids
+    )
 
     user.email = command.email
     user.name = command.name

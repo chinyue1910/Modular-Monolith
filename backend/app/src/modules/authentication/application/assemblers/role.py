@@ -1,10 +1,10 @@
 from dataclasses import asdict
 
-from src.modules.shared.domain.registries import PermissionRegistry
+from src.seedwork.domain.registries import PermissionRegistry
 
 from ...domain.entities import Role
 from ...domain.repositories import UserRepository
-from ..dtos import DocumentDto, PermissionDto, PlantDto, RoleDto, ScadaDto
+from ..dtos import PermissionDto, PlantDto, RoleDto, ScadaDto
 
 
 class RoleAssembler:
@@ -43,6 +43,5 @@ class RoleAssembler:
                 for permission in permissions
             ],
             plants=[PlantDto(**asdict(plant)) for plant in role.plants],
-            documents=[DocumentDto(**asdict(document)) for document in role.documents],
             scadas=[ScadaDto(**asdict(scada)) for scada in role.scadas],
         )

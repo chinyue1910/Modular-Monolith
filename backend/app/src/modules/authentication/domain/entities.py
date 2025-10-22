@@ -2,8 +2,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from ipaddress import IPv4Address
 
-from src.modules.shared.domain.registries import DocumentRegistry
-from src.modules.shared.domain.value_objects import Document, DocumentType, ScadaPermission
+from src.modules.scada.domain.value_objects import ScadaPermission
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -12,7 +11,7 @@ from .value_objects import AlarmLevel, ScadaAccessPermission
 
 
 @dataclass(kw_only=True)
-class Plant(Entity):
+class Plant(AggregateRoot):
     name: str | None = None
 
 
@@ -30,7 +29,6 @@ class Role(AggregateRoot):
     created_by_id: GenericUUID | None = None
     module_item_permission_names: list[str] = field(default_factory=list, repr=False)
     plants: list[Plant] = field(default_factory=list, repr=False)
-    documents: list[Document] = field(default_factory=list, repr=False)
     scadas: list[Scada] = field(default_factory=list, repr=False)
 
     @staticmethod
@@ -39,7 +37,6 @@ class Role(AggregateRoot):
         active: bool,
         permissions: list[str],
         plant_ids: list[GenericUUID],
-        document_types: list[DocumentType],
         scadas: list[ScadaAccessPermission],
     ) -> "Role":
         return Role(
@@ -48,11 +45,6 @@ class Role(AggregateRoot):
             active=active,
             module_item_permission_names=permissions,
             plants=[Plant(id=plant_id) for plant_id in plant_ids],
-            documents=[
-                doc
-                for document_type in document_types
-                if (doc := DocumentRegistry.get_by_type(document_type)) is not None
-            ],
             scadas=[Scada(**asdict(scada)) for scada in scadas],
         )
 

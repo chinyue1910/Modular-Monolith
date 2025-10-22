@@ -1,14 +1,15 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, HTTPException, Response, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, HTTPException, Response, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from time import time
 
-from .dependencies import NotifyDep
+from .dependencies import DependencyProviderDep
 
 from src.seedwork.domain.exceptions import DomainException, EntityNotFoundException
 from src.seedwork.application.exceptions import ApplicationException
-from src.modules.notification.infrastructure.providers import WebSocketConnectionProvider
+from src.modules.shared.application.providers import ConnectionProvider, NotifyProvider
+from .routers import authentication_router, user_manage_router, role_setting_router
 
 
 def get_application() -> FastAPI:
@@ -17,7 +18,12 @@ def get_application() -> FastAPI:
         yield
 
     app = FastAPI(swagger_ui_parameters={"docExpansion": "none"}, lifespan=lifespan)
+
     app.mount("/static", StaticFiles(directory="/code/app/src/static"), name="static")
+
+    app.include_router(authentication_router)
+    app.include_router(user_manage_router)
+    app.include_router(role_setting_router)
 
     return app
 
@@ -25,7 +31,9 @@ def get_application() -> FastAPI:
 app = get_application()
 
 
-@app.exception_handler(ApplicationException | DomainException | EntityNotFoundException)
+@app.exception_handler(ApplicationException)
+@app.exception_handler(DomainException)
+@app.exception_handler(EntityNotFoundException)
 async def service_exception_handler(
     request: Request, exc: ApplicationException | DomainException | EntityNotFoundException
 ):
@@ -47,11 +55,12 @@ async def root():
 
 
 @app.websocket("/ws/{access_token}")
-async def websocket_endpoint(websocket: WebSocket, access_token: str, notify_service: NotifyDep):
-    connection = WebSocketConnectionProvider(websocket=websocket)
-    await notify_service.connect(connection=connection, access_token=access_token)
+async def websocket_endpoint(access_token: str, dependency_provider: DependencyProviderDep):
+    connection_provider = dependency_provider.get_dependency(ConnectionProvider)
+    notify_provider = dependency_provider.get_dependency(NotifyProvider)
+    await notify_provider.connect(connection=connection_provider, access_token=access_token)
     try:
         while True:
-            await connection.receive_text()
+            await connection_provider.receive_text()
     except WebSocketDisconnect:
-        notify_service.disconnect(connection)
+        notify_provider.disconnect(connection_provider)

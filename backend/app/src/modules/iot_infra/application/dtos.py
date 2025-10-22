@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from ..domain.value_objects import PlantId
+from src.seedwork.domain.value_objects import GenericUUID
 
 
 @dataclass(kw_only=True)
 class PlantDto:
-    id: PlantId
+    id: GenericUUID
     name: str
     city: str | None = None
     country: str | None = None

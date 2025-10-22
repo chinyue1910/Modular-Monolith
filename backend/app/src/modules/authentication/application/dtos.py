@@ -1,20 +1,13 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from src.modules.shared.domain.registries import DocumentType, DocumentTypeMapper
-from src.modules.shared.domain.value_objects import (
-    PlantId,
-    RoleId,
-    ScadaId,
-    ScadaPermission,
-    TenantId,
-    UserId,
-)
+from src.modules.scada.domain.value_objects import ScadaPermission
+from src.seedwork.domain.value_objects import GenericUUID
 
 
 @dataclass(kw_only=True)
 class LoginOutput:
-    id: UserId
+    id: GenericUUID
     account: str
     name: str
     token_type: str = "bearer"
@@ -35,19 +28,13 @@ class PermissionDto:
 
 @dataclass(kw_only=True)
 class PlantDto:
-    id: PlantId
+    id: GenericUUID
     name: str
 
 
 @dataclass(kw_only=True)
-class DocumentDto:
-    title: DocumentTypeMapper
-    type: DocumentType
-
-
-@dataclass(kw_only=True)
 class ScadaDto:
-    id: ScadaId
+    id: GenericUUID
     name: str
     local: ScadaPermission
     remote: ScadaPermission
@@ -55,30 +42,29 @@ class ScadaDto:
 
 @dataclass(kw_only=True)
 class RoleDto:
-    id: RoleId
+    id: GenericUUID
     name: str
     active: bool
-    created_by_id: UserId | None = None
+    created_by_id: GenericUUID | None = None
     creator: str | None = None
     permissions: list[PermissionDto] = field(default_factory=list)
     plants: list[PlantDto] = field(default_factory=list)
-    documents: list[DocumentDto] = field(default_factory=list)
     scadas: list[ScadaDto] = field(default_factory=list)
 
 
 @dataclass(kw_only=True)
 class UserDto:
-    id: RoleId
+    id: GenericUUID
     account: str
     name: str
-    plants: list[PlantDto] = field(default_factory=list)
+    created_by_id: GenericUUID | None = None
+    tenant_id: GenericUUID | None = None
     roles: list[RoleDto] = field(default_factory=list)
-    created_by_id: UserId | None = None
-    tenant_id: TenantId | None = None
+    plants: list[PlantDto] = field(default_factory=list)
 
 
 @dataclass(kw_only=True)
 class CreateRoleScadaInput:
-    id: ScadaId
+    id: GenericUUID
     local: ScadaPermission
     remote: ScadaPermission

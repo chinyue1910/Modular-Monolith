@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, Body, Depends, status
 
-from src.modules.iot_infra.application.queries import GetPlantQuery, GetPlantsQuery
+from src.modules.iot_infra.application.queries import GetPlantQuery, GetUserPlantsQuery
 from src.modules.iot_infra.application.commands import (
     CreatePlantCommand,
     UpdatePlantCommand,
@@ -33,7 +33,7 @@ async def get_all_plants(
     pagination: PaginationQueryDep[PlantInfo],
     current_user_id: CurrentUserDep,
 ):
-    query = GetPlantsQuery(current_user_id=current_user_id)
+    query = GetUserPlantsQuery(current_user_id=current_user_id)
     total, plants = await application.execute_query(query, pagination)
     return PaginationResponse[PlantInfo](
         total=total, items=[PlantInfo(**asdict(plant)) for plant in plants]

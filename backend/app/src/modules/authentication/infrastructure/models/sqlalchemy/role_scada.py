@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import Enum, ForeignKey, PrimaryKeyConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.modules.shared.domain.value_objects import ScadaPermission
+from src.modules.scada.domain.value_objects import ScadaPermission
 from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:

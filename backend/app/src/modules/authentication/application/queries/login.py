@@ -3,11 +3,12 @@ from dataclasses import dataclass
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import TokenProvider
 
 
 from ...domain.repositories import UserRepository
 from ..dtos import LoginOutput
-from ..providers import PasswordProvider, TokenProvider
+from ..providers import PasswordProvider
 
 
 @dataclass

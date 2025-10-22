@@ -1,4 +1,4 @@
-from ..domain.value_objects import (
+from .value_objects import (
     Document,
     DocumentType,
     DocumentTypeMapper,
@@ -8,26 +8,6 @@ from ..domain.value_objects import (
     Permission,
     RangeType,
 )
-
-
-class DocumentRegistry:
-    _documents: dict[DocumentType, Document] = {
-        DocumentType.RAW_DATA: Document(
-            title=DocumentTypeMapper.RAW_DATA,
-            type=DocumentType.RAW_DATA,
-            range_type=RangeType.DAY,
-            multiple_type=MultipleType.COMPLEX,
-            range_limit=1,
-        )
-    }
-
-    @classmethod
-    def get_by_type(cls, document_type: DocumentType) -> Document | None:
-        return cls._documents.get(document_type, None)
-
-    @classmethod
-    def get_all(cls) -> list[Document]:
-        return list(cls._documents.values())
 
 
 class PermissionRegistry:
@@ -414,3 +394,23 @@ class PermissionRegistry:
     @classmethod
     def get_all_permission(cls) -> list[Permission]:
         return list(cls._permissions.values())
+
+
+class DocumentRegistry:
+    _documents: dict[DocumentType, Document] = {
+        DocumentType.RAW_DATA: Document(
+            title=DocumentTypeMapper.RAW_DATA,
+            type=DocumentType.RAW_DATA,
+            range_type=RangeType.DAY,
+            multiple_type=MultipleType.COMPLEX,
+            range_limit=1,
+        )
+    }
+
+    @classmethod
+    def get_by_type(cls, document_type: DocumentType) -> Document | None:
+        return cls._documents.get(document_type, None)
+
+    @classmethod
+    def get_all(cls) -> list[Document]:
+        return list(cls._documents.values())

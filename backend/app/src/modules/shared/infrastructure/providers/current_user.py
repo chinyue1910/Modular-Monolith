@@ -3,14 +3,14 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
-from ...application.providers import CurrentUserProvider, TokenProvider
-from ...domain.entities import User
+from ...application.providers import OAuth2Provider, TokenProvider
 from ...domain.repositories import UserRepository
+from ...domain.entities import User
 from ..repositories import SqlAlchemyUserRepository
 from .jwt_token import JwtTokenProvider
 
 
-class FastAPICurrentUserProvider(CurrentUserProvider):
+class OAuth2Provider(OAuth2Provider):
     def __init__(
         self,
         token: Annotated[str, Depends(OAuth2PasswordBearer)],

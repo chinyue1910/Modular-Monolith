@@ -15,11 +15,10 @@ from src.modules.authentication.application.commands import (
 )
 from src.modules.authentication.application.queries import (
     GetPermissionsQuery,
+    GetPlantsQuery,
     GetTwoFactorQRcodeQuery,
     LoginQuery,
 )
-from src.modules.iot_infra.application.queries import GetPlantsQuery
-from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, NginxDep, authenticate
 from ..schemas.authentication import LoginResponse, PermissionModuleItem, PlantInfo, UpdatePassword
@@ -113,25 +112,25 @@ async def verify_email(
 
 
 @router.get(
-    "/users/{user_id}/plants",
+    "/plants",
     summary="取得使用者案場資訊",
     dependencies=[Depends(authenticate(module_item=module_item))],
     response_model=list[PlantInfo],
 )
-async def get_user_plants(application: ApplicationDep, user_id: GenericUUID):
-    query = GetPlantsQuery(user_id=user_id)
+async def get_plants(application: ApplicationDep):
+    query = GetPlantsQuery()
     plants = await application.execute_query(query)
     return [PlantInfo(**asdict(plant)) for plant in plants]
 
 
 @router.get(
-    "/users/{user_id}/permissions",
+    "/permissions",
     summary="取得使用者權限",
     dependencies=[Depends(authenticate(module_item=module_item))],
     response_model=list[PermissionModuleItem],
 )
-async def get_user_permissions(application: ApplicationDep, user_id: GenericUUID):
-    query = GetPermissionsQuery(user_id=user_id)
+async def get_permissions(application: ApplicationDep):
+    query = GetPermissionsQuery()
     permissions = await application.execute_query(query)
     return [
         PermissionModuleItem(

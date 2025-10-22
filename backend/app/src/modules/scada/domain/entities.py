@@ -1,8 +1,7 @@
-from src.seedwork.domain.entities import Entity, AggregateRoot
-from .value_objects import ScadaId, UserId
+from src.seedwork.domain.entities import Entity
 
 
-class Scada(Entity[ScadaId]):
+class Scada(Entity):
     name: str
     active: bool
     json_setting: str | None = None
@@ -10,5 +9,5 @@ class Scada(Entity[ScadaId]):
     path: str | None = None
 
 
-class User(Entity[UserId]):
+class User(Entity):
     name: str

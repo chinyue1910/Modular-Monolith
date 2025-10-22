@@ -7,7 +7,7 @@ from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import UserRepository
-from ..providers import CurrentUserProvider
+from ..providers import OAuth2Provider
 
 
 @dataclass
@@ -20,10 +20,10 @@ async def verify_email(
     command: VerifyEmailCommand,
     user_repository: UserRepository,
     cache_provider: CacheProvider,
-    current_user_provider: CurrentUserProvider,
+    oauth2_provider: OAuth2Provider,
     uow_provider: UnitOfWorkProvider,
 ):
-    current_user = await current_user_provider.get_current_user()
+    current_user = await oauth2_provider.get_current_user()
 
     verify_code = cache_provider.get(f"email_verification:{current_user.email}") == command.code
 

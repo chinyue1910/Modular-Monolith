@@ -1,1 +1,1 @@
-from .sqlalchemy import SqlAlchemyUserRepository, SqlAlchemyRoleRepository
+from .sqlalchemy import SqlAlchemyUserRepository, SqlAlchemyRoleRepository, SqlAlchemyPlantRepository

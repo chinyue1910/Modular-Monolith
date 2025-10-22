@@ -26,7 +26,7 @@ from src.utils import RedisManager, module_manager
 from src.config import security_settings
 from src.model.electric_type_rule import PeakType, WeekType
 from src.constant import documents
-from backend.app.src.modules.role_setting.infrastructure.models.role_scada import Permission as ScadaPermission
+from src.modules.role_setting.infrastructure.models.role_scada import Permission as ScadaPermission
 
 fake = Faker()
 

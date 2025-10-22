@@ -1,9 +1,8 @@
 from collections import defaultdict
 
-
-from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.shared.domain.value_objects import ScadaPermission
 from src.modules.authentication.application import authentication_module
+from src.modules.scada.domain.value_objects import ScadaPermission
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import Scada
 from ...domain.events import PermissionChangedEvent, UserHierarchyPermissionsUpdatedEvent

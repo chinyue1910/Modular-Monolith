@@ -4,7 +4,6 @@ from sqlalchemy import select
 from typing import overload
 
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
-from src.modules.shared.domain.registries import DocumentRegistry
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -13,7 +12,6 @@ from ....domain.entities import Role as RoleEntity
 from ....domain.entities import Scada as ScadaEntity
 from ....domain.repositories import RoleRepository
 from ...models import Role as RoleModel
-from ...models import RoleDocument as RoleDocumentModel
 from ...models import RolePermission as RolePermissionModel
 from ...models import RoleScada as RoleScadaModel
 from ...models import User as UserModel
@@ -61,9 +59,6 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
                 for permission_name in entity.module_item_permission_names
             ],
             plants=plants,
-            document_links=[
-                RoleDocumentModel(documet_type=document.type) for document in entity.documents
-            ],
             scada_links=[
                 RoleScadaModel(scada_id=scada.id, local=scada.local, remote=scada.remote)
                 for scada in entity.scadas
@@ -77,11 +72,6 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
                 permission_link.name for permission_link in model.permission_links
             ],
             plants=[PlantEntity(**plant.__dict__) for plant in model.plants],
-            documents=[
-                doc
-                for document_link in model.document_links
-                if (doc := DocumentRegistry.get_by_type(document_link.documet_type)) is not None
-            ],
             scadas=[
                 ScadaEntity(
                     id=GenericUUID(scada_link.scada_id.hex),

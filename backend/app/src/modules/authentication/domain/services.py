@@ -1,20 +1,21 @@
+from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
-from src.seedwork.domain.exceptions import EntityNotFoundException
 
-from .entities import User
-from .repositories import UserRepository
+from .entities import User, Role
+from .repositories import UserRepository, RoleRepository
 from .rules import (
+    RoleMustBeCreatedByCurrentUserRule,
     UserMustBeDescendantOfCurrentUserRule,
-    UserCannotAssignRoleRule,
 )
 
 
-class UserHierarchyService(DomainService):
-    def __init__(self, user_repository: UserRepository):
+class AccessPolicyService(DomainService):
+    def __init__(self, user_repository: UserRepository, role_repository: RoleRepository):
         self._user_repository = user_repository
+        self._role_repository = role_repository
 
-    async def is_descendant(self, user_id: GenericUUID, current_user_id: GenericUUID) -> User:
+    async def can_access_user(self, user_id: GenericUUID, current_user_id: GenericUUID) -> User:
         descendants = await self._user_repository.get_descendants(
             current_user_id, include_self=True
         )
@@ -26,7 +27,28 @@ class UserHierarchyService(DomainService):
         )
         return next(descendant for descendant in descendants if descendant.id == user_id)
 
-    async def assign_role(self, user_id: GenericUUID, role_ids: list[GenericUUID]) -> User:
+    async def can_access_role(self, role_id: GenericUUID, current_user_id: GenericUUID) -> Role:
+        current_user = await self._user_repository.get_by_id(current_user_id)
+        if not current_user:
+            raise EntityNotFoundException(
+                repository=self._user_repository, entity_id=current_user_id
+            )
+        self.check_rule(
+            RoleMustBeCreatedByCurrentUserRule(
+                role_id=role_id, created_role_ids=current_user.created_role_ids
+            )
+        )
+        role = await self._role_repository.get_by_id(role_id)
+        if not role:
+            raise EntityNotFoundException(repository=self._role_repository, entity_id=role_id)
+        return role
+
+
+class UserRoleAssignmentService(DomainService):
+    def __init__(self, user_repository: UserRepository):
+        self._user_repository = user_repository
+
+    async def assign_roles(self, user_id: GenericUUID, role_ids: list[GenericUUID]) -> User:
         user = await self._user_repository.get_by_id(user_id)
         if not user:
             raise EntityNotFoundException(repository=self._user_repository, entity_id=user_id)
@@ -41,7 +63,13 @@ class UserHierarchyService(DomainService):
                 repository=self._user_repository, entity_id=user.created_by_id
             )
 
-        self.check_rule(UserCannotAssignRoleRule(assign_role_ids=role_ids, creator=creator))
+        for role_id in role_ids:
+            self.check_rule(
+                RoleMustBeCreatedByCurrentUserRule(
+                    role_id=role_id, created_role_ids=creator.created_role_ids
+                )
+            )
+
         user.role_ids = role_ids
         await self._user_repository.persist(user)
         return user

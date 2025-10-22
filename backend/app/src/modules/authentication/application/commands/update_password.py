@@ -5,7 +5,7 @@ from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import UserRepository
-from ..providers import CurrentUserProvider, PasswordProvider
+from ..providers import OAuth2Provider, PasswordProvider
 from src.modules.shared.application.providers import UnitOfWorkProvider
 
 
@@ -20,10 +20,10 @@ async def update_password(
     command: UpdatePasswordCommand,
     password_provider: PasswordProvider,
     user_repository: UserRepository,
-    current_user_provider: CurrentUserProvider,
+    oauth2_provider: OAuth2Provider,
     uow_provider: UnitOfWorkProvider,
 ):
-    current_user = await current_user_provider.get_current_user()
+    current_user = await oauth2_provider.get_current_user()
 
     if not password_provider.verify_password(
         plain_password=command.old_password, hashed_password=current_user.password

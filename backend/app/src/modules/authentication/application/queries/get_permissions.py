@@ -1,35 +1,27 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.domain.registries import PermissionRegistry
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.registries import PermissionRegistry
 
 from ...domain.repositories import RoleRepository
-from ...domain.services import UserHierarchyService
 from ..assemblers import PermissionAssembler
 from ..dtos import PermissionDto
-from ..providers import CurrentUserProvider
+from ..providers import OAuth2Provider
 
 
 @dataclass
-class GetPermissionsQuery(Query[list[PermissionDto]]):
-    user_id: GenericUUID
+class GetPermissionsQuery(Query[list[PermissionDto]]): ...
 
 
 @authentication_module.handler(GetPermissionsQuery)
 async def get_permissions(
-    query: GetPermissionsQuery,
     role_repository: RoleRepository,
     permission_assembler: PermissionAssembler,
-    current_user_provider: CurrentUserProvider,
-    user_hierarchy_service: UserHierarchyService,
+    oauth2_provider: OAuth2Provider,
 ) -> list[PermissionDto]:
-    current_user = await current_user_provider.get_current_user()
-    user = await user_hierarchy_service.is_descendant(
-        user_id=query.user_id, current_user_id=current_user.id
-    )
-    roles = await role_repository.get_by_user_id(user.id)
+    current_user = await oauth2_provider.get_current_user()
+    roles = await role_repository.get_by_user_id(current_user.id)
     permissions = {
         module_item_permission_name: PermissionRegistry.get_by_module_item_permission_name(
             module_item_permission_name

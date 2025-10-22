@@ -5,7 +5,7 @@ import io
 
 from src.utils import LogManager, MinioManager
 from typing import TYPE_CHECKING, Annotated
-from backend.app.src.api.schemas.scada_setting import CreateScada, UpdateScada
+from src.api.schemas.scada_setting import CreateScada, UpdateScada
 from src.database import SessionDep
 
 from src.repository import (

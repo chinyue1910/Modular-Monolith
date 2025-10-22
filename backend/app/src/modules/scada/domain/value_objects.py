@@ -1,14 +1,13 @@
-from src.seedwork.domain.value_objects import GenericUUID
-from dataclasses import dataclass
+from enum import IntEnum, StrEnum
 
 
-@dataclass(frozen=True)
-class ScadaId(GenericUUID): ...
+class ScadaPermission(IntEnum):
+    DISABLE = 0
+    READ = 1
+    READWRITE = 2
 
 
-@dataclass(frozen=True)
-class PlantId(GenericUUID): ...
-
-
-@dataclass(frozen=True)
-class UserId(GenericUUID): ...
+class ScadaPermissionMapper(StrEnum):
+    DISABLE = "無權限"
+    READ = "可讀"
+    READWRITE = "可讀可寫"

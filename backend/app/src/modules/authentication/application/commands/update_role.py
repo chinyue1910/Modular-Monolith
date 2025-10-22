@@ -1,15 +1,11 @@
 from dataclasses import dataclass, field
 
 
-from src.modules.shared.domain.registries import DocumentRegistry, PermissionRegistry
-from src.modules.shared.domain.value_objects import (
-    DocumentType,
-    PermissionName,
-    PlantId,
-    RoleId,
-    ScadaId,
-    UserId,
+from backend.app.src.seedwork.domain.registries import (
+    DocumentRegistry,
+    PermissionRegistry,
 )
+from src.modules.shared.domain.value_objects import DocumentType
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
@@ -28,7 +24,6 @@ class UpdateRoleCommand(Command):
     documents: list[DocumentType] = field(default_factory=list)
     scadas: list[CreateRoleScadaInput] = field(default_factory=list)
     current_user_id: UserId
-
 
 
 async def update_role(command: UpdateRoleCommand, role_repository: RoleRepository):

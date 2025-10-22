@@ -1,12 +1,12 @@
 from dataclasses import asdict, dataclass, field
 
-from src.modules.shared.domain.registries import PermissionRegistry
-from src.modules.shared.domain.value_objects import DocumentType, PlantId, ScadaId, UserId
+from backend.app.src.seedwork.domain.registries import PermissionRegistry
+from src.modules.shared.domain.value_objects import DocumentType
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import Scada
-from ...domain.factories import RoleFactory
 from ...domain.repositories import RoleRepository
 from ...domain.value_objects import ScadaAccessPermission
 from ..dtos import CreateRoleScadaInput
@@ -17,10 +17,9 @@ class CreateRoleCommand(Command):
     name: str
     active: bool = True
     permissions: list[str] = field(default_factory=list)
-    plants: list[PlantId] = field(default_factory=list)
+    plants: list[GenericUUID] = field(default_factory=list)
     documents: list[DocumentType] = field(default_factory=list)
     scadas: list[CreateRoleScadaInput] = field(default_factory=list)
-    current_user_id: UserId
 
 
 async def create_role(

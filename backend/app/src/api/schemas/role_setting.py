@@ -1,24 +1,21 @@
-from uuid import UUID
-
 from pydantic import BaseModel, field_validator
 
-from src.seedwork.domain.value_objects import DocumentType
 from src.modules.scada.domain.value_objects import ScadaPermission
+from src.seedwork.domain.value_objects import GenericUUID
 
-from .data_export import DocumentInfo
 from .authentication import PermissionModuleItem
 from .system_setting import PlantInfo
 
 
 class RoleInfo(BaseModel):
-    id: UUID
+    id: GenericUUID
     name: str
     active: bool
     creator: str | None = None
 
 
 class CreateRoleScadaPermission(BaseModel):
-    id: UUID
+    id: GenericUUID
     local: ScadaPermission
     remote: ScadaPermission
 
@@ -36,7 +33,6 @@ class RoleScadaPermissionInfo(CreateRoleScadaPermission):
 class RoleResponse(RoleInfo):
     permissions: list[PermissionModuleItem]
     plants: list[PlantInfo]
-    documents: list[DocumentInfo]
     scadas: list[RoleScadaPermissionInfo]
 
 
@@ -44,8 +40,7 @@ class CreateRole(BaseModel):
     name: str
     active: bool = True
     permissions: list[str] = []
-    plants: list[UUID] = []
-    documents: list[DocumentType] = []
+    plants: list[GenericUUID] = []
     scadas: list[CreateRoleScadaPermission] = []
 
 

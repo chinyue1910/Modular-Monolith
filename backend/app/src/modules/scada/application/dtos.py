@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from ..domain.value_objects import ScadaId
+
+from src.seedwork.domain.value_objects import GenericUUID
 
 
 @dataclass(kw_only=True)
 class ScadaDto:
-    id: ScadaId
+    id: GenericUUID
     name: str
     active: bool
     json_setting: str | None = None

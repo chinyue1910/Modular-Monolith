@@ -1,6 +1,5 @@
 from dataclasses import asdict
 from pathlib import Path
-from src.seedwork.domain.value_objects import GenericUUID
 
 from fastapi import APIRouter, Depends, status
 
@@ -10,15 +9,15 @@ from src.modules.authentication.application.commands import (
     UpdateRoleCommand,
 )
 from src.modules.authentication.application.queries import (
-    GetAllowableRolesQuery,
-    GetDocumentsQuery,
-    GetPermissionsQuery,
+    GetCreatedRolesQuery,
     GetRoleQuery,
     GetScadasQuery,
+    GetPermissionsQuery,
+    GetPlantsQuery,
 )
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
-from ..schemas.data_export import DocumentInfo
 from ..schemas.paginate import PaginationResponse
 from ..schemas.role_setting import (
     CreateRole,
@@ -38,18 +37,18 @@ router = APIRouter(
 
 
 @router.get(
-    "/users/{user_id}/allowable_roles",
+    "/created_roles",
     summary="取得所有角色資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PaginationResponse[RoleInfo],
 )
-async def get_all_roles(
-    user_id: GenericUUID, application: ApplicationDep, pagination: PaginationQueryDep
-):
-    query = GetAllowableRolesQuery(user_id=user_id)
-    total, roles = await application.execute_query(query, pagination)
+async def get_all_roles(application: ApplicationDep, pagination: PaginationQueryDep):
+    query = GetCreatedRolesQuery()
+    total, created_roles = await application.execute_query(query, pagination)
     return PaginationResponse[RoleInfo](
-        **asdict(pagination), total=total, items=[RoleInfo(**asdict(role)) for role in roles]
+        **asdict(pagination),
+        total=total,
+        items=[RoleInfo(**asdict(created_role)) for created_role in created_roles],
     )
 
 
@@ -66,8 +65,8 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
         **asdict(role),
         permissions=[
             PermissionModuleItem(
-                operation_en_name=permission.operation_en_name,
-                operation_zh_name=permission.operation_zh_name,
+                operation_en=permission.operation_en_name,
+                operation_zh=permission.operation_zh_name,
                 item_en_name=permission.module_item_en_name,
                 item_zh_name=permission.module_item_zh_name,
                 module_en_name=permission.module_en_name,
@@ -76,7 +75,6 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
             for permission in role.permissions
         ],
         plants=[PlantInfo(**asdict(plant)) for plant in role.plants],
-        documents=[DocumentInfo(**asdict(document)) for document in role.documents],
         scadas=[RoleScadaPermissionInfo(**asdict(scada)) for scada in role.scadas],
     )
 
@@ -87,8 +85,8 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[PlantInfo],
 )
-async def get_plants(application: ApplicationDep, current_user_id: CurrentUserDep):
-    query = GetPlantsQuery(current_user_id=current_user_id)
+async def get_plants(application: ApplicationDep):
+    query = GetPlantsQuery()
     plants = await application.execute_query(query)
     return [PlantInfo(**asdict(plant)) for plant in plants]
 
@@ -99,8 +97,8 @@ async def get_plants(application: ApplicationDep, current_user_id: CurrentUserDe
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[PermissionModuleItem],
 )
-async def get_permissions(application: ApplicationDep, current_user_id: CurrentUserDep):
-    query = GetPermissionsQuery(current_user_id=current_user_id)
+async def get_permissions(application: ApplicationDep):
+    query = GetPermissionsQuery()
     permissions = await application.execute_query(query)
     return [
         PermissionModuleItem(
@@ -121,8 +119,8 @@ async def get_permissions(application: ApplicationDep, current_user_id: CurrentU
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[DocumentInfo],
 )
-async def get_role_documents(application: ApplicationDep, current_user_id: CurrentUserDep):
-    query = GetDocumentsQuery(current_user_id=current_user_id)
+async def get_documents(application: ApplicationDep):
+    query = GetDocumentsQuery()
     documents = await application.execute_query(query)
     return [DocumentInfo(**asdict(document)) for document in documents]
 
@@ -133,8 +131,8 @@ async def get_role_documents(application: ApplicationDep, current_user_id: Curre
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[RoleScadaPermissionInfo],
 )
-async def get_role_scadas(application: ApplicationDep, current_user_id: CurrentUserDep):
-    query = GetScadasQuery(current_user_id=current_user_id)
+async def get_scadas(application: ApplicationDep):
+    query = GetScadasQuery()
     scadas = await application.execute_query(query)
     return [
         RoleScadaPermissionInfo(
@@ -154,9 +152,7 @@ async def get_role_scadas(application: ApplicationDep, current_user_id: CurrentU
     status_code=status.HTTP_201_CREATED,
     response_model=RoleResponse,
 )
-async def create_role(
-    data: CreateRole, application: ApplicationDep, current_user_id: CurrentUserDep
-):
+async def create_role(data: CreateRole, application: ApplicationDep):
     command = CreateRoleCommand(
         name=data.name,
         active=data.active,
@@ -164,7 +160,6 @@ async def create_role(
         plants=data.plants,
         documents=data.documents,
         scadas=data.scadas,
-        current_user_id=current_user_id,
     )
     await application.execute_command(command, current_user_id=current_user_id)
 
