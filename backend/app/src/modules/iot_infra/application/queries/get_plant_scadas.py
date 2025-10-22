@@ -1,13 +1,13 @@
 from dataclasses import asdict, dataclass
 
-from src.modules.scada.application import scada_module
+from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ...application.dtos import ScadaDto
 from ...domain.repositories import ScadaRepository
 from ...domain.services import AccessPolicyService
-from ..dtos import ScadaDto
 
 
 @dataclass
@@ -15,7 +15,7 @@ class GetPlantScadasQuery(Query[list[ScadaDto]]):
     plant_id: GenericUUID | None = None
 
 
-@scada_module.handler(GetPlantScadasQuery)
+@iot_infra_module.handler(GetPlantScadasQuery)
 async def get_plant_scadas(
     query: GetPlantScadasQuery,
     pagination: PaginationQuery | None,

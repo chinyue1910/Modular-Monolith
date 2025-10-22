@@ -1,19 +1,20 @@
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
-from dataclasses import asdict
 
 from fastapi import APIRouter, Body, Depends, status
 
-from src.modules.iot_infra.application.queries import GetPlantQuery, GetUserPlantsQuery
 from src.modules.iot_infra.application.commands import (
     CreatePlantCommand,
-    UpdatePlantCommand,
     DeletePlantCommand,
+    UpdatePlantCommand,
 )
+from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.iot_infra.application.queries import GetPlantQuery, GetPlantsQuery
 
-from ..dependencies import ApplicationDep, CurrentUserDep, PaginationQueryDep, authenticate
+from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.system_setting import PlantInfo, PlantResponse, CreatePlant, UpdatePlant
+from ..schemas.system_setting import CreatePlant, PlantInfo, PlantResponse, UpdatePlant
 
 module_item = Path(__file__).parents[2].name
 
@@ -28,15 +29,11 @@ router = APIRouter(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PaginationResponse[PlantInfo],
 )
-async def get_all_plants(
-    application: ApplicationDep,
-    pagination: PaginationQueryDep[PlantInfo],
-    current_user_id: CurrentUserDep,
-):
-    query = GetUserPlantsQuery(current_user_id=current_user_id)
+async def get_all_plants(application: ApplicationDep, pagination: PaginationQueryDep):
+    query = GetPlantsQuery()
     total, plants = await application.execute_query(query, pagination)
     return PaginationResponse[PlantInfo](
-        total=total, items=[PlantInfo(**asdict(plant)) for plant in plants]
+        **asdict(pagination), total=total, items=[PlantInfo(**asdict(plant)) for plant in plants]
     )
 
 
@@ -46,10 +43,8 @@ async def get_all_plants(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PlantResponse,
 )
-async def get_single_plant(
-    plant_id: int, application: ApplicationDep, current_user_id: CurrentUserDep
-):
-    query = GetPlantQuery(current_user_id=current_user_id, plant_id=plant_id)
+async def get_single_plant(plant_id: GenericUUID, application: ApplicationDep):
+    query = GetPlantQuery(plant_id=plant_id)
     plant = await application.execute_query(query)
     return PlantResponse(**asdict(plant))
 
@@ -62,10 +57,8 @@ async def get_single_plant(
     ],
     status_code=status.HTTP_201_CREATED,
 )
-async def create_plant(
-    data: CreatePlant, application: ApplicationDep, current_user_id: CurrentUserDep
-):
-    command = CreatePlantCommand(current_user_id=current_user_id, data=data)
+async def create_plant(data: CreatePlant, application: ApplicationDep):
+    command = CreatePlantCommand(data=data)
     await application.execute_command(command)
 
 

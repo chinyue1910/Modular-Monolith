@@ -15,7 +15,4 @@ class PlantAssembler:
             if plant.created_by_id
             else None
         )
-        return PlantDto(
-            **asdict(plant),
-            creator=user.name if user else None,
-        )
+        return PlantDto(**asdict(plant), creator=user.name if user else None)

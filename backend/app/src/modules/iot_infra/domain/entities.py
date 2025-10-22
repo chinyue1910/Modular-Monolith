@@ -4,7 +4,17 @@ from datetime import datetime
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
 
+from .events import PlantCreatedEvent
 from .value_objects import Address, Geolocation
+
+
+@dataclass(kw_only=True)
+class Scada(Entity):
+    name: str
+    active: bool
+    json_setting: str | None = None
+    page: str | None = None
+    path: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -41,11 +51,11 @@ class Tag(Entity):
 class Node(AggregateRoot):
     name: str
     remark: str | None = None
-    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    tags: list[Tag] = field(default_factory=list, repr=False)
 
 
 @dataclass(kw_only=True)
-class Gateway(AggregateRoot):
+class Gateway(Entity):
     name: str
     vendor: str | None = None
     description: str | None = None
@@ -63,6 +73,28 @@ class Plant(AggregateRoot):
     created_at: datetime = field(default_factory=datetime.now)
     created_by_id: GenericUUID | None = None
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    role_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    gateway_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    gateways: list[Gateway] = field(default_factory=list, repr=False)
     remark: str | None = None
+
+    @staticmethod
+    def create(
+        plant_uid: str,
+        name: str,
+        tenant_id: GenericUUID,
+        country: str | None = None,
+        state: str | None = None,
+        city: str | None = None,
+        address: str | None = None,
+        longitude: float | None = None,
+        latitude: float | None = None,
+    ) -> "Plant":
+        plant = Plant(
+            id=GenericUUID.next_id(),
+            plant_uid=plant_uid,
+            tenant_id=tenant_id,
+            name=name,
+            location=Geolocation(longitude=longitude, latitude=latitude),
+            address=Address(country=country, state=state, city=city, address=address),
+        )
+        plant.register_event(PlantCreatedEvent(plant_id=plant.id))
+        return plant

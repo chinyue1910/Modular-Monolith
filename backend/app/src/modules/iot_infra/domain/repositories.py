@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Gateway, Node, Plant, Tag, User
+from .entities import Gateway, Node, Plant, Scada, Tag, User
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -60,9 +60,7 @@ class UserRepository(GenericRepository[User], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, skip_filter: bool = False
-    ) -> list[User]:
+    async def get_by_plant_id(self, plant_id: GenericUUID, skip_filter: bool = False) -> list[User]:
         raise NotImplementedError()
 
     @abstractmethod
@@ -72,4 +70,42 @@ class UserRepository(GenericRepository[User], ABC):
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[User]:
+        raise NotImplementedError()
+
+
+class ScadaRepository(GenericRepository[Scada], ABC):
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Scada]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Scada]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Scada] | tuple[int, list[Scada]]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Scada]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Scada]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Scada] | tuple[int, list[Scada]]:
         raise NotImplementedError()

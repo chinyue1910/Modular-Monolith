@@ -13,8 +13,7 @@ from src.modules.authentication.application.queries import (
     GetPermissionsQuery,
     GetRoleQuery,
 )
-from src.modules.iot_infra.application.queries import GetPlantsQuery
-from src.modules.scada.application.queries import GetPlantScadasQuery
+from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetPlantsQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
@@ -24,8 +23,8 @@ from ..schemas.role_setting import (
     PermissionModuleItem,
     RoleInfo,
     RoleResponse,
-    UpdateRole,
     ScadaInfo,
+    UpdateRole,
 )
 from ..schemas.system_setting import PlantInfo
 

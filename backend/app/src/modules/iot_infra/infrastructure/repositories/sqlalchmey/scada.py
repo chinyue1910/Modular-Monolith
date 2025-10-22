@@ -1,0 +1,76 @@
+from dataclasses import asdict
+from typing import overload
+
+from sqlalchemy import select
+
+from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+
+from ....domain.entities import Scada as ScadaEntity
+from ....domain.repositories import ScadaRepository
+from ...models import Plant as PlantModel
+from ...models import Role as RoleModel
+from ...models import Scada as ScadaModel
+from ...models import User as UserModel
+
+
+class SqlAlchemyScadaRepository(
+    ScadaRepository, SqlAlchemyGenericRepository[ScadaEntity, ScadaModel]
+):
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[ScadaEntity]: ...
+
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[ScadaEntity]]: ...
+
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
+        stmt = select(ScadaModel).where(ScadaModel.plant_id == plant_id)
+
+        if page is not None and size is not None:
+            total, scadas = await self._paginate(stmt, page, size)
+            return total, [await self._get_entity(scada) for scada in scadas]
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[ScadaEntity]: ...
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[ScadaEntity]]: ...
+
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
+        stmt = (
+            select(ScadaModel)
+            .join(ScadaModel.plant)
+            .join(PlantModel.roles)
+            .where(
+                RoleModel.users.any(UserModel.id == user_id),
+                RoleModel.active.is_(True),
+            )
+        )
+
+        if page is not None and size is not None:
+            total, scadas = await self._paginate(stmt, page, size)
+            return total, [await self._get_entity(scada) for scada in scadas]
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def __entity_to_model(self, entity: ScadaEntity) -> ScadaModel:
+        return ScadaModel(**asdict(entity))
+
+    async def __model_to_entity(self, model: ScadaModel) -> ScadaEntity:
+        return ScadaEntity(**model.__dict__)

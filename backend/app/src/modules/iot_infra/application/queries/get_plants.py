@@ -15,7 +15,6 @@ class GetPlantsQuery(Query[list[PlantDto]]):
 
 @iot_infra_module.handler(GetPlantsQuery)
 async def get_plants(
-    query: GetPlantsQuery,
     pagination: PaginationQuery | None,
     plant_repository: PlantRepository,
     plant_assembler: PlantAssembler,

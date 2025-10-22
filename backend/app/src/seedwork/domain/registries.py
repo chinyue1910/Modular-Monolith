@@ -246,9 +246,24 @@ class PermissionRegistry:
             zh_name="電能可視化設定",
             module=_modules["plant_manage"],
         ),
-        "system_setting": ModuleItem(
-            en_name="system_setting",
-            zh_name="系統設定",
+        "plant_setting": ModuleItem(
+            en_name="plant_setting",
+            zh_name="案場設定",
+            module=_modules["system_setting"],
+        ),
+        "gateway_setting": ModuleItem(
+            en_name="gateway_setting",
+            zh_name="收集器設定",
+            module=_modules["system_setting"],
+        ),
+        "node_setting": ModuleItem(
+            en_name="node_setting",
+            zh_name="群組設定",
+            module=_modules["system_setting"],
+        ),
+        "tag_setting": ModuleItem(
+            en_name="tag_setting",
+            zh_name="點位設定",
             module=_modules["system_setting"],
         ),
         "role_setting": ModuleItem(
@@ -319,15 +334,85 @@ class PermissionRegistry:
             zh_name="刪除角色",
             module_item=_module_items["role_setting"],
         ),
-        "system_setting:view_page": Permission(
+        "plant_setting:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["system_setting"],
+            module_item=_module_items["plant_setting"],
         ),
-        "system_setting:update_setting": Permission(
-            en_name="update_setting",
-            zh_name="更新設定",
-            module_item=_module_items["system_setting"],
+        "plant_setting:create_plant": Permission(
+            en_name="create_plant",
+            zh_name="建立案場",
+            module_item=_module_items["plant_setting"],
+        ),
+        "plant_setting:update_plant": Permission(
+            en_name="update_plant",
+            zh_name="修改案場",
+            module_item=_module_items["plant_setting"],
+        ),
+        "plant_setting:delete_plant": Permission(
+            en_name="delete_plant",
+            zh_name="刪除案場",
+            module_item=_module_items["plant_setting"],
+        ),
+        "gateway_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["gateway_setting"],
+        ),
+        "gateway_setting:create_gateway": Permission(
+            en_name="create_gateway",
+            zh_name="建立收集器",
+            module_item=_module_items["gateway_setting"],
+        ),
+        "gateway_setting:update_gateway": Permission(
+            en_name="update_gateway",
+            zh_name="修改收集器",
+            module_item=_module_items["gateway_setting"],
+        ),
+        "gateway_setting:delete_gateway": Permission(
+            en_name="delete_gateway",
+            zh_name="刪除收集器",
+            module_item=_module_items["gateway_setting"],
+        ),
+        "node_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["node_setting"],
+        ),
+        "node_setting:create_gateway": Permission(
+            en_name="create_node",
+            zh_name="建立群組",
+            module_item=_module_items["node_setting"],
+        ),
+        "node_setting:update_gateway": Permission(
+            en_name="update_node",
+            zh_name="修改群組",
+            module_item=_module_items["node_setting"],
+        ),
+        "node_setting:delete_gateway": Permission(
+            en_name="delete_node",
+            zh_name="刪除群組",
+            module_item=_module_items["node_setting"],
+        ),
+        "tag_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["tag_setting"],
+        ),
+        "tag_setting:create_gateway": Permission(
+            en_name="create_tag",
+            zh_name="建立點位",
+            module_item=_module_items["tag_setting"],
+        ),
+        "tag_setting:update_gateway": Permission(
+            en_name="update_tag",
+            zh_name="修改點位",
+            module_item=_module_items["tag_setting"],
+        ),
+        "tag_setting:delete_gateway": Permission(
+            en_name="delete_tag",
+            zh_name="刪除點位",
+            module_item=_module_items["tag_setting"],
         ),
         "scada_setting:view_page": Permission(
             en_name="view_page",

@@ -16,3 +16,14 @@ class PlantDto:
     latitude: float | None = None
     created_at: datetime | None = None
     creator: str | None = None
+
+
+@dataclass(kw_only=True)
+class ScadaDto:
+    id: GenericUUID
+    name: str
+    active: bool
+    json_setting: str | None = None
+    page: str | None = None
+    path: str | None = None
+    created_at: datetime
