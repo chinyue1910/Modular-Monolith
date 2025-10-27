@@ -24,3 +24,36 @@ class PlantMustBeAccessibleByCurrentUserRule(BusinessRule):
 
     def is_broken(self) -> bool:
         return self.plant_id not in self.plant_ids
+
+
+@dataclass(kw_only=True)
+class GatewayMustBeAccessibleByCurrentUserRule(BusinessRule):
+    _message: str = "無權限查看該Gateway"
+
+    gateway_id: GenericUUID
+    gateway_ids: list[GenericUUID]
+
+    def is_broken(self) -> bool:
+        return self.gateway_id not in self.gateway_ids
+
+
+@dataclass(kw_only=True)
+class TagMustBeAccessibleByCurrentUserRule(BusinessRule):
+    _message: str = "無權限查看該Tag"
+
+    tag_id: GenericUUID
+    tag_ids: list[GenericUUID]
+
+    def is_broken(self) -> bool:
+        return self.tag_id not in self.tag_ids
+
+
+@dataclass(kw_only=True)
+class ScadaMustBeAccessibleByCurrentUserRule(BusinessRule):
+    _message: str = "無權限查看該Scada"
+
+    scada_id: GenericUUID
+    scada_ids: list[GenericUUID]
+
+    def is_broken(self) -> bool:
+        return self.scada_id not in self.scada_ids

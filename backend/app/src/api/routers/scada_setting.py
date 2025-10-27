@@ -1,21 +1,27 @@
 import re
+from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 
-from ..dependencies import CurrentUserDep, PaginationQueryDep, authenticate, ApplicationDep
+from src.modules.iot_infra.application.commands import (
+    CreateScadaCommand,
+    DeleteScadaCommand,
+    UpdateScadaCommand,
+)
+from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetScadaQuery
+from src.seedwork.domain.value_objects import GenericUUID
+
+from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from src.modules.iot_infra.application.queries import GetPlantQuery
 from ..schemas.scada_setting import (
     CreateScada,
     ScadaInfo,
     ScadaModuleInfo,
     ScadaResponse,
-    TagInfo,
     UpdateScada,
 )
-from uuid import UUID
 
 module_item = Path(__file__).parents[2].name
 
@@ -31,89 +37,69 @@ router = APIRouter(
     response_model=PaginationResponse[ScadaInfo],
 )
 async def get_all_scadas(
-    plant_id: UUID,
-    application: ApplicationDep,
-    pagination: PaginationQueryDep[ScadaInfo],
-    current_user_id: CurrentUserDep,
+    plant_id: GenericUUID, application: ApplicationDep, pagination: PaginationQueryDep
 ):
-    query = GetPlantQuery(plant_id=plant_id, current_user_id=current_user_id)
-    return await pagination.paginate(query, application)
+    query = GetPlantScadasQuery(plant_id=plant_id)
+    total, scadas = await application.execute_query(query, pagination=pagination)
+    return PaginationResponse[ScadaInfo](
+        **asdict(pagination),
+        total=total,
+        items=[ScadaInfo(**asdict(scada)) for scada in scadas],
+    )
 
 
 @router.get(
     "/scadas/{scada_id}",
     summary="取得 scada 資訊",
-    dependencies=[Depends(authenticate(permissions=["view_page"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=ScadaResponse,
 )
-async def get_single_scada(
-    scada_id: UUID, application: ApplicationDep, current_user_id: CurrentUserDep
-):
-    scada = await scada_setting_service.access_check(scada_id=scada_id, current_user=current_user)
-    return ScadaResponse.from_orm(scada)
+async def get_single_scada(scada_id: GenericUUID, application: ApplicationDep):
+    query = GetScadaQuery(scada_id=scada_id)
+    scada = await application.execute_query(query)
+    return ScadaResponse(**asdict(scada))
 
 
 @router.post(
     "/plants/{plant_id}/scadas",
     summary="建立 scada",
-    dependencies=[Depends(authenticate(permissions=["create_scada"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_scada"]))],
     status_code=status.HTTP_201_CREATED,
-    response_model=ScadaInfo,
 )
-async def create_scada(
-    plant_id: UUID,
-    plant_setting_service: PlantSettingServiceDep,
-    application: ApplicationDep,
-    data: CreateScada,
-    current_user_id: CurrentUserDep,
-):
-    await plant_setting_service.access_check(plant_id=plant_id, current_user=current_user)
-    scada = await scada_setting_service.create_scada(plant_id=plant_id, data=data)
-    return scada
+async def create_scada(plant_id: GenericUUID, application: ApplicationDep, data: CreateScada):
+    command = CreateScadaCommand(**data.model_dump(), plant_id=plant_id)
+    await application.execute_command(command)
 
 
 @router.patch(
     "/scadas/{scada_id}",
     summary="更新 scada",
-    dependencies=[Depends(authenticate(permissions=["update_scada"]))],
-    response_model=ScadaInfo,
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_scada"]))],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
-async def update_scada(
-    scada_id: UUID,
-    application: ApplicationDep,
-    data: UpdateScada,
-    current_user_id: CurrentUserDep,
-):
-    scada = await scada_setting_service.update_scada(
-        scada_id=scada_id, data=data, current_user=current_user
-    )
-    return scada
+async def update_scada(scada_id: GenericUUID, application: ApplicationDep, data: UpdateScada):
+    command = UpdateScadaCommand(**data.model_dump(), scada_id=scada_id)
+    await application.execute_command(command)
 
 
 @router.delete(
     "/scadas/{scada_id}",
     summary="刪除 scada",
-    dependencies=[Depends(authenticate(permissions=["delete_scada"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["delete_scada"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
-async def delete_scada(
-    scada_id: UUID, application: ApplicationDep, current_user_id: CurrentUserDep
-):
-    await scada_setting_service.delete_scada(scada_id=scada_id, current_user=current_user)
+async def delete_scada(scada_id: GenericUUID, application: ApplicationDep):
+    command = DeleteScadaCommand(scada_id=scada_id)
+    await application.execute_command(command)
 
 
 @router.get(
     "/scadas/{scada_id}/images/{image_id}",
     summary="取得 scada 圖片",
-    dependencies=[Depends(authenticate(permissions=["view_page"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_class=StreamingResponse,
 )
-async def get_scada_image(
-    scada_id: UUID,
-    image_id: int,
-    application: ApplicationDep,
-    current_user_id: CurrentUserDep,
-):
+async def get_scada_image(scada_id: GenericUUID, image_id: str, application: ApplicationDep):
     return await scada_setting_service.get_scada_image(
         scada_id=scada_id, image_id=image_id, current_user=current_user
     )
@@ -122,7 +108,7 @@ async def get_scada_image(
 @router.post(
     "/scadas/{scada_id}/images/{image_id}",
     summary="上傳 scada 圖片",
-    dependencies=[Depends(authenticate(permissions=["update_scada"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_scada"]))],
     status_code=status.HTTP_201_CREATED,
 )
 async def upload_scada_image(
@@ -169,7 +155,7 @@ async def get_scada_module_image(
 @router.get(
     "/plants/{plant_id}/tags",
     summary="取得 plant 的所有 tags",
-    dependencies=[Depends(authenticate(permissions=["view_page"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[TagInfo],
 )
 async def get_plant_tags(

@@ -16,8 +16,8 @@ class Gateway(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(nullable=False)
     vendor: Mapped[str | None]
     description: Mapped[str | None]
-    client_id: Mapped[str | None]
-    ip: Mapped[str | None]
+    client_id: Mapped[str] = mapped_column(nullable=False)
+    ip: Mapped[str] = mapped_column(nullable=False)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="gateways")

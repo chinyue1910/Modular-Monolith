@@ -7,11 +7,11 @@ from ..dtos import PlantDto
 
 class PlantAssembler:
     def __init__(self, user_repository: UserRepository):
-        self.user_repository = user_repository
+        self._user_repository = user_repository
 
     async def to_dto(self, plant: Plant) -> PlantDto:
         user = (
-            await self.user_repository.get_by_id(plant.created_by_id)
+            await self._user_repository.get_by_id(plant.created_by_id)
             if plant.created_by_id
             else None
         )

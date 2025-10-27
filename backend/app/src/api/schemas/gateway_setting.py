@@ -1,8 +1,6 @@
 from datetime import datetime
 from ipaddress import IPv4Address
-from typing import Self
 
-from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict
 
 from src.seedwork.domain.value_objects import GenericUUID
@@ -33,131 +31,13 @@ class GatewayResponse(GatewayInfo):
 
 
 class CreateGateway(BaseModel):
+    client_id: str
+    username: str
+    peername: IPv4Address
+    topic: str
+
+
+class UpdateGateway(BaseModel):
     name: str
     vendor: str | None = None
     description: str | None = None
-    client_id: str | None = None
-    ip: IPv4Address | None = None
-
-
-class UpdateGateway(CreateGateway): ...
-
-
-class DeviceInfo(BaseModel):
-    id: int
-    name: str
-    station_name: str
-    type: DeviceType
-    remark: str | None = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-    @classmethod
-    def from_orm(cls, device: "Node") -> Self:
-        return cls(**jsonable_encoder(device), station_name=device.station_name)
-
-
-class DeviceResponse(DeviceInfo):
-    plant_id: int
-    plant_name: str | None = None
-    created_at: datetime
-    creator: str | None = None
-
-    model_config = ConfigDict(
-        from_attributes=True, json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
-    )
-
-
-class CreateDevice(BaseModel):
-    name: str
-    type: DeviceType
-    remark: str | None = None
-
-
-class UpdateDevice(CreateDevice): ...
-
-
-class BindingTagInfo(BaseModel):
-    id: int
-    name: str | None = None
-    tag_uid: str
-    column: str | None = None
-    topic: str
-    control: bool
-    group: str
-    gateway_name: str | None = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-    @classmethod
-    def from_orm(cls, tag: "Tag") -> Self:
-        return cls(**jsonable_encoder(tag), gateway_name=tag.gateway_name)
-
-
-class DeviceBindingTagInfo(BaseModel):
-    id: int
-    name: str
-    plant_name: str
-    station_name: str
-    binding_tags: list[BindingTagInfo] = []
-
-    model_config = ConfigDict(from_attributes=True)
-
-    @classmethod
-    def from_orm(cls, device: "Node") -> Self:
-        return cls(
-            **jsonable_encoder(device),
-            plant_name=device.plant_name,
-            station_name=device.station_name,
-            binding_tags=[BindingTagInfo.from_orm(tag) for tag in device.tags if tag.is_binding],
-        )
-
-
-class UnbindingTagInfo(BaseModel):
-    id: int
-    plant_name: str
-    tag_uid: str
-    topic: str
-    created_at: datetime
-
-    model_config = ConfigDict(
-        from_attributes=True, json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
-    )
-
-    @classmethod
-    def from_orm(cls, tag: "Tag") -> Self:
-        return cls(**jsonable_encoder(tag), plant_name=tag.plant_name)
-
-
-class TagInfo(BaseModel):
-    id: int
-    tag_uid: str
-    name: str
-    column: str
-    topic: str
-    gateway_id: int
-
-
-class TagResponse(BindingTagInfo):
-    plant_id: int
-    plant_name: str
-    station_name: str
-    gateway_name: str
-    device_name: str
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = ConfigDict(
-        from_attributes=True, json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
-    )
-
-
-class UpdateTag(BaseModel):
-    device_id: int
-
-
-class BindingTag(BaseModel):
-    tag_id: int
-    column: str
-    name: str
-    gateway_id: int

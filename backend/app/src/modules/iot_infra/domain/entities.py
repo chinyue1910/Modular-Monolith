@@ -6,7 +6,21 @@ from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .events import PlantCreatedEvent
-from .value_objects import Address, Geolocation
+from .value_objects import Address, Geolocation, UiRoute
+
+
+@dataclass(kw_only=True)
+class ScadaModuleItem(Entity):
+    en_name: str
+    zh_name: str
+    image_name: str | None = None
+
+
+@dataclass(kw_only=True)
+class ScadaModule(Entity):
+    en_name: str
+    zh_name: str
+    module_items: list[ScadaModuleItem] = field(default_factory=list, repr=False)
 
 
 @dataclass(kw_only=True)
@@ -14,8 +28,43 @@ class Scada(AggregateRoot):
     name: str
     active: bool
     json_setting: str | None = None
-    page: str | None = None
-    path: str | None = None
+    route: UiRoute
+    plant_id: GenericUUID
+    created_by_id: GenericUUID | None = None
+    created_at: datetime = field(default_factory=datetime.now)
+    modules: list[ScadaModule] = field(default_factory=list, repr=False)
+
+    def rename(self, new_name: str) -> None:
+        self.name = new_name
+
+    def activate(self) -> None:
+        self.active = True
+
+    def deactivate(self) -> None:
+        self.active = False
+
+    def update_route(self, page: str, path: str) -> None:
+        self.route = UiRoute(page=page, path=path)
+
+    def update_json_setting(self, json_setting: str | None = None) -> None:
+        self.json_setting = json_setting
+
+    @staticmethod
+    def create(
+        name: str,
+        plant_id: GenericUUID,
+        page: str,
+        path: str,
+        active: bool = True,
+    ) -> "Scada":
+        scada = Scada(
+            id=GenericUUID.next_id(),
+            name=name,
+            route=UiRoute(page=page, path=path),
+            plant_id=plant_id,
+            active=active,
+        )
+        return scada
 
 
 @dataclass(kw_only=True)
@@ -38,13 +87,45 @@ class User(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Tag(Entity):
-    name: str | None
+class Tag(AggregateRoot):
+    name: str
     topic: str
     control: bool
     remark: str | None = None
     plant_uid: str
-    gateway_id: GenericUUID
+    gateway_id: GenericUUID | None = None
+    created_at: datetime = field(default_factory=datetime.now)
+    updated_at: datetime = field(default_factory=datetime.now)
+
+    def enable_control(self) -> None:
+        self.control = True
+
+    def disable_control(self) -> None:
+        self.control = False
+
+    def rename(self, new_name: str) -> None:
+        self.name = new_name
+
+    def update_remark(self, remark: str | None = None) -> None:
+        self.remark = remark
+
+    @staticmethod
+    def create(
+        plant_uid: str,
+        name: str,
+        topic: str,
+        control: bool,
+        gateway_id: GenericUUID | None = None,
+    ) -> "Tag":
+        tag = Tag(
+            id=GenericUUID.next_id(),
+            name=name,
+            topic=topic,
+            control=control,
+            plant_uid=plant_uid,
+            gateway_id=gateway_id,
+        )
+        return tag
 
 
 @dataclass(kw_only=True)
@@ -59,8 +140,39 @@ class Gateway(AggregateRoot):
     name: str
     vendor: str | None = None
     description: str | None = None
-    client_id: str | None = None
-    ip: IPv4Address | None = None
+    client_id: str
+    ip: IPv4Address
+    plant_id: GenericUUID
+    created_at: datetime = field(default_factory=datetime.now)
+    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+
+    def rename(self, new_name: str) -> None:
+        self.name = new_name
+
+    def update_vendor(self, vendor: str | None = None) -> None:
+        self.vendor = vendor
+
+    def update_description(self, description: str | None = None) -> None:
+        self.description = description
+
+    def update_ip(self, ip: IPv4Address) -> None:
+        self.ip = ip
+
+    @staticmethod
+    def create(
+        name: str,
+        plant_id: GenericUUID,
+        client_id: str,
+        ip: IPv4Address,
+    ) -> "Gateway":
+        gateway = Gateway(
+            id=GenericUUID.next_id(),
+            name=name,
+            client_id=client_id,
+            ip=ip,
+            plant_id=plant_id,
+        )
+        return gateway
 
 
 @dataclass(kw_only=True)
@@ -75,6 +187,7 @@ class Plant(AggregateRoot):
     roles: list[Role] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     gateway_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     remark: str | None = None
 
     def attach_roles(self, roles: list[Role]) -> None:

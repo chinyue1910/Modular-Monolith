@@ -14,23 +14,23 @@ if TYPE_CHECKING:
 
 class Tag(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    name: Mapped[str | None]
+    name: Mapped[str] = mapped_column(nullable=False)
     topic: Mapped[str] = mapped_column(nullable=False)
     control: Mapped[bool] = mapped_column(nullable=False)
     remark: Mapped[str | None]
 
     plant_uid: Mapped[str] = mapped_column(
-        ForeignKey("plants.plant_uid"), Computed("split_part(topic, '/', 2)", persisted=True)
+        ForeignKey("plants.plant_uid"), Computed("split_part(topic, '/', 1)", persisted=True)
     )
     tag_uid: Mapped[str] = mapped_column(
-        Computed("split_part(topic, '/', 5)", persisted=True), unique=True
+        Computed("split_part(topic, '/', 2)", persisted=True), unique=True
     )
 
     nodes: Mapped[list["Node"]] = relationship(
         back_populates="tags", secondary="node_tags", passive_deletes=True
     )
 
-    gateway_id: Mapped[int | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))
+    gateway_id: Mapped[UUID | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))
     gateway: Mapped["Gateway"] = relationship(back_populates="tags")
 
     plant: Mapped["Plant"] = relationship(

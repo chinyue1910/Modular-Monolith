@@ -15,8 +15,8 @@ class Scada(Base, TimestampMixin, OperationMixin):
     name: Mapped[str] = mapped_column(nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
     json_setting: Mapped[Any | None] = mapped_column(JSON)
-    page: Mapped[str | None] = mapped_column(nullable=True)
-    path: Mapped[str | None] = mapped_column(nullable=True)
+    page: Mapped[str] = mapped_column(nullable=False)
+    path: Mapped[str] = mapped_column(nullable=False)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="scadas")

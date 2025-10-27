@@ -74,7 +74,7 @@ class Application(ApplicationModule, EventBus):
 
         return result
 
-    async def execute_command(self, command: Command):
+    async def execute_command(self, command: Command) -> None:
         try:
             for handler in self.iterate_handlers(command):
                 return await self.call(handler, command)

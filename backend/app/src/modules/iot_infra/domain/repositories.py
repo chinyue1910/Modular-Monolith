@@ -62,11 +62,72 @@ class GatewayRepository(GenericRepository[Gateway], ABC):
     ) -> list[Gateway] | tuple[int, list[Gateway]]:
         raise NotImplementedError()
 
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Gateway]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Gateway]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Gateway] | tuple[int, list[Gateway]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_client_id(self, client_id: str) -> Gateway | None:
+        raise NotImplementedError()
+
 
 class NodeRepository(GenericRepository[Node], ABC): ...
 
 
-class TagRepository(GenericRepository[Tag], ABC): ...
+class TagRepository(GenericRepository[Tag], ABC):
+    @overload
+    async def get_by_plant_uid(
+        self, plant_uid: str, page: None = None, size: None = None
+    ) -> list[Tag]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_plant_uid(
+        self, plant_uid: str, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Tag]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_uid(
+        self, plant_uid: str, page: int | None = None, size: int | None = None
+    ) -> list[Tag] | tuple[int, list[Tag]]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Tag]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Tag]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Tag] | tuple[int, list[Tag]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_topic(self, topic: str) -> Tag | None:
+        raise NotImplementedError()
 
 
 class UserRepository(GenericRepository[User], ABC):

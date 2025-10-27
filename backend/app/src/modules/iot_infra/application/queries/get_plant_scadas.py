@@ -1,10 +1,11 @@
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ...application.assemblers import ScadaAssembler
 from ...application.dtos import ScadaDto
 from ...domain.repositories import ScadaRepository
 from ...domain.services import AccessPolicyService
@@ -22,6 +23,7 @@ async def get_plant_scadas(
     scada_repository: ScadaRepository,
     oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
+    scada_assembler: ScadaAssembler,
 ) -> list[ScadaDto] | tuple[int, list[ScadaDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
@@ -34,7 +36,7 @@ async def get_plant_scadas(
             if query.plant_id
             else await scada_repository.get_by_user_id(current_user.id)
         )
-        return [ScadaDto(**asdict(scada)) for scada in scadas]
+        return [await scada_assembler.to_dto(scada) for scada in scadas]
 
     total, scadas = (
         await scada_repository.get_by_plant_id(
@@ -45,4 +47,4 @@ async def get_plant_scadas(
             current_user.id, page=pagination.page, size=pagination.size
         )
     )
-    return total, [ScadaDto(**asdict(scada)) for scada in scadas]
+    return total, [await scada_assembler.to_dto(scada) for scada in scadas]

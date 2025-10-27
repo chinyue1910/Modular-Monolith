@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import re
 
 from src.seedwork.domain.value_objects import ValueObject
 
@@ -21,3 +22,41 @@ class Geolocation(ValueObject):
             raise ValueError("Longitude must be between -180 and 180.")
         if self.latitude is not None and not (-90 <= self.latitude <= 90):
             raise ValueError("Latitude must be between -90 and 90.")
+
+
+@dataclass(kw_only=True, frozen=True)
+class MQTTTopic(ValueObject):
+    TOPIC_REGEX = r"^([\w-]+)/([\w-]+)/([\w-]+)$"
+
+    topic: str
+
+    def __post_init__(self):
+        if not re.match(self.TOPIC_REGEX, self.topic):
+            raise ValueError("Invalid MQTT topic format.")
+
+    @property
+    def plant_uid(self) -> str:
+        match = re.match(self.TOPIC_REGEX, self.topic)
+        if match:
+            return match.group(1)
+        raise ValueError("Invalid MQTT topic format.")
+
+    @property
+    def tag_uid(self) -> str:
+        match = re.match(self.TOPIC_REGEX, self.topic)
+        if match:
+            return match.group(2)
+        raise ValueError("Invalid MQTT topic format.")
+
+    @property
+    def data_type(self) -> str:
+        match = re.match(self.TOPIC_REGEX, self.topic)
+        if match:
+            return match.group(3)
+        raise ValueError("Invalid MQTT topic format.")
+
+
+@dataclass(kw_only=True, frozen=True)
+class UiRoute(ValueObject):
+    page: str
+    path: str

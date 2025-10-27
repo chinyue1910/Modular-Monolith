@@ -11,6 +11,7 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import Role as RoleEntity
+from ....domain.entities import Tag as TagEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
 from ....infrastructure.models import (
@@ -100,7 +101,6 @@ class SqlAlchemyPlantRepository(
             address=entity.address.address,
             longitude=entity.location.longitude,
             latitude=entity.location.latitude,
-            remark=entity.remark,
             roles=roles,
             nodes=nodes,
             gateways=gateways,
@@ -112,6 +112,12 @@ class SqlAlchemyPlantRepository(
             plant_uid=model.plant_uid,
             tenant_id=GenericUUID(model.tenant_id.hex),
             name=model.name,
+            address=Address(
+                country=model.country, state=model.state, city=model.city, address=model.address
+            ),
+            location=Geolocation(longitude=model.longitude, latitude=model.latitude),
+            created_at=model.created_at,
+            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
             roles=[
                 RoleEntity(
                     id=GenericUUID(role.id.hex),
@@ -122,9 +128,7 @@ class SqlAlchemyPlantRepository(
                 for role in model.roles
             ],
             node_ids=[GenericUUID(node.id.hex) for node in model.nodes],
-            address=Address(
-                country=model.country, state=model.state, city=model.city, address=model.address
-            ),
             gateway_ids=[GenericUUID(gateway.id.hex) for gateway in model.gateways],
-            location=Geolocation(longitude=model.longitude, latitude=model.latitude),
+            tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
+            remark=model.remark,
         )

@@ -33,7 +33,7 @@ router = APIRouter(
 @router.get(
     "/line_bots",
     summary="取得全部 LINE Bot 資訊",
-    dependencies=[Depends(authenticate(permissions=["view_page"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[LineBotInfo],
 )
 async def get_all_line_bots(
@@ -46,7 +46,7 @@ async def get_all_line_bots(
 @router.get(
     "/line_bots/{line_bot_id}",
     summary="取得指定 LINE Bot 資訊",
-    dependencies=[Depends(authenticate(permissions=["view_page"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=LineBotResponse,
 )
 async def get_single_line_bot(
@@ -63,7 +63,7 @@ async def get_single_line_bot(
 @router.get(
     "/line_bots/{line_bot_id}/rich_menu/{rich_menu_id}/thumbnail",
     summary="取得 LINE Bot Rich Menu 縮圖",
-    dependencies=[Depends(authenticate(permissions=["view_page"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_class=StreamingResponse,
 )
 async def get_line_bot_rich_menu_image(
@@ -80,7 +80,7 @@ async def get_line_bot_rich_menu_image(
 @router.post(
     "/line_bots",
     summary="新增 LINE Bot",
-    dependencies=[Depends(authenticate(permissions=["create_line_bot"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_line_bot"]))],
     response_model=LineBotResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -99,7 +99,7 @@ async def create_line_bot(
 @router.patch(
     "/line_bots/{line_bot_id}/plants",
     summary="更新 LINE Bot 所屬 Plant",
-    dependencies=[Depends(authenticate(permissions=["update_line_bot"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
     response_model=LineBotResponse,
 )
 async def update_line_bot(
@@ -120,7 +120,7 @@ async def update_line_bot(
 @router.post(
     "/line_bots/{line_bot_id}/rich_menu",
     summary="建立 LINE Bot Rich Menu",
-    dependencies=[Depends(authenticate(permissions=["update_line_bot"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
     response_model=RichMenuInfo,
 )
 async def create_line_bot_rich_menu(
@@ -237,7 +237,7 @@ async def create_line_bot_rich_menu(
 @router.post(
     "/line_bots/{line_bot_id}/rich_menu/{rich_menu_id}/thumbnail",
     summary="上傳 LINE Bot Rich Menu 縮圖",
-    dependencies=[Depends(authenticate(permissions=["update_line_bot"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def upload_line_bot_rich_menu_image(
@@ -258,7 +258,7 @@ async def upload_line_bot_rich_menu_image(
 @router.delete(
     "/line_bots/{line_bot_id}",
     summary="刪除 LINE Bot",
-    dependencies=[Depends(authenticate(permissions=["delete_line_bot"]))],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["delete_line_bot"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_line_bot(

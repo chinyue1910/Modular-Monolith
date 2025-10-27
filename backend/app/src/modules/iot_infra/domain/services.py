@@ -1,15 +1,38 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import User, Plant
-from .repositories import PlantRepository, UserRepository
-from .rules import PlantMustBeAccessibleByCurrentUserRule, UserMustBeDescendantOfCurrentUserRule
+from .entities import User, Plant, Gateway, Tag, Scada
+from .repositories import (
+    PlantRepository,
+    UserRepository,
+    GatewayRepository,
+    TagRepository,
+    ScadaRepository,
+)
+from .rules import (
+    PlantMustBeAccessibleByCurrentUserRule,
+    UserMustBeDescendantOfCurrentUserRule,
+    GatewayMustBeAccessibleByCurrentUserRule,
+    TagMustBeAccessibleByCurrentUserRule,
+    ScadaMustBeAccessibleByCurrentUserRule,
+)
+from src.seedwork.domain.exceptions import EntityNotFoundException
 
 
 class AccessPolicyService(DomainService):
-    def __init__(self, user_repository: UserRepository, plant_repository: PlantRepository):
+    def __init__(
+        self,
+        user_repository: UserRepository,
+        plant_repository: PlantRepository,
+        gateway_repository: GatewayRepository,
+        tag_repository: TagRepository,
+        scada_repository: ScadaRepository,
+    ):
         self._user_repository = user_repository
         self._plant_repository = plant_repository
+        self._gateway_repository = gateway_repository
+        self._tag_repository = tag_repository
+        self._scada_repository = scada_repository
 
     async def can_access_user(self, user_id: GenericUUID, current_user_id: GenericUUID) -> User:
         descendants = await self._user_repository.get_descendants(current_user_id)
@@ -29,4 +52,56 @@ class AccessPolicyService(DomainService):
                 plant_ids=[plant.id for plant in plants],
             )
         )
-        return next(plant for plant in plants if plant.id == plant_id)
+
+        plant = next((plant for plant in plants if plant.id == plant_id), None)
+        if not plant:
+            raise EntityNotFoundException(self._plant_repository, entity_id=plant_id)
+
+        return plant
+
+    async def can_access_gateway(
+        self, gateway_id: GenericUUID, current_user_id: GenericUUID
+    ) -> Gateway:
+        gateways = await self._gateway_repository.get_by_user_id(current_user_id)
+        self.check_rule(
+            GatewayMustBeAccessibleByCurrentUserRule(
+                gateway_id=gateway_id,
+                gateway_ids=[gateway.id for gateway in gateways],
+            )
+        )
+
+        gateway = next((gateway for gateway in gateways if gateway.id == gateway_id), None)
+        if not gateway:
+            raise EntityNotFoundException(self._gateway_repository, entity_id=gateway_id)
+
+        return gateway
+
+    async def can_access_tag(self, tag_id: GenericUUID, current_user_id: GenericUUID) -> Tag:
+        tags = await self._tag_repository.get_by_user_id(current_user_id)
+        self.check_rule(
+            TagMustBeAccessibleByCurrentUserRule(
+                tag_id=tag_id,
+                tag_ids=[tag.id for tag in tags],
+            )
+        )
+
+        tag = next((tag for tag in tags if tag.id == tag_id), None)
+        if not tag:
+            raise EntityNotFoundException(self._tag_repository, entity_id=tag_id)
+
+        return tag
+
+    async def can_access_scada(self, scada_id: GenericUUID, current_user_id: GenericUUID) -> Scada:
+        scadas = await self._scada_repository.get_by_user_id(current_user_id)
+        self.check_rule(
+            ScadaMustBeAccessibleByCurrentUserRule(
+                scada_id=scada_id,
+                scada_ids=[scada.id for scada in scadas],
+            )
+        )
+
+        scada = next((scada for scada in scadas if scada.id == scada_id), None)
+        if not scada:
+            raise EntityNotFoundException(self._scada_repository, entity_id=scada_id)
+
+        return scada

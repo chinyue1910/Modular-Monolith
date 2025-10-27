@@ -26,13 +26,16 @@ class ScadaResponse(ScadaInfo):
 
 class CreateScada(BaseModel):
     name: str
+    active: bool = True
+    page: str
+    path: str
 
 
 class UpdateScada(BaseModel):
-    name: str | None = None
-    active: bool | None = None
-    page: str | None = None
-    path: str | None = None
+    name: str
+    active: bool = True
+    page: str
+    path: str
     json_setting: str | None = None
 
 

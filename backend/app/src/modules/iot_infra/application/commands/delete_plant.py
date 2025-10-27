@@ -30,6 +30,9 @@ async def delete_plant(
         current_user_id=current_user.id,
     )
 
+    if len(plant.gateway_ids) > 0 or len(plant.tag_ids) > 0:
+        raise ApplicationException("無法刪除案場，因為它仍然有關聯的 Gateway 或 Tag", 400)
+
     users = await user_repository.get_by_plant_id(plant.id)
     for user in users:
         user.register_event(PermissionChangedEvent(user_id=user.id))

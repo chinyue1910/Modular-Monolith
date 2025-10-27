@@ -49,5 +49,8 @@ class SqlAlchemyGatewayRepository(
             vendor=model.vendor,
             description=model.description,
             client_id=model.client_id,
-            ip=IPv4Address(model.ip) if model.ip else None,
+            ip=IPv4Address(model.ip),
+            plant_id=GenericUUID(model.plant_id.hex),
+            created_at=model.created_at,
+            tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
         )
