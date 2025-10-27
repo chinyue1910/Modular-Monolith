@@ -14,8 +14,8 @@ class PlantDto:
     address: str | None = None
     longitude: float | None = None
     latitude: float | None = None
-    created_at: datetime | None = None
-    creator: str | None = None
+    created_at: datetime
+    creator: str
 
 
 @dataclass(kw_only=True)
@@ -27,3 +27,17 @@ class ScadaDto:
     page: str | None = None
     path: str | None = None
     created_at: datetime
+
+
+@dataclass(kw_only=True)
+class GatewayDto:
+    id: GenericUUID
+    name: str
+    vendor: str | None = None
+    description: str | None = None
+    client_id: str | None = None
+    ip: str | None = None
+    plant_id: GenericUUID
+    plant_name: str
+    created_at: datetime
+    creator: str

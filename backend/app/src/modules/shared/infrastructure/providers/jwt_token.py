@@ -30,7 +30,7 @@ class JwtTokenProvider(TokenProvider):
             payload: dict = jwt.decode(access_token, self.secret_key, algorithms=[self.algorithm])
             account: str | None = payload.get("sub")
             if account is None:
-                raise ApplicationException(message="認證失敗", status_code=401)
+                raise ApplicationException("認證失敗", 401)
             return account
         except InvalidTokenError:
-            raise ApplicationException(message="認證失敗", status_code=401)
+            raise ApplicationException("認證失敗", 401)

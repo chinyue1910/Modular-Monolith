@@ -1,19 +1,21 @@
 from abc import ABC, abstractmethod
-from typing import Generic, Type, TypeVar, overload
+from typing import Annotated, Generic, Type, TypeVar, overload
 
+from fastapi import Depends
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 
-from ...domain.entities import AggregateRoot, Entity
+from ...domain.entities import AggregateRoot
 from ...domain.events import DomainEvent
 from ...domain.exceptions import EntityNotFoundException, SoftDeleteException
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
 from ..database import Base, SessionDep
 
-TEntity = TypeVar("TEntity", bound=Entity)
+TEntity = TypeVar("TEntity", bound=AggregateRoot)
 TModel = TypeVar("TModel", bound=Base)
 
 
@@ -29,9 +31,10 @@ REMOVED = Removed()
 
 
 class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, TModel], ABC):
-    def __init__(self, session: SessionDep, orm_model: Type[TModel]):
+    orm_model: Type[TModel]
+
+    def __init__(self, session: SessionDep):
         self._session = session
-        self._orm_model = orm_model
         self._identity_map: dict[GenericUUID, TEntity | Removed] = dict()
 
     async def _paginate(
@@ -46,10 +49,10 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
     async def get_by_id(self, entity_id: GenericUUID, skip_filter: bool = False) -> TEntity | None:
         stmt = (
-            select(self._orm_model)
-            .where(getattr(self._orm_model, "id") == entity_id)
+            select(self.orm_model)
+            .where(getattr(self.orm_model, "id") == entity_id)
             .execution_options(
-                skip_filter=skip_filter and issubclass(self._orm_model, SoftDeleteMixin)
+                skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin)
             )
         )
         instance = self._session.scalar(stmt)
@@ -68,8 +71,8 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
     async def get_all(
         self, page: int | None = None, size: int | None = None, skip_filter: bool = False
     ) -> list[TEntity] | tuple[int, list[TEntity]]:
-        stmt = select(self._orm_model).execution_options(
-            skip_filter=skip_filter and issubclass(self._orm_model, SoftDeleteMixin)
+        stmt = select(self.orm_model).execution_options(
+            skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin)
         )
         if page is not None and size is not None:
             total, instances = await self._paginate(stmt, page or 1, size or 10)
@@ -104,7 +107,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         return [
             event
             for entity in self._identity_map.values()
-            if entity is not REMOVED and isinstance(entity, AggregateRoot)
+            if not isinstance(entity, Removed)
             for event in entity.collect_events()
         ]
 

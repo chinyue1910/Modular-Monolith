@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import UnitOfWorkProvider, OAuth2Provider
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -22,13 +22,11 @@ async def reset_password(
     password_provider: PasswordProvider,
     user_repository: UserRepository,
     oauth2_provider: OAuth2Provider,
-    uow_provider: UnitOfWorkProvider,
     access_policy_service: AccessPolicyService,
 ):
     current_user = await oauth2_provider.get_current_user()
     user = await access_policy_service.can_access_user(
         user_id=command.user_id, current_user_id=current_user.id
     )
-    user.password = password_provider.hash_password(command.new_password)
+    user.change_password(password_provider.hash_password(command.new_password))
     await user_repository.persist(user)
-    await uow_provider.commit()

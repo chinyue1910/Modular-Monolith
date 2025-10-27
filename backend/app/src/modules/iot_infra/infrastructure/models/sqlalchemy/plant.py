@@ -4,16 +4,21 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base, OperationMixin, SoftDeleteMixin, TimestampMixin
+from src.seedwork.infrastructure.database import (
+    Base,
+    OperationMixin,
+    SoftDeleteMixin,
+    TimestampMixin,
+)
 
 if TYPE_CHECKING:
-    from src.modules.scada.infrastructure.models import Scada
-    from src.modules.authentication.infrastructure.models import Role, Tenant
-
     from ......model.line_bot import LineBot
     from .gateway import Gateway
     from .node import Node
+    from .role import Role
+    from .scada import Scada
     from .tag import Tag
+    from .tenant import Tenant
 
 
 class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):

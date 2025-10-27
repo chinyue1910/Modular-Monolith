@@ -11,20 +11,24 @@ class GenericRepository(Generic[TEntity], ABC):
     """An interface for a generic repository"""
 
     @abstractmethod
-    async def get_by_id(self, entity_id: GenericUUID) -> TEntity | None:
+    async def get_by_id(self, entity_id: GenericUUID, skip_filter: bool = False) -> TEntity | None:
         raise NotImplementedError()
 
     @overload
-    async def get_all(self, page: None = None, size: None = None) -> list[TEntity]:
+    async def get_all(
+        self, page: None = None, size: None = None, skip_filter: bool = False
+    ) -> list[TEntity]:
         raise NotImplementedError()
 
     @overload
-    async def get_all(self, page: int = 1, size: int = 10) -> tuple[int, list[TEntity]]:
+    async def get_all(
+        self, page: int = 1, size: int = 10, skip_filter: bool = False
+    ) -> tuple[int, list[TEntity]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_all(
-        self, page: int | None = None, size: int | None = None
+        self, page: int | None = None, size: int | None = None, skip_filter: bool = False
     ) -> list[TEntity] | tuple[int, list[TEntity]]:
         raise NotImplementedError()
 

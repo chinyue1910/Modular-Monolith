@@ -1,1 +1,6 @@
-from .sqlalchmey import SqlAlchemyPlantRepository, SqlAlchemyUserRepository
+from .sqlalchmey import (
+    SqlAlchemyPlantRepository,
+    SqlAlchemyUserRepository,
+    SqlAlchemyGatewayRepository,
+    SqlAlchemyScadaRepository,
+)

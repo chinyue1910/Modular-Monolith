@@ -1,6 +1,6 @@
 class DomainException(Exception):
-    def __init__(self, message: str, status_code: int = 400):
-        self.message = message
+    def __init__(self, detail: str, status_code: int = 400):
+        self.detail = detail
         self.status_code = status_code
 
 
@@ -14,7 +14,7 @@ class BusinessRuleValidationException(DomainException):
 
 class EntityNotFoundException(Exception):
     def __init__(self, repository, **kwargs):
-        self.message = f"Entity {kwargs} not found in {repository.__class__.__name__}"
+        self.detail = f"Entity {kwargs} not found in {repository.__class__.__name__}"
         self.status_code = 404
 
 

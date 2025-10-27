@@ -27,14 +27,14 @@ async def send_email_verify(
     if current_user is None:
         raise ApplicationException("使用者不存在。", 404)
 
-    if cache_provider.ttl(f"email_verification:{current_user.email}") > 10 * 60:
+    if cache_provider.ttl(f"email_verification:{current_user.profile.email}") > 10 * 60:
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)
 
-    verify_code = otp_provider.generate_totp(current_user.two_factor)
-    cache_provider.set(f"email_verification:{current_user.email}", verify_code, 10 * 60)
+    verify_code = otp_provider.generate_totp(current_user.two_factor.secret)
+    cache_provider.set(f"email_verification:{current_user.profile.email}", verify_code, 10 * 60)
 
     email_provider.send_email(
-        to=current_user.email,
+        to=current_user.profile.email,
         subject="信箱驗證",
         email_template=EmailProvider.EmailTemplate.EMAIL_VERIFICATION,
         verify_code=verify_code,

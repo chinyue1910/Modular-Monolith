@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
 from typing import IO
 
+from src.seedwork.application.providers import SingletonABCMeta
 
-class StorageProvider(ABC):
+
+class StorageProvider(ABC, metaclass=SingletonABCMeta):
     @abstractmethod
     def bucket_exists(self, bucket: str) -> bool:
         raise NotImplementedError()

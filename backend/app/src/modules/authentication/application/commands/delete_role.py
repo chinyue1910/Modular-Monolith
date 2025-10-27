@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.application.commands import Command
-from src.modules.shared.application.providers import OAuth2Provider, UnitOfWorkProvider
+from src.modules.shared.application.providers import OAuth2Provider
 
 from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.services import AccessPolicyService
@@ -20,7 +20,6 @@ async def delete_role(
     role_repository: RoleRepository,
     oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
-    uow_provider: UnitOfWorkProvider,
 ):
     current_user = await oauth2_provider.get_current_user()
     role = await access_policy_service.can_access_role(
@@ -29,4 +28,3 @@ async def delete_role(
     for user in await user_repository.get_by_role_id(role.id):
         user.register_event(RoleDeletedEvent(user_id=user.id))
     await role_repository.remove(role)
-    await uow_provider.commit()

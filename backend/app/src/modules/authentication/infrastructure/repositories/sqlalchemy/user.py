@@ -3,18 +3,22 @@ from typing import overload
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
+from ipaddress import IPv4Address
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import User as UserEntity
+from ....domain.value_objects import UserProfile, TwoFactorAuthSecret
 from ....domain.repositories import UserRepository
 from ...models import Role as RoleModel
 from ...models import User as UserModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
+    orm_model = UserModel
+
     async def get_by_account(self, account: str, skip_filter: bool = False) -> UserEntity | None:
         stmt = (
             select(UserModel)
@@ -52,9 +56,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[UserEntity] | tuple[int, list[UserEntity]]:
-        cte = (
-            select(UserModel).where(UserModel.id == user_id).cte(name="sub_users", recursive=True)
-        )
+        cte = select(UserModel).where(UserModel.id == user_id).cte(name="sub_users", recursive=True)
         cte_alias = aliased(cte)
         recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
@@ -83,6 +85,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    async def get_by_ids(self, user_ids: list[GenericUUID]) -> list[UserEntity]:
+        stmt = select(UserModel).where(UserModel.id.in_([user_id.hex for user_id in user_ids]))
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
     async def __entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
@@ -90,7 +97,18 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
     async def __model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
-            **model.__dict__,
+            id=GenericUUID(model.id.hex),
+            account=model.account,
+            profile=UserProfile(
+                name=model.name,
+                email=model.email,
+                ip=IPv4Address(model.ip) if model.ip else None,
+            ),
+            password=model.password,
+            two_factor=TwoFactorAuthSecret(secret=model.two_factor),
+            tenant_id=GenericUUID(model.tenant_id.hex) if model.tenant_id else None,
+            verified_at=model.verified_at,
+            alarm_level=model.alarm_level,
             role_ids=[GenericUUID(role.id.hex) for role in model.active_roles],
-            created_role_ids=[GenericUUID(role_child.id.hex) for role_child in model.role_children],
+            created_role_ids=[GenericUUID(role.id.hex) for role in model.role_children],
         )

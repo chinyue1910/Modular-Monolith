@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 
+from src.seedwork.application.providers import SingletonABCMeta
 
-class OtpProvider(ABC):
+
+class OtpProvider(ABC, metaclass=SingletonABCMeta):
     @abstractmethod
     def create_secret(self) -> str: ...
 

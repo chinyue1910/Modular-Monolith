@@ -2,6 +2,7 @@ from dataclasses import asdict
 
 from sqlalchemy import select
 
+from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -11,6 +12,8 @@ from ...models import User as UserModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
+    orm_model = UserModel
+    
     async def get_by_account(self, account: str, skip_filter: bool = False) -> UserEntity | None:
         stmt = (
             select(UserModel)
@@ -24,4 +27,4 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         return UserModel(**asdict(entity))
 
     async def __model_to_entity(self, model: UserModel) -> UserEntity:
-        return UserEntity(**model.__dict__)
+        return UserEntity(id=GenericUUID(model.id.hex), account=model.account, email=model.email)

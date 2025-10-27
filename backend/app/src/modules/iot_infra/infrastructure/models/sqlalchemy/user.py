@@ -4,16 +4,17 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base
+from src.seedwork.infrastructure.database import Base, OperationMixin
 
 if TYPE_CHECKING:
     from .role import Role
     from .tenant import Tenant
 
 
-class User(Base):
+class User(Base, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(nullable=False)
 
     tenant_id: Mapped[UUID | None] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
     tenant: Mapped["Tenant"] = relationship(back_populates="users")

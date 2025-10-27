@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException, status
 from src.database import SessionDep
 from src.repository import GatewayRepositoryDep, PlantRepositoryDep, UserRepositoryDep
 from src.utils import LogManager
-from src.api.schemas.system_setting import CreateGateway, UpdateGateway
+from backend.app.src.api.schemas.plant_setting import CreateGateway, UpdateGateway
 
 if TYPE_CHECKING:
     from src.model import Gateway, User

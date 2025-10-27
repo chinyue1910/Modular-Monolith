@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
+from ipaddress import IPv4Address
 
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
@@ -9,7 +10,7 @@ from .value_objects import Address, Geolocation
 
 
 @dataclass(kw_only=True)
-class Scada(Entity):
+class Scada(AggregateRoot):
     name: str
     active: bool
     json_setting: str | None = None
@@ -19,7 +20,6 @@ class Scada(Entity):
 
 @dataclass(kw_only=True)
 class Role(Entity):
-    name: str
     module_item_permission_names: list[str] = field(default_factory=list, repr=False)
 
     def has_permission(self, permission_name: str) -> bool:
@@ -55,12 +55,12 @@ class Node(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Gateway(Entity):
+class Gateway(AggregateRoot):
     name: str
     vendor: str | None = None
     description: str | None = None
     client_id: str | None = None
-    ip: str | None = None
+    ip: IPv4Address | None = None
 
 
 @dataclass(kw_only=True)
@@ -72,9 +72,38 @@ class Plant(AggregateRoot):
     location: Geolocation
     created_at: datetime = field(default_factory=datetime.now)
     created_by_id: GenericUUID | None = None
+    roles: list[Role] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    gateways: list[Gateway] = field(default_factory=list, repr=False)
+    gateway_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     remark: str | None = None
+
+    def attach_roles(self, roles: list[Role]) -> None:
+        self.roles.extend(roles)
+
+    def rename(self, new_name: str) -> None:
+        self.name = new_name
+
+    def update_address(
+        self,
+        country: str | None = None,
+        state: str | None = None,
+        city: str | None = None,
+        address: str | None = None,
+    ) -> None:
+        self.address = Address(
+            country=country,
+            state=state,
+            city=city,
+            address=address,
+        )
+
+    def update_location(
+        self, longitude: float | None = None, latitude: float | None = None
+    ) -> None:
+        self.location = Geolocation(longitude=longitude, latitude=latitude)
+
+    def update_remark(self, remark: str | None = None) -> None:
+        self.remark = remark
 
     @staticmethod
     def create(

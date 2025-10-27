@@ -33,43 +33,13 @@ class AccessPolicyService(DomainService):
             raise EntityNotFoundException(
                 repository=self._user_repository, entity_id=current_user_id
             )
+        created_roles = await self._role_repository.get_by_creator_id(current_user.id)
         self.check_rule(
             RoleMustBeCreatedByCurrentUserRule(
-                role_id=role_id, created_role_ids=current_user.created_role_ids
+                role_ids=[role_id], created_role_ids=[role.id for role in created_roles]
             )
         )
         role = await self._role_repository.get_by_id(role_id)
         if not role:
             raise EntityNotFoundException(repository=self._role_repository, entity_id=role_id)
         return role
-
-
-class UserRoleAssignmentService(DomainService):
-    def __init__(self, user_repository: UserRepository):
-        self._user_repository = user_repository
-
-    async def assign_roles(self, user_id: GenericUUID, role_ids: list[GenericUUID]) -> User:
-        user = await self._user_repository.get_by_id(user_id)
-        if not user:
-            raise EntityNotFoundException(repository=self._user_repository, entity_id=user_id)
-
-        creator = (
-            await self._user_repository.get_by_id(user.created_by_id)
-            if user.created_by_id
-            else None
-        )
-        if not creator:
-            raise EntityNotFoundException(
-                repository=self._user_repository, entity_id=user.created_by_id
-            )
-
-        for role_id in role_ids:
-            self.check_rule(
-                RoleMustBeCreatedByCurrentUserRule(
-                    role_id=role_id, created_role_ids=creator.created_role_ids
-                )
-            )
-
-        user.role_ids = role_ids
-        await self._user_repository.persist(user)
-        return user

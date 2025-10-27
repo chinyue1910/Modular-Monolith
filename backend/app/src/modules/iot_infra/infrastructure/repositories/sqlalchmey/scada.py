@@ -17,6 +17,8 @@ from ...models import User as UserModel
 class SqlAlchemyScadaRepository(
     ScadaRepository, SqlAlchemyGenericRepository[ScadaEntity, ScadaModel]
 ):
+    orm_model = ScadaModel
+
     @overload
     async def get_by_plant_id(
         self, plant_id: GenericUUID, page: None = None, size: None = None
@@ -73,4 +75,11 @@ class SqlAlchemyScadaRepository(
         return ScadaModel(**asdict(entity))
 
     async def __model_to_entity(self, model: ScadaModel) -> ScadaEntity:
-        return ScadaEntity(**model.__dict__)
+        return ScadaEntity(
+            id=GenericUUID(model.id.hex),
+            name=model.name,
+            active=model.active,
+            json_setting=model.json_setting,
+            page=model.page,
+            path=model.path,
+        )

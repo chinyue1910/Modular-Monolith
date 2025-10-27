@@ -14,7 +14,7 @@ class GenericUUID(UUID):
 
     @classmethod
     def next_id(cls):
-        return cls(int=uuid4().int)
+        return cls(uuid4().hex)
 
     @classmethod
     def __get_pydantic_core_schema__(cls, source_type: Any, handler: GetCoreSchemaHandler):

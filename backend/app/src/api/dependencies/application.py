@@ -2,23 +2,29 @@ import asyncio
 import inspect
 from typing import Annotated, Callable, TypeVar, overload
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
+from src.modules.shared.application.providers import EventBus
 from src.seedwork.application import ApplicationModule
 from src.seedwork.application.commands import Command
+from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository
+from src.seedwork.infrastructure.database import SessionDep
+from src.seedwork.infrastructure.logging import logger
 
-from .dependency_provider import DependencyProviderDep
+from .dependency_provider import DependencyProvider, DependencyProviderDep
 
 TResult = TypeVar("TResult")
 
 
-class EventBus(ApplicationModule):
-    def __init__(self, name: str, dependency_provider: DependencyProviderDep):
+class Application(ApplicationModule, EventBus):
+    def __init__(self, name: str, dependency_provider: DependencyProvider, session: Session):
         super().__init__(name=name)
         self._dependency_provider = dependency_provider
+        self._session = session
 
     def _resolve_parameters(
         self,
@@ -64,11 +70,17 @@ class EventBus(ApplicationModule):
             for domain_event in await repository_dependency.collect_events():
                 await self.publish_event(domain_event)
 
+        self._session.commit()
+
         return result
 
     async def execute_command(self, command: Command):
-        for handler in self.iterate_handlers(command):
-            return await self.call(handler, command)
+        try:
+            for handler in self.iterate_handlers(command):
+                return await self.call(handler, command)
+        except ApplicationException as ex:
+            logger.error(f"Executing command {command} failed with error: {ex.detail}")
+            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
     @overload
     async def execute_query(self, query: Query[TResult], pagination: None = None) -> TResult: ...
@@ -81,13 +93,41 @@ class EventBus(ApplicationModule):
     async def execute_query(
         self, query: Query[TResult], pagination: PaginationQuery | None = None
     ) -> TResult | tuple[int, TResult]:
-        for handler in self.iterate_handlers(query):
-            return await self.call(handler, query, pagination)
-        raise Exception(f"No handler found for query: {query}")
+        try:
+            for handler in self.iterate_handlers(query):
+                return await self.call(handler, query, pagination)
+        except ApplicationException as ex:
+            logger.error(f"Executing query {query} failed with error: {ex.detail}")
+            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+
+        raise HTTPException(
+            detail=f"No handler found for query: {query}",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
     async def publish_event(self, domain_event: DomainEvent):
-        for handler in self.iterate_handlers(domain_event):
-            await self.call(handler, domain_event)
+        try:
+            for handler in self.iterate_handlers(domain_event):
+                await self.call(handler, domain_event)
+        except ApplicationException as ex:
+            logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
+            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
 
-ApplicationDep = Annotated[EventBus, Depends(EventBus)]
+async def get_application(
+    dependency_provider: DependencyProviderDep, session: SessionDep
+) -> Application:
+    from src.modules.authentication.application import authentication_module
+    from src.modules.iot_infra.application import iot_infra_module
+
+    application = Application(
+        name="Application", dependency_provider=dependency_provider, session=session
+    )
+    application.include_module(authentication_module)
+    application.include_module(iot_infra_module)
+
+    dependency_provider.add_dependency(EventBus, application)
+    return application
+
+
+ApplicationDep = Annotated[Application, Depends(get_application)]

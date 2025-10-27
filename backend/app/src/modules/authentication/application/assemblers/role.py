@@ -3,13 +3,14 @@ from dataclasses import asdict
 from src.seedwork.domain.registries import PermissionRegistry
 
 from ...domain.entities import Role
-from ...domain.repositories import UserRepository
+from ...domain.repositories import UserRepository, PlantRepository
 from ..dtos import PermissionDto, PlantDto, RoleDto, ScadaDto
 
 
 class RoleAssembler:
-    def __init__(self, user_repository: UserRepository):
+    def __init__(self, user_repository: UserRepository, plant_repository: PlantRepository):
         self._user_repository = user_repository
+        self._plant_repository = plant_repository
 
     async def to_dto(self, role: Role) -> RoleDto:
         creator = (
@@ -27,10 +28,11 @@ class RoleAssembler:
             )
             is not None
         ]
+        plants = await self._plant_repository.get_by_ids(role.scope.plant_ids)
 
         return RoleDto(
             **asdict(role),
-            creator=creator.name if creator else None,
+            creator=creator.profile.name if creator else None,
             permissions=[
                 PermissionDto(
                     operation_en_name=permission.en_name,
@@ -42,6 +44,6 @@ class RoleAssembler:
                 )
                 for permission in permissions
             ],
-            plants=[PlantDto(**asdict(plant)) for plant in role.plants],
-            scadas=[ScadaDto(**asdict(scada)) for scada in role.scadas],
+            plants=[PlantDto(**asdict(plant)) for plant in plants],
+            scadas=[ScadaDto(**asdict(scada)) for scada in role.scope.scadas],
         )

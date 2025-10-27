@@ -30,7 +30,7 @@ async def get_permissions(
         for module_item_permission_name in role.module_item_permission_names
     }.values()
     return [
-        permission_assembler.to_dto(permission)
+        await permission_assembler.to_dto(permission)
         for permission in permissions
         if permission is not None
     ]

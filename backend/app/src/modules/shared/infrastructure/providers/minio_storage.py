@@ -1,10 +1,11 @@
-from ...application.providers import StorageProvider
-from minio import Minio
 import secrets
+from typing import IO
+
+from minio import Minio
 from minio.commonconfig import ENABLED, Filter
 from minio.lifecycleconfig import Expiration, LifecycleConfig, Rule
-import os
-from typing import IO
+
+from ...application.providers import StorageProvider
 
 
 class MinioStorageProvider(StorageProvider):

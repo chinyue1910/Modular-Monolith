@@ -3,8 +3,8 @@ from email.mime.text import MIMEText
 from pathlib import Path
 from smtplib import SMTP
 
-from jinja2 import Environment, FileSystemLoader
 from fastapi import BackgroundTasks
+from jinja2 import Environment, FileSystemLoader
 
 from ...application.providers import EmailProvider
 

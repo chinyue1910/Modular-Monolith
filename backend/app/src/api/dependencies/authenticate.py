@@ -4,13 +4,13 @@ from src.modules.authentication.application.queries import GetPermissionsQuery
 from src.modules.shared.application.providers import CacheProvider, OAuth2Provider
 from src.modules.shared.dependencies import OAuth2ProviderDep
 
-from .application import ApplicationDep as EventBusDep
+from .application import ApplicationDep
 from .dependency_provider import DependencyProviderDep
 
 
 def authenticate(module_item: str, permissions: list[str] = []):
     async def dependency(
-        event_bus: EventBusDep,
+        application: ApplicationDep,
         dependency_provider: DependencyProviderDep,
         oauth2_provider: OAuth2ProviderDep,
     ):
@@ -32,7 +32,7 @@ def authenticate(module_item: str, permissions: list[str] = []):
             else:
                 module_item_permissions = {
                     f"{module_item}_{permission.operation_en_name}"
-                    for permission in await event_bus.execute_query(query)
+                    for permission in await application.execute_query(query)
                 }
                 cache_provider.add_to_set(
                     f"user:{current_user.id}:permissions", *module_item_permissions
@@ -41,7 +41,7 @@ def authenticate(module_item: str, permissions: list[str] = []):
         except Exception:
             module_item_permissions = {
                 f"{module_item}:{permission.operation_en_name}"
-                for permission in await event_bus.execute_query(query)
+                for permission in await application.execute_query(query)
             }
 
         if (

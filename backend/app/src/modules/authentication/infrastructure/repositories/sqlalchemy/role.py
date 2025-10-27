@@ -7,9 +7,9 @@ from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import Role as RoleEntity
 from ....domain.entities import Scada as ScadaEntity
+from ....domain.value_objects import RoleScope
 from ....domain.repositories import RoleRepository
 from ...models import Role as RoleModel
 from ...models import RolePermission as RolePermissionModel
@@ -19,6 +19,8 @@ from ...models import User as UserModel
 
 
 class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleEntity, RoleModel]):
+    orm_model = RoleModel
+    
     @overload
     async def get_by_creator_id(
         self, user_id: GenericUUID, page: None = None, size: None = None
@@ -51,9 +53,11 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
         return [await self.__model_to_entity(instance) for instance in instances]
 
     async def __entity_to_model(self, entity: RoleEntity) -> RoleModel:
-        stmt = select(PlantModel).where(PlantModel.id.in_([plant.id for plant in entity.plants]))
+        stmt = select(PlantModel).where(PlantModel.id.in_(entity.scope.plant_ids))
         plants = self._session.scalars(stmt).unique().all()
-        stmt = select(ScadaModel).where(ScadaModel.id.in_([scada.id for scada in entity.scadas]))
+        stmt = select(ScadaModel).where(
+            ScadaModel.id.in_([scada.id for scada in entity.scope.scadas])
+        )
         scadas = self._session.scalars(stmt).unique().all()
         return RoleModel(
             **asdict(entity),
@@ -66,18 +70,20 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
         )
 
     async def __model_to_entity(self, model: RoleModel) -> RoleEntity:
-        
+
         return RoleEntity(
-            **model.__dict__,
+            id=GenericUUID(model.id.hex),
+            name=model.name,
+            active=model.active,
+            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
             module_item_permission_names=[
                 permission_link.name for permission_link in model.permission_links
             ],
-            plants=[
-                PlantEntity(
-                    **plant.__dict__,
-                    scadas=[ScadaEntity(**scada.__dict__) for scada in plant.scadas],
-                )
-                for plant in model.plants
-            ],
-            scadas=[ScadaEntity(**scada.__dict__) for scada in model.scadas],
+            scope=RoleScope(
+                plant_ids=[GenericUUID(plant.id.hex) for plant in model.plants],
+                scadas=[
+                    ScadaEntity(id=GenericUUID(scada.id.hex), name=scada.name)
+                    for scada in model.scadas
+                ],
+            ),
         )

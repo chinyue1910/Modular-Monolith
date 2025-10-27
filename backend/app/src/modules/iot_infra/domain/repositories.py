@@ -43,7 +43,24 @@ class PlantRepository(GenericRepository[Plant], ABC):
         raise NotImplementedError()
 
 
-class GatewayRepository(GenericRepository[Gateway], ABC): ...
+class GatewayRepository(GenericRepository[Gateway], ABC):
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Gateway]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Gateway]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Gateway] | tuple[int, list[Gateway]]:
+        raise NotImplementedError()
 
 
 class NodeRepository(GenericRepository[Node], ABC): ...

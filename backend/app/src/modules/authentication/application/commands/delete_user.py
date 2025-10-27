@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import OAuth2Provider, UnitOfWorkProvider
+from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import RoleRepository, UserRepository
+from ...domain.repositories import UserRepository, RoleRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -22,25 +22,26 @@ async def delete_user(
     role_repository: RoleRepository,
     access_policy_service: AccessPolicyService,
     oauth2_provider: OAuth2Provider,
-    uow_provider: UnitOfWorkProvider,
 ):
-    async with uow_provider as uow:
-        current_user = await oauth2_provider.get_current_user()
-        user = await access_policy_service.can_access_user(
-            user_id=command.user_id, current_user_id=current_user.id
-        )
-        if user.created_by_id == current_user.id and current_user.is_root:
-            raise ApplicationException(message="無法刪除管理者。", status_code=400)
+    current_user = await oauth2_provider.get_current_user()
+    user = await access_policy_service.can_access_user(
+        user_id=command.user_id, current_user_id=current_user.id
+    )
 
-        children = await user_repository.get_by_creator_id(user.id)
-        for child in children:
-            child.created_by_id = user.created_by_id
-        await user_repository.persist_all()
+    if user.created_by_id is None:
+        raise ApplicationException("無法刪除管理者。", 400)
 
-        created_roles = await role_repository.get_by_creator_id(user.id)
-        for role in created_roles:
-            role.created_by_id = user.created_by_id
-        await role_repository.persist_all()
+    if user.created_by_id == current_user.id and not current_user.is_root:
+        raise ApplicationException("無法刪除管理者。", 400)
 
-        await user_repository.remove(user)
-        await uow.commit()
+    children = await user_repository.get_by_creator_id(user.id)
+    for child in children:
+        child.created_by_id = user.created_by_id
+    await user_repository.persist_all()
+
+    role_children = await role_repository.get_by_creator_id(user.id)
+    for role_child in role_children:
+        role_child.created_by_id = user.created_by_id
+    await role_repository.persist_all()
+
+    await user_repository.remove(user)

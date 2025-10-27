@@ -1,7 +1,7 @@
 from dataclasses import asdict
 from typing import overload
 
-from sqlalchemy import select, and_
+from sqlalchemy import and_, select
 
 from src.modules.authentication.infrastructure.models import Role as RoleModel
 from src.modules.authentication.infrastructure.models import User as UserModel
@@ -9,19 +9,26 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Plant as PlantEntity, Gateway as GatewayEntity
+from ....domain.entities import Plant as PlantEntity
+from ....domain.entities import Role as RoleEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
 from ....infrastructure.models import (
-    Plant as PlantModel,
     Gateway as GatewayModel,
+)
+from ....infrastructure.models import (
     Node as NodeModel,
+)
+from ....infrastructure.models import (
+    Plant as PlantModel,
 )
 
 
 class SqlAlchemyPlantRepository(
     PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
 ):
+    orm_model = PlantModel
+
     async def get_by_plant_uid(
         self, plant_uid: str, skip_filter: bool = False
     ) -> PlantEntity | None:
@@ -81,6 +88,10 @@ class SqlAlchemyPlantRepository(
     async def __entity_to_model(self, entity: PlantEntity) -> PlantModel:
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
+        stmt = select(RoleModel).where(RoleModel.id.in_([role.id.hex for role in entity.roles]))
+        roles = self._session.scalars(stmt).all()
+        stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
+        gateways = self._session.scalars(stmt).all()
         return PlantModel(
             **asdict(entity),
             country=entity.address.country,
@@ -89,17 +100,31 @@ class SqlAlchemyPlantRepository(
             address=entity.address.address,
             longitude=entity.location.longitude,
             latitude=entity.location.latitude,
-            gateways=[GatewayModel(**gateway.__dict__) for gateway in entity.gateways],
-            nodes=[NodeModel(**node.__dict__) for node in nodes],
+            remark=entity.remark,
+            roles=roles,
+            nodes=nodes,
+            gateways=gateways,
         )
 
     async def __model_to_entity(self, model: PlantModel) -> PlantEntity:
         return PlantEntity(
-            **model.__dict__,
+            id=GenericUUID(model.id.hex),
+            plant_uid=model.plant_uid,
+            tenant_id=GenericUUID(model.tenant_id.hex),
+            name=model.name,
+            roles=[
+                RoleEntity(
+                    id=GenericUUID(role.id.hex),
+                    module_item_permission_names=[
+                        permission.name for permission in role.permission_links
+                    ],
+                )
+                for role in model.roles
+            ],
             node_ids=[GenericUUID(node.id.hex) for node in model.nodes],
             address=Address(
                 country=model.country, state=model.state, city=model.city, address=model.address
             ),
-            gateways=[GatewayEntity(**gateway.__dict__) for gateway in model.gateways],
+            gateway_ids=[GenericUUID(gateway.id.hex) for gateway in model.gateways],
             location=Geolocation(longitude=model.longitude, latitude=model.latitude),
         )

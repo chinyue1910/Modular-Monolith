@@ -51,6 +51,10 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_by_role_id(self, role_id: GenericUUID) -> list[User]:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_by_ids(self, user_ids: list[GenericUUID]) -> list[User]:
+        raise NotImplementedError()
+
 
 class RoleRepository(GenericRepository[Role], ABC):
     @overload

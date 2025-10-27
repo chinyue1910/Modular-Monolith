@@ -5,7 +5,6 @@ from fastapi import Depends
 from src.modules.authentication.dependencies import AuthenticationModuleDep
 from src.modules.shared.dependencies import SharedModuleDep
 
-TResult = TypeVar("TResult")
 TDependency = TypeVar("TDependency")
 
 
@@ -23,7 +22,6 @@ class DependencyProvider:
     def get_dependency(self, annotation: Type[TDependency]) -> TDependency:
         if annotation in self._dependencies:
             return self._dependencies[annotation]
-            
 
         raise Exception(f"Cannot resolve dependency: {annotation}")
 

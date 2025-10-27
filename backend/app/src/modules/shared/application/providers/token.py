@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 
+from src.seedwork.application.providers import SingletonABCMeta
 
-class TokenProvider(ABC):
+
+class TokenProvider(ABC, metaclass=SingletonABCMeta):
     @abstractmethod
     def create_access_token(self, subject: str) -> str: ...
 

@@ -19,11 +19,11 @@ class WebSocketNotifyProvider(NotifyProvider):
     async def connect(self, access_token: str, connection: ConnectionProvider):
         account = self._token_provider.decode_access_token(access_token)
         if not account:
-            raise ApplicationException(message="無效的存取權杖", status_code=401)
+            raise ApplicationException("無效的存取權杖", 401)
 
         user = await self._user_repository.get_by_account(account=account)
         if user is None:
-            raise ApplicationException(message="無效的使用者", status_code=401)
+            raise ApplicationException("無效的使用者", 401)
 
         self._active_connections[user.id] = connection
         await connection.accept()

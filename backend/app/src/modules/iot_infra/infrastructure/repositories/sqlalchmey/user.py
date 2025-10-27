@@ -1,24 +1,22 @@
 from dataclasses import asdict
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy import and_, select
+from sqlalchemy.orm import aliased
 
+from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-from src.modules.authentication.infrastructure.models import Role as RoleModel
-from src.modules.authentication.infrastructure.models import User as UserModel
-from src.modules.authentication.domain.value_objects import PermissionName
 
 from ....domain.entities import Role as RoleEntity
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
-from src.seedwork.domain.value_objects import GenericUUID
 from ...models import Plant as PlantModel
+from ...models import Role as RoleModel
+from ...models import User as UserModel
 
 
-class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserModel]):
-    def __init__(self, session: Session):
-        super().__init__(session, UserModel)
+class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
+    orm_model = UserModel
 
     async def get_by_tenant_id(
         self, tenant_id: GenericUUID | None, skip_filter: bool = False
@@ -38,7 +36,9 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserM
             select(UserModel)
             .where(
                 UserModel.roles.any(
-                    RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id)
+                    and_(
+                        RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id)
+                    )
                 )
             )
             .execution_options(skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin))
@@ -72,13 +72,15 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserM
 
     async def __model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
-            **asdict(model),
+            id=GenericUUID(model.id.hex),
+            name=model.name,
+            tenant_id=GenericUUID(model.tenant_id.hex) if model.tenant_id else None,
+            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
             roles=[
                 RoleEntity(
-                    **asdict(role),
+                    id=GenericUUID(role.id.hex),
                     module_item_permission_names=[
-                        PermissionName(permission_link.name)
-                        for permission_link in role.permission_links
+                        permission_link.name for permission_link in role.permission_links
                     ],
                 )
                 for role in model.active_roles

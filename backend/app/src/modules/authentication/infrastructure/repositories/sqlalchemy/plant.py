@@ -6,7 +6,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Plant as PlantEntity
+from ....domain.entities import Plant as PlantEntity, Scada as ScadaEntity
 from ....domain.repositories import PlantRepository
 from ...models import Plant as PlantModel
 from ...models import Role as RoleModel
@@ -16,6 +16,8 @@ from ...models import User as UserModel
 class SqlAlchemyPlantRepository(
     PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
 ):
+    orm_model = PlantModel
+    
     async def get_by_user_id(
         self, user_id: GenericUUID, skip_filter: bool = False
     ) -> list[PlantEntity]:
@@ -40,4 +42,14 @@ class SqlAlchemyPlantRepository(
         return PlantModel(**asdict(entity))
 
     async def __model_to_entity(self, model: PlantModel) -> PlantEntity:
-        return PlantEntity(**model.__dict__)
+        return PlantEntity(
+            id=GenericUUID(model.id.hex),
+            name=model.name,
+            scadas=[
+                ScadaEntity(
+                    id=GenericUUID(scada.id.hex),
+                    name=scada.name,
+                )
+                for scada in model.scadas
+            ],
+        )

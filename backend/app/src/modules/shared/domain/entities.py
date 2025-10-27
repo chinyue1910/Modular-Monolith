@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 
-from src.seedwork.domain.entities import Entity
+from src.seedwork.domain.entities import AggregateRoot
 
 
 @dataclass(kw_only=True)
-class User(Entity):
+class User(AggregateRoot):
     account: str
     email: str
 

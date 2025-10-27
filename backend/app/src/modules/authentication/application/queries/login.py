@@ -26,16 +26,16 @@ async def login(
 ) -> LoginOutput:
     user = await user_repository.get_by_account(query.account)
     if user is None or not password_provider.verify_password(query.password, user.password):
-        raise ApplicationException(message="帳號或是密碼錯誤。", status_code=401)
+        raise ApplicationException("帳號或是密碼錯誤。", 401)
 
     if not user.is_verified:
-        raise ApplicationException(message="帳號尚未驗證，請先驗證帳號。", status_code=401)
+        raise ApplicationException("帳號尚未驗證，請先驗證帳號。", 401)
 
     access_token = token_provider.create_access_token(subject=user.account)
     return LoginOutput(
         id=user.id,
         account=user.account,
-        name=user.name,
+        name=user.profile.name,
         access_token=access_token,
         first_login=user.first_login,
         verified_at=user.verified_at,

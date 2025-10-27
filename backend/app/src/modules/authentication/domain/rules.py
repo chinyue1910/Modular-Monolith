@@ -19,8 +19,8 @@ class UserMustBeDescendantOfCurrentUserRule(BusinessRule):
 class RoleMustBeCreatedByCurrentUserRule(BusinessRule):
     _message: str = "無權限查看該角色資訊"
 
-    role_id: GenericUUID
+    role_ids: list[GenericUUID]
     created_role_ids: list[GenericUUID]
 
     def is_broken(self) -> bool:
-        return self.role_id not in self.created_role_ids
+        return not set(self.role_ids).issubset(set(self.created_role_ids))

@@ -1,20 +1,22 @@
 from contextlib import asynccontextmanager
-
-from fastapi import FastAPI, Request, HTTPException, Response, WebSocketDisconnect
-from fastapi.staticfiles import StaticFiles
 from time import time
 
-from .dependencies import DependencyProviderDep
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
 
+from src.modules.shared.application.providers import NotifyProvider
+from src.modules.shared.dependencies import ConnectionProviderDep
 from src.seedwork.domain.exceptions import DomainException, EntityNotFoundException
-from src.seedwork.application.exceptions import ApplicationException
-from src.modules.shared.application.providers import ConnectionProvider, NotifyProvider
-from .routers import authentication_router, user_manage_router, role_setting_router
+from src.seedwork.infrastructure.logging import LoggerFactory, logger
+
+from .dependencies import DependencyProviderDep
+from .routers import authentication_router, role_setting_router, user_manage_router, plant_setting_router
 
 
 def get_application() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        LoggerFactory.configure()
         yield
 
     app = FastAPI(swagger_ui_parameters={"docExpansion": "none"}, lifespan=lifespan)
@@ -24,6 +26,7 @@ def get_application() -> FastAPI:
     app.include_router(authentication_router)
     app.include_router(user_manage_router)
     app.include_router(role_setting_router)
+    app.include_router(plant_setting_router)
 
     return app
 
@@ -31,13 +34,13 @@ def get_application() -> FastAPI:
 app = get_application()
 
 
-@app.exception_handler(ApplicationException)
 @app.exception_handler(DomainException)
 @app.exception_handler(EntityNotFoundException)
 async def service_exception_handler(
-    request: Request, exc: ApplicationException | DomainException | EntityNotFoundException
+    request: Request, exc: DomainException | EntityNotFoundException
 ):
-    raise HTTPException(detail=exc.message, status_code=exc.status_code)
+    logger.error(f"Domain error occurred: {exc.detail}")
+    raise HTTPException(detail=exc.detail, status_code=exc.status_code)
 
 
 @app.middleware("http")
@@ -55,8 +58,11 @@ async def root():
 
 
 @app.websocket("/ws/{access_token}")
-async def websocket_endpoint(access_token: str, dependency_provider: DependencyProviderDep):
-    connection_provider = dependency_provider.get_dependency(ConnectionProvider)
+async def websocket_endpoint(
+    access_token: str,
+    dependency_provider: DependencyProviderDep,
+    connection_provider: ConnectionProviderDep,
+):
     notify_provider = dependency_provider.get_dependency(NotifyProvider)
     await notify_provider.connect(connection=connection_provider, access_token=access_token)
     try:

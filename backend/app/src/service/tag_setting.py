@@ -9,7 +9,7 @@ from src.repository import (
     UserRepositoryDep,
     TagRepositoryDep,
 )
-from src.api.schemas.system_setting import BindingTag, UpdateTag
+from backend.app.src.api.schemas.plant_setting import BindingTag, UpdateTag
 from src.utils import LogManager
 
 if TYPE_CHECKING:

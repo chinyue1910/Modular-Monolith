@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .authentication import PermissionModuleItem
-from .system_setting import PlantInfo
+from .plant_setting import PlantInfo
 from .scada_setting import ScadaInfo
 
 
