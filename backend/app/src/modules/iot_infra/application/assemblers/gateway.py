@@ -14,6 +14,6 @@ class GatewayAssembler:
 
         return GatewayDto(
             **asdict(gateway),
-            plant_id=plant.id if plant else None,
-            plant_name=plant.name if plant else None,
+            plant_id=plant.id,  # type: ignore
+            plant_name=plant.name,  # type: ignore
         )

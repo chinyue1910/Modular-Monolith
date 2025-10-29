@@ -131,7 +131,33 @@ class Tag(AggregateRoot):
 class Node(AggregateRoot):
     name: str
     remark: str | None = None
-    tags: list[Tag] = field(default_factory=list, repr=False)
+    plant_id: GenericUUID
+    parent_id: GenericUUID | None = None
+    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    created_by_id: GenericUUID | None = None
+
+    def rename(self, new_name: str) -> None:
+        self.name = new_name
+
+    def update_remark(self, remark: str | None = None) -> None:
+        self.remark = remark
+
+    def sync_tags(self, tag_ids: list[GenericUUID]) -> None:
+        self.tag_ids = tag_ids
+
+    def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
+        self.node_ids = node_ids
+
+    @staticmethod
+    def create(name: str, plant_id: GenericUUID, remark: str | None = None) -> "Node":
+        node = Node(
+            id=GenericUUID.next_id(),
+            name=name,
+            plant_id=plant_id,
+            remark=remark,
+        )
+        return node
 
 
 @dataclass(kw_only=True)

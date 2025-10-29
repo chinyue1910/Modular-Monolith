@@ -1,9 +1,7 @@
 from abc import ABC, abstractmethod
-from typing import Annotated, Generic, Type, TypeVar, overload
+from typing import Generic, Type, TypeVar, overload
 
-from fastapi import Depends
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from src.seedwork.infrastructure.database import SoftDeleteMixin
@@ -57,6 +55,19 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
+
+    async def get_by_ids(
+        self, entity_ids: list[GenericUUID], skip_filter: bool = False
+    ) -> list[TEntity]:
+        stmt = (
+            select(self.orm_model)
+            .where(getattr(self.orm_model, "id").in_(entity_ids))
+            .execution_options(
+                skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin)
+            )
+        )
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances if instance is not None]
 
     @overload
     async def get_all(

@@ -52,7 +52,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[UserEntity]:
-        cte = select(UserModel).where(UserModel.id == user_id).cte(name="sub_users", recursive=True)
+        cte = select(UserModel).where(UserModel.id == user_id).cte(name="descendants", recursive=True)
         cte_alias = aliased(cte)
         recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
@@ -68,7 +68,10 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         return [await self._get_entity(instance) for instance in instances]
 
     async def __entity_to_model(self, entity: UserEntity) -> UserModel:
-        return UserModel(**asdict(entity))
+        stmt = select(RoleModel).where(RoleModel.id.in_([role.id.hex for role in entity.roles]))
+        roles = self._session.scalars(stmt).all()
+
+        return UserModel(**asdict(entity), roles=roles)
 
     async def __model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(

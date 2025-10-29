@@ -5,20 +5,6 @@ from typing import Any, TYPE_CHECKING
 from enum import IntEnum, StrEnum
 from linebot.v3.messaging.models import RichMenuRequest
 
-if TYPE_CHECKING:
-    from src.model import LineBot
-
-
-class RichMenuType(IntEnum):
-    DEFAULT = 1
-    MEMBER = 2
-
-
-class RichMenuTypeMapper(StrEnum):
-    DEFAULT = "default"
-    MEMBER = "member"
-
-
 class RichMenu(Base, TimestampMixin, SoftDeleteMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     rich_menu_id: Mapped[str] = mapped_column(unique=True, nullable=False)

@@ -56,7 +56,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         skip_filter: bool = False,
         include_self: bool = False,
     ) -> list[UserEntity] | tuple[int, list[UserEntity]]:
-        cte = select(UserModel).where(UserModel.id == user_id).cte(name="sub_users", recursive=True)
+        cte = select(UserModel).where(UserModel.id == user_id).cte(name="descendants", recursive=True)
         cte_alias = aliased(cte)
         recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))

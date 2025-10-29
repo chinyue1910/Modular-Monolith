@@ -2,14 +2,20 @@ from dataclasses import asdict
 from typing import overload
 
 from ipaddress import IPv4Address
-from sqlalchemy import select
+from sqlalchemy import select, and_
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Gateway as GatewayEntity
 from ....domain.repositories import GatewayRepository
-from ...models import Gateway as GatewayModel
+from ...models import (
+    Gateway as GatewayModel,
+    Plant as PlantModel,
+    Role as RoleModel,
+    User as UserModel,
+    Tag as TagModel,
+)
 
 
 class SqlAlchemyGatewayRepository(
@@ -39,8 +45,47 @@ class SqlAlchemyGatewayRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[GatewayEntity]: ...
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[GatewayEntity]]: ...
+
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[GatewayEntity] | tuple[int, list[GatewayEntity]]:
+        stmt = (
+            select(GatewayModel)
+            .join(GatewayModel.plant)
+            .join(PlantModel.roles)
+            .where(
+                RoleModel.users.any(UserModel.id == user_id.hex),
+                RoleModel.active.is_(True),
+            )
+        )
+
+        if page is not None and size is not None:
+            total, items = await self._paginate(stmt, page, size)
+            return total, [await self._get_entity(item) for item in items]
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def get_by_client_id(self, client_id: str) -> GatewayEntity | None:
+        stmt = select(GatewayModel).where(GatewayModel.client_id == client_id)
+        instance = self._session.scalar(stmt)
+
+        return await self._get_entity(instance) if instance else None
+
     async def __entity_to_model(self, entity: GatewayEntity) -> GatewayModel:
-        return GatewayModel(**asdict(entity))
+        stmt = select(TagModel).where(TagModel.id.in_(entity.tag_ids))
+        tags = self._session.scalars(stmt).all()
+
+        return GatewayModel(**asdict(entity), tags=tags)
 
     async def __model_to_entity(self, model: GatewayModel) -> GatewayEntity:
         return GatewayEntity(

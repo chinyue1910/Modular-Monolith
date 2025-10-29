@@ -1,1 +1,1 @@
-from .sqlalchemy import Plant, Gateway, Node, Tag, Scada, User, Role
+from .sqlalchemy import Plant, Gateway, Node, Tag, Scada, User, Role, ScadaModule

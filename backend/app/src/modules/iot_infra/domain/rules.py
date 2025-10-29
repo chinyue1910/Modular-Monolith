@@ -57,3 +57,14 @@ class ScadaMustBeAccessibleByCurrentUserRule(BusinessRule):
 
     def is_broken(self) -> bool:
         return self.scada_id not in self.scada_ids
+
+
+@dataclass(kw_only=True)
+class NodeMustBeAccessibleByCurrentUserRule(BusinessRule):
+    _message: str = "無權限查看該Node"
+
+    node_id: GenericUUID
+    node_ids: list[GenericUUID]
+
+    def is_broken(self) -> bool:
+        return self.node_id not in self.node_ids

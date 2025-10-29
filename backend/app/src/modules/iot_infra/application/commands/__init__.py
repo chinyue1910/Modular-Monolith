@@ -11,3 +11,6 @@ from .create_scada import CreateScadaCommand
 from .update_scada import UpdateScadaCommand
 from .delete_scada import DeleteScadaCommand
 from .upload_scada_image import UploadScadaImageCommand
+from .create_node import CreateNodeCommand
+from .update_node import UpdateNodeCommand
+from .delete_node import DeleteNodeCommand

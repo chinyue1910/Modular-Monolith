@@ -3,6 +3,7 @@ from typing import Annotated, Type, TypeVar
 from fastapi import Depends
 
 from src.modules.authentication.dependencies import AuthenticationModuleDep
+from src.modules.iot_infra.dependencies import IotInfraModuleDep
 from src.modules.shared.dependencies import SharedModuleDep
 
 TDependency = TypeVar("TDependency")
@@ -12,10 +13,12 @@ class DependencyProvider:
     def __init__(
         self,
         authentication_module_dep: AuthenticationModuleDep,
+        iot_infra_module_dep: IotInfraModuleDep,
         shared_module_dep: SharedModuleDep,
     ):
         self._dependencies = {
             **authentication_module_dep.dependencies,
+            **iot_infra_module_dep.dependencies,
             **shared_module_dep.dependencies,
         }
 

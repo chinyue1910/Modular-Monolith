@@ -14,6 +14,12 @@ class GenericRepository(Generic[TEntity], ABC):
     async def get_by_id(self, entity_id: GenericUUID, skip_filter: bool = False) -> TEntity | None:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_by_ids(
+        self, entity_ids: list[GenericUUID], skip_filter: bool = False
+    ) -> list[TEntity]:
+        raise NotImplementedError()
+
     @overload
     async def get_all(
         self, page: None = None, size: None = None, skip_filter: bool = False

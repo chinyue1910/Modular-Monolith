@@ -1,13 +1,14 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import User, Plant, Gateway, Tag, Scada
+from .entities import User, Plant, Gateway, Tag, Scada, Node
 from .repositories import (
     PlantRepository,
     UserRepository,
     GatewayRepository,
     TagRepository,
     ScadaRepository,
+    NodeRepository,
 )
 from .rules import (
     PlantMustBeAccessibleByCurrentUserRule,
@@ -15,6 +16,7 @@ from .rules import (
     GatewayMustBeAccessibleByCurrentUserRule,
     TagMustBeAccessibleByCurrentUserRule,
     ScadaMustBeAccessibleByCurrentUserRule,
+    NodeMustBeAccessibleByCurrentUserRule,
 )
 from src.seedwork.domain.exceptions import EntityNotFoundException
 
@@ -27,12 +29,14 @@ class AccessPolicyService(DomainService):
         gateway_repository: GatewayRepository,
         tag_repository: TagRepository,
         scada_repository: ScadaRepository,
+        node_repository: NodeRepository,
     ):
         self._user_repository = user_repository
         self._plant_repository = plant_repository
         self._gateway_repository = gateway_repository
         self._tag_repository = tag_repository
         self._scada_repository = scada_repository
+        self._node_repository = node_repository
 
     async def can_access_user(self, user_id: GenericUUID, current_user_id: GenericUUID) -> User:
         descendants = await self._user_repository.get_descendants(current_user_id)
@@ -105,3 +109,18 @@ class AccessPolicyService(DomainService):
             raise EntityNotFoundException(self._scada_repository, entity_id=scada_id)
 
         return scada
+
+    async def can_access_node(self, node_id: GenericUUID, current_user_id: GenericUUID) -> Node:
+        nodes = await self._node_repository.get_by_user_id(current_user_id)
+        self.check_rule(
+            NodeMustBeAccessibleByCurrentUserRule(
+                node_id=node_id,
+                node_ids=[node.id for node in nodes],
+            )
+        )
+
+        node = next((node for node in nodes if node.id == node_id), None)
+        if not node:
+            raise EntityNotFoundException(self._node_repository, entity_id=node_id)
+
+        return node

@@ -12,6 +12,7 @@ from ...models import Plant as PlantModel
 from ...models import Role as RoleModel
 from ...models import Scada as ScadaModel
 from ...models import User as UserModel
+from ....domain.value_objects import UiRoute
 
 
 class SqlAlchemyScadaRepository(
@@ -80,6 +81,7 @@ class SqlAlchemyScadaRepository(
             name=model.name,
             active=model.active,
             json_setting=model.json_setting,
-            page=model.page,
-            path=model.path,
+            route=UiRoute(page=model.page, path=model.path),
+            plant_id=GenericUUID(model.plant_id.hex),
+            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
         )

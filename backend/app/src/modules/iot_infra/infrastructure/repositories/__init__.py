@@ -3,4 +3,7 @@ from .sqlalchmey import (
     SqlAlchemyUserRepository,
     SqlAlchemyGatewayRepository,
     SqlAlchemyScadaRepository,
+    SqlAlchemyNodeRepository,
+    SqlAlchemyTagRepository,
+    SqlAlchemyScadaModuleRepository,
 )

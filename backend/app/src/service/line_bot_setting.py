@@ -20,7 +20,7 @@ from src.repository import (
     PlantRepositoryDep,
     RichMenuRepositoryDep,
 )
-from src.schema.line_bot_setting import CreateLineBot, CreateRichMenu, UpdateLineBot
+from backend.app.src.api.schemas.line_bot_setting import CreateLineBot, CreateRichMenu, UpdateLineBot
 from src.utils import LogManager
 
 if TYPE_CHECKING:

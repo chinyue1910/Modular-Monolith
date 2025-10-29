@@ -11,18 +11,11 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import Role as RoleEntity
-from ....domain.entities import Tag as TagEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
-from ....infrastructure.models import (
-    Gateway as GatewayModel,
-)
-from ....infrastructure.models import (
-    Node as NodeModel,
-)
-from ....infrastructure.models import (
-    Plant as PlantModel,
-)
+from ....infrastructure.models import Gateway as GatewayModel
+from ....infrastructure.models import Node as NodeModel
+from ....infrastructure.models import Plant as PlantModel
 
 
 class SqlAlchemyPlantRepository(
@@ -87,10 +80,10 @@ class SqlAlchemyPlantRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     async def __entity_to_model(self, entity: PlantEntity) -> PlantModel:
-        stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
-        nodes = self._session.scalars(stmt).all()
         stmt = select(RoleModel).where(RoleModel.id.in_([role.id.hex for role in entity.roles]))
         roles = self._session.scalars(stmt).all()
+        stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
+        nodes = self._session.scalars(stmt).all()
         stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
         gateways = self._session.scalars(stmt).all()
         return PlantModel(

@@ -10,7 +10,7 @@ from ..dtos import PlantDto
 
 
 @dataclass
-class GetPlantsQuery(Query[list[PlantDto]]):
+class GetPlantsQuery(Query[list[PlantDto]]): ...
 
 
 @iot_infra_module.handler(GetPlantsQuery)

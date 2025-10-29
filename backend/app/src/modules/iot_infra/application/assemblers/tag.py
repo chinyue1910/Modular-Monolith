@@ -20,5 +20,5 @@ class TagAssembler:
             **asdict(tag),
             plant_id=plant.id if plant else None,
             plant_name=plant.name if plant else None,
-            gateway_name=gateway.name if gateway else None,
+            gateway_name=gateway.name,  # type: ignore
         )

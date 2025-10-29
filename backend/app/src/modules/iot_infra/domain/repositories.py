@@ -85,7 +85,48 @@ class GatewayRepository(GenericRepository[Gateway], ABC):
         raise NotImplementedError()
 
 
-class NodeRepository(GenericRepository[Node], ABC): ...
+class NodeRepository(GenericRepository[Node], ABC):
+    @abstractmethod
+    async def get_ancestors(
+        self, node_id: GenericUUID, include_self: bool = False
+    ) -> list[Node]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Node]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Node]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Node] | tuple[int, list[Node]]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Node]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Node]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Node] | tuple[int, list[Node]]:
+        raise NotImplementedError()
 
 
 class TagRepository(GenericRepository[Tag], ABC):
@@ -127,6 +168,10 @@ class TagRepository(GenericRepository[Tag], ABC):
 
     @abstractmethod
     async def get_by_topic(self, topic: str) -> Tag | None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[Tag]:
         raise NotImplementedError()
 
 
@@ -189,4 +234,4 @@ class ScadaRepository(GenericRepository[Scada], ABC):
         raise NotImplementedError()
 
 
-class ScadaModuleRepository(GenericRepository["ScadaModule"], ABC): ...
+class ScadaModuleRepository(GenericRepository[ScadaModule], ABC): ...

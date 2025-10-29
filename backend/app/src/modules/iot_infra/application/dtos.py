@@ -36,11 +36,22 @@ class GatewayDto:
     name: str
     vendor: str | None = None
     description: str | None = None
-    client_id: str | None = None
-    ip: str | None = None
-    plant_id: GenericUUID | None = None
-    plant_name: str | None = None
-    created_at: datetime | None = None
+    client_id: str
+    ip: str
+    plant_id: GenericUUID
+    plant_name: str
+    created_at: datetime
+
+
+@dataclass(kw_only=True)
+class NodeDto:
+    id: GenericUUID
+    name: str
+    plant_id: GenericUUID
+    plant_name: str
+    tags: list["TagDto"]
+    nodes: list["NodeDto"]
+    creator: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -53,6 +64,6 @@ class TagDto:
     tag_uid: str
     plant_id: GenericUUID | None = None
     plant_name: str | None = None
-    gateway_name: str | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    gateway_name: str
+    created_at: datetime
+    updated_at: datetime
