@@ -17,7 +17,7 @@ class ScadaModuleItem(Entity):
 
 
 @dataclass(kw_only=True)
-class ScadaModule(Entity):
+class ScadaModule(AggregateRoot):
     en_name: str
     zh_name: str
     module_items: list[ScadaModuleItem] = field(default_factory=list, repr=False)
@@ -32,7 +32,6 @@ class Scada(AggregateRoot):
     plant_id: GenericUUID
     created_by_id: GenericUUID | None = None
     created_at: datetime = field(default_factory=datetime.now)
-    modules: list[ScadaModule] = field(default_factory=list, repr=False)
 
     def rename(self, new_name: str) -> None:
         self.name = new_name

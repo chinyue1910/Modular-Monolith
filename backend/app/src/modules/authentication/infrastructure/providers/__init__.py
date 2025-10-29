@@ -1,2 +1,2 @@
 from .totp import TotpProvider
-from .passlib import PasslibPasswordProvider
+from .pwdlib import PwdlibPasswordProvider

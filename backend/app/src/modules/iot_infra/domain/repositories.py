@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Gateway, Node, Plant, Scada, Tag, User
+from .entities import Gateway, Node, Plant, Scada, Tag, User, ScadaModule
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -187,3 +187,6 @@ class ScadaRepository(GenericRepository[Scada], ABC):
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[Scada] | tuple[int, list[Scada]]:
         raise NotImplementedError()
+
+
+class ScadaModuleRepository(GenericRepository["ScadaModule"], ABC): ...

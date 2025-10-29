@@ -1,8 +1,7 @@
 from dataclasses import asdict
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Depends, status
 
 from src.modules.iot_infra.application.commands import (
     CreateGatewayCommand,

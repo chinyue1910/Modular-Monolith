@@ -19,11 +19,15 @@ class Node(Base, TimestampMixin, OperationMixin):
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="nodes")
 
+    parent_id: Mapped[UUID | None] = mapped_column(ForeignKey("nodes.id", ondelete="SET NULL"))
+    parent: Mapped["Node | None"] = relationship(remote_side=[id], back_populates="children")
+    children: Mapped[list["Node"]] = relationship(back_populates="parent")
+
     tags: Mapped[list["Tag"]] = relationship(
         back_populates="nodes", secondary="node_tags", passive_deletes=True
     )
 
-    __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_station_name_plant_id"),)
+    __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_node_name_plant_id"),)
 
     @property
     def plant_name(self) -> str | None:

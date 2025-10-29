@@ -1,5 +1,6 @@
 import secrets
-from typing import IO
+from typing import BinaryIO
+from io import BytesIO
 
 from minio import Minio
 from minio.commonconfig import ENABLED, Filter
@@ -16,13 +17,10 @@ class MinioStorageProvider(StorageProvider):
             endpoint=endpoint, access_key=access_key, secret_key=secret_key, secure=secure
         )
 
-    def bucket_exists(self, bucket: str) -> bool:
-        return self._client.bucket_exists(bucket_name=bucket)
-
-    def make_bucket(self, bucket: str) -> None:
-        self._client.make_bucket(bucket_name=bucket)
-
     def set_bucket_lifecycle(self, bucket: str, days: int) -> None:
+        if not self._client.bucket_exists(bucket_name=bucket):
+            self._client.make_bucket(bucket_name=bucket)
+
         self._client.set_bucket_lifecycle(
             bucket_name=bucket,
             config=LifecycleConfig(
@@ -37,17 +35,23 @@ class MinioStorageProvider(StorageProvider):
             ),
         )
 
-    def get_file(self, bucket: str, file_path: str) -> IO[bytes]:
+    def get_file(self, bucket: str, file_path: str) -> BinaryIO:
         response = self._client.get_object(bucket_name=bucket, object_name=file_path)
-        return response
+        data = response.read()
+        response.close()
+        response.release_conn()
+        return BytesIO(data)
 
     def upload_file(
         self,
         bucket: str,
-        file: IO[bytes],
+        file: BinaryIO,
         object_name: str,
         content_type: str = "application/octet-stream",
     ) -> None:
+        if not self._client.bucket_exists(bucket_name=bucket):
+            self._client.make_bucket(bucket_name=bucket)
+
         self._client.put_object(
             bucket_name=bucket,
             object_name=object_name,

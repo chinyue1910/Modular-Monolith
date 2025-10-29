@@ -10,3 +10,4 @@ from .delete_tag import DeleteTagCommand
 from .create_scada import CreateScadaCommand
 from .update_scada import UpdateScadaCommand
 from .delete_scada import DeleteScadaCommand
+from .upload_scada_image import UploadScadaImageCommand

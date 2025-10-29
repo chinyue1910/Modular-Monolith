@@ -2,20 +2,20 @@ import re
 from datetime import datetime
 from typing import Self
 
-from pydantic import BaseModel, field_validator, model_validator, ConfigDict
+from pydantic import BaseModel, field_validator, model_validator, ConfigDict, Field
+from src.seedwork.domain.value_objects import GenericUUID
 
 
 class LoginResponse(BaseModel):
-    id: int
-    account: str
-    name: str
-    token_type: str = "bearer"
-    access_token: str
-    first_login: bool
-    verified_at: datetime | None
+    id: GenericUUID = Field(..., description="User ID")
+    account: str = Field(..., description="帳戶")
+    name: str = Field(..., description="使用者名稱")
+    token_type: str = Field("bearer", description="Token Type")
+    access_token: str = Field(..., description="Access Token")
+    first_login: bool = Field(..., description="是否首次登入")
+    verified_at: datetime | None = Field(None, description="驗證時間")
 
     model_config = ConfigDict(
-        from_attributes=True,
         json_encoders={
             datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S") if v else None,
         },
@@ -23,9 +23,9 @@ class LoginResponse(BaseModel):
 
 
 class UpdatePassword(BaseModel):
-    new_password: str
-    old_password: str
-    confirm_password: str
+    new_password: str = Field(..., description="新密碼")
+    old_password: str = Field(..., description="舊密碼")
+    confirm_password: str = Field(..., description="確認新密碼")
 
     @field_validator("password")
     def pwd_format_checker(cls, value):
@@ -41,18 +41,14 @@ class UpdatePassword(BaseModel):
 
 
 class PermissionModuleItem(BaseModel):
-    operation_en: str
-    operation_zh: str
-    item_en_name: str
-    item_zh_name: str
-    module_en_name: str
-    module_zh_name: str
-
-    model_config = ConfigDict(from_attributes=True)
+    operation_en: str = Field(..., description="操作名稱(英文)")
+    operation_zh: str = Field(..., description="操作名稱(中文)")
+    item_en_name: str = Field(..., description="模組項目名稱(英文)")
+    item_zh_name: str = Field(..., description="模組項目名稱(中文)")
+    module_en_name: str = Field(..., description="模組名稱(英文)")
+    module_zh_name: str = Field(..., description="模組名稱(中文)")
 
 
 class PlantInfo(BaseModel):
-    id: int
-    name: str
-
-    model_config = ConfigDict(from_attributes=True)
+    id: GenericUUID = Field(..., description="案場ID")
+    name: str = Field(..., description="案場名稱")

@@ -7,7 +7,7 @@ from .application.providers import OtpProvider, PasswordProvider
 from .domain.repositories import PlantRepository, RoleRepository, UserRepository
 from .domain.services import AccessPolicyService
 from .infrastructure.assemblers import UserAssemblerFactory, RoleAssemblerFactory
-from .infrastructure.providers import PasslibPasswordProvider, TotpProvider
+from .infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from .infrastructure.repositories import (
     SqlAlchemyPlantRepository,
     SqlAlchemyRoleRepository,
@@ -23,7 +23,7 @@ class AuthenticationModule:
         user_assembler: Annotated[UserAssembler, Depends(UserAssemblerFactory)],
         role_assembler: Annotated[RoleAssembler, Depends(RoleAssemblerFactory)],
         permission_assembler: Annotated[PermissionAssembler, Depends(PermissionAssembler)],
-        password_provider: Annotated[PasswordProvider, Depends(PasslibPasswordProvider)],
+        password_provider: Annotated[PasswordProvider, Depends(PwdlibPasswordProvider)],
         otp_provider: Annotated[OtpProvider, Depends(TotpProvider)],
         user_repository: Annotated[UserRepository, Depends(SqlAlchemyUserRepository)],
         role_repository: Annotated[RoleRepository, Depends(SqlAlchemyRoleRepository)],

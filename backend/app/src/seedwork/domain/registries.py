@@ -256,8 +256,8 @@ class PermissionRegistry:
             zh_name="收集器設定",
             module=_modules["system_setting"],
         ),
-        "node_setting": ModuleItem(
-            en_name="node_setting",
+        "node_group": ModuleItem(
+            en_name="node_group",
             zh_name="群組設定",
             module=_modules["system_setting"],
         ),
@@ -374,25 +374,25 @@ class PermissionRegistry:
             zh_name="刪除收集器",
             module_item=_module_items["gateway_setting"],
         ),
-        "node_setting:view_page": Permission(
+        "node_group:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["node_setting"],
+            module_item=_module_items["node_group"],
         ),
-        "node_setting:create_gateway": Permission(
+        "node_group:create_gateway": Permission(
             en_name="create_node",
             zh_name="建立群組",
-            module_item=_module_items["node_setting"],
+            module_item=_module_items["node_group"],
         ),
-        "node_setting:update_gateway": Permission(
+        "node_group:update_gateway": Permission(
             en_name="update_node",
             zh_name="修改群組",
-            module_item=_module_items["node_setting"],
+            module_item=_module_items["node_group"],
         ),
-        "node_setting:delete_gateway": Permission(
+        "node_group:delete_gateway": Permission(
             en_name="delete_node",
             zh_name="刪除群組",
-            module_item=_module_items["node_setting"],
+            module_item=_module_items["node_group"],
         ),
         "tag_setting:view_page": Permission(
             en_name="view_page",

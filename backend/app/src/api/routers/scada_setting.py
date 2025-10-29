@@ -9,8 +9,16 @@ from src.modules.iot_infra.application.commands import (
     CreateScadaCommand,
     DeleteScadaCommand,
     UpdateScadaCommand,
+    UploadScadaImageCommand,
 )
-from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetScadaQuery
+from src.modules.iot_infra.application.queries import (
+    GetPlantScadasQuery,
+    GetScadaQuery,
+    GetScadaImageQuery,
+    GetScadaModulesQuery,
+    GetScadaModuleImageQuery,
+    GetPlantTagsQuery,
+)
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
@@ -19,9 +27,11 @@ from ..schemas.scada_setting import (
     CreateScada,
     ScadaInfo,
     ScadaModuleInfo,
+    ScadaModuleItemInfo,
     ScadaResponse,
     UpdateScada,
 )
+from ..schemas.tag_setting import TagInfo
 
 module_item = Path(__file__).parents[2].name
 
@@ -100,9 +110,9 @@ async def delete_scada(scada_id: GenericUUID, application: ApplicationDep):
     response_class=StreamingResponse,
 )
 async def get_scada_image(scada_id: GenericUUID, image_id: str, application: ApplicationDep):
-    return await scada_setting_service.get_scada_image(
-        scada_id=scada_id, image_id=image_id, current_user=current_user
-    )
+    query = GetScadaImageQuery(scada_id=scada_id, image_id=image_id)
+    image_stream = await application.execute_query(query)
+    return StreamingResponse(image_stream, media_type="application/octet-stream")
 
 
 @router.post(
@@ -112,44 +122,64 @@ async def get_scada_image(scada_id: GenericUUID, image_id: str, application: App
     status_code=status.HTTP_201_CREATED,
 )
 async def upload_scada_image(
-    scada_id: UUID,
-    application: ApplicationDep,
-    image_id: int,
-    file: UploadFile,
-    current_user_id: CurrentUserDep,
+    scada_id: GenericUUID, application: ApplicationDep, image_id: str, file: UploadFile
 ):
-    if file.size > 2 * 1024 * 1024:
+    if file.size and file.size > 2 * 1024 * 1024:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
 
-    if not bool(re.match(r"^image\/\w+$", file.content_type)):
+    if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
 
-    await scada_setting_service.upload_scada_image(
-        scada_id=scada_id, file=file, image_id=image_id, current_user=current_user
-    )
+    command = UploadScadaImageCommand(scada_id=scada_id, image_id=image_id, file=file.file)
+    await application.execute_command(command)
 
 
 @router.get(
-    "/scada_modules", summary="取得所有 scada 模組資訊", response_model=list[ScadaModuleInfo]
+    "/scada_modules",
+    summary="取得所有 scada 模組資訊",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["create_scada", "update_scada"]))
+    ],
+    response_model=list[ScadaModuleInfo],
 )
 async def get_all_scada_modules(application: ApplicationDep):
-    scada_modules = await scada_setting_service.get_all_scada_modules()
-    return scada_modules
+    query = GetScadaModulesQuery()
+    scada_modules = await application.execute_query(query)
+    return [
+        ScadaModuleInfo(
+            id=module.id,
+            module_en_name=module.en_name,
+            module_zh_name=module.zh_name,
+            scada_module_items=[
+                ScadaModuleItemInfo(
+                    id=module_item.id,
+                    item_en_name=module_item.en_name,
+                    item_zh_name=module_item.zh_name,
+                    image_name=module_item.image_name,
+                )
+                for module_item in module.module_items
+            ],
+        )
+        for module in scada_modules
+    ]
 
 
 @router.get(
     "/scada_modules/{scada_module_id}/images/{image_id}",
     summary="取得 scada 模組圖片",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["create_scada", "update_scada"]))
+    ],
     response_class=StreamingResponse,
 )
 async def get_scada_module_image(
-    scada_module_id: UUID,
-    image_id: int,
+    scada_module_id: GenericUUID,
+    image_id: str,
     application: ApplicationDep,
 ):
-    return await scada_setting_service.get_scada_module_image(
-        scada_module_id=scada_module_id, image_id=image_id
-    )
+    query = GetScadaModuleImageQuery(scada_module_id=scada_module_id, image_id=image_id)
+    image_stream = await application.execute_query(query)
+    return StreamingResponse(image_stream, media_type="application/octet-stream")
 
 
 @router.get(
@@ -158,12 +188,7 @@ async def get_scada_module_image(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[TagInfo],
 )
-async def get_plant_tags(
-    plant_id: UUID,
-    application: ApplicationDep,
-    plant_setting_service: PlantSettingServiceDep,
-    current_user_id: CurrentUserDep,
-):
-    await plant_setting_service.access_check(plant_id=plant_id, current_user=current_user)
-    tags = await scada_setting_service.get_plant_tags(plant_id=plant_id)
-    return [TagInfo.from_orm(tag) for tag in tags]
+async def get_plant_tags(plant_id: GenericUUID, application: ApplicationDep):
+    query = GetPlantTagsQuery(plant_id=plant_id)
+    tags = await application.execute_query(query)
+    return [TagInfo(**asdict(tag)) for tag in tags]

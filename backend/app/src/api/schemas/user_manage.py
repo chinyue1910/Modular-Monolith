@@ -5,40 +5,29 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from src.modules.authentication.domain.value_objects import AlarmLevel
 from src.seedwork.domain.value_objects import GenericUUID
 
-
-class PlantInfo(BaseModel):
-    id: GenericUUID
-    name: str
-
-
-class RoleInfo(BaseModel):
-    id: GenericUUID
-    name: str
+from .plant_setting import PlantInfo
+from .role_setting import RoleInfo
 
 
 class UserInfo(BaseModel):
-    id: GenericUUID
-    account: str
-    name: str
-    plants: list[PlantInfo] = []
-    roles: list[RoleInfo] = []
-
-    model_config = ConfigDict(from_attributes=True)
+    id: GenericUUID = Field(..., description="使用者 ID")
+    account: str = Field(..., description="使用者帳號")
+    name: str = Field(..., description="使用者名稱")
+    plants: list[PlantInfo] = Field(..., description="使用者案場列表")
+    roles: list[RoleInfo] = Field(..., description="使用者角色列表")
 
 
 class UserResponse(UserInfo):
-    email: EmailStr
-
-    model_config = ConfigDict(from_attributes=True)
+    email: EmailStr = Field(..., description="使用者電子郵件")
 
 
 class CreateUser(BaseModel):
-    account: str
-    name: str
-    email: EmailStr
-    password: str
-    tenant_id: GenericUUID | None = None
-    role_ids: list[GenericUUID] = Field(min_length=1)
+    account: str = Field(..., description="使用者帳號")
+    name: str = Field(..., description="使用者名稱")
+    email: EmailStr = Field(..., description="使用者電子郵件")
+    password: str = Field(..., description="使用者密碼")
+    tenant_id: GenericUUID | None = Field(None, description="租戶 ID")
+    role_ids: list[GenericUUID] = Field(min_length=1, description="使用者角色 ID 列表")
 
     @field_validator("password")
     def pwd_format_checker(cls, value):
@@ -48,16 +37,14 @@ class CreateUser(BaseModel):
 
 
 class UpdateUser(BaseModel):
-    name: str
-    email: EmailStr
-    alarm_level: AlarmLevel | None = None
-    role_ids: list[GenericUUID] = Field(min_length=1)
-
-    model_config = ConfigDict(use_enum_values=True)
+    name: str = Field(..., description="使用者名稱")
+    email: EmailStr = Field(..., description="使用者電子郵件")
+    alarm_level: AlarmLevel | None = Field(None, description="使用者警示等級")
+    role_ids: list[GenericUUID] = Field(min_length=1, description="使用者角色 ID 列表")
 
 
 class ResetPassword(BaseModel):
-    password: str
+    password: str = Field(..., description="使用者密碼")
 
     @field_validator("password")
     def pwd_format_checker(cls, value):
