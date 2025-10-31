@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID

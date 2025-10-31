@@ -1,7 +1,7 @@
 from dataclasses import asdict
 
 from ...domain.entities import Node
-from ...domain.repositories import NodeRepository, TagRepository, UserRepository, PlantRepository
+from ...domain.repositories import NodeRepository, TagRepository, PlantRepository
 from ..dtos import NodeDto
 from .tag import TagAssembler
 
@@ -30,4 +30,5 @@ class NodeAssembler:
             plant_name=plant.name,  # type: ignore
             tags=[await self._tag_assembler.to_dto(tag) for tag in tags],
             nodes=[await self.to_dto(node) for node in nodes],
+            creator=node.creator.name if node.creator else None,
         )

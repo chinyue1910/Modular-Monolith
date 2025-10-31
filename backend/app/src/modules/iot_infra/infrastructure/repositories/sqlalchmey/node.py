@@ -1,20 +1,30 @@
 from dataclasses import asdict
 from typing import overload
 
-from sqlalchemy.orm import aliased
 from sqlalchemy import select
+from sqlalchemy.orm import aliased
 
+from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
+from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Node as NodeEntity
 from ....domain.repositories import NodeRepository
 from ...models import (
-    Plant as PlantModel,
-    Role as RoleModel,
-    User as UserModel,
-    Tag as TagModel,
     Node as NodeModel,
+)
+from ...models import (
+    Plant as PlantModel,
+)
+from ...models import (
+    Role as RoleModel,
+)
+from ...models import (
+    Tag as TagModel,
+)
+from ...models import (
+    User as UserModel,
 )
 
 
@@ -109,6 +119,10 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             parent_id=GenericUUID(model.parent_id.hex) if model.parent_id else None,
             tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
             node_ids=[GenericUUID(node.id.hex) for node in model.children],
-            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
-            creator=model.creator,
+            creator=(
+                CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
+                if model.created_by and model.created_by_id
+                else None
+            ),
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

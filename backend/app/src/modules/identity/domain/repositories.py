@@ -47,6 +47,20 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_by_role_id(self, role_id: GenericUUID) -> list[User]:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_by_creator_id(self, user_id: GenericUUID) -> list[User]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[User]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_ancestors(
+        self, user_id: GenericUUID, skip_filter: bool = False, include_self: bool = False
+    ) -> list[User]:
+        raise NotImplementedError()
+
 
 class RoleRepository(GenericRepository[Role], ABC):
     @overload

@@ -8,9 +8,13 @@ from src.modules.authentication.infrastructure.models import User as UserModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import Plant as PlantEntity
-from ....domain.entities import Role as RoleEntity
+from ....domain.entities import (
+    Plant as PlantEntity,
+    Tenant as TenantEntity,
+    Creator as CreatorEntity,
+)
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
 from ....infrastructure.models import Gateway as GatewayModel
@@ -80,8 +84,6 @@ class SqlAlchemyPlantRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     async def __entity_to_model(self, entity: PlantEntity) -> PlantModel:
-        stmt = select(RoleModel).where(RoleModel.id.in_([role.id.hex for role in entity.roles]))
-        roles = self._session.scalars(stmt).all()
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
         stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
@@ -94,7 +96,6 @@ class SqlAlchemyPlantRepository(
             address=entity.address.address,
             longitude=entity.location.longitude,
             latitude=entity.location.latitude,
-            roles=roles,
             nodes=nodes,
             gateways=gateways,
         )
@@ -103,26 +104,20 @@ class SqlAlchemyPlantRepository(
         return PlantEntity(
             id=GenericUUID(model.id.hex),
             plant_uid=model.plant_uid,
-            tenant_id=GenericUUID(model.tenant_id.hex),
+            tenant=TenantEntity(id=GenericUUID(model.tenant_id.hex)),
             name=model.name,
             address=Address(
                 country=model.country, state=model.state, city=model.city, address=model.address
             ),
             location=Geolocation(longitude=model.longitude, latitude=model.latitude),
-            created_at=model.created_at,
-            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
-            creator=model.creator,
-            roles=[
-                RoleEntity(
-                    id=GenericUUID(role.id.hex),
-                    permissions=[
-                        permission.name for permission in role.permission_links
-                    ],
-                )
-                for role in model.roles
-            ],
             node_ids=[GenericUUID(node.id.hex) for node in model.nodes],
             gateway_ids=[GenericUUID(gateway.id.hex) for gateway in model.gateways],
             tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
             remark=model.remark,
+            creator=(
+                CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
+                if model.created_by and model.created_by_id
+                else None
+            ),
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

@@ -14,7 +14,6 @@ from .domain.repositories import (
     ScadaModuleRepository,
     ScadaRepository,
     TagRepository,
-    UserRepository,
 )
 from .domain.services import AccessPolicyService
 from .infrastructure.assemblers import (
@@ -29,7 +28,6 @@ from .infrastructure.repositories import (
     SqlAlchemyScadaModuleRepository,
     SqlAlchemyScadaRepository,
     SqlAlchemyTagRepository,
-    SqlAlchemyUserRepository,
 )
 from .infrastructure.services import AccessPolicy
 
@@ -49,7 +47,6 @@ class IotInfraModule:
             ScadaModuleRepository, Depends(SqlAlchemyScadaModuleRepository)
         ],
         tag_repository: Annotated[TagRepository, Depends(SqlAlchemyTagRepository)],
-        user_repository: Annotated[UserRepository, Depends(SqlAlchemyUserRepository)],
     ):
         self._dependencies = {
             AccessPolicyService: access_policy_service,
@@ -62,7 +59,6 @@ class IotInfraModule:
             ScadaRepository: scada_repository,
             ScadaModuleRepository: scada_module_repository,
             TagRepository: tag_repository,
-            UserRepository: user_repository,
         }
 
     @property

@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+from src.modules.shared.domain.value_objects import TimestampMetaData
 
 from ....domain.entities import Tag as TagEntity
 from ....domain.repositories import TagRepository
@@ -102,6 +103,5 @@ class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEnti
             control=model.control,
             remark=model.remark,
             gateway_id=GenericUUID(model.gateway_id.hex) if model.gateway_id else None,
-            created_at=model.created_at,
-            updated_at=model.updated_at,
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

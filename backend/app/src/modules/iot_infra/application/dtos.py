@@ -14,8 +14,8 @@ class PlantDto:
     address: str | None = None
     longitude: float | None = None
     latitude: float | None = None
-    created_at: datetime | None = None
     creator: str | None = None
+    created_at: datetime
 
 
 @dataclass(kw_only=True)
@@ -26,8 +26,8 @@ class ScadaDto:
     json_setting: str | None = None
     page: str | None = None
     path: str | None = None
-    created_at: datetime
     creator: str | None = None
+    created_at: datetime
 
 
 @dataclass(kw_only=True)
@@ -66,4 +66,3 @@ class TagDto:
     plant_name: str | None = None
     gateway_name: str
     created_at: datetime
-    updated_at: datetime

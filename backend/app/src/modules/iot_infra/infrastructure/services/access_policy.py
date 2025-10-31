@@ -4,7 +4,6 @@ from fastapi import Depends
 
 from ...domain.services import AccessPolicyService
 from ...domain.repositories import (
-    UserRepository,
     PlantRepository,
     GatewayRepository,
     TagRepository,
@@ -12,7 +11,6 @@ from ...domain.repositories import (
     NodeRepository,
 )
 from ..repositories import (
-    SqlAlchemyUserRepository,
     SqlAlchemyPlantRepository,
     SqlAlchemyGatewayRepository,
     SqlAlchemyTagRepository,
@@ -24,7 +22,6 @@ from ..repositories import (
 class AccessPolicy(AccessPolicyService):
     def __init__(
         self,
-        user_repository: Annotated[UserRepository, Depends(SqlAlchemyUserRepository)],
         plant_repository: Annotated[PlantRepository, Depends(SqlAlchemyPlantRepository)],
         gateway_repository: Annotated[GatewayRepository, Depends(SqlAlchemyGatewayRepository)],
         tag_repository: Annotated[TagRepository, Depends(SqlAlchemyTagRepository)],
@@ -32,7 +29,6 @@ class AccessPolicy(AccessPolicyService):
         node_repository: Annotated[NodeRepository, Depends(SqlAlchemyNodeRepository)],
     ):
         super().__init__(
-            user_repository,
             plant_repository,
             gateway_repository,
             tag_repository,

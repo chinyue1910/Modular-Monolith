@@ -49,6 +49,7 @@ async def create_user(
         password=command.password,
         tenant_id=command.tenant_id,
         role_ids=command.role_ids,
+        created_by_id=current_user.id,
     )
 
     await user_repository.add(user)

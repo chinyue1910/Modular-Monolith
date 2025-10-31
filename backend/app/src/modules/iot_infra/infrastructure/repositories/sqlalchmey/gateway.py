@@ -6,8 +6,9 @@ from sqlalchemy import select, and_
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import Gateway as GatewayEntity
+from ....domain.entities import Gateway as GatewayEntity, Creator as CreatorEntity
 from ....domain.repositories import GatewayRepository
 from ...models import (
     Gateway as GatewayModel,
@@ -96,6 +97,6 @@ class SqlAlchemyGatewayRepository(
             client_id=model.client_id,
             ip=IPv4Address(model.ip),
             plant_id=GenericUUID(model.plant_id.hex),
-            created_at=model.created_at,
             tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

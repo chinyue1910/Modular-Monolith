@@ -82,6 +82,29 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    async def get_by_creator_id(self, user_id: GenericUUID) -> list[UserEntity]:
+        stmt = select(UserModel).where(UserModel.created_by_id == user_id)
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def get_ancestors(
+        self, user_id: GenericUUID, skip_filter: bool = False, include_self: bool = False
+    ) -> list[UserEntity]:
+        cte = select(UserModel).where(UserModel.id == user_id).cte(name="ancestors", recursive=True)
+        cte_alias = aliased(cte)
+        recursive = select(UserModel).join(cte_alias, UserModel.id == cte_alias.c.created_by_id)
+        cte = aliased(UserModel, cte.union_all(recursive))
+
+        stmt = select(cte).execution_options(
+            skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin)
+        )
+
+        if not include_self:
+            stmt = stmt.where(cte.id != user_id)
+
+        instances = self._session.scalars(stmt).unique().all()
+        return [await self._get_entity(instance) for instance in instances]
+
     async def __entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()

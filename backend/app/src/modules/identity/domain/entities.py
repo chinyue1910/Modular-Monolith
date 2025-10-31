@@ -46,6 +46,17 @@ class Role(AggregateRoot):
             scadas=[Scada(id=scada_id) for scada_id in scada_ids],
         )
 
+    def has_permission(self, permission: str) -> bool:
+        return permission in self.scope.permissions
+
+    def attach_plant(self, plant_id: GenericUUID) -> None:
+        if all(plant.id != plant_id for plant in self.scope.plants):
+            self.scope = RoleScope(
+                permissions=self.scope.permissions,
+                plants=self.scope.plants + [Plant(id=plant_id)],
+                scadas=self.scope.scadas,
+            )
+
     @staticmethod
     def create(
         name: str,
@@ -53,6 +64,7 @@ class Role(AggregateRoot):
         permissions: list[str],
         plant_ids: list[GenericUUID],
         scada_ids: list[GenericUUID],
+        created_by_id: GenericUUID,
     ) -> "Role":
         return Role(
             id=GenericUUID.next_id(),
@@ -63,6 +75,7 @@ class Role(AggregateRoot):
                 plants=[Plant(id=plant_id) for plant_id in plant_ids],
                 scadas=[Scada(id=scada_id) for scada_id in scada_ids],
             ),
+            created_by_id=created_by_id,
         )
 
 
@@ -107,6 +120,7 @@ class User(AggregateRoot):
         two_factor: str,
         password: str,
         tenant_id: GenericUUID,
+        created_by_id: GenericUUID,
         role_ids: list[GenericUUID],
     ) -> "User":
         user = User(
@@ -119,6 +133,7 @@ class User(AggregateRoot):
             tenant=Tenant(id=tenant_id),
             two_factor=TwoFactorAuthSecret(secret=two_factor),
             password=password,
+            created_by_id=created_by_id,
             role_ids=role_ids,
         )
         user.register_event(UserCreatedEvent(email=email, two_factor=two_factor))

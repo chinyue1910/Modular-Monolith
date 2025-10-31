@@ -49,5 +49,6 @@ async def create_plant(
         address=command.address,
         longitude=command.longitude,
         latitude=command.latitude,
+        created_by_id=current_user.id,
     )
     await plant_repository.add(plant)

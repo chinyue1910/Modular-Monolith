@@ -87,9 +87,7 @@ class GatewayRepository(GenericRepository[Gateway], ABC):
 
 class NodeRepository(GenericRepository[Node], ABC):
     @abstractmethod
-    async def get_ancestors(
-        self, node_id: GenericUUID, include_self: bool = False
-    ) -> list[Node]:
+    async def get_ancestors(self, node_id: GenericUUID, include_self: bool = False) -> list[Node]:
         raise NotImplementedError()
 
     @overload
@@ -172,27 +170,6 @@ class TagRepository(GenericRepository[Tag], ABC):
 
     @abstractmethod
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[Tag]:
-        raise NotImplementedError()
-
-
-class UserRepository(GenericRepository[User], ABC):
-    @abstractmethod
-    async def get_by_tenant_id(
-        self, tenant_id: GenericUUID | None, skip_filter: bool = False
-    ) -> list[User]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_by_plant_id(self, plant_id: GenericUUID, skip_filter: bool = False) -> list[User]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_descendants(
-        self,
-        user_id: GenericUUID,
-        skip_filter: bool = False,
-        include_self: bool = False,
-    ) -> list[User]:
         raise NotImplementedError()
 
 

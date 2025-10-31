@@ -52,5 +52,6 @@ async def create_role(
         permissions=command.permissions,
         plant_ids=command.plant_ids,
         scada_ids=command.scada_ids,
+        created_by_id=current_user.id,
     )
     await role_repository.add(role)

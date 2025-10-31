@@ -5,8 +5,9 @@ from sqlalchemy import select
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import Scada as ScadaEntity
+from ....domain.entities import Scada as ScadaEntity, Creator as CreatorEntity
 from ....domain.repositories import ScadaRepository
 from ...models import Plant as PlantModel
 from ...models import Role as RoleModel
@@ -83,6 +84,10 @@ class SqlAlchemyScadaRepository(
             json_setting=model.json_setting,
             route=UiRoute(page=model.page, path=model.path),
             plant_id=GenericUUID(model.plant_id.hex),
-            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
-            creator=model.creator,
+            creator=(
+                CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
+                if model.created_by and model.created_by_id
+                else None
+            ),
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

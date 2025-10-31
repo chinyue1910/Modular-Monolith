@@ -1,12 +1,17 @@
 from dataclasses import dataclass, field
-from datetime import datetime
 from ipaddress import IPv4Address
 
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.domain.value_objects import TimestampMetaData
 
 from .events import PlantCreatedEvent
 from .value_objects import Address, Geolocation, UiRoute
+
+
+@dataclass(kw_only=True)
+class Creator(Entity):
+    name: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -30,8 +35,8 @@ class Scada(AggregateRoot):
     json_setting: str | None = None
     route: UiRoute
     plant_id: GenericUUID
-    created_by_id: GenericUUID | None = None
-    created_at: datetime = field(default_factory=datetime.now)
+    creator: Creator | None = None
+    timestamp: TimestampMetaData | None = None
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -52,6 +57,7 @@ class Scada(AggregateRoot):
     def create(
         name: str,
         plant_id: GenericUUID,
+        created_by_id: GenericUUID,
         page: str,
         path: str,
         active: bool = True,
@@ -62,6 +68,7 @@ class Scada(AggregateRoot):
             route=UiRoute(page=page, path=path),
             plant_id=plant_id,
             active=active,
+            creator=Creator(id=created_by_id),
         )
         return scada
 
@@ -74,6 +81,7 @@ class Tag(AggregateRoot):
     remark: str | None = None
     plant_uid: str
     gateway_id: GenericUUID | None = None
+    timestamp: TimestampMetaData | None = None
 
     def enable_control(self) -> None:
         self.control = True
@@ -114,8 +122,8 @@ class Node(AggregateRoot):
     parent_id: GenericUUID | None = None
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    created_by_id: GenericUUID | None = None
-    creator: str | None = None
+    creator: Creator | None = None
+    timestamp: TimestampMetaData | None = None
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -130,12 +138,15 @@ class Node(AggregateRoot):
         self.node_ids = node_ids
 
     @staticmethod
-    def create(name: str, plant_id: GenericUUID, remark: str | None = None) -> "Node":
+    def create(
+        name: str, plant_id: GenericUUID, created_by_id: GenericUUID, remark: str | None = None
+    ) -> "Node":
         node = Node(
             id=GenericUUID.next_id(),
             name=name,
             plant_id=plant_id,
             remark=remark,
+            creator=Creator(id=created_by_id),
         )
         return node
 
@@ -148,8 +159,8 @@ class Gateway(AggregateRoot):
     client_id: str
     ip: IPv4Address
     plant_id: GenericUUID
-    created_at: datetime = field(default_factory=datetime.now)
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    timestamp: TimestampMetaData | None = None
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -171,11 +182,7 @@ class Gateway(AggregateRoot):
         ip: IPv4Address,
     ) -> "Gateway":
         gateway = Gateway(
-            id=GenericUUID.next_id(),
-            name=name,
-            client_id=client_id,
-            ip=ip,
-            plant_id=plant_id,
+            id=GenericUUID.next_id(), name=name, client_id=client_id, ip=ip, plant_id=plant_id
         )
         return gateway
 
@@ -186,40 +193,18 @@ class Tenant(Entity):
 
 
 @dataclass(kw_only=True)
-class Role(Entity):
-    permissions: list[str] = field(default_factory=list, repr=False)
-
-    def has_permission(self, permission_name: str) -> bool:
-        return permission_name in self.permissions
-
-
-@dataclass(kw_only=True)
-class User(AggregateRoot):
-    name: str
-    tenant_id: GenericUUID | None = None
-    created_by_id: GenericUUID | None = None
-    roles: list[Role] = field(default_factory=list, repr=False)
-
-    def has_permission(self, permission_name: str) -> bool:
-        return any(role.has_permission(permission_name) for role in self.roles)
-
-
-@dataclass(kw_only=True)
 class Plant(AggregateRoot):
     plant_uid: str
     tenant: Tenant
     name: str
     address: Address
     location: Geolocation
-    created_by_id: GenericUUID | None = None
-    roles: list[Role] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     gateway_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     remark: str | None = None
-
-    def attach_roles(self, roles: list[Role]) -> None:
-        self.roles.extend(roles)
+    creator: Creator | None = None
+    timestamp: TimestampMetaData | None = None
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -251,6 +236,7 @@ class Plant(AggregateRoot):
         plant_uid: str,
         name: str,
         tenant_id: GenericUUID,
+        created_by_id: GenericUUID,
         country: str | None = None,
         state: str | None = None,
         city: str | None = None,
@@ -265,6 +251,7 @@ class Plant(AggregateRoot):
             name=name,
             location=Geolocation(longitude=longitude, latitude=latitude),
             address=Address(country=country, state=state, city=city, address=address),
+            creator=Creator(id=created_by_id),
         )
-        plant.register_event(PlantCreatedEvent(plant_id=plant.id))
+        plant.register_event(PlantCreatedEvent(plant_id=plant.id, created_by_id=created_by_id))
         return plant

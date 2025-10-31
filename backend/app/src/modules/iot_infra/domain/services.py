@@ -4,7 +4,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 from .entities import User, Plant, Gateway, Tag, Scada, Node
 from .repositories import (
     PlantRepository,
-    UserRepository,
     GatewayRepository,
     TagRepository,
     ScadaRepository,
@@ -24,29 +23,17 @@ from src.seedwork.domain.exceptions import EntityNotFoundException
 class AccessPolicyService(DomainService):
     def __init__(
         self,
-        user_repository: UserRepository,
         plant_repository: PlantRepository,
         gateway_repository: GatewayRepository,
         tag_repository: TagRepository,
         scada_repository: ScadaRepository,
         node_repository: NodeRepository,
     ):
-        self._user_repository = user_repository
         self._plant_repository = plant_repository
         self._gateway_repository = gateway_repository
         self._tag_repository = tag_repository
         self._scada_repository = scada_repository
         self._node_repository = node_repository
-
-    async def can_access_user(self, user_id: GenericUUID, current_user_id: GenericUUID) -> User:
-        descendants = await self._user_repository.get_descendants(current_user_id)
-        self.check_rule(
-            UserMustBeDescendantOfCurrentUserRule(
-                user_id=user_id,
-                descendants_ids=[descendant.id for descendant in descendants],
-            )
-        )
-        return next(descendant for descendant in descendants if descendant.id == user_id)
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)

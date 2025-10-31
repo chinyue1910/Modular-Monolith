@@ -23,8 +23,7 @@ async def delete_role(
 ):
     current_user = await oauth2_provider.get_current_user()
     role = await access_policy_service.can_access_role(
-        role_id=command.role_id,
-        current_user_id=current_user.id,
+        role_id=command.role_id, current_user_id=current_user.id
     )
 
     for user in await user_repository.get_by_role_id(role.id):
