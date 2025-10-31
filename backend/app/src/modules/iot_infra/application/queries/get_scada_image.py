@@ -1,12 +1,13 @@
 from dataclasses import dataclass
+from typing import BinaryIO
 
+from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider, StorageProvider
+from src.modules.shared.application.providers import StorageProvider
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
-from typing import BinaryIO
 
 
 @dataclass(kw_only=True)

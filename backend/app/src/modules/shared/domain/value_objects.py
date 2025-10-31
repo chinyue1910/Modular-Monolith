@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from datetime import datetime
 
@@ -33,5 +33,5 @@ class PermissionMessage(NotifyMessage):
 
 @dataclass(frozen=True)
 class TimestampMetaData(ValueObject):
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime = field(default_factory=datetime.now)
+    updated_at: datetime = field(default_factory=datetime.now)

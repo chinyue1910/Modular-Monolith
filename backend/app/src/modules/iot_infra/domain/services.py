@@ -1,7 +1,7 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import User, Plant, Gateway, Tag, Scada, Node
+from .entities import Plant, Gateway, Tag, Scada, Node
 from .repositories import (
     PlantRepository,
     GatewayRepository,
@@ -11,7 +11,6 @@ from .repositories import (
 )
 from .rules import (
     PlantMustBeAccessibleByCurrentUserRule,
-    UserMustBeDescendantOfCurrentUserRule,
     GatewayMustBeAccessibleByCurrentUserRule,
     TagMustBeAccessibleByCurrentUserRule,
     ScadaMustBeAccessibleByCurrentUserRule,

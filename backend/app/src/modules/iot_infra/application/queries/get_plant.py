@@ -7,6 +7,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..dtos import PlantDto
+from ..assemblers import PlantAssembler
 
 
 @dataclass
@@ -17,6 +18,7 @@ class GetPlantQuery(Query[PlantDto]):
 @iot_infra_module.handler(GetPlantQuery)
 async def get_plant(
     query: GetPlantQuery,
+    plant_assembler: PlantAssembler,
     oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
 ) -> PlantDto:
@@ -24,12 +26,4 @@ async def get_plant(
     plant = await access_policy_service.can_access_plant(
         plant_id=query.plant_id, current_user_id=current_user.id
     )
-    return PlantDto(
-        **asdict(plant),
-        city=plant.address.city,
-        country=plant.address.country,
-        state=plant.address.state,
-        address=plant.address.address,
-        longitude=plant.location.longitude,
-        latitude=plant.location.latitude,
-    )
+    return await plant_assembler.to_dto(plant)

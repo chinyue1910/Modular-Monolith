@@ -21,4 +21,5 @@ class TagAssembler:
             plant_id=plant.id if plant else None,
             plant_name=plant.name if plant else None,
             gateway_name=gateway.name,  # type: ignore
+            created_at=tag.timestamp.created_at,
         )

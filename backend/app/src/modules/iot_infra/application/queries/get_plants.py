@@ -6,6 +6,7 @@ from src.seedwork.application.queries import PaginationQuery, Query
 
 from ...domain.repositories import PlantRepository
 from ..dtos import PlantDto
+from ..assemblers import PlantAssembler
 
 
 @dataclass
@@ -15,6 +16,7 @@ class GetPlantsQuery(Query[list[PlantDto]]): ...
 @iot_infra_module.handler(GetPlantsQuery)
 async def get_plants(
     pagination: PaginationQuery | None,
+    plant_assembler: PlantAssembler,
     plant_repository: PlantRepository,
     oauth2_provider: OAuth2Provider,
 ) -> list[PlantDto] | tuple[int, list[PlantDto]]:
@@ -27,15 +29,4 @@ async def get_plants(
     total, plants = await plant_repository.get_by_user_id(
         current_user.id, page=pagination.page, size=pagination.size
     )
-    return total, [
-        PlantDto(
-            **asdict(plant),
-            city=plant.address.city,
-            country=plant.address.country,
-            state=plant.address.state,
-            address=plant.address.address,
-            longitude=plant.location.longitude,
-            latitude=plant.location.latitude,
-        )
-        for plant in plants
-    ]
+    return total, [await plant_assembler.to_dto(plant) for plant in plants]

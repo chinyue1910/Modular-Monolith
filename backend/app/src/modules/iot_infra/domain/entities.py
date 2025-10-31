@@ -36,7 +36,7 @@ class Scada(AggregateRoot):
     route: UiRoute
     plant_id: GenericUUID
     creator: Creator | None = None
-    timestamp: TimestampMetaData | None = None
+    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -81,7 +81,7 @@ class Tag(AggregateRoot):
     remark: str | None = None
     plant_uid: str
     gateway_id: GenericUUID | None = None
-    timestamp: TimestampMetaData | None = None
+    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
 
     def enable_control(self) -> None:
         self.control = True
@@ -123,7 +123,7 @@ class Node(AggregateRoot):
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     creator: Creator | None = None
-    timestamp: TimestampMetaData | None = None
+    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -139,13 +139,20 @@ class Node(AggregateRoot):
 
     @staticmethod
     def create(
-        name: str, plant_id: GenericUUID, created_by_id: GenericUUID, remark: str | None = None
+        name: str,
+        plant_id: GenericUUID,
+        tag_ids: list[GenericUUID],
+        node_ids: list[GenericUUID],
+        created_by_id: GenericUUID,
+        remark: str | None = None,
     ) -> "Node":
         node = Node(
             id=GenericUUID.next_id(),
             name=name,
-            plant_id=plant_id,
             remark=remark,
+            plant_id=plant_id,
+            tag_ids=tag_ids,
+            node_ids=node_ids,
             creator=Creator(id=created_by_id),
         )
         return node
@@ -160,7 +167,7 @@ class Gateway(AggregateRoot):
     ip: IPv4Address
     plant_id: GenericUUID
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    timestamp: TimestampMetaData | None = None
+    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -204,7 +211,7 @@ class Plant(AggregateRoot):
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     remark: str | None = None
     creator: Creator | None = None
-    timestamp: TimestampMetaData | None = None
+    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
 
     def rename(self, new_name: str) -> None:
         self.name = new_name

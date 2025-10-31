@@ -16,4 +16,5 @@ class GatewayAssembler:
             **asdict(gateway),
             plant_id=plant.id,  # type: ignore
             plant_name=plant.name,  # type: ignore
+            created_at=gateway.timestamp.created_at,
         )

@@ -15,4 +15,5 @@ class PlantAssembler:
             longitude=plant.location.longitude,
             latitude=plant.location.latitude,
             creator=plant.creator.name if plant.creator else None,
+            created_at=plant.timestamp.created_at,
         )

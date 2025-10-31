@@ -30,6 +30,11 @@ async def create_scada(
     await access_policy_service.can_access_plant(command.plant_id, current_user.id)
 
     scada = Scada.create(
-        name=command.name, plant_id=command.plant_id, page=command.page, path=command.path
+        name=command.name,
+        plant_id=command.plant_id,
+        page=command.page,
+        path=command.path,
+        active=command.active,
+        created_by_id=current_user.id,
     )
     await scada_repository.add(scada)

@@ -42,7 +42,12 @@ async def create_node(
             detail="Some nodes do not belong to the specified plant.", status_code=400
         )
 
-    node = Node.create(name=command.name, plant_id=command.plant_id, remark=command.remark)
-    node.sync_tags(command.tag_ids)
-    node.sync_nodes(command.node_ids)
+    node = Node.create(
+        name=command.name,
+        plant_id=command.plant_id,
+        tag_ids=command.tag_ids,
+        node_ids=command.node_ids,
+        remark=command.remark,
+        created_by_id=current_user.id,
+    )
     await node_repository.add(node)
