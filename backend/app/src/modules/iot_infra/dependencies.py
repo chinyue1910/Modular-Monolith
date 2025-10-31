@@ -3,10 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 
 from .application.assemblers import (
-    ScadaAssembler,
     TagAssembler,
     NodeAssembler,
-    PlantAssembler,
     GatewayAssembler,
 )
 from .domain.repositories import (
@@ -20,10 +18,8 @@ from .domain.repositories import (
 )
 from .domain.services import AccessPolicyService
 from .infrastructure.assemblers import (
-    ScadaAssemblerFactory,
     TagAssemblerFactory,
     NodeAssemblerFactory,
-    PlantAssemblerFactory,
     GatewayAssemblerFactory,
 )
 from .infrastructure.repositories import (
@@ -44,8 +40,6 @@ class IotInfraModule:
         access_policy_service: Annotated[AccessPolicyService, Depends(AccessPolicy)],
         gateway_assembler: Annotated[GatewayAssembler, Depends(GatewayAssemblerFactory)],
         node_assembler: Annotated[NodeAssembler, Depends(NodeAssemblerFactory)],
-        plant_assembler: Annotated[PlantAssembler, Depends(PlantAssemblerFactory)],
-        scada_assembler: Annotated[ScadaAssembler, Depends(ScadaAssemblerFactory)],
         tag_assembler: Annotated[TagAssembler, Depends(TagAssemblerFactory)],
         gateway_repository: Annotated[GatewayRepository, Depends(SqlAlchemyGatewayRepository)],
         node_repository: Annotated[NodeRepository, Depends(SqlAlchemyNodeRepository)],
@@ -61,8 +55,6 @@ class IotInfraModule:
             AccessPolicyService: access_policy_service,
             GatewayAssembler: gateway_assembler,
             NodeAssembler: node_assembler,
-            PlantAssembler: plant_assembler,
-            ScadaAssembler: scada_assembler,
             TagAssembler: tag_assembler,
             GatewayRepository: gateway_repository,
             NodeRepository: node_repository,

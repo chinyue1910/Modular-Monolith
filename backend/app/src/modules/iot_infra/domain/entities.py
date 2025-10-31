@@ -67,25 +67,6 @@ class Scada(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Role(Entity):
-    module_item_permission_names: list[str] = field(default_factory=list, repr=False)
-
-    def has_permission(self, permission_name: str) -> bool:
-        return permission_name in self.module_item_permission_names
-
-
-@dataclass(kw_only=True)
-class User(AggregateRoot):
-    name: str
-    tenant_id: GenericUUID | None = None
-    created_by_id: GenericUUID | None = None
-    roles: list[Role] = field(default_factory=list, repr=False)
-
-    def has_permission(self, permission_name: str) -> bool:
-        return any(role.has_permission(permission_name) for role in self.roles)
-
-
-@dataclass(kw_only=True)
 class Tag(AggregateRoot):
     name: str
     topic: str
@@ -93,8 +74,6 @@ class Tag(AggregateRoot):
     remark: str | None = None
     plant_uid: str
     gateway_id: GenericUUID | None = None
-    created_at: datetime = field(default_factory=datetime.now)
-    updated_at: datetime = field(default_factory=datetime.now)
 
     def enable_control(self) -> None:
         self.control = True
@@ -136,6 +115,7 @@ class Node(AggregateRoot):
     tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
     created_by_id: GenericUUID | None = None
+    creator: str | None = None
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -201,13 +181,36 @@ class Gateway(AggregateRoot):
 
 
 @dataclass(kw_only=True)
+class Tenant(Entity):
+    name: str | None = None
+
+
+@dataclass(kw_only=True)
+class Role(Entity):
+    permissions: list[str] = field(default_factory=list, repr=False)
+
+    def has_permission(self, permission_name: str) -> bool:
+        return permission_name in self.permissions
+
+
+@dataclass(kw_only=True)
+class User(AggregateRoot):
+    name: str
+    tenant_id: GenericUUID | None = None
+    created_by_id: GenericUUID | None = None
+    roles: list[Role] = field(default_factory=list, repr=False)
+
+    def has_permission(self, permission_name: str) -> bool:
+        return any(role.has_permission(permission_name) for role in self.roles)
+
+
+@dataclass(kw_only=True)
 class Plant(AggregateRoot):
     plant_uid: str
-    tenant_id: GenericUUID
+    tenant: Tenant
     name: str
     address: Address
     location: Geolocation
-    created_at: datetime = field(default_factory=datetime.now)
     created_by_id: GenericUUID | None = None
     roles: list[Role] = field(default_factory=list, repr=False)
     node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
@@ -258,7 +261,7 @@ class Plant(AggregateRoot):
         plant = Plant(
             id=GenericUUID.next_id(),
             plant_uid=plant_uid,
-            tenant_id=tenant_id,
+            tenant=Tenant(id=tenant_id),
             name=name,
             location=Geolocation(longitude=longitude, latitude=latitude),
             address=Address(country=country, state=state, city=city, address=address),

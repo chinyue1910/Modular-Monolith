@@ -12,20 +12,20 @@ from linebot.v3.messaging.models import (
     RichMenuSize,
 )
 
-from src.modules.line_bot.application.queries import (
+from src.modules.iot_infra.application.queries import GetPlantsQuery
+from src.modules.third_party.application.commands import (
+    CreateLineBotCommand,
+    CreateRichMenuCommand,
+    DeleteLineBotCommand,
+    UpdateLineBotCommand,
+    UploadRichMenuImageCommand,
+)
+from src.modules.third_party.application.queries import (
     GetLineBotQuery,
     GetLineBotsQuery,
     GetRichMenuImageQuery,
 )
-from src.modules.iot_infra.application.queries import GetPlantsQuery
-from src.modules.line_bot.domain.value_object import Action, PostBackData
-from src.modules.line_bot.application.commands import (
-    CreateLineBotCommand,
-    UpdateLineBotCommand,
-    DeleteLineBotCommand,
-    CreateRichMenuCommand,
-    UploadRichMenuImageCommand,
-)
+from src.modules.third_party.domain.value_object import Action, PostBackData
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate

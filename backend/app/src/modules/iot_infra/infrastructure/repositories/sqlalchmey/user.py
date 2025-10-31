@@ -82,7 +82,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
             roles=[
                 RoleEntity(
                     id=GenericUUID(role.id.hex),
-                    module_item_permission_names=[
+                    permissions=[
                         permission_link.name for permission_link in role.permission_links
                     ],
                 )

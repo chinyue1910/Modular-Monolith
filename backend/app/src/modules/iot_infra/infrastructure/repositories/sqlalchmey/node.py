@@ -110,4 +110,5 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
             node_ids=[GenericUUID(node.id.hex) for node in model.children],
             created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
+            creator=model.creator,
         )

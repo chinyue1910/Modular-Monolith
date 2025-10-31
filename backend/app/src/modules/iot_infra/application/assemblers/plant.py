@@ -1,18 +1,21 @@
 from dataclasses import asdict
 
 from ...domain.entities import Plant
-from ...domain.repositories import UserRepository
+from ...domain.repositories import PlantRepository
 from ..dtos import PlantDto
 
 
 class PlantAssembler:
-    def __init__(self, user_repository: UserRepository):
-        self._user_repository = user_repository
+    def __init__(self, plant_repository: PlantRepository):
+        self._plant_repository = plant_repository
 
     async def to_dto(self, plant: Plant) -> PlantDto:
-        user = (
-            await self._user_repository.get_by_id(plant.created_by_id)
-            if plant.created_by_id
-            else None
+        return PlantDto(
+            **asdict(plant),
+            city=plant.address.city,
+            country=plant.address.country,
+            state=plant.address.state,
+            address=plant.address.address,
+            longitude=plant.location.longitude,
+            latitude=plant.location.latitude,
         )
-        return PlantDto(**asdict(plant), creator=user.name if user else None)

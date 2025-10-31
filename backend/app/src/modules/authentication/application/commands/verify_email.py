@@ -1,11 +1,12 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import CacheProvider, OAuth2Provider
+from src.modules.shared.application.providers import CacheProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import UserRepository
+from ..providers import OAuth2Provider
 
 
 @dataclass
@@ -21,10 +22,6 @@ async def verify_email(
     oauth2_provider: OAuth2Provider,
 ):
     current_user = await oauth2_provider.get_current_user()
-    current_user = await user_repository.get_by_id(current_user.id)
-    if current_user is None:
-        raise ApplicationException("使用者不存在。", 404)
-
     verify_code = (
         cache_provider.get(f"email_verification:{current_user.profile.email}") == command.code
     )

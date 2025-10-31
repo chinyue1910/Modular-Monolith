@@ -3,7 +3,7 @@ from ipaddress import IPv4Address
 
 from src.seedwork.application.commands import Command
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.shared.application.providers import OAuth2Provider
+from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.services import AccessPolicyService

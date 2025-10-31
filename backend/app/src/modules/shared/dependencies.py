@@ -4,8 +4,6 @@ from .application.providers import (
     EmailProvider,
     NotifyProvider,
     StorageProvider,
-    TokenProvider,
-    OAuth2Provider,
 )
 from typing import Annotated
 from .infrastructure.providers import (
@@ -14,8 +12,6 @@ from .infrastructure.providers import (
     SMTPEmailProvider,
     WebSocketNotifyProvider,
     MinioStorageProvider,
-    JwtTokenProvider,
-    CurrentUserProvider,
 )
 
 from fastapi import Depends
@@ -28,14 +24,12 @@ class SharedModule:
         email_provider: Annotated[EmailProvider, Depends(SMTPEmailProvider)],
         notify_provider: Annotated[NotifyProvider, Depends(WebSocketNotifyProvider)],
         storage_provider: Annotated[StorageProvider, Depends(MinioStorageProvider)],
-        token_provider: Annotated[TokenProvider, Depends(JwtTokenProvider)],
     ):
         self._dependencies = {
             CacheProvider: cache_provider,
             EmailProvider: email_provider,
             NotifyProvider: notify_provider,
             StorageProvider: storage_provider,
-            TokenProvider: token_provider,
         }
 
     @property
@@ -44,7 +38,5 @@ class SharedModule:
 
 
 SharedModuleDep = Annotated[SharedModule, Depends(SharedModule)]
-
-OAuth2ProviderDep = Annotated[OAuth2Provider, Depends(CurrentUserProvider)]
 
 ConnectionProviderDep = Annotated[ConnectionProvider, Depends(WebSocketConnectionProvider)]

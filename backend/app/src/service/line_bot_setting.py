@@ -29,56 +29,7 @@ if TYPE_CHECKING:
 
 @LogManager.function()
 class LineBotSettingService:
-    def __init__(
-        self,
-        session: SessionDep,
-        plant_repository: PlantRepositoryDep,
-        line_bot_repository: LineBotRepositoryDep,
-        line_account_repository: LineAccountRepositoryDep,
-        rich_menu_repository: RichMenuRepositoryDep,
-    ):
-        self.session = session
-        self.plant_repository = plant_repository
-        self.line_bot_repository = line_bot_repository
-        self.line_account_repository = line_account_repository
-        self.rich_menu_repository = rich_menu_repository
 
-    async def access_check(self, line_bot_id: int, current_user: "User") -> "LineBot":
-        line_bot = await self.line_bot_repository.get_by_id(line_bot_id)
-        if not line_bot:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="LINE Bot 不存在")
-
-        line_bots_enabled = await self.get_all_line_bots(current_user=current_user)
-        if line_bot_id not in {line_bot.id for line_bot in line_bots_enabled}:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="無權限存取此 LINE Bot"
-            )
-
-        return line_bot
-
-    async def get_all_line_bots(self, current_user: "User") -> list["LineBot"]:
-        line_bots = {
-            line_bot.id: line_bot
-            for role in current_user.active_roles
-            for plant in role.plants
-            for line_bot in plant.line_bots
-        }.values()
-        return line_bots
-
-    async def create_line_bot(self, data: CreateLineBot) -> "LineBot":
-        line_bot = await self.line_bot_repository.get_by_channel_id(data.channel_id)
-        if line_bot:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="此 LINE Bot 已存在"
-            )
-
-        line_bot = await self.line_bot_repository.create(data.model_dump(exclude={"plant_ids"}))
-        for plant_id in data.plant_ids:
-            plant = await self.plant_repository.get_by_id(plant_id)
-            await self.line_bot_repository.link_plant(line_bot.id, plant)
-
-        self.session.commit()
-        return line_bot
 
     async def get_line_bot_rich_menu_image(
         self, line_bot_id: int, rich_menu_id: int, current_user: "User"
@@ -116,21 +67,6 @@ class LineBotSettingService:
                 raise HTTPException(
                     status_code=ex.status, detail=f"取得 Rich Menu 圖片錯誤: {ex.reason}"
                 )
-
-    async def update_line_bot(
-        self, line_bot_id: int, data: UpdateLineBot, current_user: "User"
-    ) -> "LineBot":
-        line_bot = await self.access_check(line_bot_id=line_bot_id, current_user=current_user)
-
-        await self.line_bot_repository.clear_plants(line_bot_id)
-
-        for plant_id in data.plant_ids:
-            plant = await self.plant_repository.get_by_id(plant_id)
-            await self.line_bot_repository.link_plant(line_bot_id, plant)
-
-        self.session.commit()
-
-        return line_bot
 
     async def create_line_bot_rich_menu(
         self, line_bot_id: int, data: CreateRichMenu, current_user: "User"
@@ -233,11 +169,5 @@ class LineBotSettingService:
                 raise HTTPException(
                     status_code=ex.status, detail=f"上傳 Rich Menu 圖片錯誤: {ex.reason}"
                 )
-
-    async def delete_line_bot(self, line_bot_id: int, current_user: "User"):
-        await self.access_check(line_bot_id=line_bot_id, current_user=current_user)
-        await self.line_bot_repository.delete(line_bot_id)
-        self.session.commit()
-
 
 LineBotSettingServiceDep = Annotated[LineBotSettingService, Depends(LineBotSettingService)]

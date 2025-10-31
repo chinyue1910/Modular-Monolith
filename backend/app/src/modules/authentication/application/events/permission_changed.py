@@ -2,7 +2,7 @@ from src.modules.authentication.application import authentication_module
 from src.modules.shared.application.providers import CacheProvider, NotifyProvider
 from src.modules.shared.domain.value_objects import PermissionMessage
 
-from ...domain.events import PermissionChangedEvent
+from src.modules.identity.domain.events import PermissionChangedEvent
 
 
 @authentication_module.handler(PermissionChangedEvent)

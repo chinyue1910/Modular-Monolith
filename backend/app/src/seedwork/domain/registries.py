@@ -457,7 +457,7 @@ class PermissionRegistry:
     }
 
     @classmethod
-    def get_by_module_item_permission_name(cls, name: str) -> Permission | None:
+    def get_by_permission(cls, name: str) -> Permission | None:
         return cls._permissions.get(name, None)
 
     @classmethod

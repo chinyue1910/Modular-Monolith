@@ -1,0 +1,70 @@
+from dataclasses import dataclass, field
+
+
+from src.seedwork.application.commands import Command
+from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.domain.value_objects import GenericUUID
+
+from ...domain.repositories import RoleRepository, UserRepository
+from src.modules.authentication.application.providers import OAuth2Provider
+from ...domain.events import RoleUpdatedEvent
+from ...domain.services import AccessPolicyService
+
+
+@dataclass
+class UpdateRoleCommand(Command):
+    role_id: GenericUUID
+    name: str
+    active: bool = True
+    permissions: list[str] = field(default_factory=list)
+    plant_ids: list[GenericUUID] = field(default_factory=list)
+    scada_ids: list[GenericUUID] = field(default_factory=list)
+
+
+async def update_role(
+    command: UpdateRoleCommand,
+    user_repository: UserRepository,
+    role_repository: RoleRepository,
+    oauth2_provider: OAuth2Provider,
+    access_policy_service: AccessPolicyService,
+):
+    current_user = await oauth2_provider.get_current_user()
+    role = await access_policy_service.can_access_role(
+        role_id=command.role_id, current_user_id=current_user.id
+    )
+    created_roles = await role_repository.get_by_creator_id(current_user.id)
+    if any(
+        created_role.name == command.name
+        for created_role in created_roles
+        if created_role.id != role.id
+    ):
+        raise ApplicationException("角色名稱已存在。", 400)
+
+    roles = await role_repository.get_by_user_id(current_user.id)
+    permissions = set(current_user.permissions)
+    plant_ids = {plant.id for role in roles for plant in role.scope.plants}
+    scada_ids = {
+        scada.id for role in roles for scada in role.scope.scadas if scada.plant_id in plant_ids
+    }
+
+    if not set(command.permissions).issubset(permissions):
+        raise ApplicationException("包含未註冊的權限。", 400)
+
+    if not set(command.plant_ids).issubset(plant_ids):
+        raise ApplicationException("包含無權限的廠區。", 400)
+
+    if not set(command.scada_ids).issubset(scada_ids):
+        raise ApplicationException("包含無權限的SCADA。", 400)
+
+    role.change_name(command.name)
+    if command.active:
+        role.activate()
+    else:
+        role.deactivate()
+    role.assign_scope(command.permissions, command.plant_ids, command.scada_ids)
+
+    users = await user_repository.get_by_role_id(role.id)
+    for user in users:
+        user.register_event(RoleUpdatedEvent(user_id=user.id))
+
+    await role_repository.persist(role)

@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 
 from src.seedwork.domain.value_objects import GenericUUID
@@ -23,38 +23,3 @@ class PermissionDto:
     module_item_zh_name: str
     module_en_name: str
     module_zh_name: str
-
-
-@dataclass(kw_only=True)
-class PlantDto:
-    id: GenericUUID
-    name: str
-
-
-@dataclass(kw_only=True)
-class ScadaDto:
-    id: GenericUUID
-    name: str
-
-
-@dataclass(kw_only=True)
-class RoleDto:
-    id: GenericUUID
-    name: str
-    active: bool
-    created_by_id: GenericUUID | None = None
-    creator: str | None = None
-    permissions: list[PermissionDto] = field(default_factory=list)
-    plants: list[PlantDto] = field(default_factory=list)
-    scadas: list[ScadaDto] = field(default_factory=list)
-
-
-@dataclass(kw_only=True)
-class UserDto:
-    id: GenericUUID
-    account: str
-    name: str
-    created_by_id: GenericUUID | None = None
-    tenant_id: GenericUUID | None = None
-    roles: list[RoleDto] = field(default_factory=list)
-    plants: list[PlantDto] = field(default_factory=list)

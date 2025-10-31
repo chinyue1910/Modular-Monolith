@@ -84,4 +84,5 @@ class SqlAlchemyScadaRepository(
             route=UiRoute(page=model.page, path=model.path),
             plant_id=GenericUUID(model.plant_id.hex),
             created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
+            creator=model.creator,
         )

@@ -1,13 +1,11 @@
 from dataclasses import dataclass
 
 from src.seedwork.application.commands import Command
-from src.seedwork.application.exceptions import ApplicationException
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.shared.application.providers import OAuth2Provider
+from src.modules.authentication.application.providers import OAuth2Provider
 
 from ...domain.repositories import PlantRepository
-from ...domain.value_objects import Address, Geolocation
 from ...domain.services import AccessPolicyService
 
 

@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import (
@@ -11,8 +11,6 @@ from src.seedwork.infrastructure.database import (
     SoftDeleteMixin,
     TimestampMixin,
 )
-
-from ....domain.value_objects import AlarmLevel
 
 if TYPE_CHECKING:
     from .role import Role
@@ -28,7 +26,6 @@ class User(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     email: Mapped[str] = mapped_column(nullable=False)
     two_factor: Mapped[str] = mapped_column(nullable=False)
     verified_at: Mapped[datetime | None]
-    alarm_level: Mapped[AlarmLevel | None] = mapped_column(Enum(AlarmLevel))
 
     tenant_id: Mapped[UUID | None] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
     tenant: Mapped["Tenant"] = relationship(back_populates="users")

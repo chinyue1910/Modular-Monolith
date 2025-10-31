@@ -2,7 +2,7 @@ from typing import BinaryIO
 from dataclasses import dataclass
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.shared.application.providers import OAuth2Provider, StorageProvider
+from src.modules.authentication.application.providers import OAuth2Provider, StorageProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 

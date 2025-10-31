@@ -9,7 +9,6 @@ from src.seedwork.infrastructure.database import Base, OperationMixin
 if TYPE_CHECKING:
     from .plant import Plant
     from .role_permission import RolePermission
-    from .scada import Scada
     from .user import User
 
 
@@ -23,9 +22,6 @@ class Role(Base, OperationMixin):
     )
     plants: Mapped[list["Plant"]] = relationship(
         back_populates="roles", secondary="role_plants", passive_deletes=True
-    )
-    scadas: Mapped[list["Scada"]] = relationship(
-        back_populates="roles", secondary="role_scadas", passive_deletes=True
     )
     permission_links: Mapped[list["RolePermission"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, single_parent=True

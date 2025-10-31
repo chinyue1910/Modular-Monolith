@@ -1,16 +1,14 @@
 from fastapi import HTTPException, status
 
-from src.modules.authentication.application.queries import GetPermissionsQuery
-from src.modules.shared.application.providers import CacheProvider, OAuth2Provider
-from src.modules.shared.dependencies import OAuth2ProviderDep
+from src.modules.authentication.application.providers import OAuth2Provider
+from src.modules.authentication.dependencies import OAuth2ProviderDep
+from src.modules.shared.application.providers import CacheProvider
 
-from .application import ApplicationDep
 from .dependency_provider import DependencyProviderDep
 
 
 def authenticate(module_item: str, permissions: list[str] = []):
     async def dependency(
-        application: ApplicationDep,
         dependency_provider: DependencyProviderDep,
         oauth2_provider: OAuth2ProviderDep,
     ):
@@ -22,27 +20,19 @@ def authenticate(module_item: str, permissions: list[str] = []):
 
         current_user = await oauth2_provider.get_current_user()
 
-        query = GetPermissionsQuery()
-
         try:
             if cache_provider.get(f"user:{current_user.id}:permissions"):
                 module_item_permissions = cache_provider.get_set(
                     f"user:{current_user.id}:permissions"
                 )
             else:
-                module_item_permissions = {
-                    f"{module_item}_{permission.operation_en_name}"
-                    for permission in await application.execute_query(query)
-                }
+                module_item_permissions = set(current_user.permissions)
                 cache_provider.add_to_set(
                     f"user:{current_user.id}:permissions", *module_item_permissions
                 )
                 cache_provider.expire(f"user:{current_user.id}:permissions", 60 * 60 * 24)
         except Exception:
-            module_item_permissions = {
-                f"{module_item}:{permission.operation_en_name}"
-                for permission in await application.execute_query(query)
-            }
+            module_item_permissions = set(current_user.permissions)
 
         if (
             not {f"{module_item}:{permission}" for permission in permissions}

@@ -111,10 +111,11 @@ class SqlAlchemyPlantRepository(
             location=Geolocation(longitude=model.longitude, latitude=model.latitude),
             created_at=model.created_at,
             created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
+            creator=model.creator,
             roles=[
                 RoleEntity(
                     id=GenericUUID(role.id.hex),
-                    module_item_permission_names=[
+                    permissions=[
                         permission.name for permission in role.permission_links
                     ],
                 )

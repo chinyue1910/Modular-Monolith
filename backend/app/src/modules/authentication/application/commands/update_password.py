@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import UserRepository
-from ..providers import PasswordProvider
+from ..providers import PasswordProvider, OAuth2Provider
 
 
 @dataclass

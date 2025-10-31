@@ -35,7 +35,7 @@ def do_orm_execute(orm_execute_state: ORMExecuteState):
                 entity_or_base=SoftDeleteMixin,
                 where_criteria=lambda cls: (
                     cls.deleted_at.is_(None) if hasattr(cls, "deleted_at") else None
-                ),
+                ), # type: ignore
                 include_aliases=True,
                 propagate_to_loaders=True,
             ),

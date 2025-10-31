@@ -1,0 +1,42 @@
+from src.modules.identity.application import identity_module
+
+from ...domain.events import PermissionChangedEvent, RoleUpdatedEvent
+from ...domain.repositories import RoleRepository, UserRepository
+
+
+@identity_module.handler(RoleUpdatedEvent)
+async def role_updated(
+    event: RoleUpdatedEvent,
+    user_repository: UserRepository,
+    role_repository: RoleRepository,
+):
+    roles = await role_repository.get_by_user_id(event.user_id)
+
+    allow_permissions = {permission for role in roles for permission in role.scope.permissions}
+    allow_plant_ids = {plant.id for role in roles for plant in role.scope.plants}
+    allow_scada_ids = {scada.id for role in roles for scada in role.scope.scadas}
+
+    descendants = await user_repository.get_descendants(
+        event.user_id, include_self=True, skip_filter=True
+    )
+    for descendant in descendants:
+        created_roles = await role_repository.get_by_creator_id(descendant.id)
+        for role in created_roles:
+            permissions = [
+                permission
+                for permission in role.scope.permissions
+                if permission in allow_permissions
+            ]
+            plant_ids = [plant.id for plant in role.scope.plants if plant.id in allow_plant_ids]
+            scada_ids = [
+                scada.id
+                for scada in role.scope.scadas
+                if scada.id in allow_scada_ids and scada.plant_id in plant_ids
+            ]
+            role.assign_scope(permissions=permissions, plant_ids=plant_ids, scada_ids=scada_ids)
+            if len(permissions) != len(role.scope.permissions) or len(plant_ids) != len(
+                role.scope.plants
+            ):
+                role.register_event(PermissionChangedEvent(user_id=descendant.id))
+
+    await role_repository.persist_all()

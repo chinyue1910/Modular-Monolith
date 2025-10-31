@@ -1,4 +1,4 @@
-from src.modules.authentication.domain.events import PermissionChangedEvent
+from src.modules.identity.domain.events import PermissionChangedEvent
 from src.modules.iot_infra.application import iot_infra_module
 
 from ...domain.events import PlantCreatedEvent

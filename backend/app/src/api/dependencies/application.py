@@ -118,12 +118,14 @@ async def get_application(
     dependency_provider: DependencyProviderDep, session: SessionDep
 ) -> Application:
     from src.modules.authentication.application import authentication_module
+    from src.modules.identity.application import identity_module
     from src.modules.iot_infra.application import iot_infra_module
 
     application = Application(
         name="Application", dependency_provider=dependency_provider, session=session
     )
     application.include_module(authentication_module)
+    application.include_module(identity_module)
     application.include_module(iot_infra_module)
 
     dependency_provider.add_dependency(EventBus, application)
