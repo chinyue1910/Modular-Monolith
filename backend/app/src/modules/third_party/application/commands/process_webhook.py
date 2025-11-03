@@ -5,6 +5,7 @@ from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
+from src.config import default_settings
 
 from ...domain.entities import LineBot
 from ...domain.repositories import LineBotRepository, UserRepository
@@ -67,7 +68,12 @@ async def process_webhook(
             case WebhookPostbackEvent():
                 match event.action:
                     case Action.Introduction:
-                        pass
+                        await line_bot_api_provider.reply_image_message(
+                            line_bot=line_bot,
+                            reply_token=event.reply_token,
+                            image_url=f"{default_settings.BACKEND_HOST}/static/introduction.png",
+                            preview_image_url=f"{default_settings.BACKEND_HOST}/static/introduction.png",
+                        )
                     case Action.MemberBinding:
                         pass
             case WebhookFollowEvent():

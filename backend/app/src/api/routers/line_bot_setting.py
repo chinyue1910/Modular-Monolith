@@ -9,20 +9,31 @@ from fastapi import (
     Depends,
     Header,
     HTTPException,
+    Query,
     Request,
     UploadFile,
     status,
-    Query,
 )
-from fastapi.responses import StreamingResponse, RedirectResponse
-from linebot.v3.exceptions import InvalidSignatureError
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from linebot.v3.exceptions import InvalidSignatureError
 from linebot.v3.messaging.models import (
     PostbackAction,
     RichMenuArea,
     RichMenuBounds,
     RichMenuRequest,
     RichMenuSize,
+)
+from linebot.v3.webhook import WebhookParser
+from linebot.v3.webhooks.models import (
+    AccountLinkEvent,
+    FollowEvent,
+    LinkContent,
+    MessageEvent,
+    PostbackContent,
+    PostbackEvent,
+    TextMessageContent,
+    UserSource,
 )
 
 from src.modules.iot_infra.application.queries import GetPlantsQuery
@@ -31,11 +42,12 @@ from src.modules.third_party.application.commands import (
     CreateLineBotCommand,
     CreateRichMenuCommand,
     DeleteLineBotCommand,
+    ProcessWebhookCommand,
     UpdateLineBotCommand,
     UploadRichMenuImageCommand,
-    ProcessWebhookCommand,
 )
 from src.modules.third_party.application.queries import (
+    GetLineBotByChannelQuery,
     GetLineBotQuery,
     GetLineBotsQuery,
     GetRichMenuImageQuery,
@@ -327,12 +339,47 @@ async def line_bot_callback(
     request: Request,
 ):
     try:
-        command = ProcessWebhookCommand(
-            channel_id=channel_id,
-            body=(await request.body()).decode(), 
-            x_line_signature=x_line_signature,
+        query = GetLineBotByChannelQuery(channel_id=channel_id)
+        line_bot = await application.execute_query(query)
+        events = WebhookParser(channel_secret=line_bot.channel_secret).parse(
+            (await request.body()).decode(), x_line_signature
         )
-        await application.execute_command(command)
+        if isinstance(events, list):
+            for event in events:
+                match event:
+                    case MessageEvent(source=UserSource(), message=TextMessageContent()):
+                        event.source.type == "user"
+                if (
+                    isinstance(event, MessageEvent)
+                    and isinstance(event.source, UserSource)
+                    and isinstance(event.message, TextMessageContent)
+                    and event.source.user_id
+                ):
+                    continue
+
+                if (
+                    isinstance(event, PostbackEvent)
+                    and isinstance(event.source, UserSource)
+                    and isinstance(event.postback, PostbackContent)
+                    and event.source.user_id
+                    and event.reply_token
+                ):
+                    continue
+
+                if (
+                    isinstance(event, FollowEvent)
+                    and isinstance(event.source, UserSource)
+                    and event.source.user_id
+                ):
+                    continue
+
+                if (
+                    isinstance(event, AccountLinkEvent)
+                    and isinstance(event.source, UserSource)
+                    and isinstance(event.link, LinkContent)
+                    and event.source.user_id
+                ):
+                    continue
 
     except InvalidSignatureError as ex:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=ex.message)

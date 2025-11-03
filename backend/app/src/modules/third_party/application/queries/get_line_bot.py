@@ -21,7 +21,10 @@ async def get_line_bot(
     access_policy_service: AccessPolicyService,
 ) -> LineBotDTO:
     current_user = await oauth2_provider.get_current_user()
-    line_bot = await access_policy_service.can_access_line_bot(
+    line_bot = await access_policy_service.can_access_line_bot_by_id(
         line_bot_id=query.line_bot_id, current_user_id=current_user.id
     )
-    return LineBotDTO(**asdict(line_bot), plant_names=[plant.name for plant in line_bot.plants])
+    return LineBotDTO(
+        **asdict(line_bot),
+        plant_names=[plant.name for plant in line_bot.plants if plant.name is not None],
+    )

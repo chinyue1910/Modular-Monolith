@@ -25,7 +25,7 @@ async def get_rich_menu_image(
     line_bot_api_provider: LineBotAPIProvider,
 ) -> FileObject:
     current_user = await oauth2_provider.get_current_user()
-    line_bot = await access_policy_service.can_access_line_bot(
+    line_bot = await access_policy_service.can_access_line_bot_by_id(
         line_bot_id=query.line_bot_id, current_user_id=current_user.id
     )
 

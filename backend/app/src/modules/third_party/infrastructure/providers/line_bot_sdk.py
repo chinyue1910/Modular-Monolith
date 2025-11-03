@@ -17,7 +17,6 @@ from linebot.v3.messaging.models import (
     RichMenuRequest,
     TextMessage,
 )
-from linebot.v3.webhook import WebhookParser
 from linebot.v3.webhooks.models import (
     AccountLinkEvent,
     FollowEvent,
@@ -140,77 +139,6 @@ class LineBotSDKProvider(LineBotAPIProvider):
                     status_code=ex.status or 500, detail=f"Rich Menu 圖片取得錯誤: {ex.reason}"
                 )
 
-    async def process_webhook(
-        self, line_bot: LineBot, body: str, x_line_signature: str
-    ) -> list[
-        WebhookFollowEvent | WebhookMessageEvent | WebhookPostbackEvent | WebhookAccountLinkEvent
-    ]:
-        events = WebhookParser(channel_secret=line_bot.credentials.channel_secret).parse(
-            body, x_line_signature
-        )
-        webhook_events: list[
-            WebhookFollowEvent
-            | WebhookMessageEvent
-            | WebhookPostbackEvent
-            | WebhookAccountLinkEvent
-        ] = []
-        if isinstance(events, list):
-            for event in events:
-                if (
-                    isinstance(event, MessageEvent)
-                    and isinstance(event.source, UserSource)
-                    and isinstance(event.message, TextMessageContent)
-                    and event.source.user_id
-                ):
-                    webhook_events.append(
-                        WebhookMessageEvent(
-                            user_id=event.source.user_id,
-                            action=Action(event.message.text),
-                        )
-                    )
-
-                if (
-                    isinstance(event, PostbackEvent)
-                    and isinstance(event.source, UserSource)
-                    and isinstance(event.postback, PostbackContent)
-                    and event.source.user_id
-                    and event.reply_token
-                ):
-                    webhook_events.append(
-                        WebhookPostbackEvent(
-                            user_id=event.source.user_id,
-                            action=Action(event.postback.data),
-                            reply_token=event.reply_token,
-                        )
-                    )
-
-                if (
-                    isinstance(event, FollowEvent)
-                    and isinstance(event.source, UserSource)
-                    and event.source.user_id
-                ):
-                    webhook_events.append(
-                        WebhookFollowEvent(
-                            user_id=event.source.user_id,
-                        )
-                    )
-
-                if (
-                    isinstance(event, AccountLinkEvent)
-                    and isinstance(event.source, UserSource)
-                    and isinstance(event.link, LinkContent)
-                    and event.source.user_id
-                ):
-                    webhook_events.append(
-                        WebhookAccountLinkEvent(
-                            user_id=event.source.user_id,
-                            success=event.link.result == "ok",
-                            nonce=event.link.nonce,
-                        )
-                    )
-
-        return webhook_events
-
     async def toggle_rich_menu(self, line_bot: LineBot, user_id: str) -> None:
         with ApiClient(
             configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
@@ -270,11 +198,12 @@ class LineBotSDKProvider(LineBotAPIProvider):
                         replyToken=reply_token,
                         messages=[
                             ImageMessage(
+                                quickReply=None,
                                 originalContentUrl=image_url,
                                 previewImageUrl=preview_image_url,
                             )
                         ],
-                        notificationDisabled=False
+                        notificationDisabled=False,
                     )
                 )
             except ApiException as ex:

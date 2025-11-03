@@ -31,14 +31,6 @@ class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
         raise NotImplementedError()
 
     @abstractmethod
-    async def process_webhook(
-        self, line_bot: LineBot, body: str, x_line_signature: str
-    ) -> list[
-        WebhookFollowEvent | WebhookMessageEvent | WebhookPostbackEvent | WebhookAccountLinkEvent
-    ]:
-        raise NotImplementedError()
-
-    @abstractmethod
     async def toggle_rich_menu(self, line_bot: LineBot, user_id: str) -> None:
         raise NotImplementedError()
 

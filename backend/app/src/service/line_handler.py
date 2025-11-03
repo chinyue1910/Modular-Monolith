@@ -49,39 +49,6 @@ class LineHandlerService:
         self.user_repository = user_repository
         self.base_url = str(request.base_url).replace("http:", "https:")
 
-    async def __set_rich_menu(
-        self,
-        messaging_api: MessagingApi,
-        source: UserSource,
-        line_bot: "LineBot",
-        type: RichMenuType = RichMenuType.DEFAULT,
-    ):
-        match type:
-            case RichMenuType.DEFAULT:
-                if line_bot.rich_menu_default:
-                    messaging_api.link_rich_menu_id_to_user(
-                        user_id=source.user_id, rich_menu_id=line_bot.rich_menu_default.rich_menu_id
-                    )
-            case RichMenuType.MEMBER:
-                if line_bot.rich_menu_member:
-                    messaging_api.link_rich_menu_id_to_user(
-                        user_id=source.user_id, rich_menu_id=line_bot.rich_menu_member.rich_menu_id
-                    )
-
-
-
-    async def __reply_introduction(self, messaging_api: MessagingApi, reply_token: str):
-        messaging_api.reply_message(
-            ReplyMessageRequest(
-                reply_token=reply_token,
-                messages=[
-                    ImageMessage(
-                        original_content_url=f"{self.base_url}static/introduction.png",
-                        preview_image_url=f"{self.base_url}static/introduction.png",
-                    )
-                ],
-            )
-        )
 
     async def __reply_member_binding(
         self,
@@ -144,25 +111,6 @@ class LineHandlerService:
                 )
             )
 
-    async def handle_postback_event(
-        self,
-        messaging_api: MessagingApi,
-        event: PostbackEvent,
-        source: UserSource,
-        postback: PostbackContent,
-        line_bot: "LineBot",
-    ):
-        postback_data = PostBackData.model_validate_json(postback.data)
-
-        match postback_data.action:
-            case Action.Introduction:
-                await self.__reply_introduction(messaging_api, event.reply_token)
-            case Action.MemberBinding:
-                await self.__reply_member_binding(
-                    messaging_api, event.reply_token, source, line_bot
-                )
-            case _:
-                ...
 
     async def handle_follow_event(
         self, messaging_api: MessagingApi, source: UserSource, line_bot: "LineBot"

@@ -35,7 +35,7 @@ async def update_line_bot(
             detail="Some plants do not belong to the current user.", status_code=400
         )
 
-    line_bot = await access_policy_service.can_access_line_bot(
+    line_bot = await access_policy_service.can_access_line_bot_by_id(
         line_bot_id=command.line_bot_id, current_user_id=current_user.id
     )
 

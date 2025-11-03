@@ -22,7 +22,7 @@ async def delete_line_bot(
     access_policy_service: AccessPolicyService,
 ):
     current_user = await oauth2_provider.get_current_user()
-    line_bot = await access_policy_service.can_access_line_bot(
+    line_bot = await access_policy_service.can_access_line_bot_by_id(
         line_bot_id=command.line_bot_id, current_user_id=current_user.id
     )
     await line_bot_repository.remove(line_bot)

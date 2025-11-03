@@ -23,7 +23,10 @@ async def get_line_bots(
     if pagination is None:
         line_bots = await line_bot_repository.get_by_user_id(current_user.id)
         return [
-            LineBotDTO(**asdict(line_bot), plant_names=[plant.name for plant in line_bot.plants])
+            LineBotDTO(
+                **asdict(line_bot),
+                plant_names=[plant.name for plant in line_bot.plants if plant.name is not None],
+            )
             for line_bot in line_bots
         ]
 
@@ -31,6 +34,9 @@ async def get_line_bots(
         current_user.id, page=pagination.page, size=pagination.size
     )
     return total, [
-        LineBotDTO(**asdict(line_bot), plant_names=[plant.name for plant in line_bot.plants])
+        LineBotDTO(
+            **asdict(line_bot),
+            plant_names=[plant.name for plant in line_bot.plants if plant.name is not None],
+        )
         for line_bot in line_bots
     ]
