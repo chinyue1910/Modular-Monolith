@@ -12,7 +12,7 @@ from ..dtos import LineBotDTO
 class GetLineBotsQuery(Query[list[LineBotDTO]]): ...
 
 
-@third_party_module.handler(GetLineBotsQuery)
+@third_party_module.add(GetLineBotsQuery)
 async def get_line_bots(
     pagination: PaginationQuery | None,
     line_bot_repository: LineBotRepository,

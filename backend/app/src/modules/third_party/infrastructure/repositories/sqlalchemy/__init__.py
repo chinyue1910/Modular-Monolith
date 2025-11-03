@@ -1,2 +1,2 @@
-from .plant import SqlAlchemyPlantRepository
+from .user import SqlAlchemyUserRepository
 from .line_bot import SqlAlchemyLineBotRepository

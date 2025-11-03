@@ -6,6 +6,7 @@ from .application.assemblers import (
     TagAssembler,
     NodeAssembler,
     GatewayAssembler,
+    PlantAssembler
 )
 from .domain.repositories import (
     GatewayRepository,
@@ -20,6 +21,7 @@ from .infrastructure.assemblers import (
     TagAssemblerFactory,
     NodeAssemblerFactory,
     GatewayAssemblerFactory,
+    
 )
 from .infrastructure.repositories import (
     SqlAlchemyGatewayRepository,
@@ -36,6 +38,7 @@ class IotInfraModule:
     def __init__(
         self,
         access_policy_service: Annotated[AccessPolicyService, Depends(AccessPolicy)],
+        plant_assembler: Annotated[PlantAssembler, Depends(PlantAssembler)],
         gateway_assembler: Annotated[GatewayAssembler, Depends(GatewayAssemblerFactory)],
         node_assembler: Annotated[NodeAssembler, Depends(NodeAssemblerFactory)],
         tag_assembler: Annotated[TagAssembler, Depends(TagAssemblerFactory)],
@@ -50,6 +53,7 @@ class IotInfraModule:
     ):
         self._dependencies = {
             AccessPolicyService: access_policy_service,
+            PlantAssembler: plant_assembler,
             GatewayAssembler: gateway_assembler,
             NodeAssembler: node_assembler,
             TagAssembler: tag_assembler,

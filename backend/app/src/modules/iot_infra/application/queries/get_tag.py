@@ -15,7 +15,7 @@ class GetTagQuery(Query[TagDto]):
     tag_id: GenericUUID
 
 
-@iot_infra_module.handler(GetTagQuery)
+@iot_infra_module.add(GetTagQuery)
 async def get_tag(
     query: GetTagQuery,
     oauth2_provider: OAuth2Provider,

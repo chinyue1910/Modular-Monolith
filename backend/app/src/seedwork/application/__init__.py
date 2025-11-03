@@ -17,9 +17,9 @@ class ApplicationModule:
     def include_module(self, module: "ApplicationModule"):
         self._sub_modules.add(module)
 
-    def handler(self, message: type["Command | Query | DomainEvent"]):
+    def add(self, event: type["Command | Query | DomainEvent"]):
         def decorator(func: Callable):
-            self._handlers[message].add(func)
+            self._handlers[event].add(func)
             return func
 
         return decorator

@@ -13,7 +13,7 @@ from ..providers import OAuth2Provider, OtpProvider
 class SendEmailVerifyCommand(Command): ...
 
 
-@authentication_module.handler(SendEmailVerifyCommand)
+@authentication_module.add(SendEmailVerifyCommand)
 async def send_email_verify(
     oauth2_provider: OAuth2Provider,
     cache_provider: CacheProvider,

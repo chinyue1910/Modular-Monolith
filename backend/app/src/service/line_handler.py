@@ -68,37 +68,7 @@ class LineHandlerService:
                         user_id=source.user_id, rich_menu_id=line_bot.rich_menu_member.rich_menu_id
                     )
 
-    async def handle_message_event(
-        self,
-        messaging_api: MessagingApi,
-        source: UserSource,
-        message: TextMessageContent,
-        line_bot: "LineBot",
-    ):
-        match message.text:
-            case Action.ToggleRichMenu:
-                try:
-                    response = messaging_api.get_rich_menu_id_of_user(source.user_id)
-                    if response.rich_menu_id == line_bot.rich_menu_default.rich_menu_id:
-                        await self.__set_rich_menu(
-                            messaging_api, source, line_bot, RichMenuType.MEMBER
-                        )
-                    elif response.rich_menu_id == line_bot.rich_menu_member.rich_menu_id:
-                        await self.__set_rich_menu(
-                            messaging_api, source, line_bot, RichMenuType.DEFAULT
-                        )
-                except ApiException as ex:
-                    if ex.status == status.HTTP_404_NOT_FOUND:
-                        if line_bot.rich_menu_default:
-                            await self.__set_rich_menu(
-                                messaging_api, source, line_bot, RichMenuType.DEFAULT
-                            )
-                        else:
-                            await self.__set_rich_menu(
-                                messaging_api, source, line_bot, RichMenuType.MEMBER
-                            )
-            case _:
-                ...
+
 
     async def __reply_introduction(self, messaging_api: MessagingApi, reply_token: str):
         messaging_api.reply_message(
@@ -285,19 +255,6 @@ class LineHandlerService:
                         )
                     case _:
                         continue
-
-    async def link_line_account(self, form_data: OAuth2PasswordRequestForm) -> str:
-        user = await self.user_repository.get_by_account(account=form_data.username)
-        if user is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "帳號或密碼錯誤。")
-
-        if not security_settings.pwd_context.verify(form_data.password, user.password):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "帳號或密碼錯誤。")
-
-        if user.verified_at is None:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "請先驗證您的帳號。")
-
-        return base64.b64encode(user.two_factor.encode("utf-8")).decode("utf-8")
 
 
 LineHandlerServiceDep = Annotated[LineHandlerService, Depends(LineHandlerService)]

@@ -14,7 +14,7 @@ class UpdatePasswordCommand(Command):
     new_password: str
 
 
-@authentication_module.handler(UpdatePasswordCommand)
+@authentication_module.add(UpdatePasswordCommand)
 async def update_password(
     command: UpdatePasswordCommand,
     password_provider: PasswordProvider,

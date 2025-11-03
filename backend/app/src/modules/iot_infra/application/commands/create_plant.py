@@ -24,7 +24,7 @@ class CreatePlantCommand(Command):
     remark: str | None = None
 
 
-@iot_infra_module.handler(CreatePlantCommand)
+@iot_infra_module.add(CreatePlantCommand)
 async def create_plant(
     command: CreatePlantCommand,
     plant_repository: PlantRepository,

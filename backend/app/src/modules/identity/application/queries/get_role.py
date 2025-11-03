@@ -15,7 +15,7 @@ class GetRoleQuery(Query[RoleDto]):
     role_id: GenericUUID
 
 
-@identity_module.handler(GetRoleQuery)
+@identity_module.add(GetRoleQuery)
 async def get_role(
     query: GetRoleQuery,
     role_assembler: RoleAssembler,

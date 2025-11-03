@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
-from typing import BinaryIO
 
+from src.modules.shared.domain.value_objects import FileObject
 from src.seedwork.application.providers import SingletonABCMeta
 
 
@@ -10,15 +10,9 @@ class StorageProvider(ABC, metaclass=SingletonABCMeta):
         raise NotImplementedError()
 
     @abstractmethod
-    def get_file(self, bucket: str, file_path: str) -> BinaryIO:
+    def get_file(self, bucket: str, file_path: str) -> FileObject:
         raise NotImplementedError()
 
     @abstractmethod
-    def upload_file(
-        self,
-        bucket: str,
-        file: BinaryIO,
-        object_name: str,
-        content_type: str = "application/octet-stream",
-    ) -> None:
+    def upload_file(self, bucket: str, file: FileObject, object_name: str) -> None:
         raise NotImplementedError()

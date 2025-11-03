@@ -15,7 +15,7 @@ class GetCreatedRolesQuery(Query[list[RoleDto]]):
     user_id: GenericUUID | None = None
 
 
-@identity_module.handler(GetCreatedRolesQuery)
+@identity_module.add(GetCreatedRolesQuery)
 async def get_created_roles(
     query: GetCreatedRolesQuery,
     pagination: PaginationQuery | None,

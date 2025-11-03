@@ -20,7 +20,7 @@ class CreateNodeCommand(Command):
     node_ids: list[GenericUUID]
 
 
-@iot_infra_module.handler(CreateNodeCommand)
+@iot_infra_module.add(CreateNodeCommand)
 async def create_node(
     command: CreateNodeCommand,
     node_repository: NodeRepository,

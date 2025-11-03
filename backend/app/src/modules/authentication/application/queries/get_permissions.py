@@ -13,7 +13,7 @@ from ..providers import OAuth2Provider
 class GetPermissionsQuery(Query[list[PermissionDto]]): ...
 
 
-@authentication_module.handler(GetPermissionsQuery)
+@authentication_module.add(GetPermissionsQuery)
 async def get_permissions(
     permission_assembler: PermissionAssembler,
     oauth2_provider: OAuth2Provider,

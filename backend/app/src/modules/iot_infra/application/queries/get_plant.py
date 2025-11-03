@@ -15,7 +15,7 @@ class GetPlantQuery(Query[PlantDto]):
     plant_id: GenericUUID
 
 
-@iot_infra_module.handler(GetPlantQuery)
+@iot_infra_module.add(GetPlantQuery)
 async def get_plant(
     query: GetPlantQuery,
     plant_assembler: PlantAssembler,

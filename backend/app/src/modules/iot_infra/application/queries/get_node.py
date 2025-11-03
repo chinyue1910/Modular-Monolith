@@ -15,7 +15,7 @@ class GetNodeQuery(Query[NodeDto]):
     node_id: GenericUUID
 
 
-@iot_infra_module.handler(GetNodeQuery)
+@iot_infra_module.add(GetNodeQuery)
 async def get_node(
     query: GetNodeQuery,
     oauth2_provider: OAuth2Provider,

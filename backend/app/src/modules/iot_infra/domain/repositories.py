@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Gateway, Node, Plant, Scada, Tag, User, ScadaModule
+from .entities import Gateway, Node, Plant, Scada, Tag, ScadaModule
 
 
 class PlantRepository(GenericRepository[Plant], ABC):

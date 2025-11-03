@@ -20,7 +20,7 @@ class CreateUserCommand(Command):
     role_ids: list[GenericUUID] = field(default_factory=list)
 
 
-@identity_module.handler(CreateUserCommand)
+@identity_module.add(CreateUserCommand)
 async def create_user(
     command: CreateUserCommand,
     user_repository: UserRepository,

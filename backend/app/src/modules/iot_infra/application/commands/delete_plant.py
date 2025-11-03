@@ -16,7 +16,7 @@ class DeletePlantCommand(Command):
     plant_id: GenericUUID
 
 
-@iot_infra_module.handler(DeletePlantCommand)
+@iot_infra_module.add(DeletePlantCommand)
 async def delete_plant(
     command: DeletePlantCommand,
     plant_repository: PlantRepository,

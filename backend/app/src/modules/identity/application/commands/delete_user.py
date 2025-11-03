@@ -15,7 +15,7 @@ class DeleteUserCommand(Command):
     user_id: GenericUUID
 
 
-@identity_module.handler(DeleteUserCommand)
+@identity_module.add(DeleteUserCommand)
 async def delete_user(
     command: DeleteUserCommand,
     user_repository: UserRepository,

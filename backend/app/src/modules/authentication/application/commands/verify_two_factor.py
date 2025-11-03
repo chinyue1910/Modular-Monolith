@@ -16,7 +16,7 @@ class VerifyTwoFactorCommand(Command):
     ip: str
 
 
-@authentication_module.handler(VerifyTwoFactorCommand)
+@authentication_module.add(VerifyTwoFactorCommand)
 async def verify_two_factor(
     command: VerifyTwoFactorCommand,
     user_repository: UserRepository,

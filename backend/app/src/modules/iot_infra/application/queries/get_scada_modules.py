@@ -11,6 +11,6 @@ from ...domain.repositories import ScadaModuleRepository
 class GetScadaModulesQuery(Query[list["ScadaModule"]]): ...
 
 
-@iot_infra_module.handler(GetScadaModulesQuery)
+@iot_infra_module.add(GetScadaModulesQuery)
 async def get_scada_modules(scada_module_repository: ScadaModuleRepository) -> list[ScadaModule]:
     return await scada_module_repository.get_all()

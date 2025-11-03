@@ -14,7 +14,7 @@ class GetUserQuery(Query[UserDto]):
     user_id: GenericUUID
 
 
-@identity_module.handler(GetUserQuery)
+@identity_module.add(GetUserQuery)
 async def get_user(
     query: GetUserQuery,
     oauth2_provider: OAuth2Provider,

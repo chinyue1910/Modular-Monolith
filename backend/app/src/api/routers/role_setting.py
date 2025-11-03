@@ -3,16 +3,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 
-from src.modules.authentication.application.commands import (
+from src.modules.identity.application.commands import (
     CreateRoleCommand,
     DeleteRoleCommand,
     UpdateRoleCommand,
 )
-from src.modules.authentication.application.queries import (
-    GetCreatedRolesQuery,
-    GetPermissionsQuery,
-    GetRoleQuery,
-)
+from src.modules.authentication.application.queries import GetPermissionsQuery
+from src.modules.identity.application.queries import GetCreatedRolesQuery, GetRoleQuery
 from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetPlantsQuery
 from src.seedwork.domain.value_objects import GenericUUID
 

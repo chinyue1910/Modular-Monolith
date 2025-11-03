@@ -22,7 +22,7 @@ class UpdatePlantCommand(Command):
     remark: str | None = None
 
 
-@iot_infra_module.handler(UpdatePlantCommand)
+@iot_infra_module.add(UpdatePlantCommand)
 async def update_plant(
     command: UpdatePlantCommand,
     plant_repository: PlantRepository,

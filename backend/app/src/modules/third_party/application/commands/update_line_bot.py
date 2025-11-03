@@ -6,7 +6,7 @@ from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import LineBotRepository, PlantRepository
+from ...domain.repositories import LineBotRepository, UserRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -20,17 +20,17 @@ class UpdateLineBotCommand(Command):
     plant_ids: list[GenericUUID]
 
 
-@third_party_module.handler(UpdateLineBotCommand)
+@third_party_module.add(UpdateLineBotCommand)
 async def update_line_bot(
     command: UpdateLineBotCommand,
     oauth2_provider: OAuth2Provider,
     line_bot_repository: LineBotRepository,
-    plant_repository: PlantRepository,
+    user_repository: UserRepository,
     access_policy_service: AccessPolicyService,
 ):
     current_user = await oauth2_provider.get_current_user()
-    plants = await plant_repository.get_by_user_id(current_user.id)
-    if not set(command.plant_ids).issubset({plant.id for plant in plants}):
+    user = await user_repository.get_by_id(current_user.id)
+    if not set(command.plant_ids).issubset({plant.id for plant in user.plants} if user else {}):
         raise ApplicationException(
             detail="Some plants do not belong to the current user.", status_code=400
         )

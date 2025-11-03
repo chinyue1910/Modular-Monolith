@@ -16,7 +16,7 @@ class GetPlantNodesQuery(Query[list[NodeDto]]):
     plant_id: GenericUUID | None = None
 
 
-@iot_infra_module.handler(GetPlantNodesQuery)
+@iot_infra_module.add(GetPlantNodesQuery)
 async def get_plant_nodes(
     query: GetPlantNodesQuery,
     pagination: PaginationQuery | None,

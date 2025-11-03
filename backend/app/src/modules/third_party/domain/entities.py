@@ -1,8 +1,10 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 
+from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
-from datetime import datetime
+
 from .value_object import Credentials, RichMenuType
 
 
@@ -15,8 +17,20 @@ class RichMenu(Entity):
 
 
 @dataclass(kw_only=True)
-class Plant(AggregateRoot):
+class Plant(Entity):
+    name: str | None = None
+
+
+@dataclass(kw_only=True)
+class User(AggregateRoot):
     name: str
+    two_factor: TwoFactorAuthSecret
+    verified_at: datetime | None = None
+    plants: list[Plant] = field(default_factory=list)
+
+    @property
+    def is_verified(self) -> bool:
+        return self.verified_at is not None
 
 
 @dataclass(kw_only=True)
@@ -24,11 +38,38 @@ class LineBot(AggregateRoot):
     credentials: Credentials
     verified_at: datetime | None = None
     created_by_id: GenericUUID | None = None
-    creator: str | None = None
-    plant_ids: list[GenericUUID] = field(default_factory=list)
+    plants: list[Plant] = field(default_factory=list)
+    rich_menus: list[RichMenu] = field(default_factory=list)
+
+    @property
+    def is_verified(self) -> bool:
+        return self.verified_at is not None
+
+    @property
+    def rich_menu_default(self) -> "RichMenu | None":
+        return next(
+            (
+                rich_menu
+                for rich_menu in self.rich_menus
+                if rich_menu.rich_menu_type == RichMenuType.DEFAULT and rich_menu.image is not None
+            ),
+            None,
+        )
+
+    @property
+    def rich_menu_member(self) -> "RichMenu | None":
+        return next(
+            (
+                rich_menu
+                for rich_menu in self.rich_menus
+                if rich_menu.rich_menu_type == RichMenuType.MEMBER and rich_menu.image is not None
+            ),
+            None,
+        )
 
     def verify(self):
-        self.verified_at = datetime.now()
+        if self.verified_at is None:
+            self.verified_at = datetime.now()
 
     def update_credentials(
         self,
@@ -45,7 +86,34 @@ class LineBot(AggregateRoot):
         )
 
     def sync_plants(self, plant_ids: list[GenericUUID]):
-        self.plant_ids = plant_ids
+        self.plants = [Plant(id=plant_id) for plant_id in plant_ids]
+
+    def create_rich_menu(
+        self,
+        rich_menu_id: str,
+        rich_menu_setting: str,
+        rich_menu_type: RichMenuType,
+    ) -> RichMenu:
+        rich_menu = RichMenu(
+            id=GenericUUID.next_id(),
+            rich_menu_id=rich_menu_id,
+            rich_menu_setting=rich_menu_setting,
+            rich_menu_type=rich_menu_type,
+        )
+        self.rich_menus.append(rich_menu)
+        return rich_menu
+
+    def remove_rich_menu(self, rich_menu: RichMenu) -> None:
+        self.rich_menus = [
+            existing_rich_menu
+            for existing_rich_menu in self.rich_menus
+            if existing_rich_menu.id != rich_menu.id
+        ]
+
+    def add_rich_menu_image(self, rich_menu: RichMenu, image_filename: str) -> None:
+        for existing_rich_menu in self.rich_menus:
+            if existing_rich_menu.id == rich_menu.id:
+                existing_rich_menu.image = image_filename
 
     @staticmethod
     def create(
@@ -53,7 +121,8 @@ class LineBot(AggregateRoot):
         channel_name: str,
         channel_secret: str,
         channel_access_token: str,
-        verified_at: datetime | None = None,
+        created_by_id: GenericUUID,
+        plant_ids: list[GenericUUID],
     ) -> "LineBot":
         return LineBot(
             id=GenericUUID.next_id(),
@@ -63,5 +132,6 @@ class LineBot(AggregateRoot):
                 channel_secret=channel_secret,
                 channel_access_token=channel_access_token,
             ),
-            verified_at=verified_at,
+            created_by_id=created_by_id,
+            plants=[Plant(id=plant_id) for plant_id in plant_ids],
         )

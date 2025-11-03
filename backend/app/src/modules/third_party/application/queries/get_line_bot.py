@@ -14,7 +14,7 @@ class GetLineBotQuery(Query[LineBotDTO]):
     line_bot_id: GenericUUID
 
 
-@third_party_module.handler(GetLineBotQuery)
+@third_party_module.add(GetLineBotQuery)
 async def get_line_bot(
     query: GetLineBotQuery,
     oauth2_provider: OAuth2Provider,

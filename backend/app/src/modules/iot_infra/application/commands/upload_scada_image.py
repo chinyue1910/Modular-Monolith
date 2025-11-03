@@ -1,11 +1,11 @@
 from dataclasses import dataclass
-from typing import BinaryIO
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import StorageProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.domain.value_objects import FileObject
 
 from ...domain.services import AccessPolicyService
 
@@ -14,10 +14,10 @@ from ...domain.services import AccessPolicyService
 class UploadScadaImageCommand(Command):
     scada_id: GenericUUID
     image_id: str
-    file: BinaryIO
+    file: FileObject
 
 
-@iot_infra_module.handler(UploadScadaImageCommand)
+@iot_infra_module.add(UploadScadaImageCommand)
 async def upload_scada_image(
     command: UploadScadaImageCommand,
     access_policy_service: AccessPolicyService,

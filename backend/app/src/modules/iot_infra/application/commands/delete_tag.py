@@ -14,7 +14,7 @@ class DeleteTagCommand(Command):
     tag_id: GenericUUID
 
 
-@iot_infra_module.handler(DeleteTagCommand)
+@iot_infra_module.add(DeleteTagCommand)
 async def delete_tag(
     command: DeleteTagCommand,
     tag_repository: TagRepository,

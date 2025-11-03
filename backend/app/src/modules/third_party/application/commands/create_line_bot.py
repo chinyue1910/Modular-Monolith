@@ -7,7 +7,7 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import LineBot
-from ...domain.repositories import LineBotRepository, PlantRepository
+from ...domain.repositories import LineBotRepository, UserRepository
 
 
 @dataclass(kw_only=True)
@@ -19,16 +19,16 @@ class CreateLineBotCommand(Command):
     plant_ids: list[GenericUUID]
 
 
-@third_party_module.handler(CreateLineBotCommand)
+@third_party_module.add(CreateLineBotCommand)
 async def create_line_bot(
     command: CreateLineBotCommand,
     oauth2_provider: OAuth2Provider,
     line_bot_repository: LineBotRepository,
-    plant_repository: PlantRepository,
+    user_repository: UserRepository,
 ):
     current_user = await oauth2_provider.get_current_user()
-    plants = await plant_repository.get_by_user_id(current_user.id)
-    if not set(command.plant_ids).issubset({plant.id for plant in plants}):
+    user = await user_repository.get_by_id(current_user.id)
+    if not set(command.plant_ids).issubset({plant.id for plant in user.plants} if user else {}):
         raise ApplicationException(
             detail="Some plants do not belong to the current user.", status_code=400
         )
@@ -38,6 +38,7 @@ async def create_line_bot(
         channel_name=command.channel_name,
         channel_secret=command.channel_secret,
         channel_access_token=command.channel_access_token,
+        created_by_id=current_user.id,
+        plant_ids=command.plant_ids,
     )
-    line_bot.sync_plants(command.plant_ids)
     await line_bot_repository.add(line_bot)

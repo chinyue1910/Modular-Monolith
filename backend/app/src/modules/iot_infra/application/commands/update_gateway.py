@@ -17,7 +17,7 @@ class UpdateGatewayCommand(Command):
     description: str | None = None
 
 
-@iot_infra_module.handler(UpdateGatewayCommand)
+@iot_infra_module.add(UpdateGatewayCommand)
 async def update_gateway(
     command: UpdateGatewayCommand,
     gateway_repository: GatewayRepository,

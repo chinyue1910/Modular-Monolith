@@ -18,8 +18,3 @@ class RoleUpdatedEvent(DomainEvent):
 @dataclass
 class RoleDeletedEvent(DomainEvent):
     user_id: GenericUUID
-
-
-@dataclass
-class PermissionChangedEvent(DomainEvent):
-    user_id: GenericUUID

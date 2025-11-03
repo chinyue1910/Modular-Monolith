@@ -13,7 +13,7 @@ from ..assemblers import PlantAssembler
 class GetPlantsQuery(Query[list[PlantDto]]): ...
 
 
-@iot_infra_module.handler(GetPlantsQuery)
+@iot_infra_module.add(GetPlantsQuery)
 async def get_plants(
     pagination: PaginationQuery | None,
     plant_assembler: PlantAssembler,

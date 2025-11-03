@@ -12,7 +12,7 @@ from ..providers import OAuth2Provider, OtpProvider
 class GetTwoFactorQRcodeQuery(Query[str]): ...
 
 
-@authentication_module.handler(GetTwoFactorQRcodeQuery)
+@authentication_module.add(GetTwoFactorQRcodeQuery)
 async def get_two_factor_qrcode(
     otp_provider: OtpProvider, oauth2_provider: OAuth2Provider, user_repository: UserRepository
 ) -> str:

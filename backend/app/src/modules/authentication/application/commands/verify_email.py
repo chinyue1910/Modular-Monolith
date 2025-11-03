@@ -14,7 +14,7 @@ class VerifyEmailCommand(Command):
     code: str
 
 
-@authentication_module.handler(VerifyEmailCommand)
+@authentication_module.add(VerifyEmailCommand)
 async def verify_email(
     command: VerifyEmailCommand,
     user_repository: UserRepository,

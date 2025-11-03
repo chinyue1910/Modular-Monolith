@@ -3,12 +3,13 @@ from typing import Annotated
 from fastapi import Depends
 
 from ...application.assemblers import LineBotAssembler
-from ...domain.repositories import PlantRepository
-from ..repositories import SqlAlchemyPlantRepository
+from ...domain.repositories import UserRepository
+from ..repositories import SqlAlchemyUserRepository
 
 
 class LineBotAssemblerFactory(LineBotAssembler):
     def __init__(
-        self, plant_repository: Annotated[PlantRepository, Depends(SqlAlchemyPlantRepository)]
+        self,
+        user_repository: Annotated[UserRepository, Depends(SqlAlchemyUserRepository)],
     ):
-        super().__init__(plant_repository=plant_repository)
+        super().__init__(user_repository=user_repository)

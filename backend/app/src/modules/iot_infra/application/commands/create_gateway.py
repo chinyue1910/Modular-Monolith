@@ -20,7 +20,7 @@ class CreateGatewayCommand(Command):
     topic: str
 
 
-@iot_infra_module.handler(CreateGatewayCommand)
+@iot_infra_module.add(CreateGatewayCommand)
 async def create_gateway(
     command: CreateGatewayCommand,
     plant_repository: PlantRepository,

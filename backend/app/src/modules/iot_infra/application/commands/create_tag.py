@@ -19,7 +19,7 @@ class CreateTagCommand(Command):
     control: bool
 
 
-@iot_infra_module.handler(CreateTagCommand)
+@iot_infra_module.add(CreateTagCommand)
 async def create_tag(
     command: CreateTagCommand,
     plant_repository: PlantRepository,

@@ -15,7 +15,7 @@ class GetGatewayQuery(Query[GatewayDto]):
     gateway_id: GenericUUID
 
 
-@iot_infra_module.handler(GetGatewayQuery)
+@iot_infra_module.add(GetGatewayQuery)
 async def get_gateway(
     query: GetGatewayQuery,
     oauth2_provider: OAuth2Provider,

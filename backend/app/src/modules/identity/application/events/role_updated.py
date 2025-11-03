@@ -1,14 +1,18 @@
 from src.modules.identity.application import identity_module
+from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.shared.domain.value_objects import PermissionMessage
 
-from ...domain.events import PermissionChangedEvent, RoleUpdatedEvent
+from ...domain.events import RoleUpdatedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
 
-@identity_module.handler(RoleUpdatedEvent)
+@identity_module.add(RoleUpdatedEvent)
 async def role_updated(
     event: RoleUpdatedEvent,
     user_repository: UserRepository,
     role_repository: RoleRepository,
+    cache_provider: CacheProvider,
+    notify_provider: NotifyProvider,
 ):
     roles = await role_repository.get_by_user_id(event.user_id)
 
@@ -37,6 +41,9 @@ async def role_updated(
             if len(permissions) != len(role.scope.permissions) or len(plant_ids) != len(
                 role.scope.plants
             ):
-                role.register_event(PermissionChangedEvent(user_id=descendant.id))
+                cache_provider.delete(f"user:{descendant.id}:permissions")
+                await notify_provider.send_personal_message(
+                    user_id=descendant.id, message=PermissionMessage()
+                )
 
     await role_repository.persist_all()

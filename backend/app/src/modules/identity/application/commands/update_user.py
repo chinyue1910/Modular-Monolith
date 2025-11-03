@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
+from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.shared.domain.value_objects import PermissionMessage
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
@@ -20,13 +22,15 @@ class UpdateUserCommand(Command):
     role_ids: list[GenericUUID] = field(default_factory=list)
 
 
-@identity_module.handler(UpdateUserCommand)
+@identity_module.add(UpdateUserCommand)
 async def update_user(
     command: UpdateUserCommand,
     user_repository: UserRepository,
     role_repository: RoleRepository,
     oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
+    cache_provider: CacheProvider,
+    notify_provider: NotifyProvider,
 ):
     current_user = await oauth2_provider.get_current_user()
     user = await access_policy_service.can_access_user(
@@ -41,4 +45,6 @@ async def update_user(
     user.change_profile(command.name, command.email)
     user.change_alarm_level(command.alarm_level)
     user.assign_roles(role_ids=command.role_ids)
+    cache_provider.delete(f"user:{user.id}:permissions")
+    await notify_provider.send_personal_message(user_id=user.id, message=PermissionMessage())    
     await user_repository.persist(user)

@@ -19,7 +19,7 @@ class UpdateNodeCommand(Command):
     node_ids: list[GenericUUID]
 
 
-@iot_infra_module.handler(UpdateNodeCommand)
+@iot_infra_module.add(UpdateNodeCommand)
 async def update_node(
     command: UpdateNodeCommand,
     node_repository: NodeRepository,

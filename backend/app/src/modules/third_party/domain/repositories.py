@@ -1,8 +1,10 @@
-from src.seedwork.domain.repositories import GenericRepository
-from .entities import LineBot, Plant, RichMenu
-from typing import overload
 from abc import ABC, abstractmethod
+from typing import overload
+
+from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
+
+from .entities import LineBot, User
 
 
 class LineBotRepository(GenericRepository[LineBot], ABC):
@@ -24,11 +26,12 @@ class LineBotRepository(GenericRepository[LineBot], ABC):
     ) -> list[LineBot] | tuple[int, list[LineBot]]:
         raise NotImplementedError()
 
-
-class PlantRepository(GenericRepository[Plant], ABC):
     @abstractmethod
-    async def get_by_user_id(self, user_id: GenericUUID) -> list[Plant]:
+    async def get_by_channel_id(self, channel_id: str) -> LineBot | None:
         raise NotImplementedError()
 
 
-class RichMenuRepository(GenericRepository[RichMenu], ABC): ...
+class UserRepository(GenericRepository[User], ABC):
+    @abstractmethod
+    async def get_by_account(self, account: str) -> User | None:
+        raise NotImplementedError()

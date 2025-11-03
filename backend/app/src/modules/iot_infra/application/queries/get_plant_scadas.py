@@ -15,7 +15,7 @@ class GetPlantScadasQuery(Query[list[ScadaDto]]):
     plant_id: GenericUUID | None = None
 
 
-@iot_infra_module.handler(GetPlantScadasQuery)
+@iot_infra_module.add(GetPlantScadasQuery)
 async def get_plant_scadas(
     query: GetPlantScadasQuery,
     pagination: PaginationQuery | None,

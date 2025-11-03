@@ -1,18 +1,20 @@
 from dataclasses import asdict
 from typing import overload
 
-from sqlalchemy import select, and_
-
+from sqlalchemy import and_, select
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import LineBot as LineBotEntity
-from ....domain.value_object import Credentials
+from ....domain.entities import Plant as PlantEntity
+from ....domain.entities import RichMenu as RichMenuEntity
 from ....domain.repositories import LineBotRepository
+from ....domain.value_object import Credentials
 from ...models import LineBot as LineBotModel
+from ...models import Plant as PlantModel
 from ...models import Role as RoleModel
 from ...models import User as UserModel
-from ...models import Plant as PlantModel
+from ...models import RichMenu as RichMenuModel
 
 
 class SqlAlchemyLineBotRepository(
@@ -53,10 +55,24 @@ class SqlAlchemyLineBotRepository(
             entities = [await self._get_entity(instance) for instance in instances]
             return entities
 
+    async def get_by_channel_id(self, channel_id: str) -> LineBotEntity | None:
+        stmt = select(LineBotModel).where(LineBotModel.channel_id == channel_id)
+        instance = self._session.scalars(stmt).first()
+        if not instance:
+            return None
+        return await self._get_entity(instance)
+
     async def __entity_to_model(self, entity: LineBotEntity) -> LineBotModel:
-        stmt = select(PlantModel).where(PlantModel.id.in_(entity.plant_ids))
+        stmt = select(PlantModel).where(
+            PlantModel.id.in_([plant.id.hex for plant in entity.plants])
+        )
         plants = self._session.scalars(stmt).all()
-        return LineBotModel(**asdict(entity), plants=plants)
+        stmt = select(RichMenuModel).where(
+            RichMenuModel.id.in_([rich_menu.id.hex for rich_menu in entity.rich_menus])
+        )
+        rich_menus = self._session.scalars(stmt).all()
+
+        return LineBotModel(**asdict(entity), plants=plants, rich_menus=rich_menus)
 
     async def __model_to_entity(self, model: LineBotModel) -> LineBotEntity:
         return LineBotEntity(
@@ -69,6 +85,16 @@ class SqlAlchemyLineBotRepository(
             ),
             verified_at=model.verified_at,
             created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
-            creator=model.creator,
-            plant_ids=[GenericUUID(plant.id.hex) for plant in model.plants],
+            plants=[
+                PlantEntity(id=GenericUUID(plant.id.hex), name=plant.name) for plant in model.plants
+            ],
+            rich_menus=[
+                RichMenuEntity(
+                    id=GenericUUID(rich_menu.id.hex),
+                    rich_menu_id=rich_menu.rich_menu_id,
+                    rich_menu_setting=rich_menu.rich_menu_setting,
+                    rich_menu_type=rich_menu.rich_menu_type,
+                )
+                for rich_menu in model.rich_menus
+            ],
         )

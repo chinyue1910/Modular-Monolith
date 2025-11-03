@@ -11,3 +11,4 @@ class LineBotDTO:
     channel_access_token: str
     plant_names: list[str]
     verified_at: str | None
+    creator: str | None

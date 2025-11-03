@@ -14,7 +14,7 @@ class GetScadaQuery(Query[ScadaDto]):
     scada_id: GenericUUID
 
 
-@iot_infra_module.handler(GetScadaQuery)
+@iot_infra_module.add(GetScadaQuery)
 async def get_scada(
     query: GetScadaQuery,
     oauth2_provider: OAuth2Provider,

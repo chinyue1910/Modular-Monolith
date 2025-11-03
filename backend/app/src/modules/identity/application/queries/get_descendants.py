@@ -15,7 +15,7 @@ class GetDescendantsQuery(Query[list[UserDto]]):
     user_id: GenericUUID
 
 
-@identity_module.handler(GetDescendantsQuery)
+@identity_module.add(GetDescendantsQuery)
 async def ge_descendants(
     query: GetDescendantsQuery,
     pagination: PaginationQuery | None,

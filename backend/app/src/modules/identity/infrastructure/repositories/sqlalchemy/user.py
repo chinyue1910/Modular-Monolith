@@ -1,17 +1,19 @@
 from dataclasses import asdict
+from ipaddress import IPv4Address
 from typing import overload
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
-from ipaddress import IPv4Address
 
+from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import User as UserEntity, Tenant as TenantEntity
-from ....domain.value_objects import UserProfile, TwoFactorAuthSecret
+from ....domain.entities import Tenant as TenantEntity
+from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
+from ....domain.value_objects import UserProfile
 from ...models import Role as RoleModel
 from ...models import User as UserModel
 

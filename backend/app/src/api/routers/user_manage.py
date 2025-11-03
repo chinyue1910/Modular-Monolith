@@ -3,24 +3,24 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 
-from src.modules.authentication.application.commands import (
+from src.modules.identity.application.commands import (
     CreateUserCommand,
     DeleteUserCommand,
     ResetPasswordCommand,
     UpdateUserCommand,
 )
-from src.modules.authentication.application.queries import (
+from src.modules.identity.application.queries import (
+    GetCreatedRolesQuery,
     GetDescendantsQuery,
     GetUserQuery,
-    GetCreatedRolesQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.user_manage import CreateUser, ResetPassword, UpdateUser, UserInfo, UserResponse
 from ..schemas.plant_setting import PlantInfo
 from ..schemas.role_setting import RoleInfo
+from ..schemas.user_manage import CreateUser, ResetPassword, UpdateUser, UserInfo, UserResponse
 
 module_item = Path(__file__).stem
 

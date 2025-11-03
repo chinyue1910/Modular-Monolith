@@ -19,7 +19,7 @@ class UpdateScadaCommand(Command):
     json_setting: str | None = None
 
 
-@iot_infra_module.handler(UpdateScadaCommand)
+@iot_infra_module.add(UpdateScadaCommand)
 async def update_scada(
     command: UpdateScadaCommand,
     scada_repository: ScadaRepository,

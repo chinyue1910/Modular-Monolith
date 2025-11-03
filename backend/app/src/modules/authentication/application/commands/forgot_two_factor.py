@@ -13,7 +13,7 @@ from ..providers import OAuth2Provider, OtpProvider
 class ForgotTwoFactorCommand(Command): ...
 
 
-@authentication_module.handler(ForgotTwoFactorCommand)
+@authentication_module.add(ForgotTwoFactorCommand)
 async def forgot_two_factor(
     otp_provider: OtpProvider,
     cache_provider: CacheProvider,

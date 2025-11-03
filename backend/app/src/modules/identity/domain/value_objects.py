@@ -26,12 +26,6 @@ class UserProfile(ValueObject):
 
 
 @dataclass(kw_only=True, frozen=True)
-class TwoFactorAuthSecret(ValueObject):
-    secret: str
-    type: str = "TOTP"
-
-
-@dataclass(kw_only=True, frozen=True)
 class RoleScope(ValueObject):
     plants: list[Plant] = field(default_factory=list)
     scadas: list[Scada] = field(default_factory=list, repr=False)

@@ -15,7 +15,7 @@ class ResetPasswordCommand(Command):
     new_password: str
 
 
-@identity_module.handler(ResetPasswordCommand)
+@identity_module.add(ResetPasswordCommand)
 async def reset_password(
     command: ResetPasswordCommand,
     password_provider: PasswordProvider,

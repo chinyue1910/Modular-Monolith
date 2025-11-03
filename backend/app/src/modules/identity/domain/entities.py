@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 
+from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .events import UserCreatedEvent, PermissionChangedEvent
-from .value_objects import AlarmLevel, UserProfile, RoleScope, TwoFactorAuthSecret
+from .events import UserCreatedEvent
+from .value_objects import AlarmLevel, RoleScope, UserProfile
 
 
 @dataclass(kw_only=True)
@@ -110,7 +111,6 @@ class User(AggregateRoot):
 
     def assign_roles(self, role_ids: list[GenericUUID]) -> None:
         self.role_ids = role_ids
-        self.register_event(PermissionChangedEvent(user_id=self.id))
 
     @staticmethod
     def create(

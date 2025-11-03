@@ -16,7 +16,7 @@ class LoginQuery(Query[LoginOutput]):
     password: str
 
 
-@authentication_module.handler(LoginQuery)
+@authentication_module.add(LoginQuery)
 async def login(
     query: LoginQuery,
     user_repository: UserRepository,

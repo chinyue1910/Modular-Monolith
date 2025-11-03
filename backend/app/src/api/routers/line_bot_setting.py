@@ -1,9 +1,22 @@
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, UploadFile, status
-from fastapi.responses import StreamingResponse
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    Header,
+    HTTPException,
+    Request,
+    UploadFile,
+    status,
+    Query,
+)
+from fastapi.responses import StreamingResponse, RedirectResponse
+from linebot.v3.exceptions import InvalidSignatureError
+from fastapi.security import OAuth2PasswordRequestForm
 from linebot.v3.messaging.models import (
     PostbackAction,
     RichMenuArea,
@@ -13,19 +26,22 @@ from linebot.v3.messaging.models import (
 )
 
 from src.modules.iot_infra.application.queries import GetPlantsQuery
+from src.modules.shared.domain.value_objects import FileObject
 from src.modules.third_party.application.commands import (
     CreateLineBotCommand,
     CreateRichMenuCommand,
     DeleteLineBotCommand,
     UpdateLineBotCommand,
     UploadRichMenuImageCommand,
+    ProcessWebhookCommand,
 )
 from src.modules.third_party.application.queries import (
     GetLineBotQuery,
     GetLineBotsQuery,
     GetRichMenuImageQuery,
+    LoginWithNonceQuery,
 )
-from src.modules.third_party.domain.value_object import Action, PostBackData
+from src.modules.third_party.domain.value_object import Action, PostBackData, RichMenuType
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
@@ -242,8 +258,20 @@ async def upload_line_bot_rich_menu_image(
     rich_menu_image: UploadFile,
     application: ApplicationDep,
 ):
+    if not rich_menu_image.content_type or not bool(
+        re.match(r"^image\/\w+$", rich_menu_image.content_type)
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
+
     command = UploadRichMenuImageCommand(
-        line_bot_id=line_bot_id, rich_menu_id=rich_menu_id, rich_menu_image=rich_menu_image.file
+        line_bot_id=line_bot_id,
+        rich_menu_id=rich_menu_id,
+        rich_menu_image=FileObject(
+            filename=rich_menu_image.filename or "",
+            stream=rich_menu_image.file,
+            size=rich_menu_image.size or 0,
+            content_type=rich_menu_image.content_type,
+        ),
     )
     await application.execute_command(command)
 
@@ -259,7 +287,11 @@ async def get_line_bot_rich_menu_image(
 ):
     query = GetRichMenuImageQuery(line_bot_id=line_bot_id, rich_menu_id=rich_menu_id)
     image_stream = await application.execute_query(query)
-    return StreamingResponse(content=image_stream, media_type="application/octet-stream")
+    return StreamingResponse(
+        content=image_stream.stream,
+        media_type=image_stream.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{image_stream.filename}"'},
+    )
 
 
 @router.delete(
@@ -271,3 +303,38 @@ async def get_line_bot_rich_menu_image(
 async def delete_line_bot(line_bot_id: GenericUUID, application: ApplicationDep):
     command = DeleteLineBotCommand(line_bot_id=line_bot_id)
     await application.execute_command(command)
+
+
+@router.post("/link", summary="LINE 帳號綁定")
+async def link_line_account(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    application: ApplicationDep,
+    link_token: Annotated[str, Query()],
+):
+    query = LoginWithNonceQuery(account=form_data.username, password=form_data.password)
+    nonce = await application.execute_query(query)
+    return RedirectResponse(
+        url=f"https://access.line.me/dialog/bot/accountLink?linkToken={link_token}&nonce={nonce}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/{channel_id}/callback", summary="LINE Bot Callback")
+async def line_bot_callback(
+    x_line_signature: Annotated[str, Header()],
+    channel_id: str,
+    application: ApplicationDep,
+    request: Request,
+):
+    try:
+        command = ProcessWebhookCommand(
+            channel_id=channel_id,
+            body=(await request.body()).decode(), 
+            x_line_signature=x_line_signature,
+        )
+        await application.execute_command(command)
+
+    except InvalidSignatureError as ex:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=ex.message)
+
+    return "OK"

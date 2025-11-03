@@ -14,7 +14,7 @@ class DeleteScadaCommand(Command):
     scada_id: GenericUUID
 
 
-@iot_infra_module.handler(DeleteScadaCommand)
+@iot_infra_module.add(DeleteScadaCommand)
 async def delete_scada(
     command: DeleteScadaCommand,
     scada_repository: ScadaRepository,

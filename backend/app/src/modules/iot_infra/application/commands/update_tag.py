@@ -16,7 +16,7 @@ class UpdateTagCommand(Command):
     remark: str | None = None
 
 
-@iot_infra_module.handler(UpdateTagCommand)
+@iot_infra_module.add(UpdateTagCommand)
 async def update_tag(
     command: UpdateTagCommand,
     tag_repository: TagRepository,

@@ -2,9 +2,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from ipaddress import IPv4Address
 
+from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.entities import AggregateRoot, Entity
 
-from .value_objects import TwoFactorAuthSecret, UserProfile
+from .value_objects import UserProfile
 
 
 @dataclass(kw_only=True)

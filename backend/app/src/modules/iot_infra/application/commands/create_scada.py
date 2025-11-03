@@ -19,7 +19,7 @@ class CreateScadaCommand(Command):
     path: str
 
 
-@iot_infra_module.handler(CreateScadaCommand)
+@iot_infra_module.add(CreateScadaCommand)
 async def create_scada(
     command: CreateScadaCommand,
     scada_repository: ScadaRepository,

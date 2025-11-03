@@ -16,7 +16,7 @@ class GetPlantTagsQuery(Query[list[TagDto]]):
     plant_id: GenericUUID | None = None
 
 
-@iot_infra_module.handler(GetPlantTagsQuery)
+@iot_infra_module.add(GetPlantTagsQuery)
 async def get_plant_tags(
     query: GetPlantTagsQuery,
     pagination: PaginationQuery | None,

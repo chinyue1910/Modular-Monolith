@@ -1,21 +1,29 @@
 from dataclasses import asdict
+from ipaddress import IPv4Address
 from typing import overload
 
-from ipaddress import IPv4Address
-from sqlalchemy import select, and_
+from sqlalchemy import select
 
+from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import Gateway as GatewayEntity, Creator as CreatorEntity
+from ....domain.entities import Gateway as GatewayEntity
 from ....domain.repositories import GatewayRepository
 from ...models import (
     Gateway as GatewayModel,
+)
+from ...models import (
     Plant as PlantModel,
+)
+from ...models import (
     Role as RoleModel,
-    User as UserModel,
+)
+from ...models import (
     Tag as TagModel,
+)
+from ...models import (
+    User as UserModel,
 )
 
 

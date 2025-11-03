@@ -1,14 +1,18 @@
 from src.modules.identity.application import identity_module
 
-from ...domain.events import PermissionChangedEvent, RoleDeletedEvent
+from ...domain.events import RoleDeletedEvent
 from ...domain.repositories import RoleRepository, UserRepository
+from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.shared.domain.value_objects import PermissionMessage
 
 
-@identity_module.handler(RoleDeletedEvent)
+@identity_module.add(RoleDeletedEvent)
 async def role_deleted(
     event: RoleDeletedEvent,
     user_repository: UserRepository,
     role_repository: RoleRepository,
+    cache_provider: CacheProvider,
+    notify_provider: NotifyProvider,
 ):
     roles = await role_repository.get_by_user_id(event.user_id)
 
@@ -37,6 +41,9 @@ async def role_deleted(
             if len(permissions) != len(role.scope.permissions) or len(plant_ids) != len(
                 role.scope.plants
             ):
-                role.register_event(PermissionChangedEvent(user_id=descendant.id))
+                cache_provider.delete(f"user:{descendant.id}:permissions")
+                await notify_provider.send_personal_message(
+                    user_id=descendant.id, message=PermissionMessage()
+                )
 
     await role_repository.persist_all()

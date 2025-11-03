@@ -17,7 +17,7 @@ class CreateRichMenuCommand(Command):
     rich_menu_setting: str
 
 
-@third_party_module.handler(CreateRichMenuCommand)
+@third_party_module.add(CreateRichMenuCommand)
 async def create_rich_menu(
     command: CreateRichMenuCommand,
     oauth2_provider: OAuth2Provider,

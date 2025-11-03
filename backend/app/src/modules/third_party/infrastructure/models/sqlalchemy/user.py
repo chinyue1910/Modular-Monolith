@@ -1,9 +1,25 @@
+from typing import TYPE_CHECKING
 from uuid import UUID
+from datetime import datetime
 
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.seedwork.infrastructure.database import Base
+
+if TYPE_CHECKING:
+    from .role import Role
 
 
 class User(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
+    account: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str]
+    two_factor: Mapped[str] = mapped_column(nullable=False)
+    verified_at: Mapped[datetime | None]
+
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="users", secondary="user_roles", passive_deletes=True
+    )
+
+    @property
+    def active_roles(self) -> list["Role"]:
+        return [role for role in self.roles if role.active]

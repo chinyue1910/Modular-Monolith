@@ -14,7 +14,7 @@ class DeleteNodeCommand(Command):
     node_id: GenericUUID
 
 
-@iot_infra_module.handler(DeleteNodeCommand)
+@iot_infra_module.add(DeleteNodeCommand)
 async def delete_node(
     command: DeleteNodeCommand,
     node_repository: NodeRepository,

@@ -3,3 +3,4 @@ from .update_line_bot import UpdateLineBotCommand
 from .delete_line_bot import DeleteLineBotCommand
 from .create_rich_menu import CreateRichMenuCommand
 from .upload_rich_menu_image import UploadRichMenuImageCommand
+from .process_webhook import ProcessWebhookCommand

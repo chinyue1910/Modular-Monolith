@@ -20,6 +20,7 @@ from src.modules.iot_infra.application.queries import (
     GetPlantTagsQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.domain.value_objects import FileObject
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
@@ -112,7 +113,11 @@ async def delete_scada(scada_id: GenericUUID, application: ApplicationDep):
 async def get_scada_image(scada_id: GenericUUID, image_id: str, application: ApplicationDep):
     query = GetScadaImageQuery(scada_id=scada_id, image_id=image_id)
     image_stream = await application.execute_query(query)
-    return StreamingResponse(image_stream, media_type="application/octet-stream")
+    return StreamingResponse(
+        content=image_stream.stream,
+        media_type=image_stream.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{image_stream.filename}"'},
+    )
 
 
 @router.post(
@@ -130,7 +135,16 @@ async def upload_scada_image(
     if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
 
-    command = UploadScadaImageCommand(scada_id=scada_id, image_id=image_id, file=file.file)
+    command = UploadScadaImageCommand(
+        scada_id=scada_id,
+        image_id=image_id,
+        file=FileObject(
+            filename=file.filename or "",
+            content_type=file.content_type,
+            stream=file.file,
+            size=file.size or 0,
+        ),
+    )
     await application.execute_command(command)
 
 
@@ -179,7 +193,11 @@ async def get_scada_module_image(
 ):
     query = GetScadaModuleImageQuery(scada_module_id=scada_module_id, image_id=image_id)
     image_stream = await application.execute_query(query)
-    return StreamingResponse(image_stream, media_type="application/octet-stream")
+    return StreamingResponse(
+        content=image_stream.stream,
+        media_type=image_stream.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{image_stream.filename}"'},
+    )
 
 
 @router.get(

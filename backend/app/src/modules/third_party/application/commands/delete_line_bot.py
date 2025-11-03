@@ -14,7 +14,7 @@ class DeleteLineBotCommand(Command):
     line_bot_id: GenericUUID
 
 
-@third_party_module.handler(DeleteLineBotCommand)
+@third_party_module.add(DeleteLineBotCommand)
 async def delete_line_bot(
     command: DeleteLineBotCommand,
     oauth2_provider: OAuth2Provider,

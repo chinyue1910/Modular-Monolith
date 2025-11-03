@@ -19,7 +19,7 @@ class CreateRoleCommand(Command):
     scada_ids: list[GenericUUID] = field(default_factory=list)
 
 
-@identity_module.handler(CreateRoleCommand)
+@identity_module.add(CreateRoleCommand)
 async def create_role(
     command: CreateRoleCommand,
     role_repository: RoleRepository,

@@ -1,12 +1,19 @@
-from src.modules.iot_infra.domain.events import PlantDeletedEvent
 from src.modules.identity.application import identity_module
+from src.modules.iot_infra.domain.events import PlantDeletedEvent
+from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.shared.domain.value_objects import PermissionMessage
 
-from ...domain.events import PermissionChangedEvent
 from ...domain.repositories import UserRepository
 
 
-@identity_module.handler(PlantDeletedEvent)
-async def plant_deleted(event: PlantDeletedEvent, user_repository: UserRepository) -> None:
+@identity_module.add(PlantDeletedEvent)
+async def plant_deleted(
+    event: PlantDeletedEvent,
+    user_repository: UserRepository,
+    cache_provider: CacheProvider,
+    notify_provider: NotifyProvider,
+) -> None:
     users = await user_repository.get_by_plant_id(event.plant_id)
     for user in users:
-        user.register_event(PermissionChangedEvent(user_id=user.id))
+        cache_provider.delete(f"user:{user.id}:permissions")
+        await notify_provider.send_personal_message(user_id=user.id, message=PermissionMessage())
