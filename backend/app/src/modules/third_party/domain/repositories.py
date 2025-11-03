@@ -35,3 +35,7 @@ class UserRepository(GenericRepository[User], ABC):
     @abstractmethod
     async def get_by_account(self, account: str) -> User | None:
         raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_two_factor_secret(self, secret: str) -> User | None:
+        raise NotImplementedError()

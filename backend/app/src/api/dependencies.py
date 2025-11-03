@@ -1,0 +1,98 @@
+from ipaddress import IPv4Address
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request, status
+
+from src.modules.authentication.application.providers import OAuth2Provider
+from src.modules.authentication.dependencies import OAuth2ProviderDep
+from src.modules.shared.application.providers import CacheProvider, EventBus
+from src.seedwork.application.queries import PaginationQuery
+from src.seedwork.infrastructure.database import SessionDep
+
+from .infrastructure import Application, DependencyProvider, LineBotWebhookProcessor
+
+PaginationQueryDep = Annotated[PaginationQuery, Depends()]
+
+
+def get_nginx_reverse_ip(request: Request):
+    if "x-forwarded-for" in request.headers:
+        return request.headers["x-forwarded-for"].split(",")[0].strip()
+    elif "x-real-ip" in request.headers:
+        return request.headers["x-real-ip"]
+    else:
+        if request.client is not None:
+            return IPv4Address(request.client.host)
+        else:
+            return IPv4Address("127.0.0.1")
+
+
+NginxDep = Annotated[IPv4Address, Depends(get_nginx_reverse_ip)]
+
+
+DependencyProviderDep = Annotated[DependencyProvider, Depends(DependencyProvider)]
+
+
+async def get_application(
+    dependency_provider: DependencyProviderDep, session: SessionDep
+) -> Application:
+    from src.modules.authentication.application import authentication_module
+    from src.modules.identity.application import identity_module
+    from src.modules.iot_infra.application import iot_infra_module
+
+    application = Application(
+        name="Application", dependency_provider=dependency_provider, session=session
+    )
+    application.include_module(authentication_module)
+    application.include_module(identity_module)
+    application.include_module(iot_infra_module)
+
+    dependency_provider.add_dependency(EventBus, application)
+    return application
+
+
+ApplicationDep = Annotated[Application, Depends(get_application)]
+
+
+def authenticate(module_item: str, permissions: list[str] = []):
+    async def dependency(
+        dependency_provider: DependencyProviderDep,
+        oauth2_provider: OAuth2ProviderDep,
+    ):
+        dependency_provider.add_dependency(OAuth2Provider, oauth2_provider)
+
+        cache_provider = dependency_provider.get_dependency(CacheProvider)
+
+        module_item_permissions = set()
+
+        current_user = await oauth2_provider.get_current_user()
+
+        try:
+            if cache_provider.get(f"user:{current_user.id}:permissions"):
+                module_item_permissions = cache_provider.get_set(
+                    f"user:{current_user.id}:permissions"
+                )
+            else:
+                module_item_permissions = set(current_user.permissions)
+                cache_provider.add_to_set(
+                    f"user:{current_user.id}:permissions", *module_item_permissions
+                )
+                cache_provider.expire(f"user:{current_user.id}:permissions", 60 * 60 * 24)
+        except Exception:
+            module_item_permissions = set(current_user.permissions)
+
+        if (
+            not {f"{module_item}:{permission}" for permission in permissions}
+            & module_item_permissions
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Permission denied"
+            )
+
+    return dependency
+
+
+def get_line_webhook_processor(application: ApplicationDep) -> LineBotWebhookProcessor:
+    return LineBotWebhookProcessor(application)
+
+
+LineBotWebhookProcessorDep = Annotated[LineBotWebhookProcessor, Depends(get_line_webhook_processor)]

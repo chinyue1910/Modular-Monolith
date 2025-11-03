@@ -3,4 +3,9 @@ from .update_line_bot import UpdateLineBotCommand
 from .delete_line_bot import DeleteLineBotCommand
 from .create_rich_menu import CreateRichMenuCommand
 from .upload_rich_menu_image import UploadRichMenuImageCommand
-from .process_webhook import ProcessWebhookCommand
+from .toggle_rich_menu import ToggleRichMenuCommand
+from .reply_introduction import ReplyIntroductionCommand
+from .verify_line_bot import VerifyLineBotCommand
+from .set_follower_rich_menu import SetFollowerRichMenuCommand
+from .member_binding import MemberBindingCommand
+from .account_link import AccountLinkCommand

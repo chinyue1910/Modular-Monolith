@@ -8,37 +8,22 @@ from linebot.v3.messaging import (
     MessagingApi,
     MessagingApiBlob,
     ReplyMessageRequest,
+    PushMessageRequest,
 )
 from linebot.v3.messaging.exceptions import ApiException
 from linebot.v3.messaging.models import (
     ImageMessage,
+    TextMessage,
     RichMenuBatchLinkOperation,
     RichMenuBatchRequest,
     RichMenuRequest,
-    TextMessage,
-)
-from linebot.v3.webhooks.models import (
-    AccountLinkEvent,
-    FollowEvent,
-    LinkContent,
-    MessageEvent,
-    PostbackContent,
-    PostbackEvent,
-    TextMessageContent,
-    UserSource,
 )
 from src.modules.shared.domain.value_objects import FileObject
 
 from ...application.providers import LineBotAPIProvider
 from ...domain.entities import LineBot, RichMenu
-from ...domain.value_object import (
-    Action,
-    RichMenuType,
-    WebhookAccountLinkEvent,
-    WebhookFollowEvent,
-    WebhookMessageEvent,
-    WebhookPostbackEvent,
-)
+from ...domain.value_object import RichMenuType
+from src.config import default_settings
 
 
 class LineBotSDKProvider(LineBotAPIProvider):
@@ -139,6 +124,21 @@ class LineBotSDKProvider(LineBotAPIProvider):
                     status_code=ex.status or 500, detail=f"Rich Menu 圖片取得錯誤: {ex.reason}"
                 )
 
+    async def set_rich_menu(self, line_bot: LineBot, user_id: str, rich_menu: RichMenu) -> None:
+        with ApiClient(
+            configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
+        ) as api_client:
+            messaging_api = MessagingApi(api_client=api_client)
+
+            try:
+                messaging_api.link_rich_menu_id_to_user(
+                    user_id=user_id, rich_menu_id=rich_menu.rich_menu_id
+                )
+            except ApiException as ex:
+                raise HTTPException(
+                    status_code=ex.status or 500, detail=f"設定預設 Rich Menu 錯誤: {ex.reason}"
+                )
+
     async def toggle_rich_menu(self, line_bot: LineBot, user_id: str) -> None:
         with ApiClient(
             configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
@@ -184,6 +184,25 @@ class LineBotSDKProvider(LineBotAPIProvider):
                             rich_menu_id=line_bot.rich_menu_member.rich_menu_id,
                         )
 
+    async def reply_text_message(self, line_bot: LineBot, reply_token: str, text: str) -> None:
+        with ApiClient(
+            configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
+        ) as api_client:
+            messaging_api = MessagingApi(api_client=api_client)
+
+            try:
+                messaging_api.reply_message(
+                    ReplyMessageRequest(
+                        replyToken=reply_token,
+                        messages=[TextMessage(quickReply=None, text=text, quoteToken=None)],
+                        notificationDisabled=False,
+                    )
+                )
+            except ApiException as ex:
+                raise HTTPException(
+                    status_code=ex.status or 500, detail=f"回覆文字訊息錯誤: {ex.reason}"
+                )
+
     async def reply_image_message(
         self, line_bot: LineBot, reply_token: str, image_url: str, preview_image_url: str
     ) -> None:
@@ -209,4 +228,50 @@ class LineBotSDKProvider(LineBotAPIProvider):
             except ApiException as ex:
                 raise HTTPException(
                     status_code=ex.status or 500, detail=f"回覆圖片訊息錯誤: {ex.reason}"
+                )
+
+    async def reply_binding_url(self, line_bot: LineBot, user_id: str, reply_token: str) -> None:
+        with ApiClient(
+            configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
+        ) as api_client:
+            messaging_api = MessagingApi(api_client=api_client)
+
+            try:
+                response = messaging_api.issue_link_token(user_id)
+                messaging_api.reply_message(
+                    ReplyMessageRequest(
+                        replyToken=reply_token,
+                        messages=[
+                            TextMessage(
+                                quickReply=None,
+                                text=f"請點擊以下連結綁定您的 LINE 帳號：\n {default_settings.FRONTEND_HOST}?linkToken={response.link_token}",
+                                quoteToken=None,
+                            )
+                        ],
+                        notificationDisabled=False,
+                    )
+                )
+            except ApiException as ex:
+                raise HTTPException(
+                    status_code=ex.status or 500, detail=f"回覆綁定網址錯誤: {ex.reason}"
+                )
+
+    async def push_message(self, line_bot: LineBot, to: str, text: str) -> None:
+        with ApiClient(
+            configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
+        ) as api_client:
+            messaging_api = MessagingApi(api_client=api_client)
+
+            try:
+                messaging_api.push_message(
+                    PushMessageRequest(
+                        to=to,
+                        messages=[TextMessage(quickReply=None, text=text, quoteToken=None)],
+                        notificationDisabled=False,
+                        customAggregationUnits=None,
+                    )
+                )
+            except ApiException as ex:
+                raise HTTPException(
+                    status_code=ex.status or 500, detail=f"推送訊息錯誤: {ex.reason}"
                 )

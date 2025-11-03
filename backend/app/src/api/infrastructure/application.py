@@ -1,8 +1,8 @@
 import asyncio
 import inspect
-from typing import Annotated, Callable, TypeVar, overload
+from typing import Callable, TypeVar, overload
 
-from fastapi import Depends, HTTPException, status
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from src.modules.shared.application.providers import EventBus
@@ -12,10 +12,9 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository
-from src.seedwork.infrastructure.database import SessionDep
 from src.seedwork.infrastructure.logging import logger
 
-from .dependency_provider import DependencyProvider, DependencyProviderDep
+from ..infrastructure.dependency_provider import DependencyProvider
 
 TResult = TypeVar("TResult")
 
@@ -112,24 +111,3 @@ class Application(ApplicationModule, EventBus):
         except ApplicationException as ex:
             logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
-
-
-async def get_application(
-    dependency_provider: DependencyProviderDep, session: SessionDep
-) -> Application:
-    from src.modules.authentication.application import authentication_module
-    from src.modules.identity.application import identity_module
-    from src.modules.iot_infra.application import iot_infra_module
-
-    application = Application(
-        name="Application", dependency_provider=dependency_provider, session=session
-    )
-    application.include_module(authentication_module)
-    application.include_module(identity_module)
-    application.include_module(iot_infra_module)
-
-    dependency_provider.add_dependency(EventBus, application)
-    return application
-
-
-ApplicationDep = Annotated[Application, Depends(get_application)]

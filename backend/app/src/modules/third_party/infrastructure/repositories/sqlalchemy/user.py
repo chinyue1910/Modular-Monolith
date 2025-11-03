@@ -19,6 +19,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
+    async def get_by_two_factor_secret(self, secret: str) -> UserEntity | None:
+        stmt = select(UserModel).where(UserModel.two_factor == secret)
+        instance = self._session.scalar(stmt)
+        return await self._get_entity(instance) if instance else None
+
     async def __entity_to_model(self, entity: UserEntity) -> UserModel:
         return UserModel(**asdict(entity))
 
@@ -26,6 +31,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         return UserEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
+            password=model.password,
             two_factor=TwoFactorAuthSecret(secret=model.two_factor),
             verified_at=model.verified_at,
             plants=[

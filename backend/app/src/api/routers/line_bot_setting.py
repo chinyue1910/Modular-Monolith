@@ -25,16 +25,6 @@ from linebot.v3.messaging.models import (
     RichMenuSize,
 )
 from linebot.v3.webhook import WebhookParser
-from linebot.v3.webhooks.models import (
-    AccountLinkEvent,
-    FollowEvent,
-    LinkContent,
-    MessageEvent,
-    PostbackContent,
-    PostbackEvent,
-    TextMessageContent,
-    UserSource,
-)
 
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.modules.shared.domain.value_objects import FileObject
@@ -42,7 +32,6 @@ from src.modules.third_party.application.commands import (
     CreateLineBotCommand,
     CreateRichMenuCommand,
     DeleteLineBotCommand,
-    ProcessWebhookCommand,
     UpdateLineBotCommand,
     UploadRichMenuImageCommand,
 )
@@ -53,15 +42,21 @@ from src.modules.third_party.application.queries import (
     GetRichMenuImageQuery,
     LoginWithNonceQuery,
 )
-from src.modules.third_party.domain.value_object import Action, PostBackData, RichMenuType
+from src.modules.third_party.domain.value_object import Action, RichMenuType
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
+from ..dependencies import (
+    ApplicationDep,
+    LineBotWebhookProcessorDep,
+    PaginationQueryDep,
+    authenticate,
+)
 from ..schemas.line_bot_setting import (
     CreateLineBot,
     CreateRichMenu,
     LineBotInfo,
     LineBotResponse,
+    PostBackData,
     UpdateLineBot,
 )
 from ..schemas.paginate import PaginationResponse
@@ -164,7 +159,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=204, y=979, width=839, height=657),
                                     action=PostbackAction(
                                         label=Action.Introduction.value,
-                                        data=asdict(PostBackData(action=Action.Introduction)),
+                                        data=PostBackData(action=Action.Introduction).model_dump(),
                                         displayText="使用說明",
                                         inputOption="openKeyboard",
                                         fillInText="使用說明",
@@ -174,7 +169,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=1453, y=979, width=839, height=661),
                                     action=PostbackAction(
                                         label=Action.MemberBinding.value,
-                                        data=asdict(PostBackData(action=Action.MemberBinding)),
+                                        data=PostBackData(action=Action.MemberBinding).model_dump(),
                                         displayText="會員綁定",
                                         inputOption="openKeyboard",
                                         fillInText="會員綁定",
@@ -199,7 +194,9 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=72, y=174, width=699, height=686),
                                     action=PostbackAction(
                                         label=Action.MaintainOverview.value,
-                                        data=asdict(PostBackData(action=Action.MaintainOverview)),
+                                        data=PostBackData(
+                                            action=Action.MaintainOverview
+                                        ).model_dump(),
                                         displayText="維護總覽",
                                         inputOption="openKeyboard",
                                         fillInText="維護總覽",
@@ -209,7 +206,9 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=1733, y=174, width=695, height=688),
                                     action=PostbackAction(
                                         label=Action.PowerConsumption.value,
-                                        data=asdict(PostBackData(action=Action.PowerConsumption)),
+                                        data=PostBackData(
+                                            action=Action.PowerConsumption
+                                        ).model_dump(),
                                         displayText="今日用電",
                                         inputOption="openKeyboard",
                                         fillInText="今日用電",
@@ -219,7 +218,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=199, y=919, width=686, height=691),
                                     action=PostbackAction(
                                         label=Action.WorkOrderList.value,
-                                        data=asdict(PostBackData(action=Action.WorkOrderList)),
+                                        data=PostBackData(action=Action.WorkOrderList).model_dump(),
                                         displayText="今日工單",
                                         inputOption="openKeyboard",
                                         fillInText="今日工單",
@@ -229,7 +228,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=1619, y=907, width=686, height=695),
                                     action=PostbackAction(
                                         label=Action.AlarmList.value,
-                                        data=asdict(PostBackData(action=Action.AlarmList)),
+                                        data=PostBackData(action=Action.AlarmList).model_dump(),
                                         displayText="今日告警",
                                         inputOption="openKeyboard",
                                         fillInText="今日告警",
@@ -239,7 +238,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=975, y=1000, width=546, height=555),
                                     action=PostbackAction(
                                         label=Action.Introduction.value,
-                                        data=asdict(PostBackData(action=Action.Introduction)),
+                                        data=PostBackData(action=Action.Introduction).model_dump(),
                                         displayText="使用說明",
                                         inputOption="openKeyboard",
                                         fillInText="使用說明",
@@ -336,6 +335,7 @@ async def line_bot_callback(
     x_line_signature: Annotated[str, Header()],
     channel_id: str,
     application: ApplicationDep,
+    line_webhook_processor: LineBotWebhookProcessorDep,
     request: Request,
 ):
     try:
@@ -344,43 +344,7 @@ async def line_bot_callback(
         events = WebhookParser(channel_secret=line_bot.channel_secret).parse(
             (await request.body()).decode(), x_line_signature
         )
-        if isinstance(events, list):
-            for event in events:
-                match event:
-                    case MessageEvent(source=UserSource(), message=TextMessageContent()):
-                        event.source.type == "user"
-                if (
-                    isinstance(event, MessageEvent)
-                    and isinstance(event.source, UserSource)
-                    and isinstance(event.message, TextMessageContent)
-                    and event.source.user_id
-                ):
-                    continue
-
-                if (
-                    isinstance(event, PostbackEvent)
-                    and isinstance(event.source, UserSource)
-                    and isinstance(event.postback, PostbackContent)
-                    and event.source.user_id
-                    and event.reply_token
-                ):
-                    continue
-
-                if (
-                    isinstance(event, FollowEvent)
-                    and isinstance(event.source, UserSource)
-                    and event.source.user_id
-                ):
-                    continue
-
-                if (
-                    isinstance(event, AccountLinkEvent)
-                    and isinstance(event.source, UserSource)
-                    and isinstance(event.link, LinkContent)
-                    and event.source.user_id
-                ):
-                    continue
-
+        await line_webhook_processor.process_webhook_events(channel_id, events)
     except InvalidSignatureError as ex:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=ex.message)
 

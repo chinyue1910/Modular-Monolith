@@ -5,16 +5,19 @@ from sqlalchemy import and_, select
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
+from ....domain.entities import LineAccount as LineAccountEntity
 from ....domain.entities import LineBot as LineBotEntity
 from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import RichMenu as RichMenuEntity
 from ....domain.repositories import LineBotRepository
 from ....domain.value_object import Credentials
 from ...models import LineBot as LineBotModel
+from ...models import LineBotAccount as LineBotAccountModel
 from ...models import Plant as PlantModel
+from ...models import RichMenu as RichMenuModel
 from ...models import Role as RoleModel
 from ...models import User as UserModel
-from ...models import RichMenu as RichMenuModel
+from ...models import LineAccount as LineAccountModel
 
 
 class SqlAlchemyLineBotRepository(
@@ -72,7 +75,23 @@ class SqlAlchemyLineBotRepository(
         )
         rich_menus = self._session.scalars(stmt).all()
 
-        return LineBotModel(**asdict(entity), plants=plants, rich_menus=rich_menus)
+        line_account_links = []
+        for line_account in entity.line_accounts:
+            line_account_link = LineBotAccountModel(active=line_account.active)
+            line_account_link.line_account = LineAccountModel(
+                id=line_account.id.hex,
+                line_id=line_account.line_id,
+                remark=line_account.remark,
+                user_id=line_account.user_id.hex,
+            )
+            line_account_links.append(line_account_link)
+
+        return LineBotModel(
+            **asdict(entity),
+            plants=plants,
+            rich_menus=rich_menus,
+            line_account_links=line_account_links,
+        )
 
     async def __model_to_entity(self, model: LineBotModel) -> LineBotEntity:
         return LineBotEntity(
@@ -96,5 +115,15 @@ class SqlAlchemyLineBotRepository(
                     rich_menu_type=rich_menu.rich_menu_type,
                 )
                 for rich_menu in model.rich_menus
+            ],
+            line_accounts=[
+                LineAccountEntity(
+                    id=GenericUUID(line_account_link.line_account_id.hex),
+                    line_id=line_account_link.line_account.line_id,
+                    remark=line_account_link.line_account.remark,
+                    active=line_account_link.active,
+                    user_id=GenericUUID(line_account_link.line_account.user_id.hex),
+                )
+                for line_account_link in model.line_account_links
             ],
         )

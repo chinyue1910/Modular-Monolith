@@ -1,6 +1,4 @@
-from typing import Annotated, Type, TypeVar
-
-from fastapi import Depends
+from typing import Type, TypeVar
 
 from src.modules.authentication.dependencies import AuthenticationModuleDep
 from src.modules.identity.dependencies import IdentityModuleDep
@@ -33,6 +31,3 @@ class DependencyProvider:
 
     def add_dependency(self, annotation: Type[TDependency], dependency: TDependency):
         self._dependencies[annotation] = dependency
-
-
-DependencyProviderDep = Annotated[DependencyProvider, Depends(DependencyProvider)]

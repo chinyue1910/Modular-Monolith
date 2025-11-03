@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, conlist
 
 from src.modules.third_party.domain.value_object import RichMenuType
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.third_party.domain.value_object import Action
 
 
 class LineBotInfo(BaseModel):
@@ -44,3 +45,8 @@ class CreateLineBot(UpdateLineBot):
 class CreateRichMenu(BaseModel):
     rich_menu_type: RichMenuType
     rich_menu_setting: str
+
+
+class PostBackData(BaseModel):
+    action: Action
+    plant_id: GenericUUID | None = None

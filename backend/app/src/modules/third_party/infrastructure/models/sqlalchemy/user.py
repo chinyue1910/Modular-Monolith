@@ -13,6 +13,7 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str]
+    password: Mapped[str] = mapped_column(nullable=False)
     two_factor: Mapped[str] = mapped_column(nullable=False)
     verified_at: Mapped[datetime | None]
 

@@ -1,1 +1,1 @@
-from .sqlalchemy import Plant, LineBot, LineAccount, RichMenu, Role, User
+from .sqlalchemy import Plant, LineBot, LineAccount, RichMenu, Role, User, LineBotAccount

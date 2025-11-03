@@ -24,6 +24,7 @@ class Plant(Entity):
 @dataclass(kw_only=True)
 class User(AggregateRoot):
     name: str
+    password: str
     two_factor: TwoFactorAuthSecret
     verified_at: datetime | None = None
     plants: list[Plant] = field(default_factory=list)
@@ -34,12 +35,21 @@ class User(AggregateRoot):
 
 
 @dataclass(kw_only=True)
+class LineAccount(Entity):
+    line_id: str
+    remark: str | None = None
+    active: bool = True
+    user_id: GenericUUID
+
+
+@dataclass(kw_only=True)
 class LineBot(AggregateRoot):
     credentials: Credentials
     verified_at: datetime | None = None
     created_by_id: GenericUUID | None = None
     plants: list[Plant] = field(default_factory=list)
     rich_menus: list[RichMenu] = field(default_factory=list)
+    line_accounts: list[LineAccount] = field(default_factory=list)
 
     @property
     def is_verified(self) -> bool:
@@ -114,6 +124,21 @@ class LineBot(AggregateRoot):
         for existing_rich_menu in self.rich_menus:
             if existing_rich_menu.id == rich_menu.id:
                 existing_rich_menu.image = image_filename
+
+    def create_line_account(self, line_id: str, user_id: GenericUUID) -> None:
+        self.line_accounts.append(
+            LineAccount(id=GenericUUID.next_id(), line_id=line_id, user_id=user_id)
+        )
+
+    def link_line_account(self, line_account: LineAccount) -> None:
+        self.line_accounts.append(
+            LineAccount(
+                id=line_account.id,
+                line_id=line_account.line_id,
+                remark=line_account.remark,
+                user_id=line_account.user_id,
+            )
+        )
 
     @staticmethod
     def create(
