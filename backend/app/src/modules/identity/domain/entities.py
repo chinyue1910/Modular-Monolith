@@ -81,15 +81,9 @@ class Role(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Tenant(Entity):
-    name: str | None = None
-
-
-@dataclass(kw_only=True)
 class User(AggregateRoot):
     account: str
     profile: UserProfile
-    tenant: Tenant | None = None
     two_factor: TwoFactorAuthSecret
     password: str
     alarm_level: AlarmLevel | None = None
@@ -119,7 +113,6 @@ class User(AggregateRoot):
         email: str,
         two_factor: str,
         password: str,
-        tenant_id: GenericUUID,
         created_by_id: GenericUUID,
         role_ids: list[GenericUUID],
     ) -> "User":
@@ -130,7 +123,6 @@ class User(AggregateRoot):
                 name=name,
                 email=email,
             ),
-            tenant=Tenant(id=tenant_id),
             two_factor=TwoFactorAuthSecret(secret=two_factor),
             password=password,
             created_by_id=created_by_id,

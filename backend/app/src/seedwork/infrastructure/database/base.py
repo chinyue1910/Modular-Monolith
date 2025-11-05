@@ -1,4 +1,3 @@
-import inflection
 from sqlalchemy.orm import DeclarativeBase, declared_attr
 from typing import Any, Tuple, Union
 
@@ -6,10 +5,6 @@ BASE_TABLE_KWARGS: dict[str, Any] = {"extend_existing": True}
 
 
 class Base(DeclarativeBase):
-    @declared_attr.directive
-    def __tablename__(cls) -> str:
-        return inflection.tableize(cls.__name__)
-
     __local_table_args__: Tuple[Union[Any, dict[str, Any]], ...] = ()
 
     @declared_attr.directive

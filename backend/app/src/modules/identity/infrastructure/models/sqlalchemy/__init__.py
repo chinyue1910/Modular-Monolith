@@ -1,7 +1,6 @@
-from .plant import Plant
-from .role import Role
-from .role_permission import RolePermission
-from .role_plant import RolePlant
-from .scada import Scada
-from .tenant import Tenant
-from .user import User
+from .plant import IdentityPlant as Plant
+from .role import IdentityRole as Role
+from .role_permission import IdentityRolePermission as RolePermission
+from .role_plant import IdentityRolePlant as RolePlant
+from .scada import IdentityScada as Scada
+from .user import IdentityUser as User

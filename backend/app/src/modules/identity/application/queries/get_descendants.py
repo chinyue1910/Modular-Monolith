@@ -7,6 +7,7 @@ from src.modules.authentication.application.providers import OAuth2Provider
 
 from ...domain.repositories import UserRepository
 from ...domain.services import AccessPolicyService
+from ..assemblers import UserAssembler
 from ..dtos import UserDto
 
 
@@ -21,6 +22,7 @@ async def ge_descendants(
     pagination: PaginationQuery | None,
     user_repository: UserRepository,
     oauth2_provider: OAuth2Provider,
+    user_assembler: UserAssembler,
     access_policy_service: AccessPolicyService,
 ) -> list[UserDto] | tuple[int, list[UserDto]]:
     current_user = await oauth2_provider.get_current_user()
@@ -30,9 +32,9 @@ async def ge_descendants(
 
     if pagination is None:
         descendants = await user_repository.get_descendants(user.id)
-        return [UserDto(**asdict(descendant)) for descendant in descendants]
+        return [await user_assembler.to_dto(descendant) for descendant in descendants]
 
     total, paginated_descendants = await user_repository.get_descendants(
         user.id, page=pagination.page, size=pagination.size
     )
-    return total, [UserDto(**asdict(descendant)) for descendant in paginated_descendants]
+    return total, [await user_assembler.to_dto(descendant) for descendant in paginated_descendants]

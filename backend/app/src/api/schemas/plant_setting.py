@@ -37,4 +37,3 @@ class UpdatePlant(BaseModel):
 
 class CreatePlant(UpdatePlant):
     plant_uid: str = Field(..., description="案場識別碼")
-    tenant_id: GenericUUID | None = Field(None, description="租戶 ID")

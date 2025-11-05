@@ -195,14 +195,8 @@ class Gateway(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Tenant(Entity):
-    name: str | None = None
-
-
-@dataclass(kw_only=True)
 class Plant(AggregateRoot):
     plant_uid: str
-    tenant: Tenant
     name: str
     address: Address
     location: Geolocation
@@ -242,7 +236,6 @@ class Plant(AggregateRoot):
     def create(
         plant_uid: str,
         name: str,
-        tenant_id: GenericUUID,
         created_by_id: GenericUUID,
         country: str | None = None,
         state: str | None = None,
@@ -254,7 +247,6 @@ class Plant(AggregateRoot):
         plant = Plant(
             id=GenericUUID.next_id(),
             plant_uid=plant_uid,
-            tenant=Tenant(id=tenant_id),
             name=name,
             location=Geolocation(longitude=longitude, latitude=latitude),
             address=Address(country=country, state=state, city=city, address=address),

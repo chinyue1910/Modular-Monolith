@@ -1,13 +1,17 @@
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, PrimaryKeyConstraint
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.seedwork.infrastructure.database import Base
 
 
-class NodeTag(Base):
-    node_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
-    tag_id: Mapped[UUID] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"))
-
-    __local_table_args__ = (PrimaryKeyConstraint("node_id", "tag_id", name="uq_node_tag"),)
+class IotInfraNodeTag(Base):
+    __tablename__ = "node_tags"
+    
+    node_id: Mapped[UUID] = mapped_column(
+        ForeignKey("nodes.id", ondelete="CASCADE"), primary_key=True
+    )
+    tag_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True
+    )

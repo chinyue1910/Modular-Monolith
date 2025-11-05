@@ -10,7 +10,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Tenant as TenantEntity
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
 from ....domain.value_objects import UserProfile
@@ -110,9 +109,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def __entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
-        return UserModel(
-            **asdict(entity), tenant_id=entity.tenant.id if entity.tenant else None, roles=roles
-        )
+        return UserModel(**asdict(entity), roles=roles)
 
     async def __model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
@@ -122,11 +119,6 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
                 name=model.name,
                 email=model.email,
                 ip=IPv4Address(model.ip) if model.ip else None,
-            ),
-            tenant=(
-                TenantEntity(id=GenericUUID(model.tenant.id.hex), name=model.tenant.name)
-                if model.tenant
-                else None
             ),
             two_factor=TwoFactorAuthSecret(secret=model.two_factor),
             password=model.password,

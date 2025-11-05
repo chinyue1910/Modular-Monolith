@@ -7,14 +7,18 @@ from src.seedwork.infrastructure.database import Base, TimestampMixin, Operation
 
 from ....domain.value_object import RichMenuType
 
+from .plant_line_bot import ThirdPartyPlantLineBot
+
 if TYPE_CHECKING:
-    from .line_account import LineAccount
-    from .line_bot_account import LineBotAccount
-    from .plant import Plant
-    from .rich_menu import RichMenu
+    from .line_account import ThirdPartyLineAccount
+    from .line_bot_account import ThirdPartyLineBotAccount
+    from .plant import ThirdPartyPlant
+    from .rich_menu import ThirdPartyRichMenu
 
 
-class LineBot(Base, TimestampMixin, OperationMixin):
+class ThirdPartyLineBot(Base, TimestampMixin, OperationMixin):
+    __tablename__ = "line_bots"
+    
     id: Mapped[UUID] = mapped_column(primary_key=True)
     channel_id: Mapped[str] = mapped_column(unique=True, nullable=False)
     channel_name: Mapped[str] = mapped_column(nullable=False)
@@ -22,16 +26,16 @@ class LineBot(Base, TimestampMixin, OperationMixin):
     channel_access_token: Mapped[str] = mapped_column(nullable=False)
     verified_at: Mapped[datetime | None]
 
-    plants: Mapped[list["Plant"]] = relationship(
-        back_populates="line_bots", secondary="plant_line_bots"
+    plants: Mapped[list["ThirdPartyPlant"]] = relationship(
+        back_populates="line_bots", secondary=ThirdPartyPlantLineBot.__table__
     )
-    line_account_links: Mapped[list["LineBotAccount"]] = relationship(
+    line_account_links: Mapped[list["ThirdPartyLineBotAccount"]] = relationship(
         back_populates="line_bot",
         cascade="all, delete-orphan",
         passive_deletes=True,
         single_parent=True,
     )
-    rich_menus: Mapped[list["RichMenu"]] = relationship(
+    rich_menus: Mapped[list["ThirdPartyRichMenu"]] = relationship(
         back_populates="line_bot",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -39,15 +43,15 @@ class LineBot(Base, TimestampMixin, OperationMixin):
     )
 
     @property
-    def active_line_accounts(self) -> list["LineAccount"]:
+    def active_line_accounts(self) -> list["ThirdPartyLineAccount"]:
         return [link.line_account for link in self.line_account_links if link.active]
 
     @property
-    def inactive_line_accounts(self) -> list["LineAccount"]:
+    def inactive_line_accounts(self) -> list["ThirdPartyLineAccount"]:
         return [link.line_account for link in self.line_account_links if not link.active]
 
     @property
-    def rich_menu_default(self) -> "RichMenu | None":
+    def rich_menu_default(self) -> "ThirdPartyRichMenu | None":
         return next(
             (
                 rich_menu
@@ -58,7 +62,7 @@ class LineBot(Base, TimestampMixin, OperationMixin):
         )
 
     @property
-    def rich_menu_member(self) -> "RichMenu | None":
+    def rich_menu_member(self) -> "ThirdPartyRichMenu | None":
         return next(
             (
                 rich_menu

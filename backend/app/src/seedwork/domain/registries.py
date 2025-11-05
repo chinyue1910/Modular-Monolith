@@ -477,7 +477,7 @@ class PermissionRegistry:
         ]
 
     @classmethod
-    def get_all_permission(cls) -> list[Permission]:
+    def get_all_permissions(cls) -> list[Permission]:
         return list(cls._permissions.values())
 
 

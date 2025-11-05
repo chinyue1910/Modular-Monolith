@@ -99,7 +99,6 @@ async def create_user(data: CreateUser, application: ApplicationDep):
         name=data.name,
         email=data.email,
         password=data.password,
-        tenant_id=data.tenant_id,
         role_ids=data.role_ids,
     )
     await application.execute_command(command)

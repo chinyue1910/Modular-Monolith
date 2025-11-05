@@ -9,10 +9,12 @@ from src.seedwork.infrastructure.database import Base, SoftDeleteMixin, Timestam
 from ....domain.value_object import RichMenuType
 
 if TYPE_CHECKING:
-    from .line_bot import LineBot
+    from .line_bot import ThirdPartyLineBot
 
 
-class RichMenu(Base, TimestampMixin, SoftDeleteMixin):
+class ThirdPartyRichMenu(Base, TimestampMixin, SoftDeleteMixin):
+    __tablename__ = "rich_menus"
+    
     id: Mapped[UUID] = mapped_column(primary_key=True)
     rich_menu_id: Mapped[str] = mapped_column(unique=True, nullable=False)
     rich_menu_setting: Mapped[Any] = mapped_column(JSON, nullable=False)
@@ -20,7 +22,7 @@ class RichMenu(Base, TimestampMixin, SoftDeleteMixin):
     rich_menu_type: Mapped[RichMenuType] = mapped_column(Enum(RichMenuType), nullable=False)
 
     line_bot_id: Mapped[UUID] = mapped_column(ForeignKey("line_bots.id", ondelete="CASCADE"))
-    line_bot: Mapped["LineBot"] = relationship(back_populates="rich_menus")
+    line_bot: Mapped["ThirdPartyLineBot"] = relationship(back_populates="rich_menus")
 
     __local_table_args__ = (
         UniqueConstraint(

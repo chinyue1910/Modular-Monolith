@@ -53,7 +53,7 @@ class UserDto:
     id: GenericUUID
     account: str
     name: str
+    created_by_id: GenericUUID | None = None
     creator: str | None = None
-    tenant_name: str | None = None
     roles: list[RoleDto] = field(default_factory=list)
     plants: list[PlantDto] = field(default_factory=list)

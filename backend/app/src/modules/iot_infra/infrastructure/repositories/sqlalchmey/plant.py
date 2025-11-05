@@ -10,11 +10,7 @@ from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import (
-    Plant as PlantEntity,
-    Tenant as TenantEntity,
-    Creator as CreatorEntity,
-)
+from ....domain.entities import Plant as PlantEntity, Creator as CreatorEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
 from ....infrastructure.models import Gateway as GatewayModel
@@ -104,7 +100,6 @@ class SqlAlchemyPlantRepository(
         return PlantEntity(
             id=GenericUUID(model.id.hex),
             plant_uid=model.plant_uid,
-            tenant=TenantEntity(id=GenericUUID(model.tenant_id.hex)),
             name=model.name,
             address=Address(
                 country=model.country, state=model.state, city=model.city, address=model.address

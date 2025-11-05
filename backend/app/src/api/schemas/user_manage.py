@@ -26,7 +26,6 @@ class CreateUser(BaseModel):
     name: str = Field(..., description="使用者名稱")
     email: EmailStr = Field(..., description="使用者電子郵件")
     password: str = Field(..., description="使用者密碼")
-    tenant_id: GenericUUID | None = Field(None, description="租戶 ID")
     role_ids: list[GenericUUID] = Field(min_length=1, description="使用者角色 ID 列表")
 
     @field_validator("password")

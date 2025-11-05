@@ -4,7 +4,6 @@ from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import Plant
 from ...domain.repositories import PlantRepository
@@ -13,7 +12,6 @@ from ...domain.repositories import PlantRepository
 @dataclass(kw_only=True)
 class CreatePlantCommand(Command):
     plant_uid: str
-    tenant_id: GenericUUID | None = None
     name: str
     country: str | None = None
     state: str | None = None
@@ -35,13 +33,8 @@ async def create_plant(
         raise ApplicationException("案場 UID 已存在", 400)
 
     current_user = await oauth2_provider.get_current_user()
-    command.tenant_id = current_user.tenant.id if current_user.tenant else None
-    if command.tenant_id is None:
-        raise ApplicationException("未指定案場所屬租戶", 400)
-
     plant = Plant.create(
         plant_uid=command.plant_uid,
-        tenant_id=command.tenant_id,
         name=command.name,
         country=command.country,
         state=command.state,

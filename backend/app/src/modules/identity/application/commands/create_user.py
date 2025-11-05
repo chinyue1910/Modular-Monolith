@@ -16,7 +16,6 @@ class CreateUserCommand(Command):
     name: str
     email: str
     password: str
-    tenant_id: GenericUUID | None = None
     role_ids: list[GenericUUID] = field(default_factory=list)
 
 
@@ -33,9 +32,6 @@ async def create_user(
         raise ApplicationException("使用者帳號已存在。", 400)
 
     current_user = await oauth2_provider.get_current_user()
-    command.tenant_id = current_user.tenant.id if current_user.tenant else command.tenant_id
-    if command.tenant_id is None:
-        raise ApplicationException("租戶 ID 不能為空。", 400)
 
     created_roles = await role_repository.get_by_creator_id(current_user.id)
     if not set(command.role_ids).issubset({created_role.id for created_role in created_roles}):
@@ -47,7 +43,6 @@ async def create_user(
         email=command.email,
         two_factor=otp_provider.create_secret(),
         password=command.password,
-        tenant_id=command.tenant_id,
         role_ids=command.role_ids,
         created_by_id=current_user.id,
     )

@@ -1,2 +1,2 @@
-from .role import Role
-from .user import User
+from .role import AuthenticationRole as Role
+from .user import AuthenticationUser as User

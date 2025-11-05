@@ -1,20 +1,32 @@
 import asyncio
+from uuid import UUID
 
 import click
-import random
-from datetime import date, time, datetime
 from faker import Faker
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
-from src.seedwork.infrastructure.database import engine, Base, get_session
-from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.config import redis_settings
-from src.modules.iot_infra.infrastructure.models import ScadaModule, ScadaModuleItem
+from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
+from src.modules.shared.infrastructure.providers import RedisCacheProvider
+from src.seedwork.domain.registries import PermissionRegistry
+from src.seedwork.infrastructure.database import Base, engine, get_session
+from src.seedwork.infrastructure.logging import logger
 
 fake = Faker()
+password_provider = PwdlibPasswordProvider()
+redis_provider = RedisCacheProvider(
+    host=redis_settings.REDIS_ADDRESS,
+    port=redis_settings.REDIS_PORT,
+    db=redis_settings.REDIS_DB,
+)
+otp_provider = TotpProvider()
 
 
 async def init_scada_modules(session: Session):
+    from src.modules.iot_infra.infrastructure.models import ScadaModule, ScadaModuleItem
+
+    logger.info("Initializing scada modules...")
+
     session.add_all(
         [
             ScadaModule(
@@ -52,16 +64,27 @@ async def init_scada_modules(session: Session):
     )
 
 
-async def init_platform(session: Session) -> int:
+async def init_platform(session: Session) -> UUID:
+    from src.modules.identity.infrastructure.models import Role, RolePermission, User
+
     await init_scada_modules(session=session)
 
-    root_role = Role(name="root", permissions=permissions)
+    logger.info("Initializing platform with root user...")
+
+    root_role = Role(
+        name="root",
+        permissions=[
+            RolePermission(name=permission.en_name)
+            for permission in PermissionRegistry.get_all_permissions()
+        ],
+    )
 
     root_user = User(
         account="root",
-        password=security_settings.pwd_context.hash("a1234567"),
+        password=password_provider.hash_password("a1234567"),
         name="Root User",
         email=fake.email(),
+        two_factor=otp_provider.create_secret(),
         roles=[root_role],
     )
     session.add(root_user)
@@ -69,45 +92,55 @@ async def init_platform(session: Session) -> int:
     return root_user.id
 
 
-async def init_tenant(session: Session):
-    permissions = session.scalars(select(Permission)).all()
+async def init_admin(session: Session):
+    from src.modules.identity.infrastructure.models import Role, RolePermission, User
+
+    logger.info("Initializing admin user...")
 
     admin_role = Role(
         name=fake.user_name(),
-        permissions=permissions,
-        document_links=[RoleDocument(documet_type=document.type) for document in documents],
+        permissions=[
+            RolePermission(name=permission.en_name)
+            for permission in PermissionRegistry.get_all_permissions()
+        ],
     )
 
     admin_user = User(
         account=fake.user_name(),
-        password=security_settings.pwd_context.hash("a1234567"),
+        password=password_provider.hash_password("a1234567"),
         name=fake.name(),
         email=fake.email(),
+        two_factor=otp_provider.create_secret(),
         roles=[admin_role],
     )
 
-    company = Tenant(name=fake.company(), users=[admin_user])
-    session.add(company)
+    session.add(admin_user)
     session.flush()
-
     session.info["user_id"] = admin_user.id
-    await init_fake_data(user=admin_user, role=admin_role, session=session)
+
+    await init_fake_data(user_id=admin_user.id, role_id=admin_role.id, session=session)
 
 
-async def init_fake_data(user: User, role: Role, session: Session):
-    await init_plants(user=user, role=role, session=session)
-    await init_roles(role=role, session=session)
+async def init_fake_data(user_id: UUID, role_id: UUID, session: Session):
+    from src.modules.identity.infrastructure.models import Role, User
+
+    user = session.get(User, user_id)
+    role = session.get(Role, role_id)
+    if not user or not role:
+        raise Exception("User or Role not found")
+
+    await init_plants(role_id=role.id, session=session)
+    await init_roles(role_id=role.id, session=session)
 
     session.refresh(user)
     session.add_all(
         [
             User(
                 account=fake.user_name(),
-                password=security_settings.pwd_context.hash("a1234567"),
+                password=password_provider.hash_password("a1234567"),
                 name=fake.name(),
                 email=fake.email(),
                 roles=user.role_children,
-                tenant_id=user.tenant_id,
             )
             for _ in range(3)
         ]
@@ -116,8 +149,8 @@ async def init_fake_data(user: User, role: Role, session: Session):
     session.flush()
 
 
-async def init_plants(user: User, role: Role, session: Session):
-    electric_types = session.scalars(select(ElectricType)).all()
+async def init_plants(role_id: UUID, session: Session):
+    from src.modules.iot_infra.infrastructure.models import Plant, Role, Scada
 
     session.add_all(
         [
@@ -130,8 +163,6 @@ async def init_plants(user: User, role: Role, session: Session):
                 address=fake.address(),
                 longitude=fake.longitude(),
                 latitude=fake.latitude(),
-                electric_id=random.choice(electric_types).id,
-                tenant_id=user.tenant_id,
                 scadas=[
                     Scada(
                         name=fake.company(),
@@ -149,39 +180,31 @@ async def init_plants(user: User, role: Role, session: Session):
 
     session.flush()
 
+    role = session.get(Role, role_id)
+    if not role:
+        raise Exception("Role not found")
+
     plants = session.scalars(select(Plant)).all()
     for plant in plants:
         role.plants.append(plant)
         for scada in plant.scadas:
-            role.scada_links.append(
-                RoleScada(
-                    local=ScadaPermission.READWRITE,
-                    remote=ScadaPermission.READWRITE,
-                    scada_id=scada.id,
-                )
-            )
+            role.scadas.append(scada)
 
 
-async def init_roles(role: Role, session: Session):
+async def init_roles(role_id: UUID, session: Session):
+    from src.modules.identity.infrastructure.models import Role
+
+    role = session.get(Role, role_id)
+    if not role:
+        raise Exception("Role not found")
+
     session.add_all(
         [
             Role(
                 name=name,
-                permissions=role.permissions,
+                permissions=role.permission_links,
                 plants=role.plants,
-                document_links=[
-                    RoleDocument(documet_type=document_link.documet_type)
-                    for document_link in role.document_links
-                ],
-                scada_links=[
-                    RoleScada(
-                        local=ScadaPermission.READWRITE,
-                        remote=ScadaPermission.READWRITE,
-                        scada_id=scada.id,
-                    )
-                    for plant in role.plants
-                    for scada in plant.scadas
-                ],
+                scadas=role.scadas,
             )
             for name in [fake.unique.job() for _ in range(5)]
         ]
@@ -191,11 +214,17 @@ async def init_roles(role: Role, session: Session):
 
 
 async def link_all_plants_to_root_role(session: Session):
+    from src.modules.identity.infrastructure.models import Plant, Role, User
+
     root_user = session.scalar(select(User).where(User.account == "root"))
+    if not root_user:
+        raise Exception("Root user not found")
 
     session.info["user_id"] = root_user.id
 
     root_role = session.scalars(select(Role).where(Role.name == "root")).first()
+    if not root_role:
+        raise Exception("Root role not found")
 
     plants = session.scalars(select(Plant)).all()
 
@@ -208,20 +237,18 @@ async def main():
     if not confirm:
         return
 
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
-    redis_provider = RedisCacheProvider(
-        host=redis_settings.REDIS_ADDRESS,
-        port=redis_settings.REDIS_PORT,
-        db=redis_settings.REDIS_DB,
-    )
+    with engine.connect() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE;"))
+        conn.execute(text("CREATE SCHEMA public;"))
+        Base.metadata.create_all(bind=conn)
+
     redis_provider.flushall()
 
     with next(get_session()) as session:
         root_user_id = await init_platform(session=session)
         for _ in range(3):
             session.info["user_id"] = root_user_id
-            await init_tenant(session=session)
+            await init_admin(session=session)
         await link_all_plants_to_root_role(session=session)
 
         session.commit()

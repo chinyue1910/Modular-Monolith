@@ -26,4 +26,4 @@ COPY ./app /code/app
 RUN --mount=type=cache,target=/root/.cache/uv \
   uv sync
 
-CMD ["fastapi", "run", "--host", "0.0.0.0", "--port", "5102", "app/src/main.py"]
+CMD ["fastapi", "run", "--host", "0.0.0.0", "--port", "5102", "app/src/api/main.py"]

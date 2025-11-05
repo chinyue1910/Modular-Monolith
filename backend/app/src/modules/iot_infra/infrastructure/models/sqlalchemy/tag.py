@@ -6,13 +6,17 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
+from .node_tag import IotInfraNodeTag
+
 if TYPE_CHECKING:
-    from .gateway import Gateway
-    from .node import Node
-    from .plant import Plant
+    from .gateway import IotInfraGateway
+    from .node import IotInfraNode
+    from .plant import IotInfraPlant
 
 
-class Tag(Base, TimestampMixin, OperationMixin):
+class IotInfraTag(Base, TimestampMixin, OperationMixin):
+    __tablename__ = "tags"
+    
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     topic: Mapped[str] = mapped_column(nullable=False)
@@ -26,14 +30,14 @@ class Tag(Base, TimestampMixin, OperationMixin):
         Computed("split_part(topic, '/', 2)", persisted=True), unique=True
     )
 
-    nodes: Mapped[list["Node"]] = relationship(
-        back_populates="tags", secondary="node_tags", passive_deletes=True
+    nodes: Mapped[list["IotInfraNode"]] = relationship(
+        back_populates="tags", secondary=IotInfraNodeTag.__table__, passive_deletes=True
     )
 
     gateway_id: Mapped[UUID | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))
-    gateway: Mapped["Gateway"] = relationship(back_populates="tags")
+    gateway: Mapped["IotInfraGateway"] = relationship(back_populates="tags")
 
-    plant: Mapped["Plant"] = relationship(
+    plant: Mapped["IotInfraPlant"] = relationship(
         back_populates="tags", primaryjoin="Tag.plant_uid == Plant.plant_uid"
     )
 

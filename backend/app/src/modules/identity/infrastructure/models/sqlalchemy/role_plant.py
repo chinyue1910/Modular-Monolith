@@ -1,13 +1,14 @@
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, PrimaryKeyConstraint
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.seedwork.infrastructure.database import Base
 
 
-class RolePlant(Base):
-    role_id: Mapped[UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"))
-    plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
+class IdentityRolePlant(Base):
+    __tablename__ = "role_plants"
+    
+    role_id: Mapped[UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True)
+    plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"), primary_key=True)
 
-    __local_table_args__ = (PrimaryKeyConstraint("role_id", "plant_id", name="uq_role_plant"),)

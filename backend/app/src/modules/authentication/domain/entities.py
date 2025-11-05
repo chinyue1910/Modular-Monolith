@@ -3,14 +3,9 @@ from datetime import datetime
 from ipaddress import IPv4Address
 
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
-from src.seedwork.domain.entities import AggregateRoot, Entity
+from src.seedwork.domain.entities import AggregateRoot
 
 from .value_objects import UserProfile
-
-
-@dataclass(kw_only=True)
-class Tenant(Entity):
-    name: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -19,7 +14,6 @@ class User(AggregateRoot):
     profile: UserProfile
     password: str
     two_factor: TwoFactorAuthSecret
-    tenant: Tenant | None = None
     verified_at: datetime | None = None
     permissions: list[str] = field(default_factory=list, repr=False)
 
