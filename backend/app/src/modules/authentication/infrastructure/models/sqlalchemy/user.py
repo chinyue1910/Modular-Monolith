@@ -17,7 +17,9 @@ if TYPE_CHECKING:
     from .role import AuthenticationRole
 
 
-class AuthenticationUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
+class AuthenticationUser(
+    Base, TimestampMixin, SoftDeleteMixin, OperationMixin["AuthenticationUser"]
+):
     __tablename__ = "users"
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
