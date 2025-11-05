@@ -23,4 +23,6 @@ class Role(Base, OperationMixin):
         back_populates="roles", secondary="role_plants", passive_deletes=True
     )
 
-    __table_args__ = (UniqueConstraint("name", "created_by_id", name="uq_role_name_created_by_id"),)
+    __local_table_args__ = (
+        UniqueConstraint("name", "created_by_id", name="uq_role_name_created_by_id"),
+    )

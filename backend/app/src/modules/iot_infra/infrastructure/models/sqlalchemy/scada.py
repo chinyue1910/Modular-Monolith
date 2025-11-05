@@ -21,4 +21,4 @@ class Scada(Base, TimestampMixin, OperationMixin):
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="scadas")
 
-    __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_scada_name_plant_id"),)
+    __local_table_args__ = (UniqueConstraint("name", "plant_id", name="uq_scada_name_plant_id"),)

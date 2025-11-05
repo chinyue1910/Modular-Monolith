@@ -1,41 +1,34 @@
 import json
 from dataclasses import asdict
 
-from src.modules.shared.application.providers import TokenProvider
+from src.modules.authentication.application.providers import TokenProvider
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
 
 from ...application.providers import ConnectionProvider, NotifyProvider
-from ...domain.repositories import UserRepository
 from ...domain.value_objects import NotifyMessage
 
 
 class WebSocketNotifyProvider(NotifyProvider):
-    def __init__(self, token_provider: TokenProvider, user_repository: UserRepository):
-        self._active_connections: dict[GenericUUID, ConnectionProvider] = {}
+    def __init__(self, token_provider: TokenProvider):
+        self._active_connections: dict[str, ConnectionProvider] = {}
         self._token_provider = token_provider
-        self._user_repository = user_repository
 
     async def connect(self, access_token: str, connection: ConnectionProvider):
         account = self._token_provider.decode_access_token(access_token)
         if not account:
             raise ApplicationException("無效的存取權杖", 401)
 
-        user = await self._user_repository.get_by_account(account=account)
-        if user is None:
-            raise ApplicationException("無效的使用者", 401)
-
-        self._active_connections[user.id] = connection
+        self._active_connections[account] = connection
         await connection.accept()
 
     def disconnect(self, connection: ConnectionProvider):
-        for user_id, conn in list(self._active_connections.items()):
+        for account, conn in list(self._active_connections.items()):
             if conn == connection:
-                del self._active_connections[user_id]
+                del self._active_connections[account]
                 break
 
-    async def send_personal_message(self, user_id: GenericUUID, message: NotifyMessage) -> None:
-        await self._active_connections[user_id].send_json(json.dumps(asdict(message)))
+    async def send_personal_message(self, account: str, message: NotifyMessage) -> None:
+        await self._active_connections[account].send_json(json.dumps(asdict(message)))
 
     async def send_broadcast_message(self, message: NotifyMessage) -> None:
         for connection in self._active_connections.values():

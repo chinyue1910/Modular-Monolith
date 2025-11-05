@@ -34,7 +34,7 @@ from ..schemas.scada_setting import (
 )
 from ..schemas.tag_setting import TagInfo
 
-module_item = Path(__file__).parents[2].name
+module_item = Path(__file__).stem
 
 router = APIRouter(
     prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
@@ -202,7 +202,7 @@ async def get_scada_module_image(
 
 @router.get(
     "/plants/{plant_id}/tags",
-    summary="取得 plant 的所有 tags",
+    summary="取得案場下所有Tag",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[TagInfo],
 )

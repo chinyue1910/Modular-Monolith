@@ -15,7 +15,7 @@ from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
 from ..schemas.tag_setting import CreateTag, TagInfo, TagResponse, UpdateTag
 
-module_item = Path(__file__).parents[2].name
+module_item = Path(__file__).stem
 
 router = APIRouter(
     prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}

@@ -13,7 +13,7 @@ services:
     volumes:
       - ./backend/app:/code/app
     # command: ["fastapi", "dev", "--host", "0.0.0.0", "--port", "5102", "app/src/main.py"]
-    command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m fastapi dev --host 0.0.0.0 --port 5102 app/src/main.py"
+    command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m fastapi dev --host 0.0.0.0 --port 5102 app/src/api/main.py"
     depends_on:
       - mongodb
       - redis
@@ -59,8 +59,8 @@ services:
         max-size: "10m"
         max-file: 3
 
-  timescaledb:
-    image: timescale/timescaledb
+  postgres:
+    image: postgres
     restart: always
     environment:
       TZ: Asia/Taipei
@@ -70,7 +70,7 @@ services:
     ports:
       - 5432:5432
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/18/main
     logging:
       options:
         max-size: "10m"

@@ -62,7 +62,7 @@ from ..schemas.line_bot_setting import (
 from ..schemas.paginate import PaginationResponse
 from ..schemas.plant_setting import PlantInfo
 
-module_item = Path(__file__).parents[2].name
+module_item = Path(__file__).stem
 
 router = APIRouter(
     prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
@@ -159,7 +159,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=204, y=979, width=839, height=657),
                                     action=PostbackAction(
                                         label=Action.Introduction.value,
-                                        data=PostBackData(action=Action.Introduction).model_dump(),
+                                        data=PostBackData(action=Action.Introduction).model_dump_json(),
                                         displayText="使用說明",
                                         inputOption="openKeyboard",
                                         fillInText="使用說明",
@@ -169,7 +169,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=1453, y=979, width=839, height=661),
                                     action=PostbackAction(
                                         label=Action.MemberBinding.value,
-                                        data=PostBackData(action=Action.MemberBinding).model_dump(),
+                                        data=PostBackData(action=Action.MemberBinding).model_dump_json(),
                                         displayText="會員綁定",
                                         inputOption="openKeyboard",
                                         fillInText="會員綁定",
@@ -196,7 +196,7 @@ async def create_line_bot_rich_menu(
                                         label=Action.MaintainOverview.value,
                                         data=PostBackData(
                                             action=Action.MaintainOverview
-                                        ).model_dump(),
+                                        ).model_dump_json(),
                                         displayText="維護總覽",
                                         inputOption="openKeyboard",
                                         fillInText="維護總覽",
@@ -208,7 +208,7 @@ async def create_line_bot_rich_menu(
                                         label=Action.PowerConsumption.value,
                                         data=PostBackData(
                                             action=Action.PowerConsumption
-                                        ).model_dump(),
+                                        ).model_dump_json(),
                                         displayText="今日用電",
                                         inputOption="openKeyboard",
                                         fillInText="今日用電",
@@ -218,7 +218,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=199, y=919, width=686, height=691),
                                     action=PostbackAction(
                                         label=Action.WorkOrderList.value,
-                                        data=PostBackData(action=Action.WorkOrderList).model_dump(),
+                                        data=PostBackData(action=Action.WorkOrderList).model_dump_json(),
                                         displayText="今日工單",
                                         inputOption="openKeyboard",
                                         fillInText="今日工單",
@@ -228,7 +228,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=1619, y=907, width=686, height=695),
                                     action=PostbackAction(
                                         label=Action.AlarmList.value,
-                                        data=PostBackData(action=Action.AlarmList).model_dump(),
+                                        data=PostBackData(action=Action.AlarmList).model_dump_json(),
                                         displayText="今日告警",
                                         inputOption="openKeyboard",
                                         fillInText="今日告警",
@@ -238,7 +238,7 @@ async def create_line_bot_rich_menu(
                                     bounds=RichMenuBounds(x=975, y=1000, width=546, height=555),
                                     action=PostbackAction(
                                         label=Action.Introduction.value,
-                                        data=PostBackData(action=Action.Introduction).model_dump(),
+                                        data=PostBackData(action=Action.Introduction).model_dump_json(),
                                         displayText="使用說明",
                                         inputOption="openKeyboard",
                                         fillInText="使用說明",

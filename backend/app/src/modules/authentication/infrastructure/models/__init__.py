@@ -1,1 +1,1 @@
-from .sqlalchemy import Role, User, Plant
+from .sqlalchemy import Role, User

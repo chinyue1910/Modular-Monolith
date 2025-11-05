@@ -15,7 +15,7 @@ from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.gateway_setting import CreateGateway, GatewayInfo, GatewayResponse, UpdateGateway
 from ..schemas.paginate import PaginationResponse
 
-module_item = Path(__file__).parents[2].name
+module_item = Path(__file__).stem
 
 router = APIRouter(
     prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}

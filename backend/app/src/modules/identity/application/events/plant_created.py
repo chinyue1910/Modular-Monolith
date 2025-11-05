@@ -29,7 +29,7 @@ async def plant_created(
         if len(roles_having_permission) > 0:
             cache_provider.delete(f"user:{user.id}:permissions")
             await notify_provider.send_personal_message(
-                user_id=user.id, message=PermissionMessage()
+                account=user.account, message=PermissionMessage()
             )
 
     await role_repository.persist_all()

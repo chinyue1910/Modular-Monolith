@@ -1,4 +1,5 @@
 import logging
+import os
 from logging.config import dictConfig
 
 
@@ -9,6 +10,7 @@ class LoggerFactory:
     def configure(cls, logger_name: str = "app", log_filename="./logs/app.log"):
         cls.logger_name = logger_name
         cls.log_filename = log_filename
+        os.makedirs(os.path.dirname(log_filename), exist_ok=True)
         cls._configured = True
 
     @classmethod

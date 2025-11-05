@@ -39,3 +39,7 @@ class RedisCacheProvider(CacheProvider):
     def delete(self, key: str) -> None:
         with self._client as client:
             client.delete(key)
+
+    def flushall(self) -> None:
+        with self._client as client:
+            client.flushall()

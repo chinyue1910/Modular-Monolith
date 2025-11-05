@@ -46,5 +46,5 @@ async def update_user(
     user.change_alarm_level(command.alarm_level)
     user.assign_roles(role_ids=command.role_ids)
     cache_provider.delete(f"user:{user.id}:permissions")
-    await notify_provider.send_personal_message(user_id=user.id, message=PermissionMessage())    
+    await notify_provider.send_personal_message(account=user.account, message=PermissionMessage())
     await user_repository.persist(user)

@@ -27,7 +27,7 @@ class Node(Base, TimestampMixin, OperationMixin):
         back_populates="nodes", secondary="node_tags", passive_deletes=True
     )
 
-    __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_node_name_plant_id"),)
+    __local_table_args__ = (UniqueConstraint("name", "plant_id", name="uq_node_name_plant_id"),)
 
     @property
     def plant_name(self) -> str | None:

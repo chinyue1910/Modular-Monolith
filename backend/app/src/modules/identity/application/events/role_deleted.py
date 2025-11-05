@@ -43,7 +43,7 @@ async def role_deleted(
             ):
                 cache_provider.delete(f"user:{descendant.id}:permissions")
                 await notify_provider.send_personal_message(
-                    user_id=descendant.id, message=PermissionMessage()
+                    account=descendant.account, message=PermissionMessage()
                 )
 
     await role_repository.persist_all()

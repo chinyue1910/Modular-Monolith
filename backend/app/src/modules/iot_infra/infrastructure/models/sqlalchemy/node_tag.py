@@ -10,4 +10,4 @@ class NodeTag(Base):
     node_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
     tag_id: Mapped[UUID] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"))
 
-    __table_args__ = (PrimaryKeyConstraint("node_id", "tag_id", name="uq_node_tag"),)
+    __local_table_args__ = (PrimaryKeyConstraint("node_id", "tag_id", name="uq_node_tag"),)

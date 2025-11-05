@@ -10,4 +10,4 @@ class RoleScada(Base):
     scada_id: Mapped[UUID] = mapped_column(ForeignKey("scadas.id", ondelete="CASCADE"))
     role_id: Mapped[UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"))
 
-    __table_args__ = (PrimaryKeyConstraint("role_id", "scada_id", name="uq_role_scada"),)
+    __local_table_args__ = (PrimaryKeyConstraint("role_id", "scada_id", name="uq_role_scada"),)

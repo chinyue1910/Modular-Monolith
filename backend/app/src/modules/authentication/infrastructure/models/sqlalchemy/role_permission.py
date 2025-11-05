@@ -11,4 +11,6 @@ class RolePermission(Base):
 
     role_id: Mapped[UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"))
 
-    __table_args__ = (PrimaryKeyConstraint("role_id", "permission", name="uq_role_permission"),)
+    __local_table_args__ = (
+        PrimaryKeyConstraint("role_id", "name", name="uq_role_permission"),
+    )

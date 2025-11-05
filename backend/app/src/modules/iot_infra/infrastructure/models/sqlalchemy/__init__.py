@@ -5,4 +5,4 @@ from .tag import Tag
 from .scada import Scada
 from .user import User
 from .role import Role
-from .scada_module import ScadaModule
+from .scada_module import ScadaModule, ScadaModuleItem

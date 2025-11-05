@@ -1,9 +1,12 @@
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from ipaddress import IPv4Address
+from typing import TYPE_CHECKING
 
 from src.seedwork.domain.value_objects import ValueObject
-from .entities import Scada, Plant
+
+if TYPE_CHECKING:
+    from .entities import Plant, Scada
 
 
 class AlarmLevel(IntEnum):
@@ -27,6 +30,6 @@ class UserProfile(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class RoleScope(ValueObject):
-    plants: list[Plant] = field(default_factory=list)
-    scadas: list[Scada] = field(default_factory=list, repr=False)
+    plants: list["Plant"] = field(default_factory=list)
+    scadas: list["Scada"] = field(default_factory=list, repr=False)
     permissions: list[str] = field(default_factory=list, repr=False)

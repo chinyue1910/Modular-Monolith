@@ -17,7 +17,7 @@ class NotifyProvider(ABC, metaclass=SingletonABCMeta):
         raise NotImplementedError()
 
     @abstractmethod
-    async def send_personal_message(self, user_id: GenericUUID, message: NotifyMessage) -> None:
+    async def send_personal_message(self, account: str, message: NotifyMessage) -> None:
         raise NotImplementedError()
 
     @abstractmethod

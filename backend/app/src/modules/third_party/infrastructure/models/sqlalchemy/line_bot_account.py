@@ -22,6 +22,6 @@ class LineBotAccount(Base):
     )
     line_account: Mapped["LineAccount"] = relationship(back_populates="line_bot_links")
 
-    __table_args__ = (
+    __local_table_args__ = (
         PrimaryKeyConstraint("line_bot_id", "line_account_id", name="uq_line_bot_account"),
     )

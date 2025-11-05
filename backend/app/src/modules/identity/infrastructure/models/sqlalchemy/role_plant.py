@@ -10,4 +10,4 @@ class RolePlant(Base):
     role_id: Mapped[UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"))
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
 
-    __table_args__ = (PrimaryKeyConstraint("role_id", "plant_id", name="uq_role_plant"),)
+    __local_table_args__ = (PrimaryKeyConstraint("role_id", "plant_id", name="uq_role_plant"),)

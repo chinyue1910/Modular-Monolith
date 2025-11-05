@@ -8,14 +8,26 @@ from src.modules.shared.application.providers import NotifyProvider
 from src.modules.shared.dependencies import ConnectionProviderDep
 from src.seedwork.domain.exceptions import DomainException, EntityNotFoundException
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
+from src.seedwork.infrastructure.database import Base, engine
 
 from .dependencies import DependencyProviderDep
-from .routers import authentication_router, role_setting_router, user_manage_router, plant_setting_router
+from .routers import (
+    authentication_router,
+    role_setting_router,
+    user_manage_router,
+    plant_setting_router,
+    gateway_setting_router,
+    line_bot_setting_router,
+    group_node_router,
+    scada_setting_router,
+    tag_setting_router,
+)
 
 
 def get_application() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        Base.metadata.create_all(engine)
         LoggerFactory.configure()
         yield
 
@@ -27,6 +39,11 @@ def get_application() -> FastAPI:
     app.include_router(user_manage_router)
     app.include_router(role_setting_router)
     app.include_router(plant_setting_router)
+    app.include_router(gateway_setting_router)
+    app.include_router(line_bot_setting_router)
+    app.include_router(group_node_router)
+    app.include_router(scada_setting_router)
+    app.include_router(tag_setting_router)
 
     return app
 

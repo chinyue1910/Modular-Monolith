@@ -22,7 +22,7 @@ class RichMenu(Base, TimestampMixin, SoftDeleteMixin):
     line_bot_id: Mapped[UUID] = mapped_column(ForeignKey("line_bots.id", ondelete="CASCADE"))
     line_bot: Mapped["LineBot"] = relationship(back_populates="rich_menus")
 
-    __table_args__ = (
+    __local_table_args__ = (
         UniqueConstraint(
             "line_bot_id", "rich_menu_type", "deleted_at", name="uq_line_bot_rich_menu_type"
         ),

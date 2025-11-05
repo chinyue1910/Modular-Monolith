@@ -1,8 +1,8 @@
 import re
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from src.modules.authentication.domain.value_objects import AlarmLevel
+from src.modules.identity.domain.value_objects import AlarmLevel
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .plant_setting import PlantInfo
@@ -30,6 +30,7 @@ class CreateUser(BaseModel):
     role_ids: list[GenericUUID] = Field(min_length=1, description="使用者角色 ID 列表")
 
     @field_validator("password")
+    @classmethod
     def pwd_format_checker(cls, value):
         if not re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", value):
             raise ValueError("Must contain a alphabet and a digital number")

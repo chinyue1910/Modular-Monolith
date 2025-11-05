@@ -31,4 +31,6 @@ class Role(Base, OperationMixin):
         cascade="all, delete-orphan", passive_deletes=True, single_parent=True
     )
 
-    __table_args__ = (UniqueConstraint("name", "created_by_id", name="uq_role_name_created_by_id"),)
+    __local_table_args__ = (
+        UniqueConstraint("name", "created_by_id", name="uq_role_name_created_by_id"),
+    )

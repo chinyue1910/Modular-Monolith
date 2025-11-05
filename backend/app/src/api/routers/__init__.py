@@ -2,3 +2,8 @@ from .authentication import router as authentication_router
 from .user_manage import router as user_manage_router
 from .role_setting import router as role_setting_router
 from .plant_setting import router as plant_setting_router
+from .gateway_setting import router as gateway_setting_router
+from .line_bot_setting import router as line_bot_setting_router
+from .group_node import router as group_node_router
+from .scada_setting import router as scada_setting_router
+from .tag_setting import router as tag_setting_router

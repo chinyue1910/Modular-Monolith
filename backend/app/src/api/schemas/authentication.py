@@ -27,7 +27,8 @@ class UpdatePassword(BaseModel):
     old_password: str = Field(..., description="舊密碼")
     confirm_password: str = Field(..., description="確認新密碼")
 
-    @field_validator("password")
+    @field_validator("new_password")
+    @classmethod
     def pwd_format_checker(cls, value):
         if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", value):
             return value
