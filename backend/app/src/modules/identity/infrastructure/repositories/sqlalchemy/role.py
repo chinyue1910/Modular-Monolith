@@ -1,21 +1,20 @@
 from dataclasses import asdict
-
-from sqlalchemy import select
 from typing import overload
 
-from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
-from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-from src.seedwork.domain.value_objects import GenericUUID
+from sqlalchemy import select
 
+from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+
+from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import Role as RoleEntity
 from ....domain.entities import Scada as ScadaEntity
-from ....domain.entities import Plant as PlantEntity
-from ....domain.value_objects import RoleScope
 from ....domain.repositories import RoleRepository
+from ....domain.value_objects import RoleScope
+from ...models import IdentityPlant as PlantModel
 from ...models import IdentityRole as RoleModel
 from ...models import IdentityRolePermission as RolePermissionModel
 from ...models import IdentityScada as ScadaModel
-
 from ...models import IdentityUser as UserModel
 
 
