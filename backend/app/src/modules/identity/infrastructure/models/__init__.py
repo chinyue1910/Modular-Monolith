@@ -1,10 +1,12 @@
 from .sqlalchemy import (
-    IdentityPlant,
-    IdentityRole,
-    IdentityRolePermission,
-    IdentityRolePlant,
-    IdentityRoleScada,
-    IdentityScada,
-    IdentityUser,
-    IdentityUserRole,
+    Plant,
+    Role,
+    RolePermission,
+    RolePlant,
+    RoleScada,
+    Scada,
+    User,
+    UserRole,
 )
+
+__all__ = ["Plant", "Role", "RolePermission", "RolePlant", "RoleScada", "Scada", "User", "UserRole"]

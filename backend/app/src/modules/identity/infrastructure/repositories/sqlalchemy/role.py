@@ -11,11 +11,11 @@ from ....domain.entities import Role as RoleEntity
 from ....domain.entities import Scada as ScadaEntity
 from ....domain.repositories import RoleRepository
 from ....domain.value_objects import RoleScope
-from ...models import IdentityPlant as PlantModel
-from ...models import IdentityRole as RoleModel
-from ...models import IdentityRolePermission as RolePermissionModel
-from ...models import IdentityScada as ScadaModel
-from ...models import IdentityUser as UserModel
+from ...models import Plant as PlantModel
+from ...models import Role as RoleModel
+from ...models import RolePermission as RolePermissionModel
+from ...models import Scada as ScadaModel
+from ...models import User as UserModel
 
 
 class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleEntity, RoleModel]):

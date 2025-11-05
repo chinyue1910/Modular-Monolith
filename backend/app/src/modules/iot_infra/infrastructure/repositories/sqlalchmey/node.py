@@ -12,19 +12,19 @@ from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Node as NodeEntity
 from ....domain.repositories import NodeRepository
 from ...models import (
-    IotInfraNode as NodeModel,
+    Node as NodeModel,
 )
 from ...models import (
-    IotInfraPlant as PlantModel,
+    Plant as PlantModel,
 )
 from ...models import (
-    IotInfraRole as RoleModel,
+    Role as RoleModel,
 )
 from ...models import (
-    IotInfraTag as TagModel,
+    Tag as TagModel,
 )
 from ...models import (
-    IotInfraUser as UserModel,
+    User as UserModel,
 )
 
 

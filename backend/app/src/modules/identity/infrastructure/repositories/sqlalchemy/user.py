@@ -13,9 +13,9 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
 from ....domain.value_objects import UserProfile
-from ...models import IdentityRole as RoleModel
-from ...models import IdentityUser as UserModel
-from ...models import IdentityPlant as PlantModel
+from ...models import Role as RoleModel
+from ...models import User as UserModel
+from ...models import Plant as PlantModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):

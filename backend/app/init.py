@@ -9,10 +9,12 @@ from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.seedwork.domain.registries import PermissionRegistry
-from src.seedwork.infrastructure.database import Base, engine, get_session, TestBase, OperationMixin
+from src.seedwork.infrastructure.database import Base, engine, get_session
 from src.seedwork.infrastructure.logging import logger
-from sqlalchemy import Integer, String, ForeignKey
-from sqlalchemy.orm import mapped_column, relationship, Mapped
+from src.modules.authentication.infrastructure.database import AuthenticationBase
+from src.modules.identity.infrastructure.database import IdentityBase
+from src.modules.iot_infra.infrastructure.database import IotInfraBase
+from src.modules.third_party.infrastructure.database import ThirdPartyBase
 
 fake = Faker()
 password_provider = PwdlibPasswordProvider()
@@ -25,9 +27,9 @@ otp_provider = TotpProvider()
 
 
 async def init_scada_modules(session: Session):
-    from src.modules.iot_infra.infrastructure.models import IotInfraScadaModule as ScadaModule
+    from src.modules.iot_infra.infrastructure.models import ScadaModule as ScadaModule
     from src.modules.iot_infra.infrastructure.models import (
-        IotInfraScadaModuleItem as ScadaModuleItem,
+        ScadaModuleItem as ScadaModuleItem,
     )
 
     logger.info("Initializing scada modules...")
@@ -70,9 +72,9 @@ async def init_scada_modules(session: Session):
 
 
 async def init_platform(session: Session) -> UUID:
-    from src.modules.identity.infrastructure.models import IdentityRole as Role
-    from src.modules.identity.infrastructure.models import IdentityRolePermission as RolePermission
-    from src.modules.identity.infrastructure.models import IdentityUser as User
+    from src.modules.identity.infrastructure.models import Role as Role
+    from src.modules.identity.infrastructure.models import RolePermission as RolePermission
+    from src.modules.identity.infrastructure.models import User as User
 
     await init_scada_modules(session=session)
 
@@ -100,9 +102,9 @@ async def init_platform(session: Session) -> UUID:
 
 
 async def init_admin(session: Session):
-    from src.modules.identity.infrastructure.models import IdentityRole as Role
-    from src.modules.identity.infrastructure.models import IdentityRolePermission as RolePermission
-    from src.modules.identity.infrastructure.models import IdentityUser as User
+    from src.modules.identity.infrastructure.models import Role as Role
+    from src.modules.identity.infrastructure.models import RolePermission as RolePermission
+    from src.modules.identity.infrastructure.models import User as User
 
     logger.info("Initializing admin user...")
 
@@ -131,8 +133,8 @@ async def init_admin(session: Session):
 
 
 async def init_fake_data(user_id: UUID, role_id: UUID, session: Session):
-    from src.modules.identity.infrastructure.models import IdentityRole as Role
-    from src.modules.identity.infrastructure.models import IdentityUser as User
+    from src.modules.identity.infrastructure.models import Role as Role
+    from src.modules.identity.infrastructure.models import User as User
 
     user = session.get(User, user_id)
     role = session.get(Role, role_id)
@@ -160,9 +162,9 @@ async def init_fake_data(user_id: UUID, role_id: UUID, session: Session):
 
 
 async def init_plants(role_id: UUID, session: Session):
-    from src.modules.iot_infra.infrastructure.models import IotInfraPlant as Plant
-    from src.modules.iot_infra.infrastructure.models import IotInfraScada as Scada
-    from src.modules.iot_infra.infrastructure.models import IotInfraRole as Role
+    from src.modules.iot_infra.infrastructure.models import Plant as Plant
+    from src.modules.iot_infra.infrastructure.models import Scada as Scada
+    from src.modules.iot_infra.infrastructure.models import Role as Role
 
     session.add_all(
         [
@@ -204,7 +206,7 @@ async def init_plants(role_id: UUID, session: Session):
 
 
 async def init_roles(role_id: UUID, session: Session):
-    from src.modules.identity.infrastructure.models import IdentityRole as Role
+    from src.modules.identity.infrastructure.models import Role as Role
 
     role = session.get(Role, role_id)
     if not role:
@@ -226,9 +228,9 @@ async def init_roles(role_id: UUID, session: Session):
 
 
 async def link_all_plants_to_root_role(session: Session):
-    from src.modules.identity.infrastructure.models import IdentityRole as Role
-    from src.modules.identity.infrastructure.models import IdentityUser as User
-    from src.modules.identity.infrastructure.models import IdentityPlant as Plant
+    from src.modules.identity.infrastructure.models import Role as Role
+    from src.modules.identity.infrastructure.models import User as User
+    from src.modules.identity.infrastructure.models import Plant as Plant
 
     root_user = session.scalar(select(User).where(User.account == "root"))
     if not root_user:
@@ -246,13 +248,6 @@ async def link_all_plants_to_root_role(session: Session):
         root_role.plants.append(plant)
 
 
-class User(TestBase, OperationMixin):
-    __tablename__ = "users"
-    id: Mapped[UUID] = mapped_column(primary_key=True)
-    data: Mapped[str] = mapped_column(String(50))
-    children: Mapped[list["User"]] = relationship(foreign_keys="User.created_by_id")
-
-
 async def main():
     confirm = click.confirm("Are you sure to reset the database?")
     if not confirm:
@@ -260,73 +255,73 @@ async def main():
 
     with engine.begin() as conn:
         from src.modules.authentication.infrastructure.models import (
-            AuthenticationRole,
-            AuthenticationUser,
-            AuthenticationRolePermission,
-            AuthenticationUserRole,
+            Role as AuthenticationRole,
+            User as AuthenticationUser,
+            RolePermission as AuthenticationRolePermission,
+            UserRole as AuthenticationUserRole,
         )
         from src.modules.identity.infrastructure.models import (
-            IdentityPlant,
-            IdentityRole,
-            IdentityRolePermission,
-            IdentityUser,
-            IdentityUserRole,
-            IdentityScada,
-            IdentityRolePlant,
-            IdentityRoleScada,
+            Plant as IdentityPlant,
+            Role as IdentityRole,
+            RolePermission as IdentityRolePermission,
+            User as IdentityUser,
+            UserRole as IdentityUserRole,
+            Scada as IdentityScada,
+            RolePlant as IdentityRolePlant,
+            RoleScada as IdentityRoleScada,
         )
         from src.modules.iot_infra.infrastructure.models import (
-            IotInfraGateway,
-            IotInfraNode,
-            IotInfraPlant,
-            IotInfraScada,
-            IotInfraScadaModule,
-            IotInfraScadaModuleItem,
-            IotInfraTag,
-            IotInfraNodeTag,
-            IotInfraRole,
-            IotInfraRolePlant,
-            IotInfraRoleScada,
-            IotInfraRolePermission,
-            IotInfraUser,
-            IotInfraUserRole,
+            Gateway as IotInfraGateway,
+            Node as IotInfraNode,
+            Plant as IotInfraPlant,
+            Scada as IotInfraScada,
+            ScadaModule as IotInfraScadaModule,
+            ScadaModuleItem as IotInfraScadaModuleItem,
+            Tag as IotInfraTag,
+            NodeTag as IotInfraNodeTag,
+            Role as IotInfraRole,
+            RolePlant as IotInfraRolePlant,
+            RoleScada as IotInfraRoleScada,
+            RolePermission as IotInfraRolePermission,
+            User as IotInfraUser,
+            UserRole as IotInfraUserRole,
         )
         from src.modules.third_party.infrastructure.models import (
-            ThirdPartyLineAccount,
-            ThirdPartyLineBot,
-            ThirdPartyLineBotAccount,
-            ThirdPartyPlant,
-            ThirdPartyPlantLineBot,
-            ThirdPartyRichMenu,
-            ThirdPartyRole,
-            ThirdPartyRolePlant,
-            ThirdPartyUser,
-            ThirdPartyUserRole,
+            LineAccount as ThirdPartyLineAccount,
+            LineBot as ThirdPartyLineBot,
+            LineBotAccount as ThirdPartyLineBotAccount,
+            Plant as ThirdPartyPlant,
+            PlantLineBot as ThirdPartyPlantLineBot,
+            RichMenu as ThirdPartyRichMenu,
+            Role as ThirdPartyRole,
+            RolePlant as ThirdPartyRolePlant,
+            User as ThirdPartyUser,
+            UserRole as ThirdPartyUserRole,
         )
 
-        conn.execute(text("DROP SCHEMA public CASCADE;"))
-        conn.execute(text("CREATE SCHEMA public;"))
-        TestBase.metadata.create_all(bind=conn)
+        conn.execute(text("DROP SCHEMA IF EXISTS authentication CASCADE;"))
+        conn.execute(text("CREATE SCHEMA IF NOT EXISTS authentication;"))
+        AuthenticationBase.metadata.create_all(conn)
+        conn.execute(text("DROP SCHEMA IF EXISTS identity CASCADE;"))
+        conn.execute(text("CREATE SCHEMA IF NOT EXISTS identity;"))
+        IdentityBase.metadata.create_all(conn)
+        conn.execute(text("DROP SCHEMA IF EXISTS iot_infra CASCADE;"))
+        conn.execute(text("CREATE SCHEMA IF NOT EXISTS iot_infra;"))
+        IotInfraBase.metadata.create_all(conn)
+        conn.execute(text("DROP SCHEMA IF EXISTS third_party CASCADE;"))
+        conn.execute(text("CREATE SCHEMA IF NOT EXISTS third_party;"))
+        ThirdPartyBase.metadata.create_all(conn)
 
     redis_provider.flushall()
 
     # with next(get_session()) as session:
-    #     parent = User(id=fake.uuid4(), data="parent")
-    #     session.add(parent)
-    #     session.flush()
-    #     child1 = User(id=fake.uuid4(), data="child1", created_by_id=parent.id)
-    #     child2 = User(id=fake.uuid4(), data="child2", created_by_id=parent.id)
-    #     session.add_all([child1, child2])
+    #     root_user_id = await init_platform(session=session)
+    #     for _ in range(3):
+    #         session.info["user_id"] = root_user_id
+    #         await init_admin(session=session)
+    #     await link_all_plants_to_root_role(session=session)
+
     #     session.commit()
-
-    with next(get_session()) as session:
-        root_user_id = await init_platform(session=session)
-        for _ in range(3):
-            session.info["user_id"] = root_user_id
-            await init_admin(session=session)
-        await link_all_plants_to_root_role(session=session)
-
-        session.commit()
 
 
 if __name__ == "__main__":

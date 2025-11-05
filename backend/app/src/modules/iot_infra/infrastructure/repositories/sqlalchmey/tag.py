@@ -10,16 +10,16 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from ....domain.entities import Tag as TagEntity
 from ....domain.repositories import TagRepository
 from ...models import (
-    IotInfraPlant as PlantModel,
+    Plant as PlantModel,
 )
 from ...models import (
-    IotInfraRole as RoleModel,
+    Role as RoleModel,
 )
 from ...models import (
-    IotInfraTag as TagModel,
+    Tag as TagModel,
 )
 from ...models import (
-    IotInfraUser as UserModel,
+    User as UserModel,
 )
 
 

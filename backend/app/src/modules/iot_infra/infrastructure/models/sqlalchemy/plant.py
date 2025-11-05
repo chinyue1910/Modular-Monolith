@@ -3,27 +3,21 @@ from uuid import UUID
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import (
-    Base,
-    OperationMixin,
-    SoftDeleteMixin,
-    TimestampMixin,
-)
+from src.seedwork.infrastructure.database import OperationMixin, SoftDeleteMixin, TimestampMixin
 
-from .role_plant import IotInfraRolePlant
+from ...database import IotInfraBase
+from .role_plant import RolePlant
 
 if TYPE_CHECKING:
-    from .gateway import IotInfraGateway
-    from .node import IotInfraNode
-    from .role import IotInfraRole
-    from .scada import IotInfraScada
-    from .tag import IotInfraTag
-    from .user import IotInfraUser
+    from .gateway import Gateway
+    from .node import Node
+    from .role import Role
+    from .scada import Scada
+    from .tag import Tag
+    from .user import User
 
 
-class IotInfraPlant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
-    __tablename__ = "plants"
-
+class Plant(IotInfraBase, SoftDeleteMixin, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     plant_uid: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
@@ -35,32 +29,32 @@ class IotInfraPlant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     latitude: Mapped[float | None]
     remark: Mapped[str | None]
 
-    roles: Mapped[list["IotInfraRole"]] = relationship(
-        back_populates="plants", secondary=IotInfraRolePlant.__table__
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="plants", secondary=RolePlant.__table__
     )
-    nodes: Mapped[list["IotInfraNode"]] = relationship(
+    nodes: Mapped[list["Node"]] = relationship(
         back_populates="plant",
         cascade="all, delete-orphan",
         passive_deletes=True,
         single_parent=True,
     )
-    scadas: Mapped[list["IotInfraScada"]] = relationship(
+    scadas: Mapped[list["Scada"]] = relationship(
         back_populates="plant",
         cascade="all, delete-orphan",
         passive_deletes=True,
         single_parent=True,
     )
-    gateways: Mapped[list["IotInfraGateway"]] = relationship(
+    gateways: Mapped[list["Gateway"]] = relationship(
         back_populates="plant",
         cascade="all, delete-orphan",
         passive_deletes=True,
         single_parent=True,
     )
-    tags: Mapped[list["IotInfraTag"]] = relationship(
+    tags: Mapped[list["Tag"]] = relationship(
         back_populates="plant", primaryjoin="Tag.plant_uid == Plant.plant_uid"
     )
 
-    created_by: Mapped["IotInfraUser"] = relationship(foreign_keys="IotInfraPlant.created_by_id")
+    created_by: Mapped["User"] = relationship(foreign_keys="Plant.created_by_id")
 
     @property
     def creator(self) -> str | None:

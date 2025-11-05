@@ -11,13 +11,13 @@ from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import RichMenu as RichMenuEntity
 from ....domain.repositories import LineBotRepository
 from ....domain.value_object import Credentials
-from ...models import ThirdPartyLineBot as LineBotModel
-from ...models import ThirdPartyLineBotAccount as LineBotAccountModel
-from ...models import ThirdPartyPlant as PlantModel
-from ...models import ThirdPartyRichMenu as RichMenuModel
-from ...models import ThirdPartyRole as RoleModel
-from ...models import ThirdPartyUser as UserModel
-from ...models import ThirdPartyLineAccount as LineAccountModel
+from ...models import LineBot as LineBotModel
+from ...models import LineBotAccount as LineBotAccountModel
+from ...models import Plant as PlantModel
+from ...models import RichMenu as RichMenuModel
+from ...models import Role as RoleModel
+from ...models import User as UserModel
+from ...models import LineAccount as LineAccountModel
 
 
 class SqlAlchemyLineBotRepository(

@@ -1,9 +1,9 @@
 from datetime import datetime
-from typing import TypeVar
+from typing import TypeVar, Any
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from .base import Base
 
@@ -20,5 +20,14 @@ class SoftDeleteMixin:
 
 
 class OperationMixin:
-    created_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    updated_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    @declared_attr.directive
+    def created_by_id(cls: Any) -> Mapped[UUID | None]:
+        schema = cls.metadata.schema or None
+        target = f"{schema + '.' if schema else ''}users.id"
+        return mapped_column(ForeignKey(target, ondelete="SET NULL"))
+
+    @declared_attr.directive
+    def updated_by_id(cls: Any) -> Mapped[UUID | None]:
+        schema = cls.metadata.schema or None
+        target = f"{schema + '.' if schema else ''}users.id"
+        return mapped_column(ForeignKey(target, ondelete="SET NULL"))

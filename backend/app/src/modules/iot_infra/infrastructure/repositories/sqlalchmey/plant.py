@@ -11,11 +11,11 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from ....domain.entities import Plant as PlantEntity, Creator as CreatorEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
-from ....infrastructure.models import IotInfraGateway as GatewayModel
-from ....infrastructure.models import IotInfraNode as NodeModel
-from ....infrastructure.models import IotInfraPlant as PlantModel
-from ....infrastructure.models import IotInfraRole as RoleModel
-from ....infrastructure.models import IotInfraUser as UserModel
+from ....infrastructure.models import Gateway as GatewayModel
+from ....infrastructure.models import Node as NodeModel
+from ....infrastructure.models import Plant as PlantModel
+from ....infrastructure.models import Role as RoleModel
+from ....infrastructure.models import User as UserModel
 
 
 class SqlAlchemyPlantRepository(

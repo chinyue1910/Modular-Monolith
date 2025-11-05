@@ -1,19 +1,17 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
-from datetime import datetime
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.seedwork.infrastructure.database import Base
 
-from .user_role import ThirdPartyUserRole
+from ...database import ThirdPartyBase
+from .user_role import UserRole
 
 if TYPE_CHECKING:
-    from .role import ThirdPartyRole
+    from .role import Role
 
 
-class ThirdPartyUser(Base):
-    __tablename__ = "users"
-    
+class User(ThirdPartyBase):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str]
@@ -21,10 +19,10 @@ class ThirdPartyUser(Base):
     two_factor: Mapped[str] = mapped_column(nullable=False)
     verified_at: Mapped[datetime | None]
 
-    roles: Mapped[list["ThirdPartyRole"]] = relationship(
-        back_populates="users", secondary=ThirdPartyUserRole.__table__, passive_deletes=True
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="users", secondary=UserRole.__table__, passive_deletes=True
     )
 
     @property
-    def active_roles(self) -> list["ThirdPartyRole"]:
+    def active_roles(self) -> list["Role"]:
         return [role for role in self.roles if role.active]

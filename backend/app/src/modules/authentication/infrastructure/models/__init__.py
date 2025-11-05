@@ -1,6 +1,8 @@
 from .sqlalchemy import (
-    AuthenticationRole,
-    AuthenticationUser,
-    AuthenticationRolePermission,
-    AuthenticationUserRole,
+    Role,
+    User,
+    RolePermission,
+    UserRole,
 )
+
+__all__ = ["Role", "User", "RolePermission", "UserRole"]

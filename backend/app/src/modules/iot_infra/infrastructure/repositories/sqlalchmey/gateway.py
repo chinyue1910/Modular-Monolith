@@ -11,19 +11,19 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Gateway as GatewayEntity
 from ....domain.repositories import GatewayRepository
 from ...models import (
-    IotInfraGateway as GatewayModel,
+    Gateway as GatewayModel,
 )
 from ...models import (
-    IotInfraPlant as PlantModel,
+    Plant as PlantModel,
 )
 from ...models import (
-    IotInfraRole as RoleModel,
+    Role as RoleModel,
 )
 from ...models import (
-    IotInfraTag as TagModel,
+    Tag as TagModel,
 )
 from ...models import (
-    IotInfraUser as UserModel,
+    User as UserModel,
 )
 
 

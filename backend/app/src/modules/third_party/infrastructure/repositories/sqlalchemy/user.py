@@ -7,7 +7,7 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
-from ...models import ThirdPartyUser as UserModel
+from ...models import User as UserModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 
 

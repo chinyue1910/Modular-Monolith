@@ -4,16 +4,16 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base, TimestampMixin
+from src.seedwork.infrastructure.database import TimestampMixin
+
+from ...database import IotInfraBase
 
 if TYPE_CHECKING:
-    from .plant import IotInfraPlant
-    from .tag import IotInfraTag
+    from .plant import Plant
+    from .tag import Tag
 
 
-class IotInfraGateway(Base, TimestampMixin):
-    __tablename__ = "gateways"
-    
+class Gateway(IotInfraBase, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     vendor: Mapped[str | None]
@@ -22,8 +22,8 @@ class IotInfraGateway(Base, TimestampMixin):
     ip: Mapped[str] = mapped_column(nullable=False)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
-    plant: Mapped["IotInfraPlant"] = relationship(back_populates="gateways")
+    plant: Mapped["Plant"] = relationship(back_populates="gateways")
 
-    tags: Mapped[list["IotInfraTag"]] = relationship(
+    tags: Mapped[list["Tag"]] = relationship(
         back_populates="gateway", single_parent=True, cascade="all, delete-orphan"
     )

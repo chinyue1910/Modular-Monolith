@@ -2,26 +2,24 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.seedwork.infrastructure.database import Base
 
-from .role_plant import ThirdPartyRolePlant
-from .plant_line_bot import ThirdPartyPlantLineBot
+from ...database import ThirdPartyBase
+from .role_plant import RolePlant
+from .plant_line_bot import PlantLineBot
 
 if TYPE_CHECKING:
-    from .line_bot import ThirdPartyLineBot
-    from .role import ThirdPartyRole
+    from .line_bot import LineBot
+    from .role import Role
 
 
-class ThirdPartyPlant(Base):
-    __tablename__ = "plants"
-    
+class Plant(ThirdPartyBase):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str]
 
-    roles: Mapped[list["ThirdPartyRole"]] = relationship(
-        back_populates="plants", secondary=ThirdPartyRolePlant.__table__
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="plants", secondary=RolePlant.__table__
     )
 
-    line_bots: Mapped[list["ThirdPartyLineBot"]] = relationship(
-        back_populates="plants", secondary=ThirdPartyPlantLineBot.__table__
+    line_bots: Mapped[list["LineBot"]] = relationship(
+        back_populates="plants", secondary=PlantLineBot.__table__
     )

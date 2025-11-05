@@ -3,19 +3,17 @@ from uuid import UUID
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base
-from .role_plant import IdentityRolePlant
+from ...database import IdentityBase
+from .role_plant import RolePlant
 
 if TYPE_CHECKING:
-    from .role import IdentityRole
+    from .role import Role
 
 
-class IdentityPlant(Base):
-    __tablename__ = "plants"
-
+class Plant(IdentityBase):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
 
-    roles: Mapped[list["IdentityRole"]] = relationship(
-        back_populates="plants", secondary=IdentityRolePlant.__table__
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="plants", secondary=RolePlant.__table__
     )

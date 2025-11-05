@@ -3,32 +3,31 @@ from uuid import UUID
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base, OperationMixin
+from src.seedwork.infrastructure.database import OperationMixin
 
-from .user_role import IotInfraUserRole
+from ...database import IotInfraBase
+from .user_role import UserRole
 
 if TYPE_CHECKING:
-    from .role import IotInfraRole
+    from .role import Role
 
 
-class IotInfraUser(Base, OperationMixin):
-    __tablename__ = "users"
-
+class User(IotInfraBase, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
 
-    roles: Mapped[list["IotInfraRole"]] = relationship(
-        back_populates="users", secondary=IotInfraUserRole.__table__, passive_deletes=True
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="users", secondary=UserRole.__table__, passive_deletes=True
     )
 
-    children: Mapped[list["IotInfraUser"]] = relationship(
-        foreign_keys="IotInfraUser.created_by_id", join_depth=1
+    children: Mapped[list["User"]] = relationship(
+        foreign_keys="User.created_by_id", join_depth=1
     )
-    role_children: Mapped[list["IotInfraRole"]] = relationship(
-        foreign_keys="IotInfraRole.created_by_id"
+    role_children: Mapped[list["Role"]] = relationship(
+        foreign_keys="Role.created_by_id"
     )
 
     @property
-    def active_roles(self) -> list["IotInfraRole"]:
+    def active_roles(self) -> list["Role"]:
         return [role for role in self.roles if role.active]

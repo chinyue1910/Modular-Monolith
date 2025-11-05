@@ -9,10 +9,10 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 
 from ....domain.entities import Scada as ScadaEntity, Creator as CreatorEntity
 from ....domain.repositories import ScadaRepository
-from ...models import IotInfraPlant as PlantModel
-from ...models import IotInfraRole as RoleModel
-from ...models import IotInfraScada as ScadaModel
-from ...models import IotInfraUser as UserModel
+from ...models import Plant as PlantModel
+from ...models import Role as RoleModel
+from ...models import Scada as ScadaModel
+from ...models import User as UserModel
 from ....domain.value_objects import UiRoute
 
 

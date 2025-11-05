@@ -5,21 +5,18 @@ from uuid import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import (
-    Base,
     OperationMixin,
     SoftDeleteMixin,
     TimestampMixin,
 )
 
-from .user_role import AuthenticationUserRole
+from ...database import AuthenticationBase
 
 if TYPE_CHECKING:
-    from .role import AuthenticationRole
+    from .role import Role
 
 
-class AuthenticationUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
-    __tablename__ = "users"
-
+class User(AuthenticationBase, TimestampMixin, SoftDeleteMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     password: Mapped[str] = mapped_column(nullable=False)
@@ -29,18 +26,16 @@ class AuthenticationUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     two_factor: Mapped[str] = mapped_column(nullable=False)
     verified_at: Mapped[datetime | None]
 
-    roles: Mapped[list["AuthenticationRole"]] = relationship(
-        back_populates="users", secondary=AuthenticationUserRole.__table__, passive_deletes=True
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="users", secondary="user_roles", passive_deletes=True
     )
 
-    children: Mapped[list["AuthenticationUser"]] = relationship(
-        foreign_keys="AuthenticationUser.created_by_id",
+    children: Mapped[list["User"]] = relationship(
+        foreign_keys="User.created_by_id",
     )
 
-    role_children: Mapped[list["AuthenticationRole"]] = relationship(
-        foreign_keys="AuthenticationRole.created_by_id"
-    )
+    role_children: Mapped[list["Role"]] = relationship(foreign_keys="Role.created_by_id")
 
     @property
-    def active_roles(self) -> list["AuthenticationRole"]:
+    def active_roles(self) -> list["Role"]:
         return [role for role in self.roles if role.active]

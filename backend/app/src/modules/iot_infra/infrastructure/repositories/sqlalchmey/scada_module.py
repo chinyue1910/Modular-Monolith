@@ -7,7 +7,7 @@ from ....domain.entities import (
     ScadaModuleItem as ScadaModuleItemEntity,
 )
 from ....domain.repositories import ScadaModuleRepository
-from ...models import IotInfraScadaModule as ScadaModuleModel
+from ...models import ScadaModule as ScadaModuleModel
 from src.seedwork.domain.value_objects import GenericUUID
 
 

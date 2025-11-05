@@ -3,12 +3,10 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.seedwork.infrastructure.database import Base
+from ...database import ThirdPartyBase
 
 
-class ThirdPartyRolePlant(Base):
-    __tablename__ = "role_plants"
-    
+class RolePlant(ThirdPartyBase):
     role_id: Mapped[UUID] = mapped_column(
         ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
     )

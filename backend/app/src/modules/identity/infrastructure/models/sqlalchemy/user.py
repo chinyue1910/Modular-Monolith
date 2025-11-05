@@ -5,23 +5,21 @@ from sqlalchemy import Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import (
-    Base,
     OperationMixin,
     SoftDeleteMixin,
     TimestampMixin,
 )
 
 from ....domain.value_objects import AlarmLevel
-from .user_role import IdentityUserRole
+from ...database import IdentityBase
+from .user_role import UserRole
 
 
 if TYPE_CHECKING:
-    from .role import IdentityRole
+    from .role import Role
 
 
-class IdentityUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
-    __tablename__ = "users"
-
+class User(IdentityBase, TimestampMixin, SoftDeleteMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     password: Mapped[str] = mapped_column(nullable=False)
@@ -29,19 +27,15 @@ class IdentityUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     ip: Mapped[str | None]
     email: Mapped[str] = mapped_column(nullable=False)
     two_factor: Mapped[str] = mapped_column(nullable=False)
-    alarm_level: Mapped[AlarmLevel | None] = mapped_column(Enum(AlarmLevel), default=None)
+    alarm_level: Mapped[AlarmLevel | None] = mapped_column(Enum(AlarmLevel, schema="identity"), default=None)
 
-    roles: Mapped[list["IdentityRole"]] = relationship(
-        back_populates="users", secondary=IdentityUserRole.__table__, passive_deletes=True
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="users", secondary=UserRole.__table__, passive_deletes=True
     )
 
-    children: Mapped[list["IdentityUser"]] = relationship(
-        foreign_keys="IdentityUser.created_by_id", join_depth=1
-    )
-    role_children: Mapped[list["IdentityRole"]] = relationship(
-        foreign_keys="IdentityRole.created_by_id"
-    )
+    children: Mapped[list["User"]] = relationship(foreign_keys="User.created_by_id", join_depth=1)
+    role_children: Mapped[list["Role"]] = relationship(foreign_keys="Role.created_by_id")
 
     @property
-    def active_roles(self) -> list["IdentityRole"]:
+    def active_roles(self) -> list["Role"]:
         return [role for role in self.roles if role.active]
