@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 class IdentityUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     __tablename__ = "users"
-    
+
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     password: Mapped[str] = mapped_column(nullable=False)
@@ -36,10 +36,10 @@ class IdentityUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     )
 
     children: Mapped[list["IdentityUser"]] = relationship(
-        "IdentityUser", foreign_keys="[IdentityUser.created_by_id]", back_populates="created_by", join_depth=1
+        foreign_keys="IdentityUser.created_by_id", join_depth=1
     )
     role_children: Mapped[list["IdentityRole"]] = relationship(
-        "IdentityRole", foreign_keys="[IdentityRole.created_by_id]", back_populates="created_by"
+        foreign_keys="IdentityRole.created_by_id"
     )
 
     @property

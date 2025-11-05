@@ -9,10 +9,10 @@ from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.seedwork.domain.registries import PermissionRegistry
-from src.seedwork.infrastructure.database import Base, engine, get_session
+from src.seedwork.infrastructure.database import Base, engine, get_session, TestBase, OperationMixin
 from src.seedwork.infrastructure.logging import logger
 from sqlalchemy import Integer, String, ForeignKey
-from sqlalchemy.orm import mapped_column, relationship
+from sqlalchemy.orm import mapped_column, relationship, Mapped
 
 fake = Faker()
 password_provider = PwdlibPasswordProvider()
@@ -25,7 +25,10 @@ otp_provider = TotpProvider()
 
 
 async def init_scada_modules(session: Session):
-    from src.modules.iot_infra.infrastructure.models import ScadaModule, ScadaModuleItem
+    from src.modules.iot_infra.infrastructure.models import IotInfraScadaModule as ScadaModule
+    from src.modules.iot_infra.infrastructure.models import (
+        IotInfraScadaModuleItem as ScadaModuleItem,
+    )
 
     logger.info("Initializing scada modules...")
 
@@ -67,7 +70,9 @@ async def init_scada_modules(session: Session):
 
 
 async def init_platform(session: Session) -> UUID:
-    from src.modules.identity.infrastructure.models import Role, RolePermission, User
+    from src.modules.identity.infrastructure.models import IdentityRole as Role
+    from src.modules.identity.infrastructure.models import IdentityRolePermission as RolePermission
+    from src.modules.identity.infrastructure.models import IdentityUser as User
 
     await init_scada_modules(session=session)
 
@@ -95,7 +100,9 @@ async def init_platform(session: Session) -> UUID:
 
 
 async def init_admin(session: Session):
-    from src.modules.identity.infrastructure.models import Role, RolePermission, User
+    from src.modules.identity.infrastructure.models import IdentityRole as Role
+    from src.modules.identity.infrastructure.models import IdentityRolePermission as RolePermission
+    from src.modules.identity.infrastructure.models import IdentityUser as User
 
     logger.info("Initializing admin user...")
 
@@ -124,7 +131,8 @@ async def init_admin(session: Session):
 
 
 async def init_fake_data(user_id: UUID, role_id: UUID, session: Session):
-    from src.modules.identity.infrastructure.models import Role, User
+    from src.modules.identity.infrastructure.models import IdentityRole as Role
+    from src.modules.identity.infrastructure.models import IdentityUser as User
 
     user = session.get(User, user_id)
     role = session.get(Role, role_id)
@@ -152,7 +160,9 @@ async def init_fake_data(user_id: UUID, role_id: UUID, session: Session):
 
 
 async def init_plants(role_id: UUID, session: Session):
-    from src.modules.iot_infra.infrastructure.models import Plant, Role, Scada
+    from src.modules.iot_infra.infrastructure.models import IotInfraPlant as Plant
+    from src.modules.iot_infra.infrastructure.models import IotInfraScada as Scada
+    from src.modules.iot_infra.infrastructure.models import IotInfraRole as Role
 
     session.add_all(
         [
@@ -194,7 +204,7 @@ async def init_plants(role_id: UUID, session: Session):
 
 
 async def init_roles(role_id: UUID, session: Session):
-    from src.modules.identity.infrastructure.models import Role
+    from src.modules.identity.infrastructure.models import IdentityRole as Role
 
     role = session.get(Role, role_id)
     if not role:
@@ -216,7 +226,9 @@ async def init_roles(role_id: UUID, session: Session):
 
 
 async def link_all_plants_to_root_role(session: Session):
-    from src.modules.identity.infrastructure.models import Plant, Role, User
+    from src.modules.identity.infrastructure.models import IdentityRole as Role
+    from src.modules.identity.infrastructure.models import IdentityUser as User
+    from src.modules.identity.infrastructure.models import IdentityPlant as Plant
 
     root_user = session.scalar(select(User).where(User.account == "root"))
     if not root_user:
@@ -234,13 +246,11 @@ async def link_all_plants_to_root_role(session: Session):
         root_role.plants.append(plant)
 
 
-class NodeTest(Base):
-    __tablename__ = "node"
-    id = mapped_column(Integer, primary_key=True)
-    parent_id = mapped_column(Integer, ForeignKey("node.id"))
-    data = mapped_column(String(50))
-    children = relationship("NodeTest", back_populates="parent")
-    parent = relationship("NodeTest", back_populates="children", remote_side=[id])
+class User(TestBase, OperationMixin):
+    __tablename__ = "users"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    data: Mapped[str] = mapped_column(String(50))
+    children: Mapped[list["User"]] = relationship(foreign_keys="User.created_by_id")
 
 
 async def main():
@@ -296,18 +306,27 @@ async def main():
 
         conn.execute(text("DROP SCHEMA public CASCADE;"))
         conn.execute(text("CREATE SCHEMA public;"))
-        Base.metadata.create_all(bind=conn)
+        TestBase.metadata.create_all(bind=conn)
 
     redis_provider.flushall()
 
     # with next(get_session()) as session:
-    #     root_user_id = await init_platform(session=session)
-    #     for _ in range(3):
-    #         session.info["user_id"] = root_user_id
-    #         await init_admin(session=session)
-    #     await link_all_plants_to_root_role(session=session)
-
+    #     parent = User(id=fake.uuid4(), data="parent")
+    #     session.add(parent)
+    #     session.flush()
+    #     child1 = User(id=fake.uuid4(), data="child1", created_by_id=parent.id)
+    #     child2 = User(id=fake.uuid4(), data="child2", created_by_id=parent.id)
+    #     session.add_all([child1, child2])
     #     session.commit()
+
+    with next(get_session()) as session:
+        root_user_id = await init_platform(session=session)
+        for _ in range(3):
+            session.info["user_id"] = root_user_id
+            await init_admin(session=session)
+        await link_all_plants_to_root_role(session=session)
+
+        session.commit()
 
 
 if __name__ == "__main__":

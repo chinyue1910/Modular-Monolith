@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 class IotInfraUser(Base, OperationMixin):
     __tablename__ = "users"
-    
+
     id: Mapped[UUID] = mapped_column(primary_key=True)
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
@@ -23,13 +23,10 @@ class IotInfraUser(Base, OperationMixin):
     )
 
     children: Mapped[list["IotInfraUser"]] = relationship(
-        "IotInfraUser",
-        foreign_keys="[IotInfraUser.created_by_id]",
-        back_populates="created_by",
-        join_depth=1,
+        foreign_keys="IotInfraUser.created_by_id", join_depth=1
     )
     role_children: Mapped[list["IotInfraRole"]] = relationship(
-        "IotInfraRole", foreign_keys="[IotInfraRole.created_by_id]", back_populates="created_by"
+        foreign_keys="IotInfraRole.created_by_id"
     )
 
     @property

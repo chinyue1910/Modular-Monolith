@@ -18,11 +18,12 @@ if TYPE_CHECKING:
     from .role import IotInfraRole
     from .scada import IotInfraScada
     from .tag import IotInfraTag
+    from .user import IotInfraUser
 
 
 class IotInfraPlant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     __tablename__ = "plants"
-    
+
     id: Mapped[UUID] = mapped_column(primary_key=True)
     plant_uid: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
@@ -58,3 +59,9 @@ class IotInfraPlant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     tags: Mapped[list["IotInfraTag"]] = relationship(
         back_populates="plant", primaryjoin="Tag.plant_uid == Plant.plant_uid"
     )
+
+    created_by: Mapped["IotInfraUser"] = relationship(foreign_keys="IotInfraPlant.created_by_id")
+
+    @property
+    def creator(self) -> str | None:
+        return self.created_by.name if self.created_by else None

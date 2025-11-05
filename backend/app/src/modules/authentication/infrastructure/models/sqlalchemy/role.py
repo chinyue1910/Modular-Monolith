@@ -6,15 +6,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import Base, OperationMixin
 
+from .user_role import AuthenticationUserRole
+
 if TYPE_CHECKING:
-    from .user import AuthenticationUser
-
-
-class AuthenticationRole(Base, OperationMixin["AuthenticationUser"]):
     from .role_permission import AuthenticationRolePermission
     from .user import AuthenticationUser
-    from .user_role import AuthenticationUserRole
 
+
+class AuthenticationRole(Base, OperationMixin):
     __tablename__ = "roles"
 
     id: Mapped[UUID] = mapped_column(primary_key=True)

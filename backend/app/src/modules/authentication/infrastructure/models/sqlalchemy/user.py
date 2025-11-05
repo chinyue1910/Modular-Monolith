@@ -17,9 +17,7 @@ if TYPE_CHECKING:
     from .role import AuthenticationRole
 
 
-class AuthenticationUser(
-    Base, TimestampMixin, SoftDeleteMixin, OperationMixin["AuthenticationUser"]
-):
+class AuthenticationUser(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     __tablename__ = "users"
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -36,14 +34,11 @@ class AuthenticationUser(
     )
 
     children: Mapped[list["AuthenticationUser"]] = relationship(
-        foreign_keys="[AuthenticationUser.created_by_id]",
-        back_populates="created_by",
-        join_depth=1,
+        foreign_keys="AuthenticationUser.created_by_id",
     )
+
     role_children: Mapped[list["AuthenticationRole"]] = relationship(
-        "AuthenticationRole",
-        foreign_keys="[AuthenticationRole.created_by_id]",
-        back_populates="created_by",
+        foreign_keys="AuthenticationRole.created_by_id"
     )
 
     @property
