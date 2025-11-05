@@ -9,10 +9,10 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 
 from ....domain.entities import Scada as ScadaEntity, Creator as CreatorEntity
 from ....domain.repositories import ScadaRepository
-from ...models import Plant as PlantModel
-from ...models import Role as RoleModel
-from ...models import Scada as ScadaModel
-from ...models import User as UserModel
+from ...models import IotInfraPlant as PlantModel
+from ...models import IotInfraRole as RoleModel
+from ...models import IotInfraScada as ScadaModel
+from ...models import IotInfraUser as UserModel
 from ....domain.value_objects import UiRoute
 
 
@@ -73,10 +73,10 @@ class SqlAlchemyScadaRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def __entity_to_model(self, entity: ScadaEntity) -> ScadaModel:
+    async def _entity_to_model(self, entity: ScadaEntity) -> ScadaModel:
         return ScadaModel(**asdict(entity))
 
-    async def __model_to_entity(self, model: ScadaModel) -> ScadaEntity:
+    async def _model_to_entity(self, model: ScadaModel) -> ScadaEntity:
         return ScadaEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,

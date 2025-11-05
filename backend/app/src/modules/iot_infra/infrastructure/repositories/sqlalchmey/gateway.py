@@ -11,19 +11,19 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Gateway as GatewayEntity
 from ....domain.repositories import GatewayRepository
 from ...models import (
-    Gateway as GatewayModel,
+    IotInfraGateway as GatewayModel,
 )
 from ...models import (
-    Plant as PlantModel,
+    IotInfraPlant as PlantModel,
 )
 from ...models import (
-    Role as RoleModel,
+    IotInfraRole as RoleModel,
 )
 from ...models import (
-    Tag as TagModel,
+    IotInfraTag as TagModel,
 )
 from ...models import (
-    User as UserModel,
+    IotInfraUser as UserModel,
 )
 
 
@@ -90,13 +90,13 @@ class SqlAlchemyGatewayRepository(
 
         return await self._get_entity(instance) if instance else None
 
-    async def __entity_to_model(self, entity: GatewayEntity) -> GatewayModel:
+    async def _entity_to_model(self, entity: GatewayEntity) -> GatewayModel:
         stmt = select(TagModel).where(TagModel.id.in_(entity.tag_ids))
         tags = self._session.scalars(stmt).all()
 
         return GatewayModel(**asdict(entity), tags=tags)
 
-    async def __model_to_entity(self, model: GatewayModel) -> GatewayEntity:
+    async def _model_to_entity(self, model: GatewayModel) -> GatewayEntity:
         return GatewayEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,

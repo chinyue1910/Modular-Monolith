@@ -11,13 +11,13 @@ from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import RichMenu as RichMenuEntity
 from ....domain.repositories import LineBotRepository
 from ....domain.value_object import Credentials
-from ...models import LineBot as LineBotModel
-from ...models import LineBotAccount as LineBotAccountModel
-from ...models import Plant as PlantModel
-from ...models import RichMenu as RichMenuModel
-from ...models import Role as RoleModel
-from ...models import User as UserModel
-from ...models import LineAccount as LineAccountModel
+from ...models import ThirdPartyLineBot as LineBotModel
+from ...models import ThirdPartyLineBotAccount as LineBotAccountModel
+from ...models import ThirdPartyPlant as PlantModel
+from ...models import ThirdPartyRichMenu as RichMenuModel
+from ...models import ThirdPartyRole as RoleModel
+from ...models import ThirdPartyUser as UserModel
+from ...models import ThirdPartyLineAccount as LineAccountModel
 
 
 class SqlAlchemyLineBotRepository(
@@ -65,7 +65,7 @@ class SqlAlchemyLineBotRepository(
             return None
         return await self._get_entity(instance)
 
-    async def __entity_to_model(self, entity: LineBotEntity) -> LineBotModel:
+    async def _entity_to_model(self, entity: LineBotEntity) -> LineBotModel:
         stmt = select(PlantModel).where(
             PlantModel.id.in_([plant.id.hex for plant in entity.plants])
         )
@@ -93,7 +93,7 @@ class SqlAlchemyLineBotRepository(
             line_account_links=line_account_links,
         )
 
-    async def __model_to_entity(self, model: LineBotModel) -> LineBotEntity:
+    async def _model_to_entity(self, model: LineBotModel) -> LineBotEntity:
         return LineBotEntity(
             id=GenericUUID(model.id.hex),
             credentials=Credentials(

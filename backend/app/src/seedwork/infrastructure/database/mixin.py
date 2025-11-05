@@ -19,6 +19,26 @@ class SoftDeleteMixin:
     deleted_at: Mapped[datetime | None]
 
 
-class OperationMixin:
+class OperationMixin(Generic[TModel]):
     created_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    @declared_attr
+    def created_by(cls) -> Mapped["TModel | None"]:
+        return relationship(
+            "TModel", foreign_keys=lambda: [cast(Column, cls.created_by_id)], remote_side="TModel.id"
+        )
+
+    @declared_attr
+    def updated_by(cls) -> Mapped["TModel | None"]:
+        return relationship(
+            "TModel", foreign_keys=lambda: [cast(Column, cls.updated_by_id)], remote_side="TModel.id"
+        )
+
+    @property
+    def creator(self) -> str | None:
+        return getattr(self.created_by, "name") if self.created_by else None
+
+    @property
+    def modifier(self) -> str | None:
+        return getattr(self.updated_by, "name") if self.updated_by else None

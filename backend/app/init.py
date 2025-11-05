@@ -11,6 +11,8 @@ from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.seedwork.domain.registries import PermissionRegistry
 from src.seedwork.infrastructure.database import Base, engine, get_session
 from src.seedwork.infrastructure.logging import logger
+from sqlalchemy import Integer, String, ForeignKey
+from sqlalchemy.orm import mapped_column, relationship
 
 fake = Faker()
 password_provider = PwdlibPasswordProvider()
@@ -232,26 +234,80 @@ async def link_all_plants_to_root_role(session: Session):
         root_role.plants.append(plant)
 
 
+class NodeTest(Base):
+    __tablename__ = "node"
+    id = mapped_column(Integer, primary_key=True)
+    parent_id = mapped_column(Integer, ForeignKey("node.id"))
+    data = mapped_column(String(50))
+    children = relationship("NodeTest", back_populates="parent")
+    parent = relationship("NodeTest", back_populates="children", remote_side=[id])
+
+
 async def main():
     confirm = click.confirm("Are you sure to reset the database?")
     if not confirm:
         return
 
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        from src.modules.authentication.infrastructure.models import (
+            AuthenticationRole,
+            AuthenticationUser,
+            AuthenticationRolePermission,
+            AuthenticationUserRole,
+        )
+        from src.modules.identity.infrastructure.models import (
+            IdentityPlant,
+            IdentityRole,
+            IdentityRolePermission,
+            IdentityUser,
+            IdentityUserRole,
+            IdentityScada,
+            IdentityRolePlant,
+            IdentityRoleScada,
+        )
+        from src.modules.iot_infra.infrastructure.models import (
+            IotInfraGateway,
+            IotInfraNode,
+            IotInfraPlant,
+            IotInfraScada,
+            IotInfraScadaModule,
+            IotInfraScadaModuleItem,
+            IotInfraTag,
+            IotInfraNodeTag,
+            IotInfraRole,
+            IotInfraRolePlant,
+            IotInfraRoleScada,
+            IotInfraRolePermission,
+            IotInfraUser,
+            IotInfraUserRole,
+        )
+        from src.modules.third_party.infrastructure.models import (
+            ThirdPartyLineAccount,
+            ThirdPartyLineBot,
+            ThirdPartyLineBotAccount,
+            ThirdPartyPlant,
+            ThirdPartyPlantLineBot,
+            ThirdPartyRichMenu,
+            ThirdPartyRole,
+            ThirdPartyRolePlant,
+            ThirdPartyUser,
+            ThirdPartyUserRole,
+        )
+
         conn.execute(text("DROP SCHEMA public CASCADE;"))
         conn.execute(text("CREATE SCHEMA public;"))
         Base.metadata.create_all(bind=conn)
 
     redis_provider.flushall()
 
-    with next(get_session()) as session:
-        root_user_id = await init_platform(session=session)
-        for _ in range(3):
-            session.info["user_id"] = root_user_id
-            await init_admin(session=session)
-        await link_all_plants_to_root_role(session=session)
+    # with next(get_session()) as session:
+    #     root_user_id = await init_platform(session=session)
+    #     for _ in range(3):
+    #         session.info["user_id"] = root_user_id
+    #         await init_admin(session=session)
+    #     await link_all_plants_to_root_role(session=session)
 
-        session.commit()
+    #     session.commit()
 
 
 if __name__ == "__main__":

@@ -12,19 +12,19 @@ from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Node as NodeEntity
 from ....domain.repositories import NodeRepository
 from ...models import (
-    Node as NodeModel,
+    IotInfraNode as NodeModel,
 )
 from ...models import (
-    Plant as PlantModel,
+    IotInfraPlant as PlantModel,
 )
 from ...models import (
-    Role as RoleModel,
+    IotInfraRole as RoleModel,
 )
 from ...models import (
-    Tag as TagModel,
+    IotInfraTag as TagModel,
 )
 from ...models import (
-    User as UserModel,
+    IotInfraUser as UserModel,
 )
 
 
@@ -102,7 +102,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def __entity_to_model(self, entity: NodeEntity) -> NodeModel:
+    async def _entity_to_model(self, entity: NodeEntity) -> NodeModel:
         stmt = select(TagModel).where(TagModel.id.in_(entity.tag_ids))
         tags = self._session.scalars(stmt).all()
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
@@ -110,7 +110,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
 
         return NodeModel(**asdict(entity), tags=tags, children=nodes)
 
-    async def __model_to_entity(self, model: NodeModel) -> NodeEntity:
+    async def _model_to_entity(self, model: NodeModel) -> NodeEntity:
         return NodeEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,

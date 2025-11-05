@@ -13,8 +13,9 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
 from ....domain.value_objects import UserProfile
-from ...models import Role as RoleModel
-from ...models import User as UserModel
+from ...models import IdentityRole as RoleModel
+from ...models import IdentityUser as UserModel
+from ...models import IdentityPlant as PlantModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
@@ -88,6 +89,15 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[UserEntity]:
+        stmt = (
+            select(UserModel)
+            .join(UserModel.roles)
+            .where(RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id))
+        )
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
     async def get_ancestors(
         self, user_id: GenericUUID, skip_filter: bool = False, include_self: bool = False
     ) -> list[UserEntity]:
@@ -106,12 +116,12 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def __entity_to_model(self, entity: UserEntity) -> UserModel:
+    async def _entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
         return UserModel(**asdict(entity), roles=roles)
 
-    async def __model_to_entity(self, model: UserModel) -> UserEntity:
+    async def _model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
             id=GenericUUID(model.id.hex),
             account=model.account,

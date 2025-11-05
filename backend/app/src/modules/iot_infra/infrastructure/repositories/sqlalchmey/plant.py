@@ -3,8 +3,6 @@ from typing import overload
 
 from sqlalchemy import and_, select
 
-from src.modules.authentication.infrastructure.models import Role as RoleModel
-from src.modules.authentication.infrastructure.models import User as UserModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -13,9 +11,11 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from ....domain.entities import Plant as PlantEntity, Creator as CreatorEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
-from ....infrastructure.models import Gateway as GatewayModel
-from ....infrastructure.models import Node as NodeModel
-from ....infrastructure.models import Plant as PlantModel
+from ....infrastructure.models import IotInfraGateway as GatewayModel
+from ....infrastructure.models import IotInfraNode as NodeModel
+from ....infrastructure.models import IotInfraPlant as PlantModel
+from ....infrastructure.models import IotInfraRole as RoleModel
+from ....infrastructure.models import IotInfraUser as UserModel
 
 
 class SqlAlchemyPlantRepository(
@@ -79,7 +79,7 @@ class SqlAlchemyPlantRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def __entity_to_model(self, entity: PlantEntity) -> PlantModel:
+    async def _entity_to_model(self, entity: PlantEntity) -> PlantModel:
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
         stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
@@ -96,7 +96,7 @@ class SqlAlchemyPlantRepository(
             gateways=gateways,
         )
 
-    async def __model_to_entity(self, model: PlantModel) -> PlantEntity:
+    async def _model_to_entity(self, model: PlantModel) -> PlantEntity:
         return PlantEntity(
             id=GenericUUID(model.id.hex),
             plant_uid=model.plant_uid,

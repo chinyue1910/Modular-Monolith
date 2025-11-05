@@ -1,9 +1,14 @@
-from .gateway import IotInfraGateway as Gateway
-from .node import IotInfraNode as Node
-from .plant import IotInfraPlant as Plant
-from .tag import IotInfraTag as Tag
-from .scada import IotInfraScada as Scada
-from .user import IotInfraUser as User
-from .role import IotInfraRole as Role
-from .scada_module import IotInfraScadaModule as ScadaModule
-from .scada_module_item import IotInfraScadaModuleItem as ScadaModuleItem
+from .gateway import IotInfraGateway
+from .node_tag import IotInfraNodeTag
+from .node import IotInfraNode
+from .plant import IotInfraPlant
+from .role_permission import IotInfraRolePermission
+from .role_plant import IotInfraRolePlant
+from .role_scada import IotInfraRoleScada
+from .role import IotInfraRole
+from .scada_module_item import IotInfraScadaModuleItem
+from .scada_module import IotInfraScadaModule
+from .scada import IotInfraScada
+from .tag import IotInfraTag
+from .user_role import IotInfraUserRole
+from .user import IotInfraUser

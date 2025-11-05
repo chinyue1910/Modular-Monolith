@@ -12,11 +12,11 @@ from ....domain.entities import Scada as ScadaEntity
 from ....domain.entities import Plant as PlantEntity
 from ....domain.value_objects import RoleScope
 from ....domain.repositories import RoleRepository
-from ...models import Role as RoleModel
-from ...models import RolePermission as RolePermissionModel
-from ...models import Scada as ScadaModel
+from ...models import IdentityRole as RoleModel
+from ...models import IdentityRolePermission as RolePermissionModel
+from ...models import IdentityScada as ScadaModel
 
-from ...models import User as UserModel
+from ...models import IdentityUser as UserModel
 
 
 class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleEntity, RoleModel]):
@@ -51,9 +51,9 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
             RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True)
         )
         instances = self._session.scalars(stmt).unique().all()
-        return [await self.__model_to_entity(instance) for instance in instances]
+        return [await self._model_to_entity(instance) for instance in instances]
 
-    async def __entity_to_model(self, entity: RoleEntity) -> RoleModel:
+    async def _entity_to_model(self, entity: RoleEntity) -> RoleModel:
         stmt = select(PlantModel).where(
             PlantModel.id.in_([plant.id for plant in entity.scope.plants])
         )
@@ -72,7 +72,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
             scadas=scadas,
         )
 
-    async def __model_to_entity(self, model: RoleModel) -> RoleEntity:
+    async def _model_to_entity(self, model: RoleModel) -> RoleEntity:
         return RoleEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,

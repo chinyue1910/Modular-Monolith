@@ -7,7 +7,7 @@ from ....domain.entities import (
     ScadaModuleItem as ScadaModuleItemEntity,
 )
 from ....domain.repositories import ScadaModuleRepository
-from ...models import ScadaModule as ScadaModuleModel
+from ...models import IotInfraScadaModule as ScadaModuleModel
 from src.seedwork.domain.value_objects import GenericUUID
 
 
@@ -16,10 +16,10 @@ class SqlAlchemyScadaModuleRepository(
 ):
     orm_model = ScadaModuleModel
 
-    async def __entity_to_model(self, entity: ScadaModuleEntity) -> ScadaModuleModel:
+    async def _entity_to_model(self, entity: ScadaModuleEntity) -> ScadaModuleModel:
         return ScadaModuleModel(**asdict(entity))
 
-    async def __model_to_entity(self, model: ScadaModuleModel) -> ScadaModuleEntity:
+    async def _model_to_entity(self, model: ScadaModuleModel) -> ScadaModuleEntity:
         return ScadaModuleEntity(
             id=GenericUUID(model.id.hex),
             en_name=model.module_en_name,

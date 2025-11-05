@@ -27,7 +27,7 @@ from .routers import (
 def get_application() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        Base.metadata.create_all(engine)
+        # Base.metadata.create_all(engine)
         LoggerFactory.configure()
         yield
 

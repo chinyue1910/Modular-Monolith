@@ -96,7 +96,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
     async def add(self, entity: TEntity):
         self._identity_map[entity.id] = entity
-        instance = await self.__entity_to_model(entity)
+        instance = await self._entity_to_model(entity)
         self._session.add(instance)
 
     async def persist(self, entity: TEntity):
@@ -106,7 +106,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         if self._identity_map[entity.id] is REMOVED:
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
 
-        instance = await self.__entity_to_model(entity)
+        instance = await self._entity_to_model(entity)
         self._session.merge(instance)
 
     async def persist_all(self):
@@ -138,7 +138,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         if entity.id not in self._identity_map or self._identity_map[entity.id] is not REMOVED:
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
 
-        instance = await self.__entity_to_model(entity)
+        instance = await self._entity_to_model(entity)
         if not isinstance(instance, SoftDeleteMixin):
             raise SoftDeleteException(repository=self, entity_id=entity.id)
 
@@ -147,7 +147,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         self._session.merge(instance)
 
     async def _get_entity(self, instance: TModel) -> TEntity:
-        entity = await self.__model_to_entity(instance)
+        entity = await self._model_to_entity(instance)
         if entity.id in self._identity_map:
             if isinstance(self._identity_map[entity.id], Removed):
                 raise EntityNotFoundException(repository=self, entity_id=entity.id)
@@ -160,9 +160,9 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         return entity
 
     @abstractmethod
-    async def __entity_to_model(self, entity: TEntity) -> TModel:
+    async def _entity_to_model(self, entity: TEntity) -> TModel:
         raise NotImplementedError()
 
     @abstractmethod
-    async def __model_to_entity(self, model: TModel) -> TEntity:
+    async def _model_to_entity(self, model: TModel) -> TEntity:
         raise NotImplementedError()

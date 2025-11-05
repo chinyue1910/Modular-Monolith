@@ -10,16 +10,16 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from ....domain.entities import Tag as TagEntity
 from ....domain.repositories import TagRepository
 from ...models import (
-    Plant as PlantModel,
+    IotInfraPlant as PlantModel,
 )
 from ...models import (
-    Role as RoleModel,
+    IotInfraRole as RoleModel,
 )
 from ...models import (
-    Tag as TagModel,
+    IotInfraTag as TagModel,
 )
 from ...models import (
-    User as UserModel,
+    IotInfraUser as UserModel,
 )
 
 
@@ -91,10 +91,10 @@ class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEnti
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def __entity_to_model(self, entity: TagEntity) -> TagModel:
+    async def _entity_to_model(self, entity: TagEntity) -> TagModel:
         return TagModel(**asdict(entity))
 
-    async def __model_to_entity(self, model: TagModel) -> TagEntity:
+    async def _model_to_entity(self, model: TagModel) -> TagEntity:
         return TagEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,

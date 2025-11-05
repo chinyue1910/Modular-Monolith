@@ -7,7 +7,7 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
-from ...models import User as UserModel
+from ...models import ThirdPartyUser as UserModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 
 
@@ -24,10 +24,10 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
-    async def __entity_to_model(self, entity: UserEntity) -> UserModel:
+    async def _entity_to_model(self, entity: UserEntity) -> UserModel:
         return UserModel(**asdict(entity))
 
-    async def __model_to_entity(self, model: UserModel) -> UserEntity:
+    async def _model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,

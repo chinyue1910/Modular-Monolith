@@ -1,1 +1,6 @@
-from .sqlalchemy import Role, User
+from .sqlalchemy import (
+    AuthenticationRole,
+    AuthenticationUser,
+    AuthenticationRolePermission,
+    AuthenticationUserRole,
+)
