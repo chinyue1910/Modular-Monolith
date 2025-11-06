@@ -1,18 +1,6 @@
 from dataclasses import dataclass, field
-from datetime import datetime
 
 from src.seedwork.domain.value_objects import GenericUUID
-
-
-@dataclass(kw_only=True)
-class LoginOutput:
-    id: GenericUUID
-    account: str
-    name: str
-    token_type: str = "bearer"
-    access_token: str
-    first_login: bool
-    verified_at: datetime | None
 
 
 @dataclass(kw_only=True)

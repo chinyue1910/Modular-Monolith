@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-import base64
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.commands import Command
