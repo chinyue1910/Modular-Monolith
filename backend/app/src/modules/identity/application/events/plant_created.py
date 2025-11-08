@@ -27,7 +27,7 @@ async def plant_created(
             role.attach_plant(event.plant_id)
 
         if len(roles_having_permission) > 0:
-            cache_provider.delete(f"user:{user.id}:permissions")
+            cache_provider.delete(f"user:{user.account}:permissions")
             await notify_provider.send_personal_message(
                 account=user.account, message=PermissionMessage()
             )

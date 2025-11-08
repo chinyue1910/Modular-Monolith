@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Generic, Type, TypeVar, overload
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from src.seedwork.infrastructure.database import SoftDeleteMixin
@@ -11,7 +12,7 @@ from ...domain.events import DomainEvent
 from ...domain.exceptions import EntityNotFoundException, SoftDeleteException
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
-from ..database import Base, SessionDep
+from ..database import Base
 
 TEntity = TypeVar("TEntity", bound=AggregateRoot)
 TModel = TypeVar("TModel", bound=Base)
@@ -31,7 +32,7 @@ REMOVED = Removed()
 class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, TModel], ABC):
     orm_model: Type[TModel]
 
-    def __init__(self, session: SessionDep):
+    def __init__(self, session: Session):
         self._session = session
         self._identity_map: dict[GenericUUID, TEntity | Removed] = dict()
 

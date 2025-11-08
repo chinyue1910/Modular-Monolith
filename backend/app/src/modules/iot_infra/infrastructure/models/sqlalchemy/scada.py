@@ -4,16 +4,15 @@ from uuid import UUID
 from sqlalchemy import JSON, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import OperationMixin, TimestampMixin
-
-from ...database import IotInfraBase
+from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
 if TYPE_CHECKING:
+    from src.modules.identity.infrastructure.models import Role, User
+
     from .plant import Plant
-    from .user import User
 
 
-class Scada(IotInfraBase, TimestampMixin, OperationMixin):
+class Scada(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
@@ -24,7 +23,11 @@ class Scada(IotInfraBase, TimestampMixin, OperationMixin):
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="scadas")
 
-    created_by: Mapped["User"] = relationship(foreign_keys="Scada.created_by_id")
+    roles: Mapped[list["Role"]] = relationship(
+        back_populates="scadas", secondary="role_scadas", passive_deletes=True
+    )
+
+    created_by: Mapped["User | None"] = relationship(foreign_keys="Scada.created_by_id")
 
     __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_scada_name_plant_id"),)
 

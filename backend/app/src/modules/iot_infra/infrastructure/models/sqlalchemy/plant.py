@@ -3,21 +3,24 @@ from uuid import UUID
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import OperationMixin, SoftDeleteMixin, TimestampMixin
-
-from ...database import IotInfraBase
-from .role_plant import RolePlant
+from src.seedwork.infrastructure.database import (
+    Base,
+    OperationMixin,
+    SoftDeleteMixin,
+    TimestampMixin,
+)
 
 if TYPE_CHECKING:
+    from src.modules.identity.infrastructure.models import Role, User
+    from src.modules.third_party.infrastructure.models import LineBot
+
     from .gateway import Gateway
     from .node import Node
-    from .role import Role
     from .scada import Scada
     from .tag import Tag
-    from .user import User
 
 
-class Plant(IotInfraBase, SoftDeleteMixin, TimestampMixin, OperationMixin):
+class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     plant_uid: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
@@ -29,9 +32,7 @@ class Plant(IotInfraBase, SoftDeleteMixin, TimestampMixin, OperationMixin):
     latitude: Mapped[float | None]
     remark: Mapped[str | None]
 
-    roles: Mapped[list["Role"]] = relationship(
-        back_populates="plants", secondary=RolePlant.__table__
-    )
+    roles: Mapped[list["Role"]] = relationship(back_populates="plants", secondary="role_plants")
     nodes: Mapped[list["Node"]] = relationship(
         back_populates="plant",
         cascade="all, delete-orphan",
@@ -53,8 +54,11 @@ class Plant(IotInfraBase, SoftDeleteMixin, TimestampMixin, OperationMixin):
     tags: Mapped[list["Tag"]] = relationship(
         back_populates="plant", primaryjoin="Tag.plant_uid == Plant.plant_uid"
     )
+    line_bots: Mapped[list["LineBot"]] = relationship(
+        back_populates="plants", secondary="plant_line_bots"
+    )
 
-    created_by: Mapped["User"] = relationship(foreign_keys="Plant.created_by_id")
+    created_by: Mapped["User | None"] = relationship(foreign_keys="Plant.created_by_id")
 
     @property
     def creator(self) -> str | None:

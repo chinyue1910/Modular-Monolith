@@ -1,7 +1,15 @@
-from dataclasses import asdict
 from typing import overload
 
 from sqlalchemy import and_, select
+from src.modules.identity.infrastructure.models import (
+    Role as RoleModel,
+)
+from src.modules.identity.infrastructure.models import (
+    User as UserModel,
+)
+from src.modules.iot_infra.infrastructure.models import (
+    Plant as PlantModel,
+)
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -11,13 +19,10 @@ from ....domain.entities import Plant as PlantEntity
 from ....domain.entities import RichMenu as RichMenuEntity
 from ....domain.repositories import LineBotRepository
 from ....domain.value_object import Credentials
+from ...models import LineAccount as LineAccountModel
 from ...models import LineBot as LineBotModel
 from ...models import LineBotAccount as LineBotAccountModel
-from ...models import Plant as PlantModel
 from ...models import RichMenu as RichMenuModel
-from ...models import Role as RoleModel
-from ...models import User as UserModel
-from ...models import LineAccount as LineAccountModel
 
 
 class SqlAlchemyLineBotRepository(
@@ -87,7 +92,11 @@ class SqlAlchemyLineBotRepository(
             line_account_links.append(line_account_link)
 
         return LineBotModel(
-            **asdict(entity),
+            **entity.to_dict(exclude={"credentials", "plants", "rich_menus", "line_accounts"}),
+            channel_id=entity.credentials.channel_id,
+            channel_name=entity.credentials.channel_name,
+            channel_secret=entity.credentials.channel_secret,
+            channel_access_token=entity.credentials.channel_access_token,
             plants=plants,
             rich_menus=rich_menus,
             line_account_links=line_account_links,

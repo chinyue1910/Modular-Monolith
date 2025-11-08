@@ -6,14 +6,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import TimestampMixin
 
-from ...database import IotInfraBase
+from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:
     from .plant import Plant
     from .tag import Tag
 
 
-class Gateway(IotInfraBase, TimestampMixin):
+class Gateway(Base, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     vendor: Mapped[str | None]

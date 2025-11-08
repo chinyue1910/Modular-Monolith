@@ -1,8 +1,9 @@
-from dataclasses import asdict
 from typing import overload
 
 from sqlalchemy import select
 
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import Scada as ScadaModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -11,10 +12,8 @@ from ....domain.entities import Role as RoleEntity
 from ....domain.entities import Scada as ScadaEntity
 from ....domain.repositories import RoleRepository
 from ....domain.value_objects import RoleScope
-from ...models import Plant as PlantModel
 from ...models import Role as RoleModel
 from ...models import RolePermission as RolePermissionModel
-from ...models import Scada as ScadaModel
 from ...models import User as UserModel
 
 
@@ -62,7 +61,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
         )
         scadas = self._session.scalars(stmt).unique().all()
         return RoleModel(
-            **asdict(entity),
+            **entity.to_dict(exclude={"scope"}),
             permission_links=[
                 RolePermissionModel(name=permission_name)
                 for permission_name in entity.scope.permissions

@@ -41,7 +41,7 @@ async def role_updated(
             if len(permissions) != len(role.scope.permissions) or len(plant_ids) != len(
                 role.scope.plants
             ):
-                cache_provider.delete(f"user:{descendant.id}:permissions")
+                cache_provider.delete(f"user:{descendant.account}:permissions")
                 await notify_provider.send_personal_message(
                     account=descendant.account, message=PermissionMessage()
                 )

@@ -6,16 +6,17 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import OperationMixin, TimestampMixin
 
-from ...database import IotInfraBase
-from .node_tag import NodeTag
+from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:
     from .gateway import Gateway
     from .node import Node
     from .plant import Plant
 
+    from src.modules.identity.infrastructure.models import User
 
-class Tag(IotInfraBase, TimestampMixin, OperationMixin):
+
+class Tag(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     topic: Mapped[str] = mapped_column(nullable=False)
@@ -30,7 +31,7 @@ class Tag(IotInfraBase, TimestampMixin, OperationMixin):
     )
 
     nodes: Mapped[list["Node"]] = relationship(
-        back_populates="tags", secondary=NodeTag.__table__, passive_deletes=True
+        back_populates="tags", secondary="node_tags", passive_deletes=True
     )
 
     gateway_id: Mapped[UUID | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))

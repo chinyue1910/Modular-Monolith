@@ -1,19 +1,23 @@
-from dataclasses import asdict
 from typing import overload
 
 from sqlalchemy import select
 
+from src.modules.identity.infrastructure.models import (
+    Role as RoleModel,
+)
+from src.modules.identity.infrastructure.models import (
+    User as UserModel,
+)
+from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import Scada as ScadaEntity, Creator as CreatorEntity
+from ....domain.entities import Creator as CreatorEntity
+from ....domain.entities import Scada as ScadaEntity
 from ....domain.repositories import ScadaRepository
-from ...models import Plant as PlantModel
-from ...models import Role as RoleModel
-from ...models import Scada as ScadaModel
-from ...models import User as UserModel
 from ....domain.value_objects import UiRoute
+from ...models import Plant as PlantModel
+from ...models import Scada as ScadaModel
 
 
 class SqlAlchemyScadaRepository(
@@ -74,7 +78,11 @@ class SqlAlchemyScadaRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     async def _entity_to_model(self, entity: ScadaEntity) -> ScadaModel:
-        return ScadaModel(**asdict(entity))
+        return ScadaModel(
+            **entity.to_dict(exclude={"route", "creator", "timestamp"}),
+            page=entity.route.page,
+            path=entity.route.path,
+        )
 
     async def _model_to_entity(self, model: ScadaModel) -> ScadaEntity:
         return ScadaEntity(

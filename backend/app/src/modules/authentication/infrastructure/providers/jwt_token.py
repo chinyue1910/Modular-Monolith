@@ -12,7 +12,8 @@ from ...application.providers import TokenProvider
 class JwtTokenProvider(TokenProvider):
     def __init__(
         self,
-        secret_key: str = secrets.token_urlsafe(),
+        secret_key: str = "secrets.token_urlsafe()",
+        # secret_key: str = secrets.token_urlsafe(),
         algorithm: str = "HS256",
         expires_delta: timedelta = timedelta(days=1),
     ):

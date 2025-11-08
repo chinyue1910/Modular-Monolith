@@ -3,12 +3,15 @@ from time import time
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import configure_mappers
 
 from src.modules.shared.application.providers import NotifyProvider
 from src.modules.shared.dependencies import ConnectionProviderDep
 from src.seedwork.domain.exceptions import DomainException, EntityNotFoundException
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
-from src.seedwork.infrastructure.database import Base, engine
+from src.modules.identity.infrastructure.models import *
+from src.modules.iot_infra.infrastructure.models import *
+from src.modules.third_party.infrastructure.models import *
 
 from .dependencies import DependencyProviderDep
 from .routers import (
@@ -27,8 +30,8 @@ from .routers import (
 def get_application() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # Base.metadata.create_all(engine)
         LoggerFactory.configure()
+        configure_mappers()
         yield
 
     app = FastAPI(swagger_ui_parameters={"docExpansion": "none"}, lifespan=lifespan)

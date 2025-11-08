@@ -1,8 +1,8 @@
-from dataclasses import asdict
 from ipaddress import IPv4Address
 
 from sqlalchemy import select
 
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
@@ -11,7 +11,6 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
 from ....domain.value_objects import UserProfile
-from ...models import User as UserModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
@@ -27,7 +26,13 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         return await self._get_entity(instance) if instance else None
 
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:
-        return UserModel(**asdict(entity))
+        return UserModel(
+            **entity.to_dict(exclude={"profile", "permissions", "two_factor"}),
+            ip=str(entity.profile.ip) if entity.profile.ip else None,
+            name=entity.profile.name,
+            email=entity.profile.email,
+            two_factor=entity.two_factor.secret,
+        )
 
     async def _model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(

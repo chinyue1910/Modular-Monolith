@@ -35,7 +35,7 @@ class Application(ApplicationModule, EventBus):
         parameters = {
             name: (
                 message
-                if param.annotation in {Command, Query, DomainEvent}
+                if issubclass(param.annotation, (Command, Query, DomainEvent))
                 else (
                     pagination
                     if param.annotation == PaginationQuery

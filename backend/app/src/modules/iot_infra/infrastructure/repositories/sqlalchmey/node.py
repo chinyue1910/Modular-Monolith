@@ -1,9 +1,14 @@
-from dataclasses import asdict
 from typing import overload
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
+from src.modules.identity.infrastructure.models import (
+    Role as RoleModel,
+)
+from src.modules.identity.infrastructure.models import (
+    User as UserModel,
+)
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -18,13 +23,7 @@ from ...models import (
     Plant as PlantModel,
 )
 from ...models import (
-    Role as RoleModel,
-)
-from ...models import (
     Tag as TagModel,
-)
-from ...models import (
-    User as UserModel,
 )
 
 
@@ -108,7 +107,11 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
 
-        return NodeModel(**asdict(entity), tags=tags, children=nodes)
+        return NodeModel(
+            **entity.to_dict(exclude={"tag_ids", "node_ids", "creator", "timestamp"}),
+            tags=tags,
+            children=nodes,
+        )
 
     async def _model_to_entity(self, model: NodeModel) -> NodeEntity:
         return NodeEntity(

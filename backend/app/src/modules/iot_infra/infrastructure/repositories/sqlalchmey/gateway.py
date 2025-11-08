@@ -1,9 +1,14 @@
-from dataclasses import asdict
 from ipaddress import IPv4Address
 from typing import overload
 
 from sqlalchemy import select
 
+from src.modules.identity.infrastructure.models import (
+    Role as RoleModel,
+)
+from src.modules.identity.infrastructure.models import (
+    User as UserModel,
+)
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -17,13 +22,7 @@ from ...models import (
     Plant as PlantModel,
 )
 from ...models import (
-    Role as RoleModel,
-)
-from ...models import (
     Tag as TagModel,
-)
-from ...models import (
-    User as UserModel,
 )
 
 
@@ -94,7 +93,7 @@ class SqlAlchemyGatewayRepository(
         stmt = select(TagModel).where(TagModel.id.in_(entity.tag_ids))
         tags = self._session.scalars(stmt).all()
 
-        return GatewayModel(**asdict(entity), tags=tags)
+        return GatewayModel(**entity.to_dict(exclude={"tag_ids", "timestamp"}), tags=tags)
 
     async def _model_to_entity(self, model: GatewayModel) -> GatewayEntity:
         return GatewayEntity(

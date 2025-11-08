@@ -1,21 +1,25 @@
-from dataclasses import asdict
 from typing import overload
 
 from sqlalchemy import and_, select
 
+from src.modules.identity.infrastructure.models import (
+    Role as RoleModel,
+)
+from src.modules.identity.infrastructure.models import (
+    User as UserModel,
+)
+from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-from src.modules.shared.domain.value_objects import TimestampMetaData
 
-from ....domain.entities import Plant as PlantEntity, Creator as CreatorEntity
+from ....domain.entities import Creator as CreatorEntity
+from ....domain.entities import Plant as PlantEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
 from ....infrastructure.models import Gateway as GatewayModel
 from ....infrastructure.models import Node as NodeModel
 from ....infrastructure.models import Plant as PlantModel
-from ....infrastructure.models import Role as RoleModel
-from ....infrastructure.models import User as UserModel
 
 
 class SqlAlchemyPlantRepository(
@@ -85,7 +89,17 @@ class SqlAlchemyPlantRepository(
         stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
         gateways = self._session.scalars(stmt).all()
         return PlantModel(
-            **asdict(entity),
+            **entity.to_dict(
+                exclude={
+                    "address",
+                    "location",
+                    "node_ids",
+                    "gateway_ids",
+                    "tag_ids",
+                    "creator",
+                    "timestamp",
+                }
+            ),
             country=entity.address.country,
             state=entity.address.state,
             city=entity.address.city,

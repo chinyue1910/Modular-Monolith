@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 
 from src.seedwork.application.providers import SingletonABCMeta
-from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.value_objects import NotifyMessage
 from .connection import ConnectionProvider

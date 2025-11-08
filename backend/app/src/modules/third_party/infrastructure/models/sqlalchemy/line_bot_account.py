@@ -4,14 +4,14 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from ...database import ThirdPartyBase
+from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:
     from .line_bot import LineBot
     from .line_account import LineAccount
 
 
-class LineBotAccount(ThirdPartyBase):
+class LineBotAccount(Base):
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
 
     line_bot_id: Mapped[UUID] = mapped_column(

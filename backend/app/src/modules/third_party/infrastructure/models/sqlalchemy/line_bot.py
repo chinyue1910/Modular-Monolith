@@ -3,20 +3,19 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.seedwork.infrastructure.database import OperationMixin, TimestampMixin
+from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
 from ....domain.value_object import RichMenuType
-from ...database import ThirdPartyBase
-from .plant_line_bot import PlantLineBot
 
 if TYPE_CHECKING:
+    from src.modules.iot_infra.infrastructure.models import Plant
+
     from .line_account import LineAccount
     from .line_bot_account import LineBotAccount
-    from .plant import Plant
     from .rich_menu import RichMenu
 
 
-class LineBot(ThirdPartyBase, TimestampMixin, OperationMixin):
+class LineBot(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     channel_id: Mapped[str] = mapped_column(unique=True, nullable=False)
     channel_name: Mapped[str] = mapped_column(nullable=False)
@@ -25,7 +24,7 @@ class LineBot(ThirdPartyBase, TimestampMixin, OperationMixin):
     verified_at: Mapped[datetime | None]
 
     plants: Mapped[list["Plant"]] = relationship(
-        back_populates="line_bots", secondary=PlantLineBot.__table__
+        back_populates="line_bots", secondary="plant_line_bots"
     )
     line_account_links: Mapped[list["LineBotAccount"]] = relationship(
         back_populates="line_bot",

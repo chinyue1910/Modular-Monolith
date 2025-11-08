@@ -1,14 +1,14 @@
-from dataclasses import asdict
-
+from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import (
     ScadaModule as ScadaModuleEntity,
+)
+from ....domain.entities import (
     ScadaModuleItem as ScadaModuleItemEntity,
 )
 from ....domain.repositories import ScadaModuleRepository
-from ...models import ScadaModule as ScadaModuleModel
-from src.seedwork.domain.value_objects import GenericUUID
+from ...models import ScadaModule as ScadaModuleModel, ScadaModuleItem as ScadaModuleItemModel
 
 
 class SqlAlchemyScadaModuleRepository(
@@ -17,7 +17,12 @@ class SqlAlchemyScadaModuleRepository(
     orm_model = ScadaModuleModel
 
     async def _entity_to_model(self, entity: ScadaModuleEntity) -> ScadaModuleModel:
-        return ScadaModuleModel(**asdict(entity))
+        return ScadaModuleModel(
+            **entity.to_dict(),
+            scada_module_items=[
+                ScadaModuleItemModel(**item.to_dict()) for item in entity.module_items
+            ],
+        )
 
     async def _model_to_entity(self, model: ScadaModuleModel) -> ScadaModuleEntity:
         return ScadaModuleEntity(

@@ -6,12 +6,6 @@ from enum import IntEnum, StrEnum
 
 
 class GenericUUID(UUID):
-    def __eq__(self, other):
-        return type(self) is type(other) and super().__eq__(other)
-
-    def __hash__(self):
-        return hash((type(self), super().__hash__()))
-
     @classmethod
     def next_id(cls):
         return cls(uuid4().hex)

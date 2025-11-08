@@ -1,10 +1,10 @@
-from dataclasses import asdict
 from ipaddress import IPv4Address
 from typing import overload
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
@@ -15,7 +15,6 @@ from ....domain.repositories import UserRepository
 from ....domain.value_objects import UserProfile
 from ...models import Role as RoleModel
 from ...models import User as UserModel
-from ...models import Plant as PlantModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
@@ -119,7 +118,13 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
-        return UserModel(**asdict(entity), roles=roles)
+        return UserModel(
+            **entity.to_dict(exclude={"profile", "permissions", "two_factor"}),
+            name=entity.profile.name,
+            email=entity.profile.email,
+            two_factor=entity.two_factor.secret,
+            roles=roles,
+        )
 
     async def _model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
