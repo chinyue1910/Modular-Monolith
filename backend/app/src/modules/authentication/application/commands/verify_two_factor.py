@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from ipaddress import IPv4Interface
+from ipaddress import IPv4Address
 
 from src.modules.authentication.application import authentication_module
 from src.modules.shared.application.providers import CacheProvider
@@ -13,7 +13,7 @@ from ..providers import OtpProvider, OAuth2Provider
 @dataclass
 class VerifyTwoFactorCommand(Command):
     code: str
-    ip: str
+    ip: IPv4Address
 
 
 @authentication_module.add(VerifyTwoFactorCommand)
@@ -27,12 +27,12 @@ async def verify_two_factor(
     current_user = await oauth2_provider.get_current_user()
 
     if otp_provider.verify_totp(current_user.two_factor.secret, command.code):
-        current_user.verify_two_factor(IPv4Interface(command.ip))
+        current_user.verify_two_factor(command.ip)
         return await user_repository.persist(current_user)
 
     otp_code = cache_provider.get(f"otp_verification:{current_user.profile.email}")
     if otp_code and otp_code == command.code:
-        current_user.verify_two_factor(IPv4Interface(command.ip))
+        current_user.verify_two_factor(command.ip)
         return await user_repository.persist(current_user)
 
     raise ApplicationException("兩階段驗證失敗。", 400)

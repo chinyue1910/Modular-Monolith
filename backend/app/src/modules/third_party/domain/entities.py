@@ -37,9 +37,11 @@ class User(AggregateRoot):
 @dataclass(kw_only=True)
 class LineAccount(Entity):
     line_id: str
-    remark: str | None = None
+    name: str
     active: bool = True
+    remark: str | None = None
     user_id: GenericUUID
+    created_at: datetime | None = None
 
 
 @dataclass(kw_only=True)
@@ -125,9 +127,9 @@ class LineBot(AggregateRoot):
             if existing_rich_menu.id == rich_menu.id:
                 existing_rich_menu.image = image_filename
 
-    def create_line_account(self, line_id: str, user_id: GenericUUID) -> None:
+    def create_line_account(self, line_id: str, name: str, user_id: GenericUUID) -> None:
         self.line_accounts.append(
-            LineAccount(id=GenericUUID.next_id(), line_id=line_id, user_id=user_id)
+            LineAccount(id=GenericUUID.next_id(), line_id=line_id, name=name, user_id=user_id)
         )
 
     def link_line_account(self, line_account: LineAccount) -> None:
@@ -135,10 +137,30 @@ class LineBot(AggregateRoot):
             LineAccount(
                 id=line_account.id,
                 line_id=line_account.line_id,
+                name=line_account.name,
+                active=line_account.active,
                 remark=line_account.remark,
                 user_id=line_account.user_id,
             )
         )
+
+    def update_line_account(
+        self,
+        line_account_id: GenericUUID,
+        active: bool,
+        remark: str | None = None,
+    ) -> None:
+        for existing_line_account in self.line_accounts:
+            if existing_line_account.id == line_account_id:
+                existing_line_account.active = active
+                existing_line_account.remark = remark
+
+    def unlink_line_account(self, line_account_id: GenericUUID) -> None:
+        self.line_accounts = [
+            existing_line_account
+            for existing_line_account in self.line_accounts
+            if existing_line_account.id != line_account_id
+        ]
 
     @staticmethod
     def create(

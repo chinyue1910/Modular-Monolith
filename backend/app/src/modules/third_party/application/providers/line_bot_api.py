@@ -49,3 +49,7 @@ class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
     @abstractmethod
     async def push_message(self, line_bot: LineBot, to: str, text: str) -> None:
         raise NotImplementedError()
+
+    @abstractmethod
+    async def get_profile(self, line_bot: LineBot, user_id: str) -> str:
+        raise NotImplementedError()

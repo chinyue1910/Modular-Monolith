@@ -4,6 +4,7 @@ from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
 from src.seedwork.domain.value_objects import ValueObject
+import re
 
 if TYPE_CHECKING:
     from .entities import Plant, Scada
@@ -26,6 +27,10 @@ class UserProfile(ValueObject):
     name: str
     email: str
     ip: IPv4Address | None = None
+
+    def __post_init__(self):
+        if re.fullmatch(r"[^@]+@[^@]+\.[^@]+", self.email) is None:
+            raise ValueError("電子郵件格式不正確。")
 
 
 @dataclass(kw_only=True, frozen=True)

@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 class LineAccount(Base, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     line_id: Mapped[str] = mapped_column(unique=True)
+    name: Mapped[str] = mapped_column(nullable=False)
+    active: Mapped[bool] = mapped_column(default=True, nullable=False)
     remark: Mapped[str | None]
 
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))

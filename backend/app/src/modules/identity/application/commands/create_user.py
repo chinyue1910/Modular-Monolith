@@ -8,6 +8,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import User
 from ...domain.repositories import UserRepository, RoleRepository
+import re
 
 
 @dataclass
@@ -17,6 +18,13 @@ class CreateUserCommand(Command):
     email: str
     password: str
     role_ids: list[GenericUUID] = field(default_factory=list)
+
+    def __post_init__(self):
+        if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.password) is None:
+            raise ApplicationException("密碼必須至少包含8個字元，且包含字母和數字。", 400)
+
+        if re.fullmatch(r"[^@]+@[^@]+\.[^@]+", self.email) is None:
+            raise ApplicationException("電子郵件格式不正確。", 400)
 
 
 @identity_module.add(CreateUserCommand)

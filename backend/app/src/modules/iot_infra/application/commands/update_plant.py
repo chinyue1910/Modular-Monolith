@@ -1,9 +1,10 @@
 from dataclasses import dataclass
 
-from src.seedwork.application.commands import Command
-from src.modules.iot_infra.application import iot_infra_module
-from src.seedwork.domain.value_objects import GenericUUID
 from src.modules.authentication.application.providers import OAuth2Provider
+from src.modules.iot_infra.application import iot_infra_module
+from src.seedwork.application.commands import Command
+from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import PlantRepository
 from ...domain.services import AccessPolicyService
@@ -20,6 +21,12 @@ class UpdatePlantCommand(Command):
     longitude: float | None = None
     latitude: float | None = None
     remark: str | None = None
+
+    def __post_init__(self):
+        if self.longitude and not (-180.0 <= self.longitude <= 180.0):
+            raise ApplicationException("Longitude must be between -180 and 180 degrees.", 400)
+        if self.latitude and not (-90.0 <= self.latitude <= 90.0):
+            raise ApplicationException("Latitude must be between -90 and 90 degrees.", 400)
 
 
 @iot_infra_module.add(UpdatePlantCommand)

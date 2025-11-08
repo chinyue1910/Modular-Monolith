@@ -3,9 +3,13 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, conlist
 
-from src.modules.third_party.domain.value_object import RichMenuType
+from src.modules.third_party.domain.value_object import Action, RichMenuType
 from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.third_party.domain.value_object import Action
+
+
+class PlantInfo(BaseModel):
+    id: GenericUUID = Field(..., description="案場 ID")
+    name: str = Field(..., description="案場名稱")
 
 
 class LineBotInfo(BaseModel):

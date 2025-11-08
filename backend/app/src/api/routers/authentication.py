@@ -63,7 +63,7 @@ async def verify_two_factor(
     ip: NginxDep,
     application: ApplicationDep,
 ):
-    command = VerifyTwoFactorCommand(code=code, ip=str(ip))
+    command = VerifyTwoFactorCommand(code=code, ip=ip)
     await application.execute_command(command)
 
 

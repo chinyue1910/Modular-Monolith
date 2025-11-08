@@ -3,8 +3,16 @@ from pydantic import BaseModel, Field
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .authentication import PermissionModuleItem
-from .plant_setting import PlantInfo
-from .scada_setting import ScadaInfo
+
+
+class ScadaInfo(BaseModel):
+    id: GenericUUID = Field(..., description="SCADA ID")
+    name: str = Field(..., description="SCADA 名稱")
+
+
+class PlantInfo(BaseModel):
+    id: GenericUUID = Field(..., description="案場 ID")
+    name: str = Field(..., description="案場名稱")
 
 
 class RoleInfo(BaseModel):

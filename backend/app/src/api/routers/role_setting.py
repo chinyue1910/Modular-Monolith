@@ -15,7 +15,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.plant_setting import PlantInfo
 from ..schemas.role_setting import (
     CreateRole,
     PermissionModuleItem,
@@ -23,6 +22,7 @@ from ..schemas.role_setting import (
     RoleResponse,
     ScadaInfo,
     UpdateRole,
+    PlantInfo,
 )
 
 module_item = Path(__file__).stem

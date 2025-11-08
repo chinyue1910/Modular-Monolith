@@ -5,8 +5,15 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from src.modules.identity.domain.value_objects import AlarmLevel
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .plant_setting import PlantInfo
-from .role_setting import RoleInfo
+
+class PlantInfo(BaseModel):
+    id: GenericUUID = Field(..., description="案場 ID")
+    name: str = Field(..., description="案場名稱")
+
+
+class RoleInfo(BaseModel):
+    id: GenericUUID = Field(..., description="角色 ID")
+    name: str = Field(..., description="角色名稱")
 
 
 class UserInfo(BaseModel):

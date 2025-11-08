@@ -31,8 +31,8 @@ from ..schemas.scada_setting import (
     ScadaModuleItemInfo,
     ScadaResponse,
     UpdateScada,
+    TagInfo,
 )
-from ..schemas.tag_setting import TagInfo
 
 module_item = Path(__file__).stem
 

@@ -17,6 +17,12 @@ class UpdateNodeCommand(Command):
     remark: str | None = None
     tag_ids: list[GenericUUID]
     node_ids: list[GenericUUID]
+    
+    def __post_init__(self):
+        if not len(self.tag_ids + self.node_ids):
+            raise ApplicationException(
+                detail="At least one tag or node must be associated with the node.", status_code=400
+            )
 
 
 @iot_infra_module.add(UpdateNodeCommand)

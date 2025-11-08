@@ -2,7 +2,11 @@ from pydantic import BaseModel, Field
 
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .tag_setting import TagInfo
+
+class TagInfo(BaseModel):
+    id: GenericUUID = Field(..., description="點位 ID")
+    name: str | None = Field(None, description="點位名稱")
+    topic: str = Field(..., description="點位主題")
 
 
 class NodeInfo(BaseModel):

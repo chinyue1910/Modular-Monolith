@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
@@ -5,13 +6,20 @@ from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import UserRepository
-from ..providers import PasswordProvider, OAuth2Provider
+from ..providers import OAuth2Provider, PasswordProvider
 
 
 @dataclass
 class UpdatePasswordCommand(Command):
     old_password: str
     new_password: str
+
+    def __post_init__(self):
+        if self.old_password == self.new_password:
+            raise ApplicationException("新密碼不可與舊密碼相同。", 400)
+
+        if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.new_password) is None:
+            raise ApplicationException("新密碼必須至少包含8個字元，且包含字母和數字。", 400)
 
 
 @authentication_module.add(UpdatePasswordCommand)

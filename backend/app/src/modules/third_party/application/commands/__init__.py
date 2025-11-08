@@ -9,3 +9,5 @@ from .verify_line_bot import VerifyLineBotCommand
 from .set_follower_rich_menu import SetFollowerRichMenuCommand
 from .member_binding import MemberBindingCommand
 from .account_link import AccountLinkCommand
+from .update_line_account import UpdateLineAccountCommand
+from .account_unlink import AccountUnlinkCommand

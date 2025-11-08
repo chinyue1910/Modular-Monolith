@@ -16,9 +16,8 @@ from src.modules.iot_infra.application.queries import (
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
-from ..schemas.group_node import CreateNode, NodeInfo, NodeResponse, UpdateNode
+from ..schemas.group_node import CreateNode, NodeInfo, NodeResponse, UpdateNode, TagInfo
 from ..schemas.paginate import PaginationResponse
-from ..schemas.tag_setting import TagInfo
 
 module_item = Path(__file__).stem
 

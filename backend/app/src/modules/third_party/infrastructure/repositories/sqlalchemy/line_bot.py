@@ -129,9 +129,11 @@ class SqlAlchemyLineBotRepository(
                 LineAccountEntity(
                     id=GenericUUID(line_account_link.line_account_id.hex),
                     line_id=line_account_link.line_account.line_id,
-                    remark=line_account_link.line_account.remark,
+                    name=line_account_link.line_account.name,
                     active=line_account_link.active,
+                    remark=line_account_link.line_account.remark,
                     user_id=GenericUUID(line_account_link.line_account.user_id.hex),
+                    created_at=line_account_link.line_account.created_at,
                 )
                 for line_account_link in model.line_account_links
             ],

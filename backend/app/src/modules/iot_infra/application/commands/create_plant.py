@@ -21,6 +21,12 @@ class CreatePlantCommand(Command):
     latitude: float | None = None
     remark: str | None = None
 
+    def __post_init__(self):
+        if self.longitude and not (-180.0 <= self.longitude <= 180.0):
+            raise ApplicationException("Longitude must be between -180 and 180 degrees.", 400)
+        if self.latitude and not (-90.0 <= self.latitude <= 90.0):
+            raise ApplicationException("Latitude must be between -90 and 90 degrees.", 400)
+
 
 @iot_infra_module.add(CreatePlantCommand)
 async def create_plant(

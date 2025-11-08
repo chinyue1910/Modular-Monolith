@@ -1,8 +1,10 @@
+import re
 from dataclasses import dataclass
 
-from src.modules.identity.application import identity_module
 from src.modules.authentication.application.providers import OAuth2Provider, PasswordProvider
+from src.modules.identity.application import identity_module
 from src.seedwork.application.commands import Command
+from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import UserRepository
@@ -13,6 +15,10 @@ from ...domain.services import AccessPolicyService
 class ResetPasswordCommand(Command):
     user_id: GenericUUID
     new_password: str
+    
+    def __post_init__(self):
+        if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.new_password) is None:
+            raise ApplicationException("新密碼必須至少包含8個字元，且包含字母和數字。", 400)
 
 
 @identity_module.add(ResetPasswordCommand)

@@ -42,14 +42,18 @@ async def account_link(
             text="帳號綁定失敗，請稍後再試。",
         )
 
-    line_bot.create_line_account(line_id=command.user_id, user_id=user.id)
+    display_name = await line_bot_api_provider.get_profile(
+        line_bot=line_bot, user_id=command.user_id
+    )
+
+    line_bot.create_line_account(line_id=command.user_id, name=display_name, user_id=user.id)
     await line_bot_repository.persist(line_bot)
 
     if line_bot.rich_menu_member:
         await line_bot_api_provider.set_rich_menu(
             line_bot=line_bot, user_id=command.user_id, rich_menu=line_bot.rich_menu_member
         )
-    return await line_bot_api_provider.push_message(
+    await line_bot_api_provider.push_message(
         line_bot=line_bot,
         to=command.user_id,
         text="帳號綁定成功！歡迎使用。",

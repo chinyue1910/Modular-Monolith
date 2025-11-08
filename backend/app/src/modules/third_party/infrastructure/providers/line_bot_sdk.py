@@ -275,3 +275,18 @@ class LineBotSDKProvider(LineBotAPIProvider):
                 raise HTTPException(
                     status_code=ex.status or 500, detail=f"推送訊息錯誤: {ex.reason}"
                 )
+
+    async def get_profile(self, line_bot: LineBot, user_id: str) -> str:
+        with ApiClient(
+            configuration=Configuration(access_token=line_bot.credentials.channel_access_token)
+        ) as api_client:
+            messaging_api = MessagingApi(api_client=api_client)
+
+            try:
+                profile_response = messaging_api.get_profile(user_id=user_id)
+                return profile_response.display_name
+
+            except ApiException as ex:
+                raise HTTPException(
+                    status_code=ex.status or 500, detail=f"取得使用者資料錯誤: {ex.reason}"
+                )

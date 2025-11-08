@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -20,6 +21,10 @@ class UpdateUserCommand(Command):
     email: str
     alarm_level: AlarmLevel | None = None
     role_ids: list[GenericUUID] = field(default_factory=list)
+    
+    def __post_init__(self):
+        if re.fullmatch(r"[^@]+@[^@]+\.[^@]+", self.email) is None:
+            raise ApplicationException("電子郵件格式不正確。", 400)
 
 
 @identity_module.add(UpdateUserCommand)
