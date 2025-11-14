@@ -1,14 +1,19 @@
-from dataclasses import asdict
-
 from ...domain.entities import User
 from ...domain.repositories import RoleRepository, UserRepository
-from ..dtos import UserDto, RoleDto, PlantDto
+from ..dtos import UserDto, PlantDto
+from .role import RoleAssembler
 
 
 class UserAssembler:
-    def __init__(self, role_repository: RoleRepository, user_repository: UserRepository):
+    def __init__(
+        self,
+        role_repository: RoleRepository,
+        user_repository: UserRepository,
+        role_assembler: RoleAssembler,
+    ):
         self._role_repository = role_repository
         self._user_repository = user_repository
+        self._role_assembler = role_assembler
 
     async def to_dto(self, user: User) -> UserDto:
         roles = await self._role_repository.get_by_ids(user.role_ids)
@@ -19,9 +24,14 @@ class UserAssembler:
         )
 
         return UserDto(
-            **asdict(user),
+            **user.to_dict(include={"id", "account", "created_by_id"}),
             name=user.profile.name,
+            email=user.profile.email,
             creator=creator.profile.name if creator else None,
-            roles=[RoleDto(**asdict(role)) for role in roles],
-            plants=[PlantDto(**asdict(plant)) for role in roles for plant in role.scope.plants],
+            roles=[await self._role_assembler.to_dto(role) for role in roles],
+            plants=[
+                PlantDto(**plant.to_dict(include={"id", "name"}))
+                for role in roles
+                for plant in role.scope.plants
+            ],
         )

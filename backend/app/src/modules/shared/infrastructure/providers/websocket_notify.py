@@ -28,7 +28,8 @@ class WebSocketNotifyProvider(NotifyProvider):
                 break
 
     async def send_personal_message(self, account: str, message: NotifyMessage) -> None:
-        await self._active_connections[account].send_json(json.dumps(asdict(message)))
+        if account in self._active_connections:
+            await self._active_connections[account].send_json(json.dumps(asdict(message)))
 
     async def send_broadcast_message(self, message: NotifyMessage) -> None:
         for connection in self._active_connections.values():

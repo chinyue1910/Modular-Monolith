@@ -1,5 +1,3 @@
-from dataclasses import asdict
-
 from ...domain.entities import Gateway
 from ...domain.repositories import PlantRepository
 from ..dtos import GatewayDto
@@ -13,8 +11,8 @@ class GatewayAssembler:
         plant = await self._plant_repository.get_by_id(gateway.plant_id)
 
         return GatewayDto(
-            **asdict(gateway),
-            plant_id=plant.id,  # type: ignore
+            **gateway.to_dict(exclude={"ip", "tag_ids", "timestamp"}),
+            ip=str(gateway.ip),
             plant_name=plant.name,  # type: ignore
             created_at=gateway.timestamp.created_at,
         )

@@ -44,7 +44,15 @@ async def get_all_roles(application: ApplicationDep, pagination: PaginationQuery
     return PaginationResponse[RoleInfo](
         **asdict(pagination),
         total=total,
-        items=[RoleInfo(**asdict(created_role)) for created_role in created_roles],
+        items=[
+            RoleInfo(
+                id=created_role.id,
+                name=created_role.name,
+                active=created_role.active,
+                creator=created_role.creator,
+            )
+            for created_role in created_roles
+        ],
     )
 
 
@@ -58,7 +66,10 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
     query = GetRoleQuery(role_id=role_id)
     role = await application.execute_query(query)
     return RoleResponse(
-        **asdict(role),
+        id=role.id,
+        name=role.name,
+        active=role.active,
+        creator=role.creator,
         permissions=[
             PermissionModuleItem(
                 operation_en=permission.operation_en_name,
@@ -70,8 +81,8 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
             )
             for permission in role.permissions
         ],
-        plants=[PlantInfo(**asdict(plant)) for plant in role.plants],
-        scadas=[ScadaInfo(**asdict(scada)) for scada in role.scadas],
+        plants=[PlantInfo(id=plant.id, name=plant.name) for plant in role.plants],
+        scadas=[ScadaInfo(id=scada.id, name=scada.name) for scada in role.scadas],
     )
 
 
@@ -84,7 +95,7 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
 async def get_plants(application: ApplicationDep):
     query = GetPlantsQuery()
     plants = await application.execute_query(query)
-    return [PlantInfo(**asdict(plant)) for plant in plants]
+    return [PlantInfo(id=plant.id, name=plant.name) for plant in plants]
 
 
 @router.get(
@@ -118,7 +129,7 @@ async def get_permissions(application: ApplicationDep):
 async def get_scadas(application: ApplicationDep):
     query = GetPlantScadasQuery()
     scadas = await application.execute_query(query)
-    return [ScadaInfo(**asdict(scada)) for scada in scadas]
+    return [ScadaInfo(id=scada.id, name=scada.name) for scada in scadas]
 
 
 @router.post(
@@ -126,7 +137,6 @@ async def get_scadas(application: ApplicationDep):
     summary="建立角色",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_role"]))],
     status_code=status.HTTP_201_CREATED,
-    response_model=RoleResponse,
 )
 async def create_role(data: CreateRole, application: ApplicationDep):
     command = CreateRoleCommand(
@@ -143,7 +153,7 @@ async def create_role(data: CreateRole, application: ApplicationDep):
     "/roles/{role_id}",
     summary="更新角色",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_role"]))],
-    response_model=RoleResponse,
+    status_code=status.HTTP_204_NO_CONTENT,  
 )
 async def update_role(role_id: GenericUUID, data: UpdateRole, application: ApplicationDep):
     command = UpdateRoleCommand(

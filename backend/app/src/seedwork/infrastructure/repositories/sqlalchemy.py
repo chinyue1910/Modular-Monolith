@@ -127,12 +127,13 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         if entity.id in self._identity_map:
             if self._identity_map[entity.id] is REMOVED:
                 raise EntityNotFoundException(repository=self, entity_id=entity.id)
-
             self._identity_map[entity.id] = REMOVED
 
-        instance = await self.get_by_id(entity.id)
+        stmt = select(self.orm_model).where(getattr(self.orm_model, "id") == entity.id)
+        instance = self._session.scalar(stmt)
         if not instance:
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
+
         self._session.delete(instance)
 
     async def restore(self, entity: TEntity):

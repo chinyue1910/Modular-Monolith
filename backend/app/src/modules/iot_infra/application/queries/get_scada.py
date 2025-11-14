@@ -1,4 +1,4 @@
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -7,6 +7,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..dtos import ScadaDto
+from ..assemblers import ScadaAssembler
 
 
 @dataclass
@@ -19,10 +20,11 @@ async def get_scada(
     query: GetScadaQuery,
     oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
+    scada_assembler: ScadaAssembler,
 ) -> ScadaDto:
     current_user = await oauth2_provider.get_current_user()
     scada = await access_policy_service.can_access_scada(
         scada_id=query.scada_id, current_user_id=current_user.id
     )
 
-    return ScadaDto(**asdict(scada), page=scada.route.page, path=scada.route.path)
+    return await scada_assembler.to_dto(scada)

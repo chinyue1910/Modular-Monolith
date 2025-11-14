@@ -7,13 +7,14 @@ from src.seedwork.domain.value_objects import GenericUUID
 from ...domain.events import RoleDeletedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.services import AccessPolicyService
-
+from src.modules.identity.application import identity_module
 
 @dataclass
 class DeleteRoleCommand(Command):
     role_id: GenericUUID
 
 
+@identity_module.add(DeleteRoleCommand)
 async def delete_role(
     command: DeleteRoleCommand,
     user_repository: UserRepository,

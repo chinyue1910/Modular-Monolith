@@ -3,7 +3,7 @@ from uuid import UUID
 
 import click
 from faker import Faker
-from sqlalchemy import select, text
+from sqlalchemy import select, text, insert
 from sqlalchemy.orm import Session
 from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
@@ -36,7 +36,6 @@ from src.modules.third_party.infrastructure.models import (
 from src.seedwork.domain.registries import PermissionRegistry
 from src.seedwork.infrastructure.database import Base, engine, get_session
 from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.identity.domain.value_objects import AlarmLevel
 
 fake = Faker()
 password_provider = PwdlibPasswordProvider()
@@ -169,42 +168,87 @@ async def init_fake_data(user: User, role: Role, session: Session):
     session.flush()
 
 
-async def init_plants(role: Role, session: Session):
-    session.add_all(
-        [
-            Plant(
-                id=GenericUUID.next_id(),
-                plant_uid=fake.uuid4(),
-                name=fake.company(),
-                country=fake.country(),
-                state=fake.state(),
-                city=fake.city(),
-                address=fake.address(),
-                longitude=fake.longitude(),
-                latitude=fake.latitude(),
-                scadas=[
-                    Scada(
-                        id=GenericUUID.next_id(),
-                        name=fake.company(),
-                        active=fake.boolean(),
-                        json_setting=fake.json(),
-                        page=fake.uri_page(),
-                        path=fake.uri_path(),
-                    )
-                    for _ in range(3)
-                ],
-            )
-            for _ in range(5)
-        ]
-    )
+async def init_tags(plants: list[Plant], session: Session):
+    for plant in plants:
+        session.add_all(
+            [
+                Tag(
+                    id=GenericUUID.next_id(),
+                    name=fake.name(),
+                    topic=f"{plant.plant_uid}/{plant.plant_uid}{slaver}{str(modicom).zfill(3)}/{fake.word()}",
+                    control=fake.boolean(),
+                    gateway_id=plant.gateways[0].id,
+                )
+                for modicom in range(1, 11)
+                for slaver in range(1, 11)
+            ]
+        )
 
     session.flush()
 
-    plants = session.scalars(select(Plant)).all()
+
+async def init_group_nodes(plants: list[Plant], session: Session):
+    for plant in plants:
+        session.add_all(
+            [
+                Node(
+                    id=GenericUUID.next_id(),
+                    name=fake.word(),
+                    plant_id=plant.id,
+                    tags=plant.tags,
+                )
+                for _ in range(5)
+            ]
+        )
+
+    session.flush()
+
+
+async def init_plants(role: Role, session: Session):
+    plants = [
+        Plant(
+            id=GenericUUID.next_id(),
+            plant_uid=fake.word().upper(),
+            name=fake.company(),
+            country=fake.country(),
+            state=fake.state(),
+            city=fake.city(),
+            address=fake.address(),
+            longitude=fake.longitude(),
+            latitude=fake.latitude(),
+            scadas=[
+                Scada(
+                    id=GenericUUID.next_id(),
+                    name=fake.company(),
+                    active=fake.boolean(),
+                    json_setting=fake.json(),
+                    page=fake.uri_page(),
+                    path=fake.uri_path(),
+                )
+                for _ in range(3)
+            ],
+            gateways=[
+                Gateway(
+                    id=GenericUUID.next_id(),
+                    name=fake.company(),
+                    client_id=fake.uuid4(),
+                    ip=fake.ipv4_public(),
+                )
+            ],
+        )
+        for _ in range(5)
+    ]
+    session.add_all(plants)
+
+    session.flush()
+
     for plant in plants:
         role.plants.append(plant)
         for scada in plant.scadas:
             role.scadas.append(scada)
+
+    await init_tags(plants=plants, session=session)
+    await init_group_nodes(plants=plants, session=session)
 
 
 async def init_roles(role: Role, session: Session):
@@ -227,7 +271,7 @@ async def init_roles(role: Role, session: Session):
     session.flush()
 
 
-async def link_all_plants_to_root_role(session: Session):
+async def link_all_to_root_role(session: Session):
     root_user = session.scalar(select(User).where(User.account == "root"))
     if not root_user:
         raise Exception("Root user not found")
@@ -242,6 +286,8 @@ async def link_all_plants_to_root_role(session: Session):
 
     for plant in plants:
         root_role.plants.append(plant)
+        for scada in plant.scadas:
+            root_role.scadas.append(scada)
 
 
 async def main():
@@ -261,7 +307,7 @@ async def main():
         for _ in range(3):
             session.info["user_id"] = root_user_id
             await init_admin(session=session)
-        await link_all_plants_to_root_role(session=session)
+        await link_all_to_root_role(session=session)
 
         session.commit()
 

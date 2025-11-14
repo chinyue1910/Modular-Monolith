@@ -23,7 +23,7 @@ class SMTPEmailProvider(EmailProvider):
         self._port = port
         self._user = user
         self._password = password
-        self._env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"))
+        self._env = Environment(loader=FileSystemLoader(Path(__file__).parents[1] / "templates"))
 
     def _send_email(
         self, to: str, subject: str, email_template: EmailProvider.EmailTemplate, **kwargs

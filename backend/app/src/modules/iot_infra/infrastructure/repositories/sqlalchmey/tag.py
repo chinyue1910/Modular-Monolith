@@ -99,6 +99,7 @@ class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEnti
             name=model.name,
             topic=model.topic,
             plant_uid=model.plant_uid,
+            tag_uid=model.tag_uid,
             control=model.control,
             remark=model.remark,
             gateway_id=GenericUUID(model.gateway_id.hex) if model.gateway_id else None,

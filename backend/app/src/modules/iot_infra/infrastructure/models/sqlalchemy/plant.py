@@ -34,22 +34,13 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
 
     roles: Mapped[list["Role"]] = relationship(back_populates="plants", secondary="role_plants")
     nodes: Mapped[list["Node"]] = relationship(
-        back_populates="plant",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
     scadas: Mapped[list["Scada"]] = relationship(
-        back_populates="plant",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
     gateways: Mapped[list["Gateway"]] = relationship(
-        back_populates="plant",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
     tags: Mapped[list["Tag"]] = relationship(
         back_populates="plant", primaryjoin="Tag.plant_uid == Plant.plant_uid"

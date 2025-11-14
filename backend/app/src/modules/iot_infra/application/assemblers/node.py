@@ -25,8 +25,7 @@ class NodeAssembler:
         nodes = await self._node_repository.get_by_ids(node.node_ids)
 
         return NodeDto(
-            **asdict(node),
-            plant_id=plant.id,  # type: ignore
+            **node.to_dict(exclude={"parent_id", "tag_ids", "node_ids", "creator", "timestamp"}),
             plant_name=plant.name,  # type: ignore
             tags=[await self._tag_assembler.to_dto(tag) for tag in tags],
             nodes=[await self.to_dto(node) for node in nodes],

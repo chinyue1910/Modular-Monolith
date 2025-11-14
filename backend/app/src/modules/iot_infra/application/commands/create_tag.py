@@ -44,7 +44,6 @@ async def create_tag(
     else:
         gateway = await gateway_repository.get_by_client_id(command.client_id)
         tag = Tag.create(
-            plant_uid=plant.plant_uid,
             name=command.name,
             topic=command.topic,
             control=command.control,

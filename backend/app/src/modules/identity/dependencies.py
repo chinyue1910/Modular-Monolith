@@ -5,9 +5,7 @@ from fastapi import Depends
 from .application.assemblers import UserAssembler, RoleAssembler, PermissionAssembler
 from .domain.repositories import RoleRepository, UserRepository
 from .domain.services import AccessPolicyService
-from .infrastructure.assemblers import UserAssemblerFactory, RoleAssemblerFactory
 from .infrastructure.repositories import SqlAlchemyRoleRepository, SqlAlchemyUserRepository
-from .infrastructure.services import AccessPolicy
 from src.seedwork.infrastructure.database import SessionDep
 
 
@@ -22,27 +20,29 @@ async def get_role_repository(session: SessionDep) -> SqlAlchemyRoleRepository:
 async def get_access_policy_service(
     user_repository: Annotated[UserRepository, Depends(get_user_repository)],
     role_repository: Annotated[RoleRepository, Depends(get_role_repository)],
-) -> AccessPolicy:
-    return AccessPolicy(
+) -> AccessPolicyService:
+    return AccessPolicyService(
         user_repository=user_repository,
         role_repository=role_repository,
-    )
-
-
-async def get_user_assembler(
-    role_repository: Annotated[RoleRepository, Depends(get_role_repository)],
-    user_repository: Annotated[UserRepository, Depends(get_user_repository)],
-) -> UserAssemblerFactory:
-    return UserAssemblerFactory(
-        role_repository=role_repository,
-        user_repository=user_repository,
     )
 
 
 async def get_role_assembler(
     user_repository: Annotated[UserRepository, Depends(get_user_repository)],
-) -> RoleAssemblerFactory:
-    return RoleAssemblerFactory(user_repository=user_repository)
+) -> RoleAssembler:
+    return RoleAssembler(user_repository=user_repository)
+
+
+async def get_user_assembler(
+    role_repository: Annotated[RoleRepository, Depends(get_role_repository)],
+    user_repository: Annotated[UserRepository, Depends(get_user_repository)],
+    role_assembler: Annotated[RoleAssembler, Depends(get_role_assembler)],
+) -> UserAssembler:
+    return UserAssembler(
+        role_repository=role_repository,
+        user_repository=user_repository,
+        role_assembler=role_assembler,
+    )
 
 
 async def get_permission_assembler() -> PermissionAssembler:

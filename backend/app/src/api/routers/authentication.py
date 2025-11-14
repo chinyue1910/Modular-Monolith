@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
@@ -120,7 +119,7 @@ async def verify_email(
 async def get_plants(application: ApplicationDep):
     query = GetPlantsQuery()
     plants = await application.execute_query(query)
-    return [PlantInfo(**asdict(plant)) for plant in plants]
+    return [PlantInfo(id=plant.id, name=plant.name) for plant in plants]
 
 
 @router.get(

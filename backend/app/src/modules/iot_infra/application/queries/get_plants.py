@@ -24,7 +24,7 @@ async def get_plants(
 
     if pagination is None:
         plants = await plant_repository.get_by_user_id(current_user.id)
-        return [PlantDto(**asdict(plant)) for plant in plants]
+        return [await plant_assembler.to_dto(plant) for plant in plants]
 
     total, plants = await plant_repository.get_by_user_id(
         current_user.id, page=pagination.page, size=pagination.size

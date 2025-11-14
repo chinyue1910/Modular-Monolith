@@ -22,9 +22,7 @@ async def verify_email(
     oauth2_provider: OAuth2Provider,
 ):
     current_user = await oauth2_provider.get_current_user()
-    verify_code = (
-        cache_provider.get(f"email_verification:{current_user.profile.email}") == command.code
-    )
+    verify_code = cache_provider.get(f"email_verification:{current_user.profile.email}")
 
     if not verify_code:
         raise ApplicationException("驗證碼不存在或已過期。", 400)

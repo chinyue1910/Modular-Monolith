@@ -79,7 +79,8 @@ class Tag(AggregateRoot):
     topic: str
     control: bool
     remark: str | None = None
-    plant_uid: str
+    plant_uid: str | None = None
+    tag_uid: str | None = None
     gateway_id: GenericUUID | None = None
     timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
 
@@ -97,7 +98,6 @@ class Tag(AggregateRoot):
 
     @staticmethod
     def create(
-        plant_uid: str,
         name: str,
         topic: str,
         control: bool,
@@ -108,7 +108,6 @@ class Tag(AggregateRoot):
             name=name,
             topic=topic,
             control=control,
-            plant_uid=plant_uid,
             gateway_id=gateway_id,
         )
         return tag

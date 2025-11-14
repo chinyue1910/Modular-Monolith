@@ -9,6 +9,7 @@ from ...domain.repositories import RoleRepository, UserRepository
 from src.modules.authentication.application.providers import OAuth2Provider
 from ...domain.events import RoleUpdatedEvent
 from ...domain.services import AccessPolicyService
+from src.modules.identity.application import identity_module
 
 
 @dataclass
@@ -21,6 +22,7 @@ class UpdateRoleCommand(Command):
     scada_ids: list[GenericUUID] = field(default_factory=list)
 
 
+@identity_module.add(UpdateRoleCommand)
 async def update_role(
     command: UpdateRoleCommand,
     user_repository: UserRepository,

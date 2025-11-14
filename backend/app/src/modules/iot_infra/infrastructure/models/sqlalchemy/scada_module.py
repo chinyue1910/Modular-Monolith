@@ -15,8 +15,5 @@ class ScadaModule(Base):
     module_zh_name: Mapped[str] = mapped_column(nullable=False, unique=True)
 
     scada_module_items: Mapped[list["ScadaModuleItem"]] = relationship(
-        back_populates="scada_module",
-        cascade="all, delete-orphan",
-        single_parent=True,
-        passive_deletes=True,
+        back_populates="scada_module", cascade="all, delete-orphan", passive_deletes=True
     )

@@ -24,6 +24,4 @@ class Gateway(Base, TimestampMixin):
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="gateways")
 
-    tags: Mapped[list["Tag"]] = relationship(
-        back_populates="gateway", single_parent=True, cascade="all, delete-orphan"
-    )
+    tags: Mapped[list["Tag"]] = relationship(back_populates="gateway", cascade="all, delete-orphan")

@@ -57,4 +57,4 @@ async def update_node(
     node.update_remark(command.remark)
     node.sync_tags(command.tag_ids)
     node.sync_nodes(command.node_ids)
-    await node_repository.add(node)
+    await node_repository.persist(node)

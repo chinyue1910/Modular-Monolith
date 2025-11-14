@@ -31,9 +31,6 @@ async def delete_user(
     if user.created_by_id is None:
         raise ApplicationException("無法刪除管理者。", 400)
 
-    if user.created_by_id == current_user.id and not current_user.is_root:
-        raise ApplicationException("無法刪除管理者。", 400)
-
     children = await user_repository.get_by_creator_id(user.id)
     for child in children:
         child.created_by_id = user.created_by_id

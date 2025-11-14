@@ -49,7 +49,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
             RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True)
         )
         instances = self._session.scalars(stmt).unique().all()
-        return [await self._model_to_entity(instance) for instance in instances]
+        return [await self._get_entity(instance) for instance in instances]
 
     async def _entity_to_model(self, entity: RoleEntity) -> RoleModel:
         stmt = select(PlantModel).where(

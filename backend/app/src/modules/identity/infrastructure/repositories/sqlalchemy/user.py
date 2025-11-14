@@ -119,7 +119,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
         return UserModel(
-            **entity.to_dict(exclude={"profile", "permissions", "two_factor"}),
+            **entity.to_dict(exclude={"profile", "two_factor", "role_ids"}),
             name=entity.profile.name,
             email=entity.profile.email,
             two_factor=entity.two_factor.secret,
@@ -138,5 +138,6 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
             two_factor=TwoFactorAuthSecret(secret=model.two_factor),
             password=model.password,
             alarm_level=model.alarm_level,
+            created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
             role_ids=[GenericUUID(role.id.hex) for role in model.active_roles],
         )

@@ -5,25 +5,29 @@ from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconne
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
 
+from src.modules.identity.infrastructure.models import *  # noqa: F403
+from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
 from src.modules.shared.application.providers import NotifyProvider
 from src.modules.shared.dependencies import ConnectionProviderDep
-from src.seedwork.domain.exceptions import DomainException, EntityNotFoundException
+from src.modules.third_party.infrastructure.models import *  # noqa: F403
+from src.seedwork.domain.exceptions import (
+    BusinessRuleValidationException,
+    DomainException,
+    EntityNotFoundException,
+)
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
-from src.modules.identity.infrastructure.models import *
-from src.modules.iot_infra.infrastructure.models import *
-from src.modules.third_party.infrastructure.models import *
 
 from .dependencies import DependencyProviderDep
 from .routers import (
     authentication_router,
-    role_setting_router,
-    user_manage_router,
-    plant_setting_router,
     gateway_setting_router,
-    line_bot_setting_router,
     group_node_router,
+    line_bot_setting_router,
+    plant_setting_router,
+    role_setting_router,
     scada_setting_router,
     tag_setting_router,
+    user_manage_router,
 )
 
 
@@ -56,8 +60,10 @@ app = get_application()
 
 @app.exception_handler(DomainException)
 @app.exception_handler(EntityNotFoundException)
+@app.exception_handler(BusinessRuleValidationException)
 async def service_exception_handler(
-    request: Request, exc: DomainException | EntityNotFoundException
+    request: Request,
+    exc: DomainException | EntityNotFoundException | BusinessRuleValidationException,
 ):
     logger.error(f"Domain error occurred: {exc.detail}")
     raise HTTPException(detail=exc.detail, status_code=exc.status_code)

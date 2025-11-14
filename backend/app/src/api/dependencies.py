@@ -8,6 +8,7 @@ from src.modules.authentication.dependencies import OAuth2ProviderDep
 from src.modules.shared.application.providers import CacheProvider, EventBus
 from src.seedwork.application.queries import PaginationQuery
 from src.seedwork.infrastructure.database import SessionDep
+from src.seedwork.domain.value_objects import GenericUUID
 
 from .infrastructure import Application, DependencyProvider, LineBotWebhookProcessor
 
@@ -57,6 +58,7 @@ def authenticate(module_item: str, permissions: list[str] = []):
     async def dependency(
         dependency_provider: DependencyProviderDep,
         oauth2_provider: OAuth2ProviderDep,
+        session: SessionDep,
     ):
         dependency_provider.add_dependency(OAuth2Provider, oauth2_provider)
 
@@ -66,19 +68,28 @@ def authenticate(module_item: str, permissions: list[str] = []):
 
         account = await oauth2_provider.get_account()
 
+        user_id: GenericUUID
+
         try:
             if cache_provider.get(f"user:{account}:permissions"):
                 module_item_permissions = cache_provider.get_set(f"user:{account}:permissions")
+                user_id = GenericUUID(cache_provider.get(f"user:{account}:id"))
             else:
                 current_user = await oauth2_provider.get_current_user()
+                user_id = current_user.id
                 module_item_permissions = set(current_user.permissions)
                 cache_provider.add_to_set(
                     f"user:{current_user.account}:permissions", *module_item_permissions
                 )
                 cache_provider.expire(f"user:{current_user.account}:permissions", 60 * 60 * 24)
+                cache_provider.set(
+                    f"user:{current_user.account}:id", current_user.id.hex, 60 * 60 * 24
+                )
+                cache_provider.expire(f"user:{current_user.account}:id", 60 * 60 * 24)
         except Exception:
             current_user = await oauth2_provider.get_current_user()
             module_item_permissions = set(current_user.permissions)
+            user_id = current_user.id
 
         if (
             len(permissions)
@@ -88,6 +99,8 @@ def authenticate(module_item: str, permissions: list[str] = []):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Permission denied"
             )
+
+        session.info["user_id"] = user_id
 
     return dependency
 

@@ -7,6 +7,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 @dataclass(kw_only=True)
 class PlantDto:
     id: GenericUUID
+    plant_uid: str
     name: str
     city: str | None = None
     country: str | None = None
@@ -14,6 +15,7 @@ class PlantDto:
     address: str | None = None
     longitude: float | None = None
     latitude: float | None = None
+    remark: str | None = None
     creator: str | None = None
     created_at: datetime
 
@@ -28,6 +30,8 @@ class ScadaDto:
     path: str | None = None
     creator: str | None = None
     created_at: datetime
+    plant_id: GenericUUID
+    plant_name: str
 
 
 @dataclass(kw_only=True)
@@ -52,6 +56,7 @@ class NodeDto:
     tags: list["TagDto"]
     nodes: list["NodeDto"]
     creator: str | None = None
+    remark: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -66,3 +71,20 @@ class TagDto:
     plant_name: str | None = None
     gateway_name: str
     created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(kw_only=True)
+class ScadaModuleItemDto:
+    id: GenericUUID
+    en_name: str
+    zh_name: str
+    image_name: str | None = None
+
+
+@dataclass(kw_only=True)
+class ScadaModuleDto:
+    id: GenericUUID
+    en_name: str
+    zh_name: str
+    module_items: list[ScadaModuleItemDto]

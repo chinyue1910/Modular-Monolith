@@ -1,14 +1,18 @@
+import re
 from dataclasses import dataclass, field
 
+from src.modules.authentication.application.providers import (
+    OAuth2Provider,
+    OtpProvider,
+    PasswordProvider,
+)
 from src.modules.identity.application import identity_module
-from src.modules.authentication.application.providers import OAuth2Provider, OtpProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import User
-from ...domain.repositories import UserRepository, RoleRepository
-import re
+from ...domain.repositories import RoleRepository, UserRepository
 
 
 @dataclass
@@ -32,6 +36,7 @@ async def create_user(
     command: CreateUserCommand,
     user_repository: UserRepository,
     role_repository: RoleRepository,
+    password_provider: PasswordProvider,
     otp_provider: OtpProvider,
     oauth2_provider: OAuth2Provider,
 ):
@@ -50,7 +55,7 @@ async def create_user(
         name=command.name,
         email=command.email,
         two_factor=otp_provider.create_secret(),
-        password=command.password,
+        password=password_provider.hash_password(command.password),
         role_ids=command.role_ids,
         created_by_id=current_user.id,
     )

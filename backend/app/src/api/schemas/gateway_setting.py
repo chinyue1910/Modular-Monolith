@@ -21,7 +21,6 @@ class GatewayResponse(GatewayInfo):
     plant_id: GenericUUID = Field(..., description="案場 ID")
     plant_name: str = Field(description="案場名稱")
     created_at: datetime = Field(..., description="建立時間")
-    creator: str | None = Field(None, description="建立者")
 
     model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
 

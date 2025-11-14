@@ -1,5 +1,3 @@
-from dataclasses import asdict
-
 from ...domain.entities import Plant
 from ..dtos import PlantDto
 
@@ -7,7 +5,7 @@ from ..dtos import PlantDto
 class PlantAssembler:
     async def to_dto(self, plant: Plant) -> PlantDto:
         return PlantDto(
-            **asdict(plant),
+            **plant.to_dict(include={"id", "plant_uid", "name", "remark"}),
             city=plant.address.city,
             country=plant.address.country,
             state=plant.address.state,

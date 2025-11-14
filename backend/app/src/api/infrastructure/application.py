@@ -35,10 +35,11 @@ class Application(ApplicationModule, EventBus):
         parameters = {
             name: (
                 message
-                if issubclass(param.annotation, (Command, Query, DomainEvent))
+                if isinstance(param.annotation, type)
+                and issubclass(param.annotation, (Command, Query, DomainEvent))
                 else (
                     pagination
-                    if param.annotation == PaginationQuery
+                    if param.annotation == PaginationQuery | None
                     else self._dependency_provider.get_dependency(param.annotation)
                 )
             )
@@ -61,9 +62,10 @@ class Application(ApplicationModule, EventBus):
             if isinstance(dependency, GenericRepository)
         ]
 
-        result = handler(**parameters)
         if asyncio.iscoroutinefunction(handler):
             result = await handler(**parameters)
+        else:
+            result = handler(**parameters)
 
         for repository_dependency in repository_dependencies:
             for domain_event in await repository_dependency.collect_events():

@@ -1,11 +1,9 @@
 from dataclasses import dataclass
-from src.modules.shared.domain.value_objects import FileObject
-import mimetypes
-import io
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import StorageProvider
+from src.modules.shared.domain.value_objects import FileObject
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 

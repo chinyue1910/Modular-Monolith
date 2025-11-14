@@ -13,8 +13,6 @@ if TYPE_CHECKING:
     from .node import Node
     from .plant import Plant
 
-    from src.modules.identity.infrastructure.models import User
-
 
 class Tag(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)

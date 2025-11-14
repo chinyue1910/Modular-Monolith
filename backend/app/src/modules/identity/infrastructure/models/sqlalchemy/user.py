@@ -36,10 +36,7 @@ class User(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     )
 
     line_accounts: Mapped[list["LineAccount"]] = relationship(
-        back_populates="user",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
 
     children: Mapped[list["User"]] = relationship(foreign_keys="User.created_by_id", join_depth=1)

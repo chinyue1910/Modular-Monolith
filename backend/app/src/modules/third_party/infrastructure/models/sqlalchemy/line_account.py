@@ -23,10 +23,7 @@ class LineAccount(Base, TimestampMixin):
     user: Mapped["User"] = relationship(back_populates="line_accounts")
 
     line_bot_links: Mapped[list["LineBotAccount"]] = relationship(
-        back_populates="line_account",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="line_account", cascade="all, delete-orphan", passive_deletes=True
     )
 
     @property

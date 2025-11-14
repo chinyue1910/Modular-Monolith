@@ -7,6 +7,8 @@ class DomainException(Exception):
 class BusinessRuleValidationException(DomainException):
     def __init__(self, rule):
         self.rule = rule
+        self.detail = f"Business rule violated: {str(rule)}"
+        self.status_code = 400
 
     def __str__(self):
         return str(self.rule)

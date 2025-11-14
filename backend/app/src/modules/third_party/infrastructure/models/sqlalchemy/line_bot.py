@@ -27,16 +27,10 @@ class LineBot(Base, TimestampMixin, OperationMixin):
         back_populates="line_bots", secondary="plant_line_bots"
     )
     line_account_links: Mapped[list["LineBotAccount"]] = relationship(
-        back_populates="line_bot",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="line_bot", cascade="all, delete-orphan", passive_deletes=True
     )
     rich_menus: Mapped[list["RichMenu"]] = relationship(
-        back_populates="line_bot",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        single_parent=True,
+        back_populates="line_bot", cascade="all, delete-orphan", passive_deletes=True
     )
 
     @property

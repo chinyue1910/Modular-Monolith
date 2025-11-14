@@ -20,12 +20,12 @@ from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
 from ..schemas.user_manage import (
     CreateUser,
-    PlantInfo,
     ResetPassword,
     RoleInfo,
     UpdateUser,
     UserInfo,
     UserResponse,
+    PlantInfo,
 )
 
 module_item = Path(__file__).stem
@@ -36,24 +36,24 @@ router = APIRouter(
 
 
 @router.get(
-    "users",
+    "/users",
     summary="取得全部帳號資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PaginationResponse[UserInfo],
 )
-async def get_all_users(
-    application: ApplicationDep, pagination: PaginationQueryDep, user_id: GenericUUID
-):
-    query = GetDescendantsQuery(user_id=user_id)
+async def get_all_users(application: ApplicationDep, pagination: PaginationQueryDep):
+    query = GetDescendantsQuery()
     total, users = await application.execute_query(query, pagination)
     return PaginationResponse[UserInfo](
         **asdict(pagination),
         total=total,
         items=[
             UserInfo(
-                **asdict(user),
-                plants=[PlantInfo(**asdict(plant)) for plant in user.plants],
-                roles=[RoleInfo(**asdict(role)) for role in user.roles],
+                id=user.id,
+                account=user.account,
+                name=user.name,
+                plants=[PlantInfo(id=plant.id, name=plant.name) for plant in user.plants],
+                roles=[RoleInfo(id=role.id, name=role.name) for role in user.roles],
             )
             for user in users
         ],
@@ -70,27 +70,25 @@ async def get_single_user(user_id: GenericUUID, application: ApplicationDep):
     query = GetUserQuery(user_id=user_id)
     user = await application.execute_query(query)
     return UserResponse(
-        **asdict(user),
-        plants=[PlantInfo(**asdict(plant)) for plant in user.plants],
-        roles=[RoleInfo(**asdict(role)) for role in user.roles],
+        id=user.id,
+        account=user.account,
+        name=user.name,
+        email=user.email,
+        plants=[PlantInfo(id=plant.id, name=plant.name) for plant in user.plants],
+        roles=[RoleInfo(id=role.id, name=role.name) for role in user.roles],
     )
 
 
 @router.get(
-    "users/{user_id}/assignable_roles",
-    summary="取得帳號可授權的角色",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    "/created_roles",
+    summary="取得所有角色資訊",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_user"]))],
     response_model=list[RoleInfo],
 )
-async def get_allowable_roles(user_id: GenericUUID, application: ApplicationDep):
-    query = GetUserQuery(user_id=user_id)
-    user = await application.execute_query(query)
-    if not user.created_by_id:
-        return []
-
-    query = GetCreatedRolesQuery(user_id=user.created_by_id)
+async def get_all_roles(application: ApplicationDep):
+    query = GetCreatedRolesQuery()
     created_roles = await application.execute_query(query)
-    return [RoleInfo(**asdict(role)) for role in created_roles]
+    return [RoleInfo(id=created_role.id, name=created_role.name) for created_role in created_roles]
 
 
 @router.post(
@@ -108,6 +106,23 @@ async def create_user(data: CreateUser, application: ApplicationDep):
         role_ids=data.role_ids,
     )
     await application.execute_command(command)
+
+
+@router.get(
+    "users/{user_id}/assignable_roles",
+    summary="取得帳號可授權的角色",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_user"]))],
+    response_model=list[RoleInfo],
+)
+async def get_allowable_roles(user_id: GenericUUID, application: ApplicationDep):
+    query = GetUserQuery(user_id=user_id)
+    user = await application.execute_query(query)
+    if not user.created_by_id:
+        return []
+
+    query = GetCreatedRolesQuery(user_id=user.created_by_id)
+    created_roles = await application.execute_query(query)
+    return [RoleInfo(id=role.id, name=role.name) for role in created_roles]
 
 
 @router.patch(

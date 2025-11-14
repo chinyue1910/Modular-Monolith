@@ -35,7 +35,16 @@ async def get_plant_scadas(
             else await scada_repository.get_by_user_id(current_user.id)
         )
         return [
-            ScadaDto(**asdict(scada), page=scada.route.page, path=scada.route.path)
+            ScadaDto(
+                id=scada.id,
+                name=scada.name,
+                active=scada.active,
+                json_setting=scada.json_setting,
+                creator=scada.creator.name if scada.creator else None,
+                created_at=scada.timestamp.created_at,
+                page=scada.route.page,
+                path=scada.route.path,
+            )
             for scada in scadas
         ]
 
@@ -49,5 +58,15 @@ async def get_plant_scadas(
         )
     )
     return total, [
-        ScadaDto(**asdict(scada), page=scada.route.page, path=scada.route.path) for scada in scadas
+        ScadaDto(
+            id=scada.id,
+            name=scada.name,
+            active=scada.active,
+            json_setting=scada.json_setting,
+            creator=scada.creator.name if scada.creator else None,
+            created_at=scada.timestamp.created_at,
+            page=scada.route.page,
+            path=scada.route.path,
+        )
+        for scada in scadas
     ]

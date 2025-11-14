@@ -41,6 +41,7 @@ class UserDto:
     id: GenericUUID
     account: str
     name: str
+    email: str
     created_by_id: GenericUUID | None = None
     creator: str | None = None
     roles: list[RoleDto] = field(default_factory=list)

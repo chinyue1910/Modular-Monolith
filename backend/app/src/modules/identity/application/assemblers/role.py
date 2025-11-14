@@ -1,5 +1,3 @@
-from dataclasses import asdict
-
 from src.seedwork.domain.registries import PermissionRegistry
 
 from ...domain.entities import Role
@@ -25,7 +23,7 @@ class RoleAssembler:
         )
 
         return RoleDto(
-            **asdict(role),
+            **role.to_dict(include={"id", "name", "active"}),
             creator=creator.profile.name if creator else None,
             permissions=[
                 PermissionDto(
@@ -38,6 +36,10 @@ class RoleAssembler:
                 )
                 for permission in permissions
             ],
-            plants=[PlantDto(**asdict(plant)) for plant in role.scope.plants],
-            scadas=[ScadaDto(**asdict(scada)) for scada in role.scope.scadas],
+            plants=[
+                PlantDto(**plant.to_dict(include={"id", "name"})) for plant in role.scope.plants
+            ],
+            scadas=[
+                ScadaDto(**scada.to_dict(include={"id", "name"})) for scada in role.scope.scadas
+            ],
         )
