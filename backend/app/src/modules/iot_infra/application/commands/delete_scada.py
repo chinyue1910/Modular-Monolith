@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -11,7 +11,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteScadaCommand(Command):
-    scada_id: GenericUUID
+    scada_id: GenericUUID = field(metadata={"description": "The ID of the SCADA system to be deleted"})
 
 
 @iot_infra_module.add(DeleteScadaCommand)

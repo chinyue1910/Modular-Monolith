@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -13,7 +13,9 @@ from ..dtos import NodeDto
 
 @dataclass
 class GetPlantNodesQuery(Query[list[NodeDto]]):
-    plant_id: GenericUUID | None = None
+    plant_id: GenericUUID | None = field(
+        default=None, metadata={"description": "The ID of the plant to filter nodes"}
+    )
 
 
 @iot_infra_module.add(GetPlantNodesQuery)

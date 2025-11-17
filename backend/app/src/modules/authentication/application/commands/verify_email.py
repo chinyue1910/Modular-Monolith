@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
 from src.modules.shared.application.providers import CacheProvider
@@ -11,7 +11,7 @@ from ..providers import OAuth2Provider
 
 @dataclass
 class VerifyEmailCommand(Command):
-    code: str
+    code: str = field(metadata={"description": "The verification code sent to the user's email"})
 
 
 @authentication_module.add(VerifyEmailCommand)

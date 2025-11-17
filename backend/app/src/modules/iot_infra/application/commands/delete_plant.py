@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
@@ -14,7 +14,7 @@ from src.modules.shared.application.providers import EventBus
 
 @dataclass
 class DeletePlantCommand(Command):
-    plant_id: GenericUUID
+    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to be deleted"})
 
 
 @iot_infra_module.add(DeletePlantCommand)

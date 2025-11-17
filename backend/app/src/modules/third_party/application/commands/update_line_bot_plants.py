@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,8 +12,10 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateLineBotPlantsCommand(Command):
-    line_bot_id: GenericUUID
-    plant_ids: list[GenericUUID]
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    plant_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of plant IDs"}
+    )
 
 
 @third_party_module.add(UpdateLineBotPlantsCommand)

@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
 from src.seedwork.application.commands import Command
@@ -11,8 +11,8 @@ from ..providers import OAuth2Provider, PasswordProvider
 
 @dataclass
 class UpdatePasswordCommand(Command):
-    old_password: str
-    new_password: str
+    old_password: str = field(metadata={"description": "The user's current password"})
+    new_password: str = field(metadata={"description": "The user's new password"})
 
     def __post_init__(self):
         if self.old_password == self.new_password:

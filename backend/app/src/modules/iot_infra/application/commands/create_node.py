@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -13,11 +13,17 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class CreateNodeCommand(Command):
-    plant_id: GenericUUID
-    name: str
-    remark: str | None = None
-    tag_ids: list[GenericUUID]
-    node_ids: list[GenericUUID]
+    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant"})
+    name: str = field(metadata={"description": "The name of the node"})
+    remark: str | None = field(
+        default=None, metadata={"description": "Optional remark for the node"}
+    )
+    tag_ids: list[GenericUUID] = field(
+        metadata={"description": "List of tag IDs associated with the node"}
+    )
+    node_ids: list[GenericUUID] = field(
+        metadata={"description": "List of node IDs associated with the node"}
+    )
 
     def __post_init__(self):
         if not len(self.tag_ids + self.node_ids):

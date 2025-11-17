@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
@@ -9,9 +9,10 @@ from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.services import AccessPolicyService
 from src.modules.identity.application import identity_module
 
+
 @dataclass
 class DeleteRoleCommand(Command):
-    role_id: GenericUUID
+    role_id: GenericUUID = field(metadata={"description": "The ID of the role to delete"})
 
 
 @identity_module.add(DeleteRoleCommand)

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,11 +12,13 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class CreateScadaCommand(Command):
-    plant_id: GenericUUID
-    name: str
-    active: bool = True
-    page: str
-    path: str
+    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant"})
+    name: str = field(metadata={"description": "The name of the SCADA system"})
+    active: bool = field(
+        default=True, metadata={"description": "Whether the SCADA system is active"}
+    )
+    page: str = field(metadata={"description": "The page of the SCADA system"})
+    path: str = field(metadata={"description": "The path of the SCADA system"})
 
 
 @iot_infra_module.add(CreateScadaCommand)

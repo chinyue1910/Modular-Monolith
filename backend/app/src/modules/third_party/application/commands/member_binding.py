@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.commands import Command
@@ -10,10 +10,10 @@ from ..providers import LineBotAPIProvider
 
 @dataclass(kw_only=True)
 class MemberBindingCommand(Command):
-    channel_id: str
-    reply_token: str
-    user_id: str
-    base_url: str
+    channel_id: str = field(metadata={"description": "The channel ID of the Line Bot"})
+    reply_token: str = field(metadata={"description": "The reply token from Line"})
+    user_id: str = field(metadata={"description": "The user ID of the Line account"})
+    base_url: str = field(metadata={"description": "The base URL for reply"})
 
 
 @third_party_module.add(MemberBindingCommand)

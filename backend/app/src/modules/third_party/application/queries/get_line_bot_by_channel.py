@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.queries import Query
@@ -11,7 +11,7 @@ from ...domain.repositories import LineBotRepository
 
 @dataclass(kw_only=True)
 class GetLineBotByChannelQuery(Query[LineBotDTO]):
-    channel_id: str
+    channel_id: str = field(metadata={"description": "The channel ID of the Line Bot"})
 
 
 @third_party_module.add(GetLineBotByChannelQuery)

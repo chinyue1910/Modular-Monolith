@@ -10,12 +10,20 @@ from .value_objects import UserProfile
 
 @dataclass(kw_only=True)
 class User(AggregateRoot):
-    account: str
-    profile: UserProfile
-    password: str
-    two_factor: TwoFactorAuthSecret
-    verified_at: datetime | None = None
-    permissions: list[str] = field(default_factory=list, repr=False)
+    account: str = field(metadata={"description": "Unique account identifier"})
+    profile: UserProfile = field(metadata={"description": "User profile"})
+    password: str = field(metadata={"description": "Hashed password"})
+    two_factor: TwoFactorAuthSecret = field(
+        metadata={"description": "Two-factor authentication secret"}
+    )
+    verified_at: datetime | None = field(
+        default=None, metadata={"description": "Timestamp when the user's email was verified"}
+    )
+    permissions: list[str] = field(
+        default_factory=list,
+        repr=False,
+        metadata={"description": "List of permissions assigned to the user"},
+    )
 
     @property
     def is_root(self) -> bool:

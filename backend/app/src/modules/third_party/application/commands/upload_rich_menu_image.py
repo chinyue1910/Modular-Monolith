@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.shared.domain.value_objects import FileObject
@@ -14,9 +14,13 @@ from ..providers import LineBotAPIProvider
 
 @dataclass(kw_only=True)
 class UploadRichMenuImageCommand(Command):
-    line_bot_id: GenericUUID
-    rich_menu_id: GenericUUID
-    rich_menu_image: FileObject
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    rich_menu_id: GenericUUID = field(
+        metadata={"description": "The ID of the rich menu to upload image for"}
+    )
+    rich_menu_image: FileObject = field(
+        metadata={"description": "The image file for the rich menu"}
+    )
 
 
 @third_party_module.add(UploadRichMenuImageCommand)

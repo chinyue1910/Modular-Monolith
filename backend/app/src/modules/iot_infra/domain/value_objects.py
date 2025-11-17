@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 
 from src.seedwork.domain.value_objects import ValueObject
@@ -6,16 +6,16 @@ from src.seedwork.domain.value_objects import ValueObject
 
 @dataclass(kw_only=True, frozen=True)
 class Address(ValueObject):
-    country: str | None = None
-    state: str | None = None
-    city: str | None = None
-    address: str | None = None
+    country: str | None = field(default=None, metadata={"description": "Country"})
+    state: str | None = field(default=None, metadata={"description": "State or Province"})
+    city: str | None = field(default=None, metadata={"description": "City"})
+    address: str | None = field(default=None, metadata={"description": "Street Address"})
 
 
 @dataclass(kw_only=True, frozen=True)
 class Geolocation(ValueObject):
-    longitude: float | None = None
-    latitude: float | None = None
+    longitude: float | None = field(default=None, metadata={"description": "Longitude"})
+    latitude: float | None = field(default=None, metadata={"description": "Latitude"})
 
     def __post_init__(self):
         if self.longitude is not None and not (-180 <= self.longitude <= 180):
@@ -26,9 +26,9 @@ class Geolocation(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class MQTTTopic(ValueObject):
-    TOPIC_REGEX = r"^([\w-]+)/([\w-]+)/([\w-]+)$"
+    TOPIC_REGEX: str = field(default=r"^([\w-]+)/([\w-]+)/([\w-]+)$", init=False)
 
-    topic: str
+    topic: str = field(metadata={"description": "The MQTT topic string"})
 
     def __post_init__(self):
         if not re.match(self.TOPIC_REGEX, self.topic):
@@ -58,5 +58,5 @@ class MQTTTopic(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class UiRoute(ValueObject):
-    page: str
-    path: str
+    page: str = field(metadata={"description": "The UI page name"})
+    path: str = field(metadata={"description": "The UI route path"})

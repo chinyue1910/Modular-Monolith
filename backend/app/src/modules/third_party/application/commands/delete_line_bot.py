@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -11,7 +11,9 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class DeleteLineBotCommand(Command):
-    line_bot_id: GenericUUID
+    line_bot_id: GenericUUID = field(
+        metadata={"description": "The ID of the Line Bot to be deleted"}
+    )
 
 
 @third_party_module.add(DeleteLineBotCommand)

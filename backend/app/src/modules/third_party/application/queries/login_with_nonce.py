@@ -1,7 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
-from src.modules.authentication.application.providers import PasswordProvider, TokenProvider
+from src.modules.authentication.application.providers import PasswordProvider
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 
@@ -11,8 +11,8 @@ import base64
 
 @dataclass
 class LoginWithNonceQuery(Query[str]):
-    account: str
-    password: str
+    account: str = field(metadata={"description": "The account of the user"})
+    password: str = field(metadata={"description": "The password of the user"})
 
 
 @authentication_module.add(LoginWithNonceQuery)

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import StorageProvider
@@ -12,8 +12,8 @@ from src.modules.shared.domain.value_objects import FileObject
 
 @dataclass(kw_only=True)
 class GetScadaModuleImageQuery(Query[FileObject]):
-    scada_module_id: GenericUUID
-    image_id: str
+    scada_module_id: GenericUUID = field(metadata={"description": "The ID of the SCADA module"})
+    image_id: str = field(metadata={"description": "The ID of the image to retrieve"})
 
 
 @iot_infra_module.add(GetScadaModuleImageQuery)

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.shared.domain.value_objects import FileObject
@@ -13,8 +13,8 @@ from ..providers import LineBotAPIProvider
 
 @dataclass(kw_only=True)
 class GetRichMenuImageQuery(Query[FileObject]):
-    line_bot_id: GenericUUID
-    rich_menu_id: GenericUUID
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    rich_menu_id: GenericUUID = field(metadata={"description": "The ID of the rich menu"})
 
 
 @third_party_module.add(GetRichMenuImageQuery)

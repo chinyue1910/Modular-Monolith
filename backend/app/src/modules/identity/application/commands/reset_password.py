@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider, PasswordProvider
 from src.modules.identity.application import identity_module
@@ -13,9 +13,11 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class ResetPasswordCommand(Command):
-    user_id: GenericUUID
-    new_password: str
-    
+    user_id: GenericUUID = field(
+        metadata={"description": "The ID of the user to reset password for"}
+    )
+    new_password: str = field(metadata={"description": "The new password for the user"})
+
     def __post_init__(self):
         if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.new_password) is None:
             raise ApplicationException("新密碼必須至少包含8個字元，且包含字母和數字。", 400)

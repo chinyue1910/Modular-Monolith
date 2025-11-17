@@ -24,9 +24,9 @@ class AlarmLevelMapper(StrEnum):
 
 @dataclass(kw_only=True, frozen=True)
 class UserProfile(ValueObject):
-    name: str
-    email: str
-    ip: IPv4Address | None = None
+    name: str = field(metadata={"description": "User name"})
+    email: str = field(metadata={"description": "User email"})
+    ip: IPv4Address | None = field(default=None, metadata={"description": "User IP address"})
 
     def __post_init__(self):
         if re.fullmatch(r"[^@]+@[^@]+\.[^@]+", self.email) is None:

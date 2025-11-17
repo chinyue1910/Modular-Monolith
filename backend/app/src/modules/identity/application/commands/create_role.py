@@ -12,11 +12,11 @@ from ...domain.repositories import RoleRepository
 
 @dataclass
 class CreateRoleCommand(Command):
-    name: str
-    active: bool = True
-    permissions: list[str] = field(default_factory=list)
-    plant_ids: list[GenericUUID] = field(default_factory=list)
-    scada_ids: list[GenericUUID] = field(default_factory=list)
+    name: str = field(metadata={"description": "The name of the role"})
+    active: bool = field(default=True, metadata={"description": "Whether the role is active"})
+    permissions: list[str] = field(default_factory=list, metadata={"description": "List of permissions"})
+    plant_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "List of plant IDs"})
+    scada_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "List of SCADA IDs"})
 
 
 @identity_module.add(CreateRoleCommand)

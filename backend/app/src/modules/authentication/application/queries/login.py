@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
@@ -12,8 +12,8 @@ from ..providers import PasswordProvider, TokenProvider
 
 @dataclass
 class LoginQuery(Query[LoginOutput]):
-    account: str
-    password: str
+    account: str = field(metadata={"description": "The user's account"})
+    password: str = field(metadata={"description": "The user's password"})
 
 
 @authentication_module.add(LoginQuery)

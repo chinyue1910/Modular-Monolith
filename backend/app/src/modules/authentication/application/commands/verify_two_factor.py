@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
 from src.modules.authentication.application import authentication_module
@@ -12,8 +12,8 @@ from ..providers import OtpProvider, OAuth2Provider
 
 @dataclass
 class VerifyTwoFactorCommand(Command):
-    code: str
-    ip: IPv4Address
+    code: str = field(metadata={"description": "The two-factor authentication code"})
+    ip: IPv4Address = field(metadata={"description": "The user's IP address"})
 
 
 @authentication_module.add(VerifyTwoFactorCommand)

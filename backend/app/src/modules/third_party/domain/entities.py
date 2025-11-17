@@ -11,24 +11,32 @@ from .value_object import Credentials, RichMenuType
 
 @dataclass(kw_only=True)
 class RichMenu(Entity):
-    rich_menu_id: str
-    rich_menu_setting: str
-    image: str | None = None
-    rich_menu_type: RichMenuType | None = None
+    rich_menu_id: str = field(metadata={"description": "The ID of the rich menu"})
+    rich_menu_setting: str = field(metadata={"description": "The setting of the rich menu"})
+    image: str | None = field(default=None, metadata={"description": "The image of the rich menu"})
+    rich_menu_type: RichMenuType | None = field(
+        default=None, metadata={"description": "The type of the rich menu"}
+    )
 
 
 @dataclass(kw_only=True)
 class Plant(Entity):
-    name: str | None = None
+    name: str | None = field(default=None, metadata={"description": "The name of the plant"})
 
 
 @dataclass(kw_only=True)
 class User(AggregateRoot):
-    name: str
-    password: str
-    two_factor: TwoFactorAuthSecret
-    verified_at: datetime | None = None
-    plants: list[Plant] = field(default_factory=list)
+    name: str = field(metadata={"description": "The name of the user"})
+    password: str = field(metadata={"description": "The hashed password of the user"})
+    two_factor: TwoFactorAuthSecret = field(
+        metadata={"description": "The two-factor authentication secret of the user"}
+    )
+    verified_at: datetime | None = field(
+        default=None, metadata={"description": "The verification timestamp"}
+    )
+    plants: list[Plant] = field(
+        default_factory=list, metadata={"description": "The plants of the user"}
+    )
 
     @property
     def is_root(self) -> bool:
@@ -41,22 +49,38 @@ class User(AggregateRoot):
 
 @dataclass(kw_only=True)
 class LineAccount(Entity):
-    line_id: str
-    name: str
-    active: bool = True
-    remark: str | None = None
-    user_id: GenericUUID
-    created_at: datetime | None = None
+    line_id: str = field(metadata={"description": "The Line ID of the account"})
+    name: str = field(metadata={"description": "The name of the Line account"})
+    active: bool = field(default=True, metadata={"description": "Whether the account is active"})
+    remark: str | None = field(
+        default=None, metadata={"description": "The remark for the Line account"}
+    )
+    user_id: GenericUUID = field(metadata={"description": "The ID of the associated user"})
+    created_at: datetime | None = field(
+        default=None, metadata={"description": "The creation timestamp"}
+    )
 
 
 @dataclass(kw_only=True)
 class LineBot(AggregateRoot):
-    credentials: Credentials
-    verified_at: datetime | None = None
-    created_by_id: GenericUUID | None = None
-    plants: list[Plant] = field(default_factory=list)
-    rich_menus: list[RichMenu] = field(default_factory=list)
-    line_accounts: list[LineAccount] = field(default_factory=list)
+    credentials: Credentials = field(metadata={"description": "The credentials of the Line Bot"})
+    verified_at: datetime | None = field(
+        default=None, metadata={"description": "The verification timestamp"}
+    )
+    created_by_id: GenericUUID | None = field(
+        default=None, metadata={"description": "The ID of the user who created the Line Bot"}
+    )
+    plants: list[Plant] = field(
+        default_factory=list, metadata={"description": "The plants associated with the Line Bot"}
+    )
+    rich_menus: list[RichMenu] = field(
+        default_factory=list,
+        metadata={"description": "The rich menus associated with the Line Bot"},
+    )
+    line_accounts: list[LineAccount] = field(
+        default_factory=list,
+        metadata={"description": "The line accounts associated with the Line Bot"},
+    )
 
     @property
     def is_verified(self) -> bool:

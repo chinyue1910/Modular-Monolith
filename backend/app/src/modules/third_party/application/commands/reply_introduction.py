@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.commands import Command
@@ -10,9 +10,9 @@ from ..providers import LineBotAPIProvider
 
 @dataclass(kw_only=True)
 class ReplyIntroductionCommand(Command):
-    channel_id: str
-    reply_token: str
-    host: str
+    channel_id: str = field(metadata={"description": "The channel ID"})
+    reply_token: str = field(metadata={"description": "The reply token"})
+    host: str = field(metadata={"description": "The host URL for static resources"})
 
 
 @third_party_module.add(ReplyIntroductionCommand)

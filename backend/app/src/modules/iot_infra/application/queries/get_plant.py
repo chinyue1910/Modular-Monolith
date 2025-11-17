@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
@@ -12,7 +12,7 @@ from ..assemblers import PlantAssembler
 
 @dataclass
 class GetPlantQuery(Query[PlantDto]):
-    plant_id: GenericUUID
+    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to retrieve"})
 
 
 @iot_infra_module.add(GetPlantQuery)

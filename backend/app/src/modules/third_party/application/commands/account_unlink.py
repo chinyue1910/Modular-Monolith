@@ -1,8 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.commands import Command
-from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import LineBotRepository
@@ -12,8 +11,10 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class AccountUnlinkCommand(Command):
-    line_bot_id: GenericUUID
-    line_account_id: GenericUUID
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line Bot"})
+    line_account_id: GenericUUID = field(
+        metadata={"description": "The ID of the Line Account to unlink"}
+    )
 
 
 @third_party_module.add(AccountUnlinkCommand)

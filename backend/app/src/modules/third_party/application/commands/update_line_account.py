@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,10 +12,12 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateLineAccountCommand(Command):
-    line_bot_id: GenericUUID
-    line_account_id: GenericUUID
-    active: bool
-    remark: str | None = None
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    line_account_id: GenericUUID = field(metadata={"description": "The ID of the Line account"})
+    active: bool = field(metadata={"description": "Whether the Line account is active"})
+    remark: str | None = field(
+        metadata={"description": "The new remark for the Line account"}, default=None
+    )
 
 
 @third_party_module.add(UpdateLineAccountCommand)

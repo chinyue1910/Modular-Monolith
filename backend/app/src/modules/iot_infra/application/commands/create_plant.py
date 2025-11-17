@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
@@ -11,15 +11,21 @@ from ...domain.repositories import PlantRepository
 
 @dataclass(kw_only=True)
 class CreatePlantCommand(Command):
-    plant_uid: str
-    name: str
-    country: str | None = None
-    state: str | None = None
-    city: str | None = None
-    address: str | None = None
-    longitude: float | None = None
-    latitude: float | None = None
-    remark: str | None = None
+    plant_uid: str = field(metadata={"description": "The unique identifier for the plant"})
+    name: str = field(metadata={"description": "The name of the plant"})
+    country: str | None = field(default=None, metadata={"description": "The country of the plant"})
+    state: str | None = field(default=None, metadata={"description": "The state of the plant"})
+    city: str | None = field(default=None, metadata={"description": "The city of the plant"})
+    address: str | None = field(default=None, metadata={"description": "The address of the plant"})
+    longitude: float | None = field(
+        default=None, metadata={"description": "The longitude of the plant"}
+    )
+    latitude: float | None = field(
+        default=None, metadata={"description": "The latitude of the plant"}
+    )
+    remark: str | None = field(
+        default=None, metadata={"description": "Optional remark for the plant"}
+    )
 
     def __post_init__(self):
         if self.longitude and not (-180.0 <= self.longitude <= 180.0):

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
@@ -12,7 +12,9 @@ from ..dtos import RoleDto
 
 @dataclass
 class GetCreatedRolesQuery(Query[list[RoleDto]]):
-    user_id: GenericUUID | None = None
+    user_id: GenericUUID | None = field(
+        default=None, metadata={"description": "The ID of the user whose created roles to retrieve"}
+    )
 
 
 @identity_module.add(GetCreatedRolesQuery)

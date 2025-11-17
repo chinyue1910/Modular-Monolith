@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.third_party.application import third_party_module
@@ -7,15 +7,16 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
-from ...domain.value_object import RichMenuType
 from ..providers import LineBotAPIProvider
 from ...domain.repositories import LineBotRepository
 
 
 @dataclass(kw_only=True)
 class CreateRichMenuCommand(Command):
-    line_bot_id: GenericUUID
-    rich_menu_setting: str
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line Bot"})
+    rich_menu_setting: str = field(
+        metadata={"description": "The rich menu settings in JSON format"}
+    )
 
 
 @third_party_module.add(CreateRichMenuCommand)

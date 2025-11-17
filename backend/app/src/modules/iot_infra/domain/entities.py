@@ -11,32 +11,42 @@ from .value_objects import Address, Geolocation, UiRoute
 
 @dataclass(kw_only=True)
 class Creator(Entity):
-    name: str | None = None
+    name: str | None = field(default=None, metadata={"description": "The name of the creator"})
 
 
 @dataclass(kw_only=True)
 class ScadaModuleItem(Entity):
-    en_name: str
-    zh_name: str
-    image_name: str | None = None
+    en_name: str = field(metadata={"description": "English name"})
+    zh_name: str = field(metadata={"description": "Chinese name"})
+    image_name: str | None = field(
+        default=None, metadata={"description": "The name of the image representing the module item"}
+    )
 
 
 @dataclass(kw_only=True)
 class ScadaModule(AggregateRoot):
-    en_name: str
-    zh_name: str
-    module_items: list[ScadaModuleItem] = field(default_factory=list, repr=False)
+    en_name: str = field(metadata={"description": "English name"})
+    zh_name: str = field(metadata={"description": "Chinese name"})
+    module_items: list[ScadaModuleItem] = field(
+        default_factory=list, repr=False, metadata={"description": "List of module items"}
+    )
 
 
 @dataclass(kw_only=True)
 class Scada(AggregateRoot):
-    name: str
-    active: bool
-    json_setting: str | None = None
-    route: UiRoute
-    plant_id: GenericUUID
-    creator: Creator | None = None
-    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
+    name: str = field(metadata={"description": "Name of the SCADA system"})
+    active: bool = field(metadata={"description": "Is the SCADA system active"})
+    json_setting: str | None = field(
+        default=None, metadata={"description": "JSON configuration settings for the SCADA system"}
+    )
+    route: UiRoute = field(metadata={"description": "UI route information for the SCADA system"})
+    plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
+    creator: Creator | None = field(
+        default=None, repr=False, metadata={"description": "Creator information"}
+    )
+    timestamp: TimestampMetaData = field(
+        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+    )
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -74,14 +84,24 @@ class Scada(AggregateRoot):
 
 @dataclass(kw_only=True)
 class Tag(AggregateRoot):
-    name: str
-    topic: str
-    control: bool
-    remark: str | None = None
-    plant_uid: str | None = None
-    tag_uid: str | None = None
-    gateway_id: GenericUUID | None = None
-    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
+    name: str = field(metadata={"description": "Tag name"})
+    topic: str = field(metadata={"description": "Tag topic"})
+    control: bool = field(metadata={"description": "Is control enabled for the tag"})
+    remark: str | None = field(
+        default=None, metadata={"description": "Remark or description for the tag"}
+    )
+    plant_uid: str | None = field(
+        default=None, metadata={"description": "Plant UID associated with the tag"}
+    )
+    tag_uid: str | None = field(
+        default=None, metadata={"description": "Tag UID associated with the tag"}
+    )
+    gateway_id: GenericUUID | None = field(
+        default=None, metadata={"description": "ID of the associated gateway"}
+    )
+    timestamp: TimestampMetaData = field(
+        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+    )
 
     def enable_control(self) -> None:
         self.control = True
@@ -113,14 +133,26 @@ class Tag(AggregateRoot):
 
 @dataclass(kw_only=True)
 class Node(AggregateRoot):
-    name: str
-    remark: str | None = None
-    plant_id: GenericUUID
-    parent_id: GenericUUID | None = None
-    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    creator: Creator | None = None
-    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
+    name: str = field(metadata={"description": "Node name"})
+    remark: str | None = field(
+        default=None, metadata={"description": "Remark or description for the node"}
+    )
+    plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
+    parent_id: GenericUUID | None = field(
+        default=None, metadata={"description": "ID of the parent node"}
+    )
+    tag_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of tag IDs"}
+    )
+    node_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
+    )
+    creator: Creator | None = field(
+        default=None, repr=False, metadata={"description": "Creator information"}
+    )
+    timestamp: TimestampMetaData = field(
+        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+    )
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -156,14 +188,20 @@ class Node(AggregateRoot):
 
 @dataclass(kw_only=True)
 class Gateway(AggregateRoot):
-    name: str
-    vendor: str | None = None
-    description: str | None = None
-    client_id: str
-    ip: IPv4Address
-    plant_id: GenericUUID
-    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
+    name: str = field(metadata={"description": "Gateway name"})
+    vendor: str | None = field(default=None, metadata={"description": "Vendor of the gateway"})
+    description: str | None = field(
+        default=None, metadata={"description": "Description of the gateway"}
+    )
+    client_id: str = field(metadata={"description": "Client ID of the gateway"})
+    ip: IPv4Address = field(metadata={"description": "IP address of the gateway"})
+    plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
+    tag_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of tag IDs"}
+    )
+    timestamp: TimestampMetaData = field(
+        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+    )
 
     def rename(self, new_name: str) -> None:
         self.name = new_name
@@ -190,16 +228,28 @@ class Gateway(AggregateRoot):
 
 @dataclass(kw_only=True)
 class Plant(AggregateRoot):
-    plant_uid: str
-    name: str
-    address: Address
-    location: Geolocation
-    node_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    gateway_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    tag_ids: list[GenericUUID] = field(default_factory=list, repr=False)
-    remark: str | None = None
-    creator: Creator | None = None
-    timestamp: TimestampMetaData = field(default_factory=TimestampMetaData)
+    plant_uid: str = field(metadata={"description": "Unique identifier for the plant"})
+    name: str = field(metadata={"description": "Name of the plant"})
+    address: Address = field(metadata={"description": "Address of the plant"})
+    location: Geolocation = field(metadata={"description": "Geolocation of the plant"})
+    node_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of node IDs"}
+    )
+    gateway_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of gateway IDs"}
+    )
+    tag_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of tag IDs"}
+    )
+    remark: str | None = field(
+        default=None, metadata={"description": "Remark or description for the plant"}
+    )
+    creator: Creator | None = field(
+        default=None, repr=False, metadata={"description": "Creator information"}
+    )
+    timestamp: TimestampMetaData = field(
+        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+    )
 
     def rename(self, new_name: str) -> None:
         self.name = new_name

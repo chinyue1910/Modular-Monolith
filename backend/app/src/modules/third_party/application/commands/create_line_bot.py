@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,11 +12,13 @@ from ...domain.repositories import LineBotRepository, UserRepository
 
 @dataclass(kw_only=True)
 class CreateLineBotCommand(Command):
-    channel_id: str
-    channel_name: str
-    channel_secret: str
-    channel_access_token: str
-    plant_ids: list[GenericUUID]
+    channel_id: str = field(metadata={"description": "The channel ID"})
+    channel_name: str = field(metadata={"description": "The channel name"})
+    channel_secret: str = field(metadata={"description": "The channel secret"})
+    channel_access_token: str = field(metadata={"description": "The channel access token"})
+    plant_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of plant IDs"}
+    )
 
 
 @third_party_module.add(CreateLineBotCommand)

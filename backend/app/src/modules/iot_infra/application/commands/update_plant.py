@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
@@ -12,15 +12,25 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class UpdatePlantCommand(Command):
-    plant_id: GenericUUID
-    name: str
-    country: str | None = None
-    state: str | None = None
-    city: str | None = None
-    address: str | None = None
-    longitude: float | None = None
-    latitude: float | None = None
-    remark: str | None = None
+    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to be updated"})
+    name: str = field(metadata={"description": "The new name of the plant"})
+    country: str | None = field(
+        default=None, metadata={"description": "The new country of the plant"}
+    )
+    state: str | None = field(default=None, metadata={"description": "The new state of the plant"})
+    city: str | None = field(default=None, metadata={"description": "The new city of the plant"})
+    address: str | None = field(
+        default=None, metadata={"description": "The new address of the plant"}
+    )
+    longitude: float | None = field(
+        default=None, metadata={"description": "The new longitude of the plant"}
+    )
+    latitude: float | None = field(
+        default=None, metadata={"description": "The new latitude of the plant"}
+    )
+    remark: str | None = field(
+        default=None, metadata={"description": "The new remark of the plant"}
+    )
 
     def __post_init__(self):
         if self.longitude and not (-180.0 <= self.longitude <= 180.0):

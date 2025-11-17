@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
@@ -12,9 +12,9 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UploadScadaImageCommand(Command):
-    scada_id: GenericUUID
-    image_id: str
-    file: FileObject
+    scada_id: GenericUUID = field(metadata={"description": "The ID of the SCADA system"})
+    image_id: str = field(metadata={"description": "The ID of the image to be uploaded"})
+    file: FileObject = field(metadata={"description": "The image file to be uploaded"})
 
 
 @iot_infra_module.add(UploadScadaImageCommand)

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,12 +12,16 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateNodeCommand(Command):
-    node_id: GenericUUID
-    name: str
-    remark: str | None = None
-    tag_ids: list[GenericUUID]
-    node_ids: list[GenericUUID]
-    
+    node_id: GenericUUID = field(metadata={"description": "The ID of the node to be updated"})
+    name: str = field(metadata={"description": "The new name of the node"})
+    remark: str | None = field(metadata={"description": "The new remark of the node"}, default=None)
+    tag_ids: list[GenericUUID] = field(
+        metadata={"description": "List of tag IDs associated with the node"}
+    )
+    node_ids: list[GenericUUID] = field(
+        metadata={"description": "List of child node IDs associated with the node"}
+    )
+
     def __post_init__(self):
         if not len(self.tag_ids + self.node_ids):
             raise ApplicationException(

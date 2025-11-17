@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
 from src.seedwork.application.commands import Command
@@ -14,10 +14,10 @@ from ...domain.entities import Gateway
 
 @dataclass(kw_only=True)
 class CreateGatewayCommand(Command):
-    client_id: str
-    username: str
-    peername: IPv4Address
-    topic: str
+    client_id: str = field(metadata={"description": "The client ID of the gateway"})
+    username: str = field(metadata={"description": "The name of the gateway"})
+    peername: IPv4Address = field(metadata={"description": "The IP address of the gateway"})
+    topic: str = field(metadata={"description": "The MQTT topic associated with the gateway"})
 
 
 @iot_infra_module.add(CreateGatewayCommand)

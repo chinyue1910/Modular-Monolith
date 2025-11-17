@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.commands import Command
@@ -10,8 +10,8 @@ from ..providers import LineBotAPIProvider
 
 @dataclass(kw_only=True)
 class ToggleRichMenuCommand(Command):
-    channel_id: str
-    user_id: str
+    channel_id: str = field(metadata={"description": "The channel ID of the Line Bot"})
+    user_id: str = field(metadata={"description": "The user ID of the Line account"})
 
 
 @third_party_module.add(ToggleRichMenuCommand)

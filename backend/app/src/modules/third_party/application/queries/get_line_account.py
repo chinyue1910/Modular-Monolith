@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,8 +12,8 @@ from ..dtos import LineAccountDTO
 
 @dataclass(kw_only=True)
 class GetLineAccountQuery(Query[LineAccountDTO]):
-    line_bot_id: GenericUUID
-    line_account_id: GenericUUID
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    line_account_id: GenericUUID = field(metadata={"description": "The ID of the Line account"})
 
 
 @third_party_module.add(GetLineAccountQuery)

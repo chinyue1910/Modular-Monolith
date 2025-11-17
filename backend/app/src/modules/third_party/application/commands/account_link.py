@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.commands import Command
@@ -10,10 +10,10 @@ from ..providers import LineBotAPIProvider
 
 @dataclass(kw_only=True)
 class AccountLinkCommand(Command):
-    channel_id: str
-    user_id: str
-    success: bool
-    two_factor_secret: str
+    channel_id: str = field(metadata={"description": "The channel ID of the Line bot"})
+    user_id: str = field(metadata={"description": "The Line user ID"})
+    success: bool = field(metadata={"description": "Whether the account link was successful"})
+    two_factor_secret: str = field(metadata={"description": "The two-factor authentication secret"})
 
 
 @third_party_module.add(AccountLinkCommand)

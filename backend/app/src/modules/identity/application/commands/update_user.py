@@ -16,12 +16,16 @@ from ...domain.value_objects import AlarmLevel
 
 @dataclass
 class UpdateUserCommand(Command):
-    user_id: GenericUUID
-    name: str
-    email: str
-    alarm_level: AlarmLevel | None = None
-    role_ids: list[GenericUUID] = field(default_factory=list)
-    
+    user_id: GenericUUID = field(metadata={"description": "The ID of the user to update"})
+    name: str = field(metadata={"description": "The name of the user"})
+    email: str = field(metadata={"description": "The email of the user"})
+    alarm_level: AlarmLevel | None = field(
+        default=None, metadata={"description": "The alarm level of the user"}
+    )
+    role_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of role IDs"}
+    )
+
     def __post_init__(self):
         if re.fullmatch(r"[^@]+@[^@]+\.[^@]+", self.email) is None:
             raise ApplicationException("電子郵件格式不正確。", 400)

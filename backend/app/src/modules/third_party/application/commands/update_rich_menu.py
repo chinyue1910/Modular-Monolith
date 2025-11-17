@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.third_party.application import third_party_module
@@ -14,9 +14,9 @@ from ...domain.repositories import LineBotRepository
 
 @dataclass(kw_only=True)
 class UpdateRichMenuCommand(Command):
-    line_bot_id: GenericUUID
-    rich_menu_id: GenericUUID
-    rich_menu_type: RichMenuType
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    rich_menu_id: GenericUUID = field(metadata={"description": "The ID of the rich menu to be set"})
+    rich_menu_type: RichMenuType = field(metadata={"description": "The type of the rich menu"})
 
 
 @third_party_module.add(UpdateRichMenuCommand)

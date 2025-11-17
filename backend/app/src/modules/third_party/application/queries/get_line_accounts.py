@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.third_party.application import third_party_module
@@ -11,7 +11,7 @@ from ..dtos import LineAccountDTO
 
 @dataclass(kw_only=True)
 class GetLineAccountsQuery(Query[list[LineAccountDTO]]):
-    line_bot_id: GenericUUID
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
 
 
 @third_party_module.add(GetLineAccountsQuery)
@@ -27,7 +27,10 @@ async def get_line_accounts(
     )
 
     if pagination is None:
-        return [LineAccountDTO(**line_account.to_dict(exclude={"user_id"})) for line_account in line_bot.line_accounts]
+        return [
+            LineAccountDTO(**line_account.to_dict(exclude={"user_id"}))
+            for line_account in line_bot.line_accounts
+        ]
 
     total = len(line_bot.line_accounts)
     return total, [

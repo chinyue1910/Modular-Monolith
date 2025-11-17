@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.third_party.application import third_party_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,12 +12,16 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateLineBotCommand(Command):
-    line_bot_id: GenericUUID
-    channel_id: str
-    channel_name: str
-    channel_secret: str
-    channel_access_token: str
-    plant_ids: list[GenericUUID]
+    line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
+    channel_id: str = field(metadata={"description": "The channel ID of the Line Bot"})
+    channel_name: str = field(metadata={"description": "The channel name of the Line Bot"})
+    channel_secret: str = field(metadata={"description": "The channel secret of the Line Bot"})
+    channel_access_token: str = field(
+        metadata={"description": "The channel access token of the Line Bot"}
+    )
+    plant_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of plant IDs"}
+    )
 
 
 @third_party_module.add(UpdateLineBotCommand)

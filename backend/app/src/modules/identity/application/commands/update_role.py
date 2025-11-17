@@ -14,12 +14,12 @@ from src.modules.identity.application import identity_module
 
 @dataclass
 class UpdateRoleCommand(Command):
-    role_id: GenericUUID
-    name: str
-    active: bool = True
-    permissions: list[str] = field(default_factory=list)
-    plant_ids: list[GenericUUID] = field(default_factory=list)
-    scada_ids: list[GenericUUID] = field(default_factory=list)
+    role_id: GenericUUID = field(metadata={"description": "The ID of the role to update"})
+    name: str = field(metadata={"description": "The name of the role"})
+    active: bool = field(default=True, metadata={"description": "Whether the role is active"})
+    permissions: list[str] = field(default_factory=list, metadata={"description": "List of permissions"})
+    plant_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "List of plant IDs"})
+    scada_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "List of SCADA IDs"})
 
 
 @identity_module.add(UpdateRoleCommand)

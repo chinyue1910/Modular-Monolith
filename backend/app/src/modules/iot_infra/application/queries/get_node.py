@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,7 +12,7 @@ from ..dtos import NodeDto
 
 @dataclass
 class GetNodeQuery(Query[NodeDto]):
-    node_id: GenericUUID
+    node_id: GenericUUID = field(metadata={"description": "The ID of the node to retrieve"})
 
 
 @iot_infra_module.add(GetNodeQuery)

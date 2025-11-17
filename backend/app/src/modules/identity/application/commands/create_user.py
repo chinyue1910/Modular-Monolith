@@ -17,11 +17,13 @@ from ...domain.repositories import RoleRepository, UserRepository
 
 @dataclass
 class CreateUserCommand(Command):
-    account: str
-    name: str
-    email: str
-    password: str
-    role_ids: list[GenericUUID] = field(default_factory=list)
+    account: str = field(metadata={"description": "The account of the user"})
+    name: str = field(metadata={"description": "The name of the user"})
+    email: str = field(metadata={"description": "The email of the user"})
+    password: str = field(metadata={"description": "The password of the user"})
+    role_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of role IDs"}
+    )
 
     def __post_init__(self):
         if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.password) is None:

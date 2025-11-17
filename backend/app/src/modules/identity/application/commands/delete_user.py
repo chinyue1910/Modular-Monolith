@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.modules.identity.application import identity_module
 from src.modules.authentication.application.providers import OAuth2Provider
@@ -12,7 +12,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteUserCommand(Command):
-    user_id: GenericUUID
+    user_id: GenericUUID = field(metadata={"description": "The ID of the user to delete"})
 
 
 @identity_module.add(DeleteUserCommand)

@@ -10,21 +10,25 @@ from .value_objects import AlarmLevel, RoleScope, UserProfile
 
 @dataclass(kw_only=True)
 class Scada(Entity):
-    name: str | None = None
-    plant_id: GenericUUID | None = None
+    name: str | None = field(default=None, metadata={"description": "Name of the SCADA system"})
+    plant_id: GenericUUID | None = field(
+        default=None, metadata={"description": "Associated plant ID"}
+    )
 
 
 @dataclass(kw_only=True)
 class Plant(Entity):
-    name: str | None = None
+    name: str | None = field(default=None, metadata={"description": "Name of the plant"})
 
 
 @dataclass(kw_only=True)
 class Role(AggregateRoot):
-    name: str
-    active: bool
-    created_by_id: GenericUUID | None = None
-    scope: RoleScope
+    name: str = field(metadata={"description": "Role name"})
+    active: bool = field(metadata={"description": "Is the role active"})
+    created_by_id: GenericUUID | None = field(
+        default=None, metadata={"description": "ID of the user who created the role"}
+    )
+    scope: RoleScope = field(metadata={"description": "Scope of the role"})
 
     def change_name(self, new_name: str) -> None:
         self.name = new_name
@@ -81,13 +85,23 @@ class Role(AggregateRoot):
 
 @dataclass(kw_only=True)
 class User(AggregateRoot):
-    account: str
-    profile: UserProfile
-    two_factor: TwoFactorAuthSecret
-    password: str
-    alarm_level: AlarmLevel | None = None
-    created_by_id: GenericUUID | None = None
-    role_ids: list[GenericUUID] = field(default_factory=list, repr=False)
+    account: str = field(metadata={"description": "User account"})
+    profile: UserProfile = field(metadata={"description": "User profile information"})
+    two_factor: TwoFactorAuthSecret = field(
+        metadata={"description": "Two-factor authentication secret"}
+    )
+    password: str = field(metadata={"description": "Hashed user password"})
+    alarm_level: AlarmLevel | None = field(
+        default=None, metadata={"description": "User alarm level"}
+    )
+    created_by_id: GenericUUID | None = field(
+        default=None, metadata={"description": "ID of the user who created this user"}
+    )
+    role_ids: list[GenericUUID] = field(
+        default_factory=list,
+        repr=False,
+        metadata={"description": "List of role IDs assigned to the user"},
+    )
 
     @property
     def first_login(self) -> bool:
