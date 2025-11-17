@@ -1,6 +1,6 @@
+import os
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from pathlib import Path
 from smtplib import SMTP
 
 from fastapi import BackgroundTasks
@@ -23,7 +23,7 @@ class SMTPEmailProvider(EmailProvider):
         self._port = port
         self._user = user
         self._password = password
-        self._env = Environment(loader=FileSystemLoader(Path(__file__).parents[1] / "templates"))
+        self._env = Environment(loader=FileSystemLoader(f"{os.getcwd()}/app/src/templates"))
 
     def _send_email(
         self, to: str, subject: str, email_template: EmailProvider.EmailTemplate, **kwargs

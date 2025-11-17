@@ -13,6 +13,7 @@ class MemberBindingCommand(Command):
     channel_id: str
     reply_token: str
     user_id: str
+    base_url: str
 
 
 @third_party_module.add(MemberBindingCommand)
@@ -33,7 +34,7 @@ async def member_binding(
     # 已是該 LINE Bot 的會員，切換 Rich Menu
     if line_account and line_account.active:
         if line_bot.rich_menu_member:
-            await line_bot_api_provider.set_rich_menu(
+            await line_bot_api_provider.set_user_rich_menu(
                 line_bot=line_bot,
                 user_id=command.user_id,
                 rich_menu=line_bot.rich_menu_member,
@@ -47,7 +48,7 @@ async def member_binding(
     # 已是該 LINE Bot 的會員，但遭管理員停用，需聯繫管理員開通
     if line_account and not line_account.active:
         if line_bot.rich_menu_default:
-            await line_bot_api_provider.set_rich_menu(
+            await line_bot_api_provider.set_user_rich_menu(
                 line_bot=line_bot,
                 user_id=command.user_id,
                 rich_menu=line_bot.rich_menu_default,
@@ -73,7 +74,7 @@ async def member_binding(
         line_bot.link_line_account(line_account)
         await line_bot_repository.persist(line_bot)
         if line_bot.rich_menu_member:
-            await line_bot_api_provider.set_rich_menu(
+            await line_bot_api_provider.set_user_rich_menu(
                 line_bot=line_bot,
                 user_id=command.user_id,
                 rich_menu=line_bot.rich_menu_member,
@@ -88,4 +89,5 @@ async def member_binding(
         line_bot=line_bot,
         user_id=command.user_id,
         reply_token=command.reply_token,
+        base_url=command.base_url,
     )

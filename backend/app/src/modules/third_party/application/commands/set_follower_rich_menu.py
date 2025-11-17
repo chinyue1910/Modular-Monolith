@@ -26,19 +26,19 @@ async def set_follower_rich_menu(
 
     line_account = next(
         (
-            account
-            for account in line_bot.line_accounts
-            if account.line_id == command.user_id and account.active
+            line_account
+            for line_account in line_bot.line_accounts
+            if line_account.line_id == command.user_id and line_account.active
         ),
         None,
     )
 
     if line_account and line_bot.rich_menu_member:
-        return await line_bot_api_provider.set_rich_menu(
+        return await line_bot_api_provider.set_user_rich_menu(
             line_bot=line_bot, user_id=command.user_id, rich_menu=line_bot.rich_menu_member
         )
 
     if line_bot.rich_menu_default:
-        await line_bot_api_provider.set_rich_menu(
+        await line_bot_api_provider.set_user_rich_menu(
             line_bot=line_bot, user_id=command.user_id, rich_menu=line_bot.rich_menu_default
         )

@@ -12,7 +12,7 @@ services:
       - 5678:5678
     volumes:
       - ./backend/app:/code/app
-    # command: ["fastapi", "dev", "--host", "0.0.0.0", "--port", "5102", "app/src/main.py"]
+    # command: ["fastapi", "dev", "--host", "0.0.0.0", "--port", "5102", "app/src/api/main.py"]
     command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m fastapi dev --host 0.0.0.0 --port 5102 app/src/api/main.py"
     depends_on:
       - mongodb
@@ -39,16 +39,9 @@ services:
       - mongo_config:/data/config
       - mongo_config_db:/data/configdb
     entrypoint: >
-      /bin/bash -c '
-      openssl rand -base64 756 > /data/keyfile.key &&
-      chmod 400 /data/keyfile.key &&
-      chown mongodb:mongodb /data/keyfile.key &&
-      /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile.key --bind_ip_all'
+      /bin/bash -c ' openssl rand -base64 756 > /data/keyfile.key && chmod 400 /data/keyfile.key && chown mongodb:mongodb /data/keyfile.key && /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile.key --bind_ip_all'
     healthcheck:
-      test: mongosh --port 27017
-        -u $${MONGO_INITDB_ROOT_USERNAME}
-        -p $${MONGO_INITDB_ROOT_PASSWORD}
-        --eval "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}) }"
+      test: mongosh --port 27017 -u $${MONGO_INITDB_ROOT_USERNAME} -p $${MONGO_INITDB_ROOT_PASSWORD} --eval "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}) }"
       interval: 5s
       timeout: 30s
       start_period: 0s
@@ -120,11 +113,21 @@ services:
     ports:
       - 9000:9000
       - 9090:9090
-    command: ["server", "/data", "--console-address", ":9090"]
+    command: [ "server", "/data", "--console-address", ":9090" ]
     logging:
       options:
         max-size: "10m"
         max-file: 3
+
+  ngrok:
+    image: ngrok/ngrok
+    environment:
+      NGROK_AUTHTOKEN: 1b9P8tU0KP18opg8GJmshUNB1wt_7YcxYkpaN2tsedLp6DDe7
+    command:
+      - "http"
+      - "http://host.docker.internal:5102"
+    ports:
+      - 4040:4040
 
 volumes:
   mongo_data:

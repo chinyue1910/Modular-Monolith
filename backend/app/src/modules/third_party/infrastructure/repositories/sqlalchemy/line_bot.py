@@ -75,21 +75,6 @@ class SqlAlchemyLineBotRepository(
             PlantModel.id.in_([plant.id.hex for plant in entity.plants])
         )
         plants = self._session.scalars(stmt).all()
-        stmt = select(RichMenuModel).where(
-            RichMenuModel.id.in_([rich_menu.id.hex for rich_menu in entity.rich_menus])
-        )
-        rich_menus = self._session.scalars(stmt).all()
-
-        line_account_links = []
-        for line_account in entity.line_accounts:
-            line_account_link = LineBotAccountModel(active=line_account.active)
-            line_account_link.line_account = LineAccountModel(
-                id=line_account.id.hex,
-                line_id=line_account.line_id,
-                remark=line_account.remark,
-                user_id=line_account.user_id.hex,
-            )
-            line_account_links.append(line_account_link)
 
         return LineBotModel(
             **entity.to_dict(exclude={"credentials", "plants", "rich_menus", "line_accounts"}),
@@ -98,8 +83,23 @@ class SqlAlchemyLineBotRepository(
             channel_secret=entity.credentials.channel_secret,
             channel_access_token=entity.credentials.channel_access_token,
             plants=plants,
-            rich_menus=rich_menus,
-            line_account_links=line_account_links,
+            rich_menus=[RichMenuModel(**rich_menu.to_dict()) for rich_menu in entity.rich_menus],
+            line_account_links=[
+                LineBotAccountModel(
+                    line_bot_id=entity.id.hex,
+                    line_account_id=line_account.id.hex,
+                    active=line_account.active,
+                    line_account=LineAccountModel(
+                        id=line_account.id.hex,
+                        line_id=line_account.line_id,
+                        name=line_account.name,
+                        active=line_account.active,
+                        remark=line_account.remark,
+                        user_id=line_account.user_id.hex,
+                    ),
+                )
+                for line_account in entity.line_accounts
+            ],
         )
 
     async def _model_to_entity(self, model: LineBotModel) -> LineBotEntity:
@@ -122,6 +122,7 @@ class SqlAlchemyLineBotRepository(
                     rich_menu_id=rich_menu.rich_menu_id,
                     rich_menu_setting=rich_menu.rich_menu_setting,
                     rich_menu_type=rich_menu.rich_menu_type,
+                    image=rich_menu.image,
                 )
                 for rich_menu in model.rich_menus
             ],

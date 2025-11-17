@@ -1,8 +1,6 @@
-from dataclasses import asdict
-
 from ...domain.entities import LineBot
 from ...domain.repositories import UserRepository
-from ..dtos import LineBotDTO
+from ..dtos import LineBotDTO, PlantDTO, RichMenuDTO
 
 
 class LineBotAssembler:
@@ -17,11 +15,27 @@ class LineBotAssembler:
         )
 
         return LineBotDTO(
-            **asdict(line_bot),
+            **line_bot.to_dict(
+                exclude={"credentials", "plants", "rich_menus", "created_by_id", "line_accounts"}
+            ),
             channel_id=line_bot.credentials.channel_id,
             channel_name=line_bot.credentials.channel_name,
             channel_secret=line_bot.credentials.channel_secret,
             channel_access_token=line_bot.credentials.channel_access_token,
-            plant_names=[plant.name for plant in line_bot.plants if plant.name],
             creator=creator.name if creator else None,
+            plants=[
+                PlantDTO(id=plant.id, name=plant.name)
+                for plant in line_bot.plants
+                if plant.name is not None
+            ],
+            rich_menus=[
+                RichMenuDTO(
+                    id=rich_menu.id,
+                    rich_menu_id=rich_menu.rich_menu_id,
+                    rich_menu_setting=rich_menu.rich_menu_setting,
+                    image=rich_menu.image,
+                    rich_menu_type=rich_menu.rich_menu_type,
+                )
+                for rich_menu in line_bot.rich_menus
+            ],
         )

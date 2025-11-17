@@ -4,20 +4,23 @@ from src.modules.shared.domain.value_objects import FileObject
 from src.seedwork.application.providers import SingletonABCMeta
 
 from ...domain.entities import LineBot, RichMenu
-from ...domain.value_object import RichMenuType
 
 
 class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
     @abstractmethod
-    async def create_rich_menu(
-        self, line_bot: LineBot, rich_menu_type: RichMenuType, rich_menu_setting: str
+    async def create_rich_menu(self, line_bot: LineBot, rich_menu_setting: str) -> str:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def set_rich_menu_type(
+        self, line_bot: LineBot, original_rich_menu: RichMenu, new_rich_menu: RichMenu
     ) -> None:
         raise NotImplementedError()
 
     @abstractmethod
     async def upload_rich_menu_image(
         self, line_bot: LineBot, rich_menu: RichMenu, rich_menu_image: FileObject
-    ) -> LineBot:
+    ):
         raise NotImplementedError()
 
     @abstractmethod
@@ -25,7 +28,9 @@ class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
         raise NotImplementedError()
 
     @abstractmethod
-    async def set_rich_menu(self, line_bot: LineBot, user_id: str, rich_menu: RichMenu) -> None:
+    async def set_user_rich_menu(
+        self, line_bot: LineBot, user_id: str, rich_menu: RichMenu
+    ) -> None:
         raise NotImplementedError()
 
     @abstractmethod
@@ -43,7 +48,7 @@ class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
         raise NotImplementedError()
 
     @abstractmethod
-    async def reply_binding_url(self, line_bot: LineBot, user_id: str, reply_token: str) -> None:
+    async def reply_binding_url(self, line_bot: LineBot, user_id: str, reply_token: str, base_url: str) -> None:
         raise NotImplementedError()
 
     @abstractmethod

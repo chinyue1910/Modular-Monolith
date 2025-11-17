@@ -63,7 +63,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
         return RoleModel(
             **entity.to_dict(exclude={"scope"}),
             permission_links=[
-                RolePermissionModel(name=permission_name)
+                RolePermissionModel(role_id=entity.id, name=permission_name)
                 for permission_name in entity.scope.permissions
             ],
             plants=plants,

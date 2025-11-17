@@ -7,12 +7,12 @@ from .value_objects import GenericUUID
 
 @dataclass
 class Entity:
-    id: GenericUUID = field(hash=True)
+    id: GenericUUID = field(default=GenericUUID.next_id(), hash=True)
 
     @classmethod
     def next_id(cls) -> GenericUUID:
         return GenericUUID.next_id()
-    
+
     def to_dict(self, include: set[str] | None = None, exclude: set[str] | None = None) -> dict:
         result = {k: v for k, v in asdict(self).items() if not k.startswith("_")}
         if include:

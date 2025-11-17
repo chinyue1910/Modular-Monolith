@@ -23,7 +23,7 @@ async def get_line_account(
     access_policy_service: AccessPolicyService,
 ) -> LineAccountDTO:
     current_user = await oauth2_provider.get_current_user()
-    line_bot = await access_policy_service.can_access_line_bot_by_id(
+    line_bot = await access_policy_service.can_access_line_bot(
         line_bot_id=query.line_bot_id, current_user_id=current_user.id
     )
     line_account = next(
@@ -39,4 +39,4 @@ async def get_line_account(
             f"Line account with ID {query.line_account_id} not found in the specified line bot."
         )
 
-    return LineAccountDTO(**asdict(line_account))
+    return LineAccountDTO(**line_account.to_dict(exclude={"user_id"}))

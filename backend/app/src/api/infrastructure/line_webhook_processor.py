@@ -27,8 +27,9 @@ from .application import Application
 
 
 class LineBotWebhookProcessor:
-    def __init__(self, application: Application):
+    def __init__(self, application: Application, proxy_header_host: str):
         self._application = application
+        self._host = proxy_header_host
 
     async def __process_text_message(
         self, channel_id: str, user_id: str, message: TextMessageContent
@@ -53,11 +54,16 @@ class LineBotWebhookProcessor:
     ):
         match Action(PostBackData.model_validate_json(postback.data).action):
             case Action.Introduction:
-                command = ReplyIntroductionCommand(channel_id=channel_id, reply_token=reply_token)
+                command = ReplyIntroductionCommand(
+                    channel_id=channel_id, reply_token=reply_token, host=self._host
+                )
                 await self._application.execute_command(command)
             case Action.MemberBinding:
                 command = MemberBindingCommand(
-                    channel_id=channel_id, user_id=user_id, reply_token=reply_token
+                    channel_id=channel_id,
+                    user_id=user_id,
+                    reply_token=reply_token,
+                    base_url=f"{self._host}/line_bot_setting",
                 )
                 await self._application.execute_command(command)
 
@@ -110,12 +116,15 @@ class LineBotWebhookProcessor:
             await self.__process_account_link(channel_id, event.source.user_id, event.link)
 
     async def process_webhook_events(self, channel_id: str, events: WebhookPayload | list):
+        webhook_events: list = []
         if isinstance(events, list):
-            for event in events:
-                await self.__handle_event(channel_id, event)
+            webhook_events = events
         elif isinstance(events.events, list):
-            for event in events.events:
-                await self.__handle_event(channel_id, event)
+            webhook_events = events.events
+
+        if len(webhook_events):
+            for webhook_event in webhook_events:
+                await self.__handle_event(channel_id, webhook_event)
         else:
             command = VerifyLineBotCommand(channel_id=channel_id)
             await self._application.execute_command(command)

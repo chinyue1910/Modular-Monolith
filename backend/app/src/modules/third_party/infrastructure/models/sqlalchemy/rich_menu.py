@@ -17,7 +17,7 @@ class RichMenu(Base, TimestampMixin, SoftDeleteMixin):
     rich_menu_id: Mapped[str] = mapped_column(unique=True, nullable=False)
     rich_menu_setting: Mapped[Any] = mapped_column(JSON, nullable=False)
     image: Mapped[str | None]
-    rich_menu_type: Mapped[RichMenuType] = mapped_column(Enum(RichMenuType), nullable=False)
+    rich_menu_type: Mapped[RichMenuType | None] = mapped_column(Enum(RichMenuType))
 
     line_bot_id: Mapped[UUID] = mapped_column(ForeignKey("line_bots.id", ondelete="CASCADE"))
     line_bot: Mapped["LineBot"] = relationship(back_populates="rich_menus")

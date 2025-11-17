@@ -68,7 +68,6 @@ class Role(AggregateRoot):
         created_by_id: GenericUUID,
     ) -> "Role":
         return Role(
-            id=GenericUUID.next_id(),
             name=name,
             active=active,
             scope=RoleScope(
@@ -117,7 +116,6 @@ class User(AggregateRoot):
         role_ids: list[GenericUUID],
     ) -> "User":
         user = User(
-            id=GenericUUID.next_id(),
             account=account,
             profile=UserProfile(
                 name=name,

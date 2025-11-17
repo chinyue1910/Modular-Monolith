@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 
 
-from src.seedwork.domain.value_objects import GenericUUID, ValueObject
+from src.seedwork.domain.value_objects import ValueObject
 
 
 @dataclass(frozen=True)

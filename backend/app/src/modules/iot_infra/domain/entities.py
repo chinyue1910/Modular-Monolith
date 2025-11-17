@@ -63,7 +63,6 @@ class Scada(AggregateRoot):
         active: bool = True,
     ) -> "Scada":
         scada = Scada(
-            id=GenericUUID.next_id(),
             name=name,
             route=UiRoute(page=page, path=path),
             plant_id=plant_id,
@@ -104,7 +103,6 @@ class Tag(AggregateRoot):
         gateway_id: GenericUUID | None = None,
     ) -> "Tag":
         tag = Tag(
-            id=GenericUUID.next_id(),
             name=name,
             topic=topic,
             control=control,
@@ -146,7 +144,6 @@ class Node(AggregateRoot):
         remark: str | None = None,
     ) -> "Node":
         node = Node(
-            id=GenericUUID.next_id(),
             name=name,
             remark=remark,
             plant_id=plant_id,
@@ -187,9 +184,7 @@ class Gateway(AggregateRoot):
         client_id: str,
         ip: IPv4Address,
     ) -> "Gateway":
-        gateway = Gateway(
-            id=GenericUUID.next_id(), name=name, client_id=client_id, ip=ip, plant_id=plant_id
-        )
+        gateway = Gateway(name=name, client_id=client_id, ip=ip, plant_id=plant_id)
         return gateway
 
 
@@ -244,7 +239,6 @@ class Plant(AggregateRoot):
         latitude: float | None = None,
     ) -> "Plant":
         plant = Plant(
-            id=GenericUUID.next_id(),
             plant_uid=plant_uid,
             name=name,
             location=Geolocation(longitude=longitude, latitude=latitude),

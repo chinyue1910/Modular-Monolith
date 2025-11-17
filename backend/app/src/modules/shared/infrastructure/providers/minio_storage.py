@@ -1,8 +1,10 @@
-import secrets
 import io
+import secrets
 from pathlib import Path
+import mimetypes
 
 from minio import Minio
+from fastapi import HTTPException, status
 from minio.commonconfig import ENABLED, Filter
 from minio.lifecycleconfig import Expiration, LifecycleConfig, Rule
 
@@ -37,17 +39,30 @@ class MinioStorageProvider(StorageProvider):
             ),
         )
 
+    def __check_bucket_exists(self, bucket: str) -> None:
+        if not self._client.bucket_exists(bucket_name=bucket):
+            self._client.make_bucket(bucket_name=bucket)
+
+    def __check_file_exists(self, bucket: str, file_path: str) -> None:
+        self.__check_bucket_exists(bucket=bucket)
+        try:
+            self._client.stat_object(bucket_name=bucket, object_name=file_path)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+
     def get_file(self, bucket: str, file_path: str) -> FileObject:
+        self.__check_file_exists(bucket=bucket, file_path=file_path)
         response = self._client.get_object(bucket_name=bucket, object_name=file_path)
         content = response.read()  # 小檔案可直接一次讀
         response.close()
         response.release_conn()
+        content_type = response.headers.get("Content-Type", "application/octet-stream")
 
         return FileObject(
             stream=io.BytesIO(content),
             size=len(content),
-            content_type=response.headers.get("Content-Type", "application/octet-stream"),
-            filename=Path(file_path).name,
+            content_type=content_type,
+            filename=f"{Path(file_path).name}{mimetypes.guess_extension(content_type)}",
         )
 
     def upload_file(self, bucket: str, file: FileObject, object_name: str) -> None:

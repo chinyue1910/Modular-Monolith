@@ -1,4 +1,4 @@
-import re
+import re, os
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
@@ -14,8 +14,9 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse, HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from fastapi.templating import Jinja2Templates
 from linebot.v3.exceptions import InvalidSignatureError
 from linebot.v3.messaging.models import (
     PostbackAction,
@@ -33,6 +34,8 @@ from src.modules.third_party.application.commands import (
     CreateRichMenuCommand,
     DeleteLineBotCommand,
     UpdateLineBotCommand,
+    UpdateLineBotPlantsCommand,
+    UpdateRichMenuCommand,
     UploadRichMenuImageCommand,
 )
 from src.modules.third_party.application.queries import (
@@ -42,7 +45,7 @@ from src.modules.third_party.application.queries import (
     GetRichMenuImageQuery,
     LoginWithNonceQuery,
 )
-from src.modules.third_party.domain.value_object import Action, RichMenuType
+from src.modules.third_party.domain.value_object import Action
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import (
@@ -53,20 +56,36 @@ from ..dependencies import (
 )
 from ..schemas.line_bot_setting import (
     CreateLineBot,
-    CreateRichMenu,
     LineBotInfo,
     LineBotResponse,
-    PostBackData,
-    UpdateLineBot,
     PlantInfo,
+    PostBackData,
+    SetRichMenuType,
+    UpdateLineBot,
 )
 from ..schemas.paginate import PaginationResponse
+
+
+templates = Jinja2Templates(directory=f"{os.getcwd()}/app/src/templates")
 
 module_item = Path(__file__).stem
 
 router = APIRouter(
     prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
 )
+
+
+@router.get("/", summary="LINE 帳號綁定頁面", response_class=HTMLResponse)
+async def line_account_link_page(
+    request: Request, link_token: Annotated[str, Query(alias="linkToken")]
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="account_link.html",
+        context={
+            "link_token": link_token,
+        },
+    )
 
 
 @router.get(
@@ -81,7 +100,10 @@ async def get_all_line_bots(application: ApplicationDep, pagination: PaginationQ
     return PaginationResponse[LineBotInfo](
         **asdict(pagination),
         total=total,
-        items=[LineBotInfo(**asdict(line_bot)) for line_bot in line_bots],
+        items=[
+            LineBotInfo(**asdict(line_bot), plant_names=[plant.name for plant in line_bot.plants])
+            for line_bot in line_bots
+        ],
     )
 
 
@@ -94,7 +116,9 @@ async def get_all_line_bots(application: ApplicationDep, pagination: PaginationQ
 async def get_single_line_bot(line_bot_id: GenericUUID, application: ApplicationDep):
     query = GetLineBotQuery(line_bot_id=line_bot_id)
     line_bot = await application.execute_query(query)
-    return LineBotResponse(**asdict(line_bot))
+    return LineBotResponse(
+        **asdict(line_bot), plant_names=[plant.name for plant in line_bot.plants]
+    )
 
 
 @router.get(
@@ -121,8 +145,8 @@ async def create_line_bot(data: CreateLineBot, application: ApplicationDep):
 
 
 @router.patch(
-    "/line_bots/{line_bot_id}/plants",
-    summary="更新 LINE Bot 所屬 Plant",
+    "/line_bots/{line_bot_id}",
+    summary="更新 LINE Bot",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
@@ -133,149 +157,170 @@ async def update_line_bot(
     await application.execute_command(command)
 
 
+@router.patch(
+    "/line_bots/{line_bot_id}/plants",
+    summary="更新 LINE Bot 所管理的 Plant 列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def update_line_bot_plants(
+    line_bot_id: GenericUUID,
+    plant_ids: Annotated[list[GenericUUID], Body(embed=True, alias="plant_ids")],
+    application: ApplicationDep,
+):
+    command = UpdateLineBotPlantsCommand(line_bot_id=line_bot_id, plant_ids=plant_ids)
+    await application.execute_command(command)
+
+
 @router.post(
-    "/line_bots/{line_bot_id}/rich_menu",
+    "/line_bots/{line_bot_id}/rich_menus",
     summary="建立 LINE Bot Rich Menu",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
 )
 async def create_line_bot_rich_menu(
     line_bot_id: GenericUUID,
     data: Annotated[
-        CreateRichMenu,
+        str,
         Body(
             openapi_examples={
                 "預設選單": {
                     "summary": "預設選單",
                     "description": "預設選單包含使用說明和會員綁定功能",
-                    "value": {
-                        "rich_menu_type": RichMenuType.DEFAULT,
-                        "rich_menu_setting": RichMenuRequest(
-                            name="預設選單",
-                            size=RichMenuSize(width=2500, height=1686),
-                            chatBarText="查看更多資訊",
-                            selected=True,
-                            areas=[
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=204, y=979, width=839, height=657),
-                                    action=PostbackAction(
-                                        label=Action.Introduction.value,
-                                        data=PostBackData(
-                                            action=Action.Introduction
-                                        ).model_dump_json(),
-                                        displayText="使用說明",
-                                        inputOption="openKeyboard",
-                                        fillInText="使用說明",
-                                    ),
+                    "value": RichMenuRequest(
+                        name="預設選單",
+                        size=RichMenuSize(width=2500, height=1686),
+                        chatBarText="查看更多資訊",
+                        selected=True,
+                        areas=[
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=204, y=979, width=839, height=657),
+                                action=PostbackAction(
+                                    label=Action.Introduction.value,
+                                    data=PostBackData(action=Action.Introduction).model_dump_json(),
+                                    displayText="使用說明",
+                                    inputOption=None,
+                                    fillInText="使用說明",
                                 ),
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=1453, y=979, width=839, height=661),
-                                    action=PostbackAction(
-                                        label=Action.MemberBinding.value,
-                                        data=PostBackData(
-                                            action=Action.MemberBinding
-                                        ).model_dump_json(),
-                                        displayText="會員綁定",
-                                        inputOption="openKeyboard",
-                                        fillInText="會員綁定",
-                                    ),
+                            ),
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=1453, y=979, width=839, height=661),
+                                action=PostbackAction(
+                                    label=Action.MemberBinding.value,
+                                    data=PostBackData(
+                                        action=Action.MemberBinding
+                                    ).model_dump_json(),
+                                    displayText="會員綁定",
+                                    inputOption=None,
+                                    fillInText="會員綁定",
                                 ),
-                            ],
-                        ).to_json(),
-                    },
+                            ),
+                        ],
+                    ).to_json(),
                 },
                 "功能選單": {
                     "summary": "功能選單",
                     "description": "功能選單包含維護總覽、今日工單、今日告警、今日用電和今日發電功能",
-                    "value": {
-                        "rich_menu_type": RichMenuType.MEMBER,
-                        "rich_menu_setting": RichMenuRequest(
-                            name="功能選單",
-                            size=RichMenuSize(width=2500, height=1686),
-                            chatBarText="查看更多資訊",
-                            selected=True,
-                            areas=[
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=72, y=174, width=699, height=686),
-                                    action=PostbackAction(
-                                        label=Action.MaintainOverview.value,
-                                        data=PostBackData(
-                                            action=Action.MaintainOverview
-                                        ).model_dump_json(),
-                                        displayText="維護總覽",
-                                        inputOption="openKeyboard",
-                                        fillInText="維護總覽",
-                                    ),
+                    "value": RichMenuRequest(
+                        name="功能選單",
+                        size=RichMenuSize(width=2500, height=1686),
+                        chatBarText="查看更多資訊",
+                        selected=True,
+                        areas=[
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=72, y=174, width=699, height=686),
+                                action=PostbackAction(
+                                    label=Action.MaintainOverview.value,
+                                    data=PostBackData(
+                                        action=Action.MaintainOverview
+                                    ).model_dump_json(),
+                                    displayText="維護總覽",
+                                    inputOption=None,
+                                    fillInText="維護總覽",
                                 ),
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=1733, y=174, width=695, height=688),
-                                    action=PostbackAction(
-                                        label=Action.PowerConsumption.value,
-                                        data=PostBackData(
-                                            action=Action.PowerConsumption
-                                        ).model_dump_json(),
-                                        displayText="今日用電",
-                                        inputOption="openKeyboard",
-                                        fillInText="今日用電",
-                                    ),
+                            ),
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=1733, y=174, width=695, height=688),
+                                action=PostbackAction(
+                                    label=Action.PowerConsumption.value,
+                                    data=PostBackData(
+                                        action=Action.PowerConsumption
+                                    ).model_dump_json(),
+                                    displayText="今日用電",
+                                    inputOption=None,
+                                    fillInText="今日用電",
                                 ),
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=199, y=919, width=686, height=691),
-                                    action=PostbackAction(
-                                        label=Action.WorkOrderList.value,
-                                        data=PostBackData(
-                                            action=Action.WorkOrderList
-                                        ).model_dump_json(),
-                                        displayText="今日工單",
-                                        inputOption="openKeyboard",
-                                        fillInText="今日工單",
-                                    ),
+                            ),
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=199, y=919, width=686, height=691),
+                                action=PostbackAction(
+                                    label=Action.WorkOrderList.value,
+                                    data=PostBackData(
+                                        action=Action.WorkOrderList
+                                    ).model_dump_json(),
+                                    displayText="今日工單",
+                                    inputOption=None,
+                                    fillInText="今日工單",
                                 ),
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=1619, y=907, width=686, height=695),
-                                    action=PostbackAction(
-                                        label=Action.AlarmList.value,
-                                        data=PostBackData(
-                                            action=Action.AlarmList
-                                        ).model_dump_json(),
-                                        displayText="今日告警",
-                                        inputOption="openKeyboard",
-                                        fillInText="今日告警",
-                                    ),
+                            ),
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=1619, y=907, width=686, height=695),
+                                action=PostbackAction(
+                                    label=Action.AlarmList.value,
+                                    data=PostBackData(action=Action.AlarmList).model_dump_json(),
+                                    displayText="今日告警",
+                                    inputOption=None,
+                                    fillInText="今日告警",
                                 ),
-                                RichMenuArea(
-                                    bounds=RichMenuBounds(x=975, y=1000, width=546, height=555),
-                                    action=PostbackAction(
-                                        label=Action.Introduction.value,
-                                        data=PostBackData(
-                                            action=Action.Introduction
-                                        ).model_dump_json(),
-                                        displayText="使用說明",
-                                        inputOption="openKeyboard",
-                                        fillInText="使用說明",
-                                    ),
+                            ),
+                            RichMenuArea(
+                                bounds=RichMenuBounds(x=975, y=1000, width=546, height=555),
+                                action=PostbackAction(
+                                    label=Action.Introduction.value,
+                                    data=PostBackData(action=Action.Introduction).model_dump_json(),
+                                    displayText="使用說明",
+                                    inputOption=None,
+                                    fillInText="使用說明",
                                 ),
-                            ],
-                        ).to_json(),
-                    },
+                            ),
+                        ],
+                    ).to_json(),
                 },
             }
         ),
     ],
     application: ApplicationDep,
 ):
-    command = CreateRichMenuCommand(line_bot_id=line_bot_id, **data.model_dump())
+    command = CreateRichMenuCommand(line_bot_id=line_bot_id, rich_menu_setting=data)
+    await application.execute_command(command)
+
+
+@router.patch(
+    "/line_bots/{line_bot_id}/rich_menus/{rich_menu_id}",
+    summary="設定 LINE Bot Rich Menu 狀態",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def update_line_bot_rich_menu(
+    line_bot_id: GenericUUID,
+    rich_menu_id: GenericUUID,
+    data: SetRichMenuType,
+    application: ApplicationDep,
+):
+    command = UpdateRichMenuCommand(
+        line_bot_id=line_bot_id, rich_menu_id=rich_menu_id, rich_menu_type=data.rich_menu_type
+    )
     await application.execute_command(command)
 
 
 @router.post(
-    "/line_bots/{line_bot_id}/rich_menu/{rich_menu_id}/thumbnail",
+    "/line_bots/{line_bot_id}/rich_menus/{rich_menu_id}/thumbnail",
     summary="上傳 LINE Bot Rich Menu 縮圖",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_line_bot"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def upload_line_bot_rich_menu_image(
     line_bot_id: GenericUUID,
-    rich_menu_id: str,
+    rich_menu_id: GenericUUID,
     rich_menu_image: UploadFile,
     application: ApplicationDep,
 ):
@@ -304,7 +349,7 @@ async def upload_line_bot_rich_menu_image(
     response_class=StreamingResponse,
 )
 async def get_line_bot_rich_menu_image(
-    line_bot_id: GenericUUID, rich_menu_id: str, application: ApplicationDep
+    line_bot_id: GenericUUID, rich_menu_id: GenericUUID, application: ApplicationDep
 ):
     query = GetRichMenuImageQuery(line_bot_id=line_bot_id, rich_menu_id=rich_menu_id)
     image_stream = await application.execute_query(query)
@@ -330,7 +375,7 @@ async def delete_line_bot(line_bot_id: GenericUUID, application: ApplicationDep)
 async def link_line_account(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     application: ApplicationDep,
-    link_token: Annotated[str, Query()],
+    link_token: Annotated[str, Query(alias="linkToken")],
 ):
     query = LoginWithNonceQuery(account=form_data.username, password=form_data.password)
     nonce = await application.execute_query(query)

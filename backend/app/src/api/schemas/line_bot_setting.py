@@ -23,8 +23,8 @@ class LineBotInfo(BaseModel):
 
 class RichMenuInfo(BaseModel):
     id: GenericUUID
-    name: str
-    rich_menu_type: RichMenuType
+    rich_menu_setting: str
+    rich_menu_type: RichMenuType | None
 
 
 class LineBotResponse(LineBotInfo):
@@ -39,16 +39,14 @@ class UpdateLineBot(BaseModel):
     channel_name: str
     channel_secret: str
     channel_access_token: str
-    plant_ids: Annotated[list[GenericUUID], conlist(GenericUUID, min_length=1)]
 
 
 class CreateLineBot(UpdateLineBot):
-    pass
+    plant_ids: Annotated[list[GenericUUID], conlist(GenericUUID, min_length=1)]
 
 
-class CreateRichMenu(BaseModel):
+class SetRichMenuType(BaseModel):
     rich_menu_type: RichMenuType
-    rich_menu_setting: str
 
 
 class PostBackData(BaseModel):

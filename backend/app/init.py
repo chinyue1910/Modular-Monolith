@@ -3,7 +3,7 @@ from uuid import UUID
 
 import click
 from faker import Faker
-from sqlalchemy import select, text, insert
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
@@ -35,7 +35,6 @@ from src.modules.third_party.infrastructure.models import (
 )
 from src.seedwork.domain.registries import PermissionRegistry
 from src.seedwork.infrastructure.database import Base, engine, get_session
-from src.seedwork.domain.value_objects import GenericUUID
 
 fake = Faker()
 password_provider = PwdlibPasswordProvider()
@@ -51,36 +50,30 @@ async def init_scada_modules(session: Session):
     session.add_all(
         [
             ScadaModule(
-                id=GenericUUID.next_id(),
                 module_en_name="sewage",
                 module_zh_name="污水處理",
                 scada_module_items=[
                     ScadaModuleItem(
-                        id=GenericUUID.next_id(),
                         item_en_name="Pump",
                         item_zh_name="泵浦",
                         image_name="泵浦.png",
                     ),
                     ScadaModuleItem(
-                        id=GenericUUID.next_id(),
                         item_en_name="Blower",
                         item_zh_name="鼓風機",
                         image_name="鼓風機.png",
                     ),
                     ScadaModuleItem(
-                        id=GenericUUID.next_id(),
                         item_en_name="Mixer",
                         item_zh_name="攪拌機",
                         image_name="攪拌機.png",
                     ),
                     ScadaModuleItem(
-                        id=GenericUUID.next_id(),
                         item_en_name="Aerator",
                         item_zh_name="曝氣機",
                         image_name="曝氣機.png",
                     ),
                     ScadaModuleItem(
-                        id=GenericUUID.next_id(),
                         item_en_name="VFD",
                         item_zh_name="變頻器",
                         image_name="變頻器.png",
@@ -95,7 +88,6 @@ async def init_platform(session: Session) -> UUID:
     await init_scada_modules(session=session)
 
     root_role = Role(
-        id=GenericUUID.next_id(),
         name="root",
         permission_links=[
             RolePermission(name=f"{permission.module_item.en_name}:{permission.en_name}")
@@ -104,7 +96,6 @@ async def init_platform(session: Session) -> UUID:
     )
 
     root_user = User(
-        id=GenericUUID.next_id(),
         account="root",
         password=password_provider.hash_password("a1234567"),
         name="Root User",
@@ -120,7 +111,6 @@ async def init_platform(session: Session) -> UUID:
 
 async def init_admin(session: Session):
     admin_role = Role(
-        id=GenericUUID.next_id(),
         name=fake.user_name(),
         permission_links=[
             RolePermission(name=f"{permission.module_item.en_name}:{permission.en_name}")
@@ -129,7 +119,6 @@ async def init_admin(session: Session):
     )
 
     admin_user = User(
-        id=GenericUUID.next_id(),
         account=fake.user_name(),
         password=password_provider.hash_password("a1234567"),
         name=fake.name(),
@@ -153,7 +142,6 @@ async def init_fake_data(user: User, role: Role, session: Session):
     session.add_all(
         [
             User(
-                id=GenericUUID.next_id(),
                 account=fake.user_name(),
                 password=password_provider.hash_password("a1234567"),
                 name=fake.name(),
@@ -173,7 +161,6 @@ async def init_tags(plants: list[Plant], session: Session):
         session.add_all(
             [
                 Tag(
-                    id=GenericUUID.next_id(),
                     name=fake.name(),
                     topic=f"{plant.plant_uid}/{plant.plant_uid}{slaver}{str(modicom).zfill(3)}/{fake.word()}",
                     control=fake.boolean(),
@@ -192,7 +179,6 @@ async def init_group_nodes(plants: list[Plant], session: Session):
         session.add_all(
             [
                 Node(
-                    id=GenericUUID.next_id(),
                     name=fake.word(),
                     plant_id=plant.id,
                     tags=plant.tags,
@@ -207,7 +193,6 @@ async def init_group_nodes(plants: list[Plant], session: Session):
 async def init_plants(role: Role, session: Session):
     plants = [
         Plant(
-            id=GenericUUID.next_id(),
             plant_uid=fake.word().upper(),
             name=fake.company(),
             country=fake.country(),
@@ -218,7 +203,6 @@ async def init_plants(role: Role, session: Session):
             latitude=fake.latitude(),
             scadas=[
                 Scada(
-                    id=GenericUUID.next_id(),
                     name=fake.company(),
                     active=fake.boolean(),
                     json_setting=fake.json(),
@@ -229,7 +213,6 @@ async def init_plants(role: Role, session: Session):
             ],
             gateways=[
                 Gateway(
-                    id=GenericUUID.next_id(),
                     name=fake.company(),
                     client_id=fake.uuid4(),
                     ip=fake.ipv4_public(),
@@ -255,7 +238,6 @@ async def init_roles(role: Role, session: Session):
     session.add_all(
         [
             Role(
-                id=GenericUUID.next_id(),
                 name=name,
                 permission_links=[
                     RolePermission(name=permission_link.name)

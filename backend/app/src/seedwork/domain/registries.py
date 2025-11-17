@@ -454,6 +454,21 @@ class PermissionRegistry:
             zh_name="刪除LINE Bot",
             module_item=_module_items["line_bot_setting"],
         ),
+        "line_user_manage:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["line_user_manage"],
+        ),
+        "line_user_manage:update_line_account": Permission(
+            en_name="update_line_account",
+            zh_name="更新LINE 帳號",
+            module_item=_module_items["line_user_manage"],
+        ),
+        "line_user_manage:delete_line_account": Permission(
+            en_name="delete_line_account",
+            zh_name="刪除LINE 帳號",
+            module_item=_module_items["line_user_manage"],
+        ),
     }
 
     @classmethod

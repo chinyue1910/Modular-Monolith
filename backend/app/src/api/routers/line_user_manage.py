@@ -53,7 +53,16 @@ async def get_line_accounts_by_line_bot(
     return PaginationResponse[LineAccountInfo](
         **asdict(pagination),
         total=total,
-        items=[LineAccountInfo(**asdict(line_account)) for line_account in line_accounts],
+        items=[
+            LineAccountInfo(
+                id=line_account.id,
+                line_user_id=line_account.line_id,
+                name=line_account.name,
+                active=line_account.active,
+                remark=line_account.remark,
+            )
+            for line_account in line_accounts
+        ],
     )
 
 
@@ -68,7 +77,13 @@ async def get_line_account(
 ):
     query = GetLineAccountQuery(line_bot_id=line_bot_id, line_account_id=line_account_id)
     line_account = await application.execute_query(query)
-    return LineAccountInfo(**asdict(line_account))
+    return LineAccountInfo(
+        id=line_account.id,
+        line_user_id=line_account.line_id,
+        name=line_account.name,
+        active=line_account.active,
+        remark=line_account.remark,
+    )
 
 
 @router.patch(

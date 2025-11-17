@@ -30,6 +30,16 @@ def get_nginx_reverse_ip(request: Request):
 NginxDep = Annotated[IPv4Address, Depends(get_nginx_reverse_ip)]
 
 
+def get_proxy_header_host(request: Request):
+    if "x-forwarded-proto" in request.headers:
+        return request.headers["x-forwarded-proto"] + "://" + request.headers["host"]
+    else:
+        return request.url.scheme + "://" + request.headers["host"]
+
+
+ProxyHeaderHostDep = Annotated[str, Depends(get_proxy_header_host)]
+
+
 DependencyProviderDep = Annotated[DependencyProvider, Depends(DependencyProvider)]
 
 
@@ -39,6 +49,7 @@ async def get_application(
     from src.modules.authentication.application import authentication_module
     from src.modules.identity.application import identity_module
     from src.modules.iot_infra.application import iot_infra_module
+    from src.modules.third_party.application import third_party_module
 
     application = Application(
         name="Application", dependency_provider=dependency_provider, session=session
@@ -46,6 +57,7 @@ async def get_application(
     application.include_module(authentication_module)
     application.include_module(identity_module)
     application.include_module(iot_infra_module)
+    application.include_module(third_party_module)
 
     dependency_provider.add_dependency(EventBus, application)
     return application
@@ -105,8 +117,10 @@ def authenticate(module_item: str, permissions: list[str] = []):
     return dependency
 
 
-def get_line_webhook_processor(application: ApplicationDep) -> LineBotWebhookProcessor:
-    return LineBotWebhookProcessor(application)
+def get_line_webhook_processor(
+    application: ApplicationDep, proxy_header_host: ProxyHeaderHostDep
+) -> LineBotWebhookProcessor:
+    return LineBotWebhookProcessor(application, proxy_header_host)
 
 
 LineBotWebhookProcessorDep = Annotated[LineBotWebhookProcessor, Depends(get_line_webhook_processor)]

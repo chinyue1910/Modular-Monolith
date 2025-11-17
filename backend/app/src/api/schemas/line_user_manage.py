@@ -1,7 +1,4 @@
-from datetime import datetime
-from typing import Annotated
-
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from src.seedwork.domain.value_objects import GenericUUID
 

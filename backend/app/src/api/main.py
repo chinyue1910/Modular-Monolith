@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from time import time
+import os
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
@@ -28,6 +29,7 @@ from .routers import (
     scada_setting_router,
     tag_setting_router,
     user_manage_router,
+    line_user_manage_router,
 )
 
 
@@ -40,7 +42,7 @@ def get_application() -> FastAPI:
 
     app = FastAPI(swagger_ui_parameters={"docExpansion": "none"}, lifespan=lifespan)
 
-    app.mount("/static", StaticFiles(directory="/code/app/src/static"), name="static")
+    app.mount("/static", StaticFiles(directory=f"{os.getcwd()}/app/src/static"), name="static")
 
     app.include_router(authentication_router)
     app.include_router(user_manage_router)
@@ -51,6 +53,7 @@ def get_application() -> FastAPI:
     app.include_router(group_node_router)
     app.include_router(scada_setting_router)
     app.include_router(tag_setting_router)
+    app.include_router(line_user_manage_router)
 
     return app
 

@@ -50,7 +50,7 @@ async def account_link(
     await line_bot_repository.persist(line_bot)
 
     if line_bot.rich_menu_member:
-        await line_bot_api_provider.set_rich_menu(
+        await line_bot_api_provider.set_user_rich_menu(
             line_bot=line_bot, user_id=command.user_id, rich_menu=line_bot.rich_menu_member
         )
     await line_bot_api_provider.push_message(

@@ -17,13 +17,13 @@ def before_flush(session: Session, flush_context: UOWTransaction, instances):
     for obj in session.new:
         if isinstance(obj, OperationMixin):
             user_id = session.info.get("user_id", None)
-            obj.created_by_id = user_id
-            obj.updated_by_id = user_id
+            obj.created_by_id = user_id if user_id else obj.created_by_id
+            obj.updated_by_id = user_id if user_id else obj.updated_by_id
 
     for obj in session.dirty:
         if isinstance(obj, OperationMixin):
             user_id = session.info.get("user_id", None)
-            obj.updated_by_id = user_id
+            obj.updated_by_id = user_id if user_id else obj.updated_by_id
 
 
 @event.listens_for(Session, "do_orm_execute")
@@ -35,7 +35,7 @@ def do_orm_execute(orm_execute_state: ORMExecuteState):
                 entity_or_base=SoftDeleteMixin,
                 where_criteria=lambda cls: (
                     cls.deleted_at.is_(None) if hasattr(cls, "deleted_at") else None
-                ), # type: ignore
+                ),  # type: ignore
                 include_aliases=True,
                 propagate_to_loaders=True,
             ),

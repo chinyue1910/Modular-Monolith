@@ -14,7 +14,7 @@ from ..providers import LineBotAPIProvider
 @dataclass(kw_only=True)
 class GetRichMenuImageQuery(Query[FileObject]):
     line_bot_id: GenericUUID
-    rich_menu_id: str
+    rich_menu_id: GenericUUID
 
 
 @third_party_module.add(GetRichMenuImageQuery)
@@ -25,16 +25,15 @@ async def get_rich_menu_image(
     line_bot_api_provider: LineBotAPIProvider,
 ) -> FileObject:
     current_user = await oauth2_provider.get_current_user()
-    line_bot = await access_policy_service.can_access_line_bot_by_id(
+    line_bot = await access_policy_service.can_access_line_bot(
         line_bot_id=query.line_bot_id, current_user_id=current_user.id
     )
 
+    if not line_bot.is_verified:
+        raise ApplicationException("Cannot create rich menu for an unverified Line Bot.")
+
     rich_menu = next(
-        (
-            rich_menu
-            for rich_menu in line_bot.rich_menus
-            if rich_menu.rich_menu_id == query.rich_menu_id
-        ),
+        (rich_menu for rich_menu in line_bot.rich_menus if rich_menu.id == query.rich_menu_id),
         None,
     )
     if not rich_menu:

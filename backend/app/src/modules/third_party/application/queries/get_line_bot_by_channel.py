@@ -1,11 +1,12 @@
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.third_party.application import third_party_module
 from src.seedwork.application.queries import Query
 
-from ...domain.services import AccessPolicyService
+from src.seedwork.application.exceptions import ApplicationException
 from ..dtos import LineBotDTO
+from ..assemblers import LineBotAssembler
+from ...domain.repositories import LineBotRepository
 
 
 @dataclass(kw_only=True)
@@ -16,14 +17,10 @@ class GetLineBotByChannelQuery(Query[LineBotDTO]):
 @third_party_module.add(GetLineBotByChannelQuery)
 async def get_line_bot_by_channel(
     query: GetLineBotByChannelQuery,
-    oauth2_provider: OAuth2Provider,
-    access_policy_service: AccessPolicyService,
+    line_bot_repository: LineBotRepository,
+    line_bot_assembler: LineBotAssembler,
 ) -> LineBotDTO:
-    current_user = await oauth2_provider.get_current_user()
-    line_bot = await access_policy_service.can_access_line_bot_by_channel_id(
-        channel_id=query.channel_id, current_user_id=current_user.id
-    )
-    return LineBotDTO(
-        **asdict(line_bot),
-        plant_names=[plant.name for plant in line_bot.plants if plant.name is not None],
-    )
+    line_bot = await line_bot_repository.get_by_channel_id(query.channel_id)
+    if not line_bot:
+        raise ApplicationException(detail="Line bot not found.", status_code=404)
+    return await line_bot_assembler.to_dto(line_bot)
