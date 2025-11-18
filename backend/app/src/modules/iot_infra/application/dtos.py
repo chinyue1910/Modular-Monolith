@@ -53,20 +53,20 @@ class NodeDto:
     name: str
     plant_id: GenericUUID
     plant_name: str
-    tags: list["TagDto"]
+    sensor_tags: list["SensorTagDto"]
     nodes: list["NodeDto"]
     creator: str | None = None
     remark: str | None = None
 
 
 @dataclass(kw_only=True)
-class TagDto:
+class SensorTagDto:
     id: GenericUUID
     name: str | None = None
     topic: str
     control: bool
     remark: str | None = None
-    tag_uid: str
+    sensor_tag_uid: str
     plant_id: GenericUUID | None = None
     plant_name: str | None = None
     gateway_name: str

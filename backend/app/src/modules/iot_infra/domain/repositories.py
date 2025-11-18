@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Gateway, Node, Plant, Scada, Tag, ScadaModule
+from .entities import Gateway, Node, Plant, Scada, SensorTag, ScadaModule
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -127,49 +127,49 @@ class NodeRepository(GenericRepository[Node], ABC):
         raise NotImplementedError()
 
 
-class TagRepository(GenericRepository[Tag], ABC):
+class SensorTagRepository(GenericRepository[SensorTag], ABC):
     @overload
     async def get_by_plant_uid(
         self, plant_uid: str, page: None = None, size: None = None
-    ) -> list[Tag]:
+    ) -> list[SensorTag]:
         raise NotImplementedError()
 
     @overload
     async def get_by_plant_uid(
         self, plant_uid: str, page: int = 1, size: int = 10
-    ) -> tuple[int, list[Tag]]:
+    ) -> tuple[int, list[SensorTag]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_by_plant_uid(
         self, plant_uid: str, page: int | None = None, size: int | None = None
-    ) -> list[Tag] | tuple[int, list[Tag]]:
+    ) -> list[SensorTag] | tuple[int, list[SensorTag]]:
         raise NotImplementedError()
 
     @overload
     async def get_by_user_id(
         self, user_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[Tag]:
+    ) -> list[SensorTag]:
         raise NotImplementedError()
 
     @overload
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[Tag]]:
+    ) -> tuple[int, list[SensorTag]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[Tag] | tuple[int, list[Tag]]:
+    ) -> list[SensorTag] | tuple[int, list[SensorTag]]:
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_topic(self, topic: str) -> Tag | None:
+    async def get_by_topic(self, topic: str) -> SensorTag | None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[Tag]:
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[SensorTag]:
         raise NotImplementedError()
 
 

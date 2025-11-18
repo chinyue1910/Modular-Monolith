@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from .gateway import Gateway
     from .node import Node
     from .scada import Scada
-    from .tag import Tag
+    from .sensor_tag import SensorTag
 
 
 class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
@@ -42,8 +42,8 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     gateways: Mapped[list["Gateway"]] = relationship(
         back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
-    tags: Mapped[list["Tag"]] = relationship(
-        back_populates="plant", primaryjoin="Tag.plant_uid == Plant.plant_uid"
+    sensor_tags: Mapped[list["SensorTag"]] = relationship(
+        back_populates="plant", primaryjoin="SensorTag.plant_uid == Plant.plant_uid"
     )
     line_bots: Mapped[list["LineBot"]] = relationship(
         back_populates="plants", secondary="plant_line_bots"

@@ -30,8 +30,8 @@ async def delete_plant(
         plant_id=command.plant_id, current_user_id=current_user.id
     )
 
-    if len(plant.gateway_ids) > 0 or len(plant.tag_ids) > 0:
-        raise ApplicationException("無法刪除案場，因為它仍然有關聯的 Gateway 或 Tag", 400)
+    if len(plant.gateway_ids) > 0 or len(plant.sensor_tag_ids) > 0:
+        raise ApplicationException("無法刪除案場，因為它仍然有關聯的 Gateway 或 SensorTag", 400)
 
     await event_bus.publish_event(PlantDeletedEvent(plant_id=plant.id))
     await plant_repository.remove(plant)

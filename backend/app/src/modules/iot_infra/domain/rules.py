@@ -44,16 +44,16 @@ class GatewayMustBeAccessibleByCurrentUserRule(BusinessRule):
 
 
 @dataclass(kw_only=True)
-class TagMustBeAccessibleByCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該Tag"
+class SensorTagMustBeAccessibleByCurrentUserRule(BusinessRule):
+    _message: str = "無權限查看該SensorTag"
 
-    tag_id: GenericUUID = field(metadata={"description": "The ID of the tag to check"})
-    tag_ids: list[GenericUUID] = field(
-        metadata={"description": "List of tag IDs accessible by the current user"}
+    sensor_tag_id: GenericUUID = field(metadata={"description": "The ID of the sensor_tag to check"})
+    sensor_tag_ids: list[GenericUUID] = field(
+        metadata={"description": "List of sensor_tag IDs accessible by the current user"}
     )
 
     def is_broken(self) -> bool:
-        return self.tag_id not in self.tag_ids
+        return self.sensor_tag_id not in self.sensor_tag_ids
 
 
 @dataclass(kw_only=True)

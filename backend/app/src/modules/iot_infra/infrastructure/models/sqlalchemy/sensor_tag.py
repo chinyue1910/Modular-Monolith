@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .plant import Plant
 
 
-class Tag(Base, TimestampMixin, OperationMixin):
+class SensorTag(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     topic: Mapped[str] = mapped_column(nullable=False)
@@ -24,19 +24,19 @@ class Tag(Base, TimestampMixin, OperationMixin):
     plant_uid: Mapped[str] = mapped_column(
         ForeignKey("plants.plant_uid"), Computed("split_part(topic, '/', 1)", persisted=True)
     )
-    tag_uid: Mapped[str] = mapped_column(
+    sensor_tag_uid: Mapped[str] = mapped_column(
         Computed("split_part(topic, '/', 2)", persisted=True), unique=True
     )
 
     nodes: Mapped[list["Node"]] = relationship(
-        back_populates="tags", secondary="node_tags", passive_deletes=True
+        back_populates="sensor_tags", secondary="node_sensor_tags", passive_deletes=True
     )
 
     gateway_id: Mapped[UUID | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))
-    gateway: Mapped["Gateway"] = relationship(back_populates="tags")
+    gateway: Mapped["Gateway"] = relationship(back_populates="sensor_tags")
 
     plant: Mapped["Plant"] = relationship(
-        back_populates="tags", primaryjoin="Tag.plant_uid == Plant.plant_uid"
+        back_populates="sensor_tags", primaryjoin="SensorTag.plant_uid == Plant.plant_uid"
     )
 
     @property

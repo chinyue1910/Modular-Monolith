@@ -1,18 +1,18 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Plant, Gateway, Tag, Scada, Node
+from .entities import Plant, Gateway, SensorTag, Scada, Node
 from .repositories import (
     PlantRepository,
     GatewayRepository,
-    TagRepository,
+    SensorTagRepository,
     ScadaRepository,
     NodeRepository,
 )
 from .rules import (
     PlantMustBeAccessibleByCurrentUserRule,
     GatewayMustBeAccessibleByCurrentUserRule,
-    TagMustBeAccessibleByCurrentUserRule,
+    SensorTagMustBeAccessibleByCurrentUserRule,
     ScadaMustBeAccessibleByCurrentUserRule,
     NodeMustBeAccessibleByCurrentUserRule,
 )
@@ -24,13 +24,13 @@ class AccessPolicyService(DomainService):
         self,
         plant_repository: PlantRepository,
         gateway_repository: GatewayRepository,
-        tag_repository: TagRepository,
+        sensor_tag_repository: SensorTagRepository,
         scada_repository: ScadaRepository,
         node_repository: NodeRepository,
     ):
         self._plant_repository = plant_repository
         self._gateway_repository = gateway_repository
-        self._tag_repository = tag_repository
+        self._sensor_tag_repository = sensor_tag_repository
         self._scada_repository = scada_repository
         self._node_repository = node_repository
 
@@ -66,20 +66,20 @@ class AccessPolicyService(DomainService):
 
         return gateway
 
-    async def can_access_tag(self, tag_id: GenericUUID, current_user_id: GenericUUID) -> Tag:
-        tags = await self._tag_repository.get_by_user_id(current_user_id)
+    async def can_access_sensor_tag(self, sensor_tag_id: GenericUUID, current_user_id: GenericUUID) -> SensorTag:
+        sensor_tags = await self._sensor_tag_repository.get_by_user_id(current_user_id)
         self.check_rule(
-            TagMustBeAccessibleByCurrentUserRule(
-                tag_id=tag_id,
-                tag_ids=[tag.id for tag in tags],
+            SensorTagMustBeAccessibleByCurrentUserRule(
+                sensor_tag_id=sensor_tag_id,
+                sensor_tag_ids=[sensor_tag.id for sensor_tag in sensor_tags],
             )
         )
 
-        tag = next((tag for tag in tags if tag.id == tag_id), None)
-        if not tag:
-            raise EntityNotFoundException(self._tag_repository, entity_id=tag_id)
+        sensor_tag = next((sensor_tag for sensor_tag in sensor_tags if sensor_tag.id == sensor_tag_id), None)
+        if not sensor_tag:
+            raise EntityNotFoundException(self._sensor_tag_repository, entity_id=sensor_tag_id)
 
-        return tag
+        return sensor_tag
 
     async def can_access_scada(self, scada_id: GenericUUID, current_user_id: GenericUUID) -> Scada:
         scadas = await self._scada_repository.get_by_user_id(current_user_id)

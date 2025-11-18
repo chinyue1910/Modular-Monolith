@@ -74,3 +74,13 @@ class TwoFactorAuthSecret(ValueObject):
 class TimestampMetaData(ValueObject):
     created_at: datetime = field(default_factory=datetime.now)
     updated_at: datetime = field(default_factory=datetime.now)
+
+
+@dataclass(frozen=True)
+class Money(ValueObject):
+    amount: float
+    currency: str = "TWD"
+
+    def __post_init__(self):
+        if self.amount < 0:
+            raise ValueError("Amount must be non-negative")

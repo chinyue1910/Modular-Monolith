@@ -95,7 +95,7 @@ class SqlAlchemyPlantRepository(
                     "location",
                     "node_ids",
                     "gateway_ids",
-                    "tag_ids",
+                    "sensor_tag_ids",
                     "creator",
                     "timestamp",
                 }
@@ -121,7 +121,7 @@ class SqlAlchemyPlantRepository(
             location=Geolocation(longitude=model.longitude, latitude=model.latitude),
             node_ids=[GenericUUID(node.id.hex) for node in model.nodes],
             gateway_ids=[GenericUUID(gateway.id.hex) for gateway in model.gateways],
-            tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
+            sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             remark=model.remark,
             creator=(
                 CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)

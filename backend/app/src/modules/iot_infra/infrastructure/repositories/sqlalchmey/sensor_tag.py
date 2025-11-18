@@ -12,18 +12,18 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Tag as TagEntity
-from ....domain.repositories import TagRepository
+from ....domain.entities import SensorTag as SensorTagEntity
+from ....domain.repositories import SensorTagRepository
 from ...models import (
     Plant as PlantModel,
 )
 from ...models import (
-    Tag as TagModel,
+    SensorTag as SensorTagModel,
 )
 
 
-class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEntity, TagModel]):
-    orm_model = TagModel
+class SqlAlchemySensorTagRepository(SensorTagRepository, SqlAlchemyGenericRepository[SensorTagEntity, SensorTagModel]):
+    orm_model = SensorTagModel
 
     @overload
     async def get_by_plant_uid(
@@ -31,17 +31,17 @@ class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEnti
         plant_uid: str,
         page: None = None,
         size: None = None,
-    ) -> list[TagEntity]: ...
+    ) -> list[SensorTagEntity]: ...
 
     @overload
     async def get_by_plant_uid(
         self, plant_uid: str, page: int = 1, size: int = 10
-    ) -> tuple[int, list[TagEntity]]: ...
+    ) -> tuple[int, list[SensorTagEntity]]: ...
 
     async def get_by_plant_uid(
         self, plant_uid: str, page: int | None = None, size: int | None = None
-    ) -> list[TagEntity] | tuple[int, list[TagEntity]]:
-        stmt = select(TagModel).where(TagModel.plant_uid == plant_uid)
+    ) -> list[SensorTagEntity] | tuple[int, list[SensorTagEntity]]:
+        stmt = select(SensorTagModel).where(SensorTagModel.plant_uid == plant_uid)
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -53,19 +53,19 @@ class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEnti
     @overload
     async def get_by_user_id(
         self, user_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[TagEntity]: ...
+    ) -> list[SensorTagEntity]: ...
 
     @overload
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[TagEntity]]: ...
+    ) -> tuple[int, list[SensorTagEntity]]: ...
 
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[TagEntity] | tuple[int, list[TagEntity]]:
+    ) -> list[SensorTagEntity] | tuple[int, list[SensorTagEntity]]:
         stmt = (
-            select(TagModel)
-            .join(TagModel.plant)
+            select(SensorTagModel)
+            .join(SensorTagModel.plant)
             .join(PlantModel.roles)
             .where(
                 RoleModel.users.any(UserModel.id == user_id.hex),
@@ -80,26 +80,26 @@ class SqlAlchemyTagRepository(TagRepository, SqlAlchemyGenericRepository[TagEnti
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def get_by_topic(self, topic: str) -> TagEntity | None:
-        stmt = select(TagModel).where(TagModel.topic == topic)
+    async def get_by_topic(self, topic: str) -> SensorTagEntity | None:
+        stmt = select(SensorTagModel).where(SensorTagModel.topic == topic)
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
-    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[TagEntity]:
-        stmt = select(TagModel).where(TagModel.plant.has(PlantModel.id == plant_id))
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[SensorTagEntity]:
+        stmt = select(SensorTagModel).where(SensorTagModel.plant.has(PlantModel.id == plant_id))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
-    async def _entity_to_model(self, entity: TagEntity) -> TagModel:
-        return TagModel(**entity.to_dict(exclude={"timestamp"}))
+    async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:
+        return SensorTagModel(**entity.to_dict(exclude={"timestamp"}))
 
-    async def _model_to_entity(self, model: TagModel) -> TagEntity:
-        return TagEntity(
+    async def _model_to_entity(self, model: SensorTagModel) -> SensorTagEntity:
+        return SensorTagEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
             topic=model.topic,
             plant_uid=model.plant_uid,
-            tag_uid=model.tag_uid,
+            sensor_tag_uid=model.sensor_tag_uid,
             control=model.control,
             remark=model.remark,
             gateway_id=GenericUUID(model.gateway_id.hex) if model.gateway_id else None,

@@ -26,7 +26,7 @@ async def delete_gateway(
     gateway = await access_policy_service.can_access_gateway(
         gateway_id=command.gateway_id, current_user_id=current_user.id
     )
-    if len(gateway.tag_ids) > 0:
-        raise ApplicationException("無法刪除 Gateway，因為它仍然有關聯的 Tag", 400)
+    if len(gateway.sensor_tag_ids) > 0:
+        raise ApplicationException("無法刪除 Gateway，因為它仍然有關聯的 SensorTag", 400)
 
     await gateway_repository.remove(gateway)

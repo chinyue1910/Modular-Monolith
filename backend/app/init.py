@@ -18,12 +18,12 @@ from src.modules.identity.infrastructure.models import (
 from src.modules.iot_infra.infrastructure.models import (
     Gateway,
     Node,
-    NodeTag,
+    NodeSensorTag,
     Plant,
     Scada,
     ScadaModule,
     ScadaModuleItem,
-    Tag,
+    SensorTag,
 )
 from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.modules.third_party.infrastructure.models import (
@@ -156,11 +156,11 @@ async def init_fake_data(user: User, role: Role, session: Session):
     session.flush()
 
 
-async def init_tags(plants: list[Plant], session: Session):
+async def init_sensor_tags(plants: list[Plant], session: Session):
     for plant in plants:
         session.add_all(
             [
-                Tag(
+                SensorTag(
                     name=fake.name(),
                     topic=f"{plant.plant_uid}/{plant.plant_uid}{slaver}{str(modicom).zfill(3)}/{fake.word()}",
                     control=fake.boolean(),
@@ -181,7 +181,7 @@ async def init_group_nodes(plants: list[Plant], session: Session):
                 Node(
                     name=fake.word(),
                     plant_id=plant.id,
-                    tags=plant.tags,
+                    sensor_tags=plant.sensor_tags,
                 )
                 for _ in range(5)
             ]
@@ -230,7 +230,7 @@ async def init_plants(role: Role, session: Session):
         for scada in plant.scadas:
             role.scadas.append(scada)
 
-    await init_tags(plants=plants, session=session)
+    await init_sensor_tags(plants=plants, session=session)
     await init_group_nodes(plants=plants, session=session)
 
 

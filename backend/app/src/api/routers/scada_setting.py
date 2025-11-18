@@ -17,7 +17,7 @@ from src.modules.iot_infra.application.queries import (
     GetScadaImageQuery,
     GetScadaModulesQuery,
     GetScadaModuleImageQuery,
-    GetPlantTagsQuery,
+    GetPlantSensorTagsQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
 from src.modules.shared.domain.value_objects import FileObject
@@ -31,7 +31,7 @@ from ..schemas.scada_setting import (
     ScadaModuleItemInfo,
     ScadaResponse,
     UpdateScada,
-    TagInfo,
+    SensorTagInfo,
 )
 
 module_item = Path(__file__).stem
@@ -201,12 +201,12 @@ async def get_scada_module_image(
 
 
 @router.get(
-    "/plants/{plant_id}/tags",
-    summary="取得案場下所有Tag",
+    "/plants/{plant_id}/sensor_tags",
+    summary="取得案場下所有SensorTag",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[TagInfo],
+    response_model=list[SensorTagInfo],
 )
-async def get_plant_tags(plant_id: GenericUUID, application: ApplicationDep):
-    query = GetPlantTagsQuery(plant_id=plant_id)
-    tags = await application.execute_query(query)
-    return [TagInfo(**asdict(tag)) for tag in tags]
+async def get_plant_sensor_tags(plant_id: GenericUUID, application: ApplicationDep):
+    query = GetPlantSensorTagsQuery(plant_id=plant_id)
+    sensor_tags = await application.execute_query(query)
+    return [SensorTagInfo(**asdict(sensor_tag)) for sensor_tag in sensor_tags]

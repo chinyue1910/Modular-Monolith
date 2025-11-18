@@ -261,8 +261,8 @@ class PermissionRegistry:
             zh_name="群組設定",
             module=_modules["system_setting"],
         ),
-        "tag_setting": ModuleItem(
-            en_name="tag_setting",
+        "sensor_tag_setting": ModuleItem(
+            en_name="sensor_tag_setting",
             zh_name="點位設定",
             module=_modules["system_setting"],
         ),
@@ -394,25 +394,25 @@ class PermissionRegistry:
             zh_name="刪除群組",
             module_item=_module_items["group_node"],
         ),
-        "tag_setting:view_page": Permission(
+        "sensor_tag_setting:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["tag_setting"],
+            module_item=_module_items["sensor_tag_setting"],
         ),
-        "tag_setting:create_gateway": Permission(
-            en_name="create_tag",
+        "sensor_tag_setting:create_gateway": Permission(
+            en_name="create_sensor_tag",
             zh_name="建立點位",
-            module_item=_module_items["tag_setting"],
+            module_item=_module_items["sensor_tag_setting"],
         ),
-        "tag_setting:update_gateway": Permission(
-            en_name="update_tag",
+        "sensor_tag_setting:update_gateway": Permission(
+            en_name="update_sensor_tag",
             zh_name="修改點位",
-            module_item=_module_items["tag_setting"],
+            module_item=_module_items["sensor_tag_setting"],
         ),
-        "tag_setting:delete_gateway": Permission(
-            en_name="delete_tag",
+        "sensor_tag_setting:delete_gateway": Permission(
+            en_name="delete_sensor_tag",
             zh_name="刪除點位",
-            module_item=_module_items["tag_setting"],
+            module_item=_module_items["sensor_tag_setting"],
         ),
         "scada_setting:view_page": Permission(
             en_name="view_page",

@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
 
     from .plant import Plant
-    from .tag import Tag
+    from .sensor_tag import SensorTag
 
 
 class Node(Base, TimestampMixin, OperationMixin):
@@ -25,8 +25,8 @@ class Node(Base, TimestampMixin, OperationMixin):
     parent: Mapped["Node | None"] = relationship(remote_side=[id], back_populates="children")
     children: Mapped[list["Node"]] = relationship(back_populates="parent")
 
-    tags: Mapped[list["Tag"]] = relationship(
-        back_populates="nodes", secondary="node_tags", passive_deletes=True
+    sensor_tags: Mapped[list["SensorTag"]] = relationship(
+        back_populates="nodes", secondary="node_sensor_tags", passive_deletes=True
     )
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Node.created_by_id")

@@ -22,7 +22,7 @@ from ...models import (
     Plant as PlantModel,
 )
 from ...models import (
-    Tag as TagModel,
+    SensorTag as SensorTagModel,
 )
 
 
@@ -90,10 +90,10 @@ class SqlAlchemyGatewayRepository(
         return await self._get_entity(instance) if instance else None
 
     async def _entity_to_model(self, entity: GatewayEntity) -> GatewayModel:
-        stmt = select(TagModel).where(TagModel.id.in_(entity.tag_ids))
-        tags = self._session.scalars(stmt).all()
+        stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
+        sensor_tags = self._session.scalars(stmt).all()
 
-        return GatewayModel(**entity.to_dict(exclude={"tag_ids", "timestamp"}), tags=tags)
+        return GatewayModel(**entity.to_dict(exclude={"sensor_tag_ids", "timestamp"}), sensor_tags=sensor_tags)
 
     async def _model_to_entity(self, model: GatewayModel) -> GatewayEntity:
         return GatewayEntity(
@@ -104,6 +104,6 @@ class SqlAlchemyGatewayRepository(
             client_id=model.client_id,
             ip=IPv4Address(model.ip),
             plant_id=GenericUUID(model.plant_id.hex),
-            tag_ids=[GenericUUID(tag.id.hex) for tag in model.tags],
+            sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

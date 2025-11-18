@@ -3,6 +3,6 @@ from .sqlalchmey import (
     SqlAlchemyGatewayRepository,
     SqlAlchemyScadaRepository,
     SqlAlchemyNodeRepository,
-    SqlAlchemyTagRepository,
+    SqlAlchemySensorTagRepository,
     SqlAlchemyScadaModuleRepository,
 )

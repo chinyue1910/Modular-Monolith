@@ -7,7 +7,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.entities import Node
-from ...domain.repositories import NodeRepository, TagRepository
+from ...domain.repositories import NodeRepository, SensorTagRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -18,17 +18,17 @@ class CreateNodeCommand(Command):
     remark: str | None = field(
         default=None, metadata={"description": "Optional remark for the node"}
     )
-    tag_ids: list[GenericUUID] = field(
-        metadata={"description": "List of tag IDs associated with the node"}
+    sensor_tag_ids: list[GenericUUID] = field(
+        metadata={"description": "List of sensor_tag IDs associated with the node"}
     )
     node_ids: list[GenericUUID] = field(
         metadata={"description": "List of node IDs associated with the node"}
     )
 
     def __post_init__(self):
-        if not len(self.tag_ids + self.node_ids):
+        if not len(self.sensor_tag_ids + self.node_ids):
             raise ApplicationException(
-                detail="At least one tag or node must be associated with the node.", status_code=400
+                detail="At least one sensor_tag or node must be associated with the node.", status_code=400
             )
 
 
@@ -36,16 +36,16 @@ class CreateNodeCommand(Command):
 async def create_node(
     command: CreateNodeCommand,
     node_repository: NodeRepository,
-    tag_repository: TagRepository,
+    sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     oauth2_provider: OAuth2Provider,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
     plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
-    tags = await tag_repository.get_by_plant_uid(plant_uid=plant.plant_uid)
-    if not set(command.tag_ids).issubset({tag.id for tag in tags}):
+    sensor_tags = await sensor_tag_repository.get_by_plant_uid(plant_uid=plant.plant_uid)
+    if not set(command.sensor_tag_ids).issubset({sensor_tag.id for sensor_tag in sensor_tags}):
         raise ApplicationException(
-            detail="Some tags do not belong to the specified plant.", status_code=400
+            detail="Some sensor_tags do not belong to the specified plant.", status_code=400
         )
 
     nodes = await node_repository.get_by_plant_id(plant_id=plant.id)
@@ -57,7 +57,7 @@ async def create_node(
     node = Node.create(
         name=command.name,
         plant_id=command.plant_id,
-        tag_ids=command.tag_ids,
+        sensor_tag_ids=command.sensor_tag_ids,
         node_ids=command.node_ids,
         remark=command.remark,
         created_by_id=current_user.id,

@@ -6,5 +6,5 @@ from .gateway_setting import router as gateway_setting_router
 from .line_bot_setting import router as line_bot_setting_router
 from .group_node import router as group_node_router
 from .scada_setting import router as scada_setting_router
-from .tag_setting import router as tag_setting_router
+from .sensor_tag_setting import router as sensor_tag_setting_router
 from .line_user_manage import router as line_user_manage_router

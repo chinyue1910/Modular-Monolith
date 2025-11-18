@@ -1,6 +1,6 @@
 from .plant import SqlAlchemyPlantRepository
 from .gateway import SqlAlchemyGatewayRepository
 from .scada import SqlAlchemyScadaRepository
-from .tag import SqlAlchemyTagRepository
+from .sensor_tag import SqlAlchemySensorTagRepository
 from .scada_module import SqlAlchemyScadaModuleRepository
 from .node import SqlAlchemyNodeRepository

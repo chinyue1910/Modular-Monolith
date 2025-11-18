@@ -11,12 +11,12 @@ from src.modules.iot_infra.application.commands import (
 from src.modules.iot_infra.application.queries import (
     GetNodeQuery,
     GetPlantNodesQuery,
-    GetPlantTagsQuery,
+    GetPlantSensorTagsQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
-from ..schemas.group_node import CreateNode, NodeInfo, NodeResponse, UpdateNode, TagInfo
+from ..schemas.group_node import CreateNode, NodeInfo, NodeResponse, UpdateNode, SensorTagInfo
 from ..schemas.paginate import PaginationResponse
 
 module_item = Path(__file__).stem
@@ -45,17 +45,17 @@ async def get_plant_nodes(
 
 
 @router.get(
-    "/plants/{plant_id}/tags",
-    summary="取得案場下所有Tag",
+    "/plants/{plant_id}/sensor_tags",
+    summary="取得案場下所有SensorTag",
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["create_node", "update_node"]))
     ],
-    response_model=list[TagInfo],
+    response_model=list[SensorTagInfo],
 )
-async def get_plant_tags(plant_id: GenericUUID, application: ApplicationDep):
-    query = GetPlantTagsQuery(plant_id=plant_id)
-    tags = await application.execute_query(query)
-    return [TagInfo(**asdict(tag)) for tag in tags]
+async def get_plant_sensor_tags(plant_id: GenericUUID, application: ApplicationDep):
+    query = GetPlantSensorTagsQuery(plant_id=plant_id)
+    sensor_tags = await application.execute_query(query)
+    return [SensorTagInfo(**asdict(sensor_tag)) for sensor_tag in sensor_tags]
 
 
 @router.get(

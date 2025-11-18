@@ -83,18 +83,18 @@ class Scada(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Tag(AggregateRoot):
-    name: str = field(metadata={"description": "Tag name"})
-    topic: str = field(metadata={"description": "Tag topic"})
-    control: bool = field(metadata={"description": "Is control enabled for the tag"})
+class SensorTag(AggregateRoot):
+    name: str = field(metadata={"description": "SensorTag name"})
+    topic: str = field(metadata={"description": "SensorTag topic"})
+    control: bool = field(metadata={"description": "Is control enabled for the sensor_tag"})
     remark: str | None = field(
-        default=None, metadata={"description": "Remark or description for the tag"}
+        default=None, metadata={"description": "Remark or description for the sensor_tag"}
     )
     plant_uid: str | None = field(
-        default=None, metadata={"description": "Plant UID associated with the tag"}
+        default=None, metadata={"description": "Plant UID associated with the sensor_tag"}
     )
-    tag_uid: str | None = field(
-        default=None, metadata={"description": "Tag UID associated with the tag"}
+    sensor_tag_uid: str | None = field(
+        default=None, metadata={"description": "SensorTag UID associated with the sensor_tag"}
     )
     gateway_id: GenericUUID | None = field(
         default=None, metadata={"description": "ID of the associated gateway"}
@@ -121,14 +121,14 @@ class Tag(AggregateRoot):
         topic: str,
         control: bool,
         gateway_id: GenericUUID | None = None,
-    ) -> "Tag":
-        tag = Tag(
+    ) -> "SensorTag":
+        sensor_tag = SensorTag(
             name=name,
             topic=topic,
             control=control,
             gateway_id=gateway_id,
         )
-        return tag
+        return sensor_tag
 
 
 @dataclass(kw_only=True)
@@ -141,8 +141,8 @@ class Node(AggregateRoot):
     parent_id: GenericUUID | None = field(
         default=None, metadata={"description": "ID of the parent node"}
     )
-    tag_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of tag IDs"}
+    sensor_tag_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
     )
     node_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
@@ -160,8 +160,8 @@ class Node(AggregateRoot):
     def update_remark(self, remark: str | None = None) -> None:
         self.remark = remark
 
-    def sync_tags(self, tag_ids: list[GenericUUID]) -> None:
-        self.tag_ids = tag_ids
+    def sync_sensor_tags(self, sensor_tag_ids: list[GenericUUID]) -> None:
+        self.sensor_tag_ids = sensor_tag_ids
 
     def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
         self.node_ids = node_ids
@@ -170,7 +170,7 @@ class Node(AggregateRoot):
     def create(
         name: str,
         plant_id: GenericUUID,
-        tag_ids: list[GenericUUID],
+        sensor_tag_ids: list[GenericUUID],
         node_ids: list[GenericUUID],
         created_by_id: GenericUUID,
         remark: str | None = None,
@@ -179,7 +179,7 @@ class Node(AggregateRoot):
             name=name,
             remark=remark,
             plant_id=plant_id,
-            tag_ids=tag_ids,
+            sensor_tag_ids=sensor_tag_ids,
             node_ids=node_ids,
             creator=Creator(id=created_by_id),
         )
@@ -196,8 +196,8 @@ class Gateway(AggregateRoot):
     client_id: str = field(metadata={"description": "Client ID of the gateway"})
     ip: IPv4Address = field(metadata={"description": "IP address of the gateway"})
     plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
-    tag_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of tag IDs"}
+    sensor_tag_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
     )
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
@@ -238,8 +238,8 @@ class Plant(AggregateRoot):
     gateway_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of gateway IDs"}
     )
-    tag_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of tag IDs"}
+    sensor_tag_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
     )
     remark: str | None = field(
         default=None, metadata={"description": "Remark or description for the plant"}

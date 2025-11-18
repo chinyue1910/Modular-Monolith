@@ -42,7 +42,7 @@ class MQTTTopic(ValueObject):
         raise ValueError("Invalid MQTT topic format.")
 
     @property
-    def tag_uid(self) -> str:
+    def sensor_tag_uid(self) -> str:
         match = re.match(self.TOPIC_REGEX, self.topic)
         if match:
             return match.group(2)

@@ -6,7 +6,7 @@ from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.application.exceptions import ApplicationException
 
-from ...domain.repositories import NodeRepository, TagRepository
+from ...domain.repositories import NodeRepository, SensorTagRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -15,17 +15,17 @@ class UpdateNodeCommand(Command):
     node_id: GenericUUID = field(metadata={"description": "The ID of the node to be updated"})
     name: str = field(metadata={"description": "The new name of the node"})
     remark: str | None = field(metadata={"description": "The new remark of the node"}, default=None)
-    tag_ids: list[GenericUUID] = field(
-        metadata={"description": "List of tag IDs associated with the node"}
+    sensor_tag_ids: list[GenericUUID] = field(
+        metadata={"description": "List of sensor_tag IDs associated with the node"}
     )
     node_ids: list[GenericUUID] = field(
         metadata={"description": "List of child node IDs associated with the node"}
     )
 
     def __post_init__(self):
-        if not len(self.tag_ids + self.node_ids):
+        if not len(self.sensor_tag_ids + self.node_ids):
             raise ApplicationException(
-                detail="At least one tag or node must be associated with the node.", status_code=400
+                detail="At least one sensor_tag or node must be associated with the node.", status_code=400
             )
 
 
@@ -33,7 +33,7 @@ class UpdateNodeCommand(Command):
 async def update_node(
     command: UpdateNodeCommand,
     node_repository: NodeRepository,
-    tag_repository: TagRepository,
+    sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     oauth2_provider: OAuth2Provider,
 ) -> None:
@@ -45,10 +45,10 @@ async def update_node(
         )
 
     node = await access_policy_service.can_access_node(command.node_id, current_user.id)
-    tags = await tag_repository.get_by_plant_id(plant_id=node.plant_id)
-    if not set(command.tag_ids).issubset({tag.id for tag in tags}):
+    sensor_tags = await sensor_tag_repository.get_by_plant_id(plant_id=node.plant_id)
+    if not set(command.sensor_tag_ids).issubset({sensor_tag.id for sensor_tag in sensor_tags}):
         raise ApplicationException(
-            detail="Some tags do not belong to the specified plant.", status_code=400
+            detail="Some sensor_tags do not belong to the specified plant.", status_code=400
         )
 
     nodes = await node_repository.get_by_plant_id(plant_id=node.plant_id)
@@ -59,6 +59,6 @@ async def update_node(
 
     node.rename(command.name)
     node.update_remark(command.remark)
-    node.sync_tags(command.tag_ids)
+    node.sync_sensor_tags(command.sensor_tag_ids)
     node.sync_nodes(command.node_ids)
     await node_repository.persist(node)

@@ -2,10 +2,10 @@ from .get_gateway import GetGatewayQuery
 from .get_plant import GetPlantQuery
 from .get_plant_gateways import GetPlantGatewaysQuery
 from .get_plant_scadas import GetPlantScadasQuery
-from .get_plant_tags import GetPlantTagsQuery
+from .get_plant_sensor_tags import GetPlantSensorTagsQuery
 from .get_plants import GetPlantsQuery
 from .get_scada import GetScadaQuery
-from .get_tag import GetTagQuery
+from .get_sensor_tag import GetSensorTagQuery
 from .get_scada_image import GetScadaImageQuery
 from .get_scada_modules import GetScadaModulesQuery
 from .get_scada_module_image import GetScadaModuleImageQuery
