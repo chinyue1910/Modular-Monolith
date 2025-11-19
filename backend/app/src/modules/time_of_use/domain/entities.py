@@ -49,17 +49,6 @@ class TimeOfUse(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class SensorTag(Entity):
-    name: str = field(metadata={"description": "點位名稱"})
-
-
-@dataclass(kw_only=True)
-class Node(AggregateRoot):
-    name: str = field(metadata={"description": "節點名稱"})
-    sensor_tags: list[SensorTag] = field(default_factory=list, metadata={"description": "節點下的點位列表"})
-
-
-@dataclass(kw_only=True)
 class Plant(AggregateRoot):
     name: str = field(metadata={"description": "案場名稱"})
     node_ids: list[GenericUUID] = field(

@@ -8,10 +8,7 @@ from src.seedwork.domain.exceptions import EntityNotFoundException
 
 
 class AccessPolicyService(DomainService):
-    def __init__(
-        self,
-        plant_repository: PlantRepository,
-    ):
+    def __init__(self, plant_repository: PlantRepository):
         self._plant_repository = plant_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:

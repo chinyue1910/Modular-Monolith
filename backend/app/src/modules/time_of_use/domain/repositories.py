@@ -3,7 +3,7 @@ from datetime import date
 
 from src.seedwork.domain.repositories import GenericRepository
 
-from .entities import TimeOfUse, Plant, Node
+from .entities import TimeOfUse, Plant
 from src.seedwork.domain.value_objects import GenericUUID
 
 
@@ -21,6 +21,3 @@ class PlantRepository(GenericRepository[Plant], ABC):
     @abstractmethod
     async def get_by_user_id(self, user_id: GenericUUID) -> list[Plant]:
         raise NotImplementedError()
-
-
-class NodeRepository(GenericRepository[Node], ABC): ...

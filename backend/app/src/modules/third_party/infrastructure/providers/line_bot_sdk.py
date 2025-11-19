@@ -18,7 +18,6 @@ from linebot.v3.messaging.models import (
     RichMenuRequest,
     TextMessage,
 )
-from src.config import default_settings
 from src.modules.shared.domain.value_objects import FileObject
 
 from ...application.providers import LineBotAPIProvider
