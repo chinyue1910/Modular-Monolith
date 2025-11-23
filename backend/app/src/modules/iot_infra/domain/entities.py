@@ -109,12 +109,6 @@ class SensorTag(AggregateRoot):
     def disable_control(self) -> None:
         self.control = False
 
-    def rename(self, new_name: str) -> None:
-        self.name = new_name
-
-    def update_remark(self, remark: str | None = None) -> None:
-        self.remark = remark
-
     @staticmethod
     def create(
         name: str,

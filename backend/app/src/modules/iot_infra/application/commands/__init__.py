@@ -5,7 +5,6 @@ from .create_gateway import CreateGatewayCommand
 from .update_gateway import UpdateGatewayCommand
 from .delete_gateway import DeleteGatewayCommand
 from .create_sensor_tag import CreateSensorTagCommand
-from .update_sensor_tag import UpdateSensorTagCommand
 from .delete_sensor_tag import DeleteSensorTagCommand
 from .create_scada import CreateScadaCommand
 from .update_scada import UpdateScadaCommand

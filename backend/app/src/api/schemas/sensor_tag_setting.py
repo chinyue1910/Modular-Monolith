@@ -29,8 +29,3 @@ class CreateSensorTag(BaseModel):
     name: str = Field(..., description="點位名稱")
     topic: str = Field(..., description="點位主題")
     control: bool = Field(..., description="是否可控")
-
-
-class UpdateSensorTag(BaseModel):
-    name: str = Field(..., description="點位名稱")
-    remark: str | None = Field(None, description="備註")

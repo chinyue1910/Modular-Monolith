@@ -390,17 +390,12 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["sensor_tag_setting"],
         ),
-        "sensor_tag_setting:create_gateway": Permission(
+        "sensor_tag_setting:create_sensor_tag": Permission(
             en_name="create_sensor_tag",
             zh_name="建立點位",
             module_item=_module_items["sensor_tag_setting"],
         ),
-        "sensor_tag_setting:update_gateway": Permission(
-            en_name="update_sensor_tag",
-            zh_name="修改點位",
-            module_item=_module_items["sensor_tag_setting"],
-        ),
-        "sensor_tag_setting:delete_gateway": Permission(
+        "sensor_tag_setting:delete_sensor_tag": Permission(
             en_name="delete_sensor_tag",
             zh_name="刪除點位",
             module_item=_module_items["sensor_tag_setting"],

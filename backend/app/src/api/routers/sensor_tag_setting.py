@@ -6,14 +6,13 @@ from fastapi import APIRouter, Depends, status
 from src.modules.iot_infra.application.commands import (
     CreateSensorTagCommand,
     DeleteSensorTagCommand,
-    UpdateSensorTagCommand,
 )
 from src.modules.iot_infra.application.queries import GetPlantSensorTagsQuery, GetSensorTagQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.sensor_tag_setting import CreateSensorTag, SensorTagInfo, SensorTagResponse, UpdateSensorTag
+from ..schemas.sensor_tag_setting import CreateSensorTag, SensorTagInfo, SensorTagResponse
 
 module_item = Path(__file__).stem
 
@@ -57,7 +56,9 @@ async def get_single_sensor_tag(sensor_tag_id: GenericUUID, application: Applica
 @router.post(
     "/sensor_tags",
     summary="建立感測器",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_sensor_tag"]))],
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["create_sensor_tag"]))
+    ],
     status_code=status.HTTP_201_CREATED,
 )
 async def create_sensor_tag(data: CreateSensorTag, application: ApplicationDep):
@@ -65,21 +66,12 @@ async def create_sensor_tag(data: CreateSensorTag, application: ApplicationDep):
     await application.execute_command(command)
 
 
-@router.patch(
-    "/sensor_tags/{sensor_tag_id}",
-    summary="更新感測器綁定",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_sensor_tag"]))],
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def update_sensor_tag(sensor_tag_id: GenericUUID, data: UpdateSensorTag, application: ApplicationDep):
-    command = UpdateSensorTagCommand(sensor_tag_id=sensor_tag_id, **data.model_dump())
-    await application.execute_command(command)
-
-
 @router.delete(
     "/sensor_tags/{sensor_tag_id}",
     summary="刪除感測器",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["delete_sensor_tag"]))],
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["delete_sensor_tag"]))
+    ],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_sensor_tag(sensor_tag_id: GenericUUID, application: ApplicationDep):
