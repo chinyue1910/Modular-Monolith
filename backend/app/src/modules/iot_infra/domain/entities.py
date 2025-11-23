@@ -87,9 +87,6 @@ class SensorTag(AggregateRoot):
     name: str = field(metadata={"description": "SensorTag name"})
     topic: str = field(metadata={"description": "SensorTag topic"})
     control: bool = field(metadata={"description": "Is control enabled for the sensor_tag"})
-    remark: str | None = field(
-        default=None, metadata={"description": "Remark or description for the sensor_tag"}
-    )
     plant_uid: str | None = field(
         default=None, metadata={"description": "Plant UID associated with the sensor_tag"}
     )

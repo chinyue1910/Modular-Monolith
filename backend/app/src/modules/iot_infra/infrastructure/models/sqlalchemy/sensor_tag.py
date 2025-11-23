@@ -19,7 +19,6 @@ class SensorTag(Base, TimestampMixin, OperationMixin):
     name: Mapped[str] = mapped_column(nullable=False)
     topic: Mapped[str] = mapped_column(nullable=False)
     control: Mapped[bool] = mapped_column(nullable=False)
-    remark: Mapped[str | None]
 
     plant_uid: Mapped[str] = mapped_column(
         ForeignKey("plants.plant_uid"), Computed("split_part(topic, '/', 1)", persisted=True)
