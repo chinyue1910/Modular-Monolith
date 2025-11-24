@@ -23,7 +23,7 @@ from ...models import (
     Plant as PlantModel,
 )
 from ...models import (
-    SensorTag as SensorTagModel,
+    Device as DeviceModel,
 )
 
 
@@ -102,14 +102,14 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         return [await self._get_entity(instance) for instance in instances]
 
     async def _entity_to_model(self, entity: NodeEntity) -> NodeModel:
-        stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
-        sensor_tags = self._session.scalars(stmt).all()
+        stmt = select(DeviceModel).where(DeviceModel.id.in_(entity.device_ids))
+        devices = self._session.scalars(stmt).all()
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
 
         return NodeModel(
-            **entity.to_dict(exclude={"sensor_tag_ids", "node_ids", "creator", "timestamp"}),
-            sensor_tags=sensor_tags,
+            **entity.to_dict(exclude={"node_ids", "device_ids", "creator", "timestamp"}),
+            devices=devices,
             children=nodes,
         )
 
@@ -117,11 +117,10 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         return NodeEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
-            remark=model.remark,
             plant_id=GenericUUID(model.plant_id.hex),
             parent_id=GenericUUID(model.parent_id.hex) if model.parent_id else None,
-            sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             node_ids=[GenericUUID(node.id.hex) for node in model.children],
+            device_ids=[GenericUUID(device.id.hex) for device in model.devices],
             creator=(
                 CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
                 if model.created_by and model.created_by_id

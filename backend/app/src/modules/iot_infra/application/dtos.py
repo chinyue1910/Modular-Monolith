@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID, DeviceCategory
 
 
 @dataclass(kw_only=True)
@@ -15,7 +15,6 @@ class PlantDto:
     address: str | None = None
     longitude: float | None = None
     latitude: float | None = None
-    remark: str | None = None
     creator: str | None = None
     created_at: datetime
 
@@ -53,10 +52,20 @@ class NodeDto:
     name: str
     plant_id: GenericUUID
     plant_name: str
-    sensor_tags: list["SensorTagDto"]
     nodes: list["NodeDto"]
+    devices: list["DeviceDto"]
     creator: str | None = None
-    remark: str | None = None
+
+
+@dataclass(kw_only=True)
+class DeviceDto:
+    id: GenericUUID
+    name: str
+    device_type: DeviceCategory
+    plant_id: GenericUUID
+    plant_name: str
+    sensor_tags: list["SensorTagDto"]
+    creator: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -65,7 +74,6 @@ class SensorTagDto:
     name: str | None = None
     topic: str
     control: bool
-    remark: str | None = None
     sensor_tag_uid: str
     plant_id: GenericUUID | None = None
     plant_name: str | None = None

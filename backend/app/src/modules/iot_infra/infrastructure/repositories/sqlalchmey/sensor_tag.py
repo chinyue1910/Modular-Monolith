@@ -101,7 +101,6 @@ class SqlAlchemySensorTagRepository(SensorTagRepository, SqlAlchemyGenericReposi
             plant_uid=model.plant_uid,
             sensor_tag_uid=model.sensor_tag_uid,
             control=model.control,
-            remark=model.remark,
             gateway_id=GenericUUID(model.gateway_id.hex) if model.gateway_id else None,
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

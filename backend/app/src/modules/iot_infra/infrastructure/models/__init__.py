@@ -1,4 +1,24 @@
-from .sqlalchemy import Gateway, NodeSensorTag, Node, Plant, ScadaModuleItem, ScadaModule, Scada, SensorTag
+from .sqlalchemy import (
+    Gateway,
+    NodeDevice,
+    Node,
+    Plant,
+    ScadaModuleItem,
+    ScadaModule,
+    Scada,
+    SensorTag,
+    Device,
+)
 
 
-__all__ = ["Gateway", "NodeSensorTag", "Node", "Plant", "ScadaModuleItem", "ScadaModule", "Scada", "SensorTag"]
+__all__ = [
+    "Gateway",
+    "NodeDevice",
+    "Node",
+    "Plant",
+    "ScadaModuleItem",
+    "ScadaModule",
+    "Scada",
+    "SensorTag",
+    "Device",
+]

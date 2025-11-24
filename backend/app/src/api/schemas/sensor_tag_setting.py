@@ -10,7 +10,6 @@ class SensorTagInfo(BaseModel):
     name: str | None = Field(None, description="點位名稱")
     topic: str = Field(..., description="點位主題")
     control: bool = Field(..., description="是否可控")
-    remark: str | None = Field(None, description="備註")
     sensor_tag_uid: str = Field(..., description="點位唯一識別碼")
 
 

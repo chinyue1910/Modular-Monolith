@@ -122,7 +122,6 @@ class SqlAlchemyPlantRepository(
             node_ids=[GenericUUID(node.id.hex) for node in model.nodes],
             gateway_ids=[GenericUUID(gateway.id.hex) for gateway in model.gateways],
             sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
-            remark=model.remark,
             creator=(
                 CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
                 if model.created_by and model.created_by_id

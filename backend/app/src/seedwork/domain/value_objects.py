@@ -35,3 +35,17 @@ class Permission(ValueObject):
     en_name: str
     zh_name: str
     module_item: ModuleItem
+
+
+@dataclass(kw_only=True)
+class DeviceAttributeMetaData(ValueObject):
+    en_name: str
+    zh_name: str
+    unit: str
+
+
+@dataclass(kw_only=True)
+class DeviceCategory(ValueObject):
+    en_name: str
+    zh_name: str
+    required_attributes: dict[str, DeviceAttributeMetaData]

@@ -1,9 +1,10 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
-from src.seedwork.domain.entities import AggregateRoot, Entity
-from src.seedwork.domain.value_objects import GenericUUID
 from src.modules.shared.domain.value_objects import TimestampMetaData
+from src.seedwork.domain.entities import AggregateRoot, Entity
+from src.seedwork.domain.registries import DeviceTypeRegistry
+from src.seedwork.domain.value_objects import DeviceCategory, GenericUUID
 
 from .events import PlantCreatedEvent
 from .value_objects import Address, Geolocation, UiRoute
@@ -85,6 +86,9 @@ class Scada(AggregateRoot):
 @dataclass(kw_only=True)
 class SensorTag(AggregateRoot):
     name: str = field(metadata={"description": "SensorTag name"})
+    data_type: str | None = field(
+        default=None, metadata={"description": "Data type of the sensor_tag"}
+    )
     topic: str = field(metadata={"description": "SensorTag topic"})
     control: bool = field(metadata={"description": "Is control enabled for the sensor_tag"})
     plant_uid: str | None = field(
@@ -106,6 +110,12 @@ class SensorTag(AggregateRoot):
     def disable_control(self) -> None:
         self.control = False
 
+    def attach_device(self, data_type: str) -> None:
+        self.data_type = data_type
+
+    def detach_from_device(self) -> None:
+        self.data_type = None
+
     @staticmethod
     def create(
         name: str,
@@ -123,20 +133,12 @@ class SensorTag(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Node(AggregateRoot):
-    name: str = field(metadata={"description": "Node name"})
-    remark: str | None = field(
-        default=None, metadata={"description": "Remark or description for the node"}
-    )
+class Device(AggregateRoot):
+    name: str = field(metadata={"description": "Device name"})
     plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
-    parent_id: GenericUUID | None = field(
-        default=None, metadata={"description": "ID of the parent node"}
-    )
+    device_type: DeviceCategory = field(metadata={"description": "Category of the device"})
     sensor_tag_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
-    )
-    node_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
     )
     creator: Creator | None = field(
         default=None, repr=False, metadata={"description": "Creator information"}
@@ -148,30 +150,72 @@ class Node(AggregateRoot):
     def rename(self, new_name: str) -> None:
         self.name = new_name
 
-    def update_remark(self, remark: str | None = None) -> None:
-        self.remark = remark
+    def change_device_type(self, device_type: str) -> None:
+        self.device_type = DeviceTypeRegistry.get_by_type(device_type)
 
     def sync_sensor_tags(self, sensor_tag_ids: list[GenericUUID]) -> None:
         self.sensor_tag_ids = sensor_tag_ids
-
-    def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
-        self.node_ids = node_ids
 
     @staticmethod
     def create(
         name: str,
         plant_id: GenericUUID,
+        device_type: str,
         sensor_tag_ids: list[GenericUUID],
-        node_ids: list[GenericUUID],
         created_by_id: GenericUUID,
-        remark: str | None = None,
+    ) -> "Device":
+        device = Device(
+            name=name,
+            plant_id=plant_id,
+            device_type=DeviceTypeRegistry.get_by_type(device_type),
+            sensor_tag_ids=sensor_tag_ids,
+            creator=Creator(id=created_by_id),
+        )
+        return device
+
+
+@dataclass(kw_only=True)
+class Node(AggregateRoot):
+    name: str = field(metadata={"description": "Node name"})
+    plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
+    parent_id: GenericUUID | None = field(
+        default=None, metadata={"description": "ID of the parent node"}
+    )
+    node_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
+    )
+    device_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of device IDs"}
+    )
+    creator: Creator | None = field(
+        default=None, repr=False, metadata={"description": "Creator information"}
+    )
+    timestamp: TimestampMetaData = field(
+        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+    )
+
+    def rename(self, new_name: str) -> None:
+        self.name = new_name
+
+    def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
+        self.node_ids = node_ids
+
+    def sync_devices(self, device_ids: list[GenericUUID]) -> None:
+        self.device_ids = device_ids
+
+    @staticmethod
+    def create(
+        name: str,
+        plant_id: GenericUUID,
+        node_ids: list[GenericUUID],
+        device_ids: list[GenericUUID],
+        created_by_id: GenericUUID,
     ) -> "Node":
         node = Node(
             name=name,
-            remark=remark,
             plant_id=plant_id,
-            sensor_tag_ids=sensor_tag_ids,
             node_ids=node_ids,
+            device_ids=device_ids,
             creator=Creator(id=created_by_id),
         )
         return node
@@ -232,9 +276,6 @@ class Plant(AggregateRoot):
     sensor_tag_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
     )
-    remark: str | None = field(
-        default=None, metadata={"description": "Remark or description for the plant"}
-    )
     creator: Creator | None = field(
         default=None, repr=False, metadata={"description": "Creator information"}
     )
@@ -263,9 +304,6 @@ class Plant(AggregateRoot):
         self, longitude: float | None = None, latitude: float | None = None
     ) -> None:
         self.location = Geolocation(longitude=longitude, latitude=latitude)
-
-    def update_remark(self, remark: str | None = None) -> None:
-        self.remark = remark
 
     @staticmethod
     def create(

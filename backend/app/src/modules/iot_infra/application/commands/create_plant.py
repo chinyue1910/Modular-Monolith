@@ -23,9 +23,6 @@ class CreatePlantCommand(Command):
     latitude: float | None = field(
         default=None, metadata={"description": "The latitude of the plant"}
     )
-    remark: str | None = field(
-        default=None, metadata={"description": "Optional remark for the plant"}
-    )
 
     def __post_init__(self):
         if self.longitude and not (-180.0 <= self.longitude <= 180.0):

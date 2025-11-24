@@ -28,9 +28,6 @@ class UpdatePlantCommand(Command):
     latitude: float | None = field(
         default=None, metadata={"description": "The new latitude of the plant"}
     )
-    remark: str | None = field(
-        default=None, metadata={"description": "The new remark of the plant"}
-    )
 
     def __post_init__(self):
         if self.longitude and not (-180.0 <= self.longitude <= 180.0):
@@ -54,5 +51,4 @@ async def update_plant(
         country=command.country, state=command.state, city=command.city, address=command.address
     )
     plant.update_location(longitude=command.longitude, latitude=command.latitude)
-    plant.update_remark(remark=command.remark)
     await plant_repository.persist(plant)

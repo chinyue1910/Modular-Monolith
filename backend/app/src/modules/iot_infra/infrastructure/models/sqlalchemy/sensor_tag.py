@@ -10,13 +10,14 @@ from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:
     from .gateway import Gateway
-    from .node import Node
+    from .device import Device
     from .plant import Plant
 
 
 class SensorTag(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
+    data_type: Mapped[str | None] = mapped_column(nullable=True)
     topic: Mapped[str] = mapped_column(nullable=False)
     control: Mapped[bool] = mapped_column(nullable=False)
 
@@ -27,9 +28,8 @@ class SensorTag(Base, TimestampMixin, OperationMixin):
         Computed("split_part(topic, '/', 2)", persisted=True), unique=True
     )
 
-    nodes: Mapped[list["Node"]] = relationship(
-        back_populates="sensor_tags", secondary="node_sensor_tags", passive_deletes=True
-    )
+    device_id: Mapped[UUID | None] = mapped_column(ForeignKey("devices.id", ondelete="SET NULL"))
+    device: Mapped["Device"] = relationship(back_populates="sensor_tags")
 
     gateway_id: Mapped[UUID | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))
     gateway: Mapped["Gateway"] = relationship(back_populates="sensor_tags")

@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Gateway, Node, Plant, Scada, SensorTag, ScadaModule
+from .entities import Gateway, Node, Plant, Scada, SensorTag, ScadaModule, Device
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -126,6 +126,43 @@ class NodeRepository(GenericRepository[Node], ABC):
     ) -> list[Node] | tuple[int, list[Node]]:
         raise NotImplementedError()
 
+
+class DeviceRepository(GenericRepository[Device], ABC):
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Device]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Device]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Device] | tuple[int, list[Device]]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[Device]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[Device]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[Device] | tuple[int, list[Device]]:
+        raise NotImplementedError()
 
 class SensorTagRepository(GenericRepository[SensorTag], ABC):
     @overload

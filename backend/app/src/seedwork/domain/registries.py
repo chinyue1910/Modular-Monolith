@@ -1,4 +1,43 @@
-from .value_objects import Module, ModuleItem, Permission
+from .value_objects import Module, ModuleItem, Permission, DeviceAttributeMetaData, DeviceCategory
+
+
+class DeviceTypeRegistry:
+    _device_types: dict[str, DeviceCategory] = {
+        "power_meter": DeviceCategory(
+            en_name="power_meter",
+            zh_name="電表",
+            required_attributes={
+                "voltage": DeviceAttributeMetaData(en_name="voltage", zh_name="電壓", unit="V"),
+                "current": DeviceAttributeMetaData(en_name="current", zh_name="電流", unit="A"),
+                "power": DeviceAttributeMetaData(en_name="power", zh_name="功率", unit="kW"),
+                "frequency": DeviceAttributeMetaData(
+                    en_name="frequency", zh_name="頻率", unit="Hz"
+                ),
+                "energy_cumulative": DeviceAttributeMetaData(
+                    en_name="energy_cumulative", zh_name="累積用電量", unit="kWh"
+                ),
+            },
+        ),
+        "temperature_sensor": DeviceCategory(
+            en_name="temperature_sensor",
+            zh_name="溫度感測器",
+            required_attributes={
+                "temperature": DeviceAttributeMetaData(
+                    en_name="temperature", zh_name="溫度", unit="°C"
+                ),
+            },
+        ),
+        "other": DeviceCategory(
+            en_name="other",
+            zh_name="其他",
+            required_attributes={},
+        ),
+    }
+
+    @classmethod
+    def get_by_type(cls, device_type: str) -> DeviceCategory:
+        device_category = cls._device_types.get(device_type, None)
+        return device_category if device_category else cls._device_types["other"]
 
 
 class PermissionRegistry:

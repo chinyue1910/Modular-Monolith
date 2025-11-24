@@ -32,7 +32,6 @@ class UpdatePlant(BaseModel):
     address: str | None = Field(None, description="地址")
     longitude: float | None = Field(None, ge=-180, le=180, description="經度")
     latitude: float | None = Field(None, gt=-90, le=90, description="緯度")
-    remark: str | None = Field(None, description="備註")
 
 
 class CreatePlant(UpdatePlant):
