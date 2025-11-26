@@ -48,7 +48,7 @@ async def update_user(
     created_roles = (
         await role_repository.get_by_creator_id(user.created_by_id) if user.created_by_id else []
     )
-    if not set(command.role_ids).issubset({created_role.id for created_role in created_roles}):
+    if set(command.role_ids) - {created_role.id for created_role in created_roles}:
         raise ApplicationException("包含無權限指派的角色。", 400)
 
     user.change_profile(command.name, command.email)

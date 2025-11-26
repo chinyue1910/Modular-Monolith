@@ -35,7 +35,7 @@ async def update_node(
 
     group_node = await access_policy_service.can_access_node(command.node_id, current_user.id)
     group_nodes = await node_repository.get_by_plant_id(plant_id=group_node.plant_id)
-    if not set(command.node_ids).issubset({group_node.id for group_node in group_nodes}):
+    if set(command.node_ids) - {group_node.id for group_node in group_nodes}:
         raise ApplicationException(
             detail="Some nodes do not belong to the specified plant.", status_code=400
         )

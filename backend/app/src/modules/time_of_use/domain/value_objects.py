@@ -1,7 +1,14 @@
 from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.value_objects import ValueObject
 from dataclasses import dataclass, field
-from datetime import time
+from datetime import time, datetime
+from enum import StrEnum
+
+
+class BandType(StrEnum):
+    PEAK = "peak"
+    SHOULDER = "shoulder"
+    OFF_PEAK = "off_peak"
 
 
 @dataclass(frozen=True)
@@ -149,3 +156,16 @@ class DemandRateConfig(ValueObject):
             summer=DemandRateSeason.load_config(setting["summer"]),
             non_summer=DemandRateSeason.load_config(setting["non_summer"]),
         )
+
+
+@dataclass(frozen=True)
+class EnergyCumulativeDataPoint(ValueObject):
+    timestamp: datetime = field(metadata={"description": "累積用電量時間點"})
+    value: float = field(metadata={"description": "累積用電量值"})
+
+
+@dataclass(frozen=True)
+class RangeBand(ValueObject):
+    start_min: int = field(metadata={"description": "範圍起始值 (含)"})
+    end_min: int = field(metadata={"description": "範圍結束值 (不含)"})
+    band: BandType = field(metadata={"description": "時段類型"})

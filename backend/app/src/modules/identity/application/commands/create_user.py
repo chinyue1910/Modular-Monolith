@@ -49,7 +49,7 @@ async def create_user(
     current_user = await oauth2_provider.get_current_user()
 
     created_roles = await role_repository.get_by_creator_id(current_user.id)
-    if not set(command.role_ids).issubset({created_role.id for created_role in created_roles}):
+    if set(command.role_ids) - {created_role.id for created_role in created_roles}:
         raise ApplicationException("包含無權限指派的角色。", 400)
 
     user = User.create(

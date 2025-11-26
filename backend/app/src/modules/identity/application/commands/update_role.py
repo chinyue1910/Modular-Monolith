@@ -17,9 +17,15 @@ class UpdateRoleCommand(Command):
     role_id: GenericUUID = field(metadata={"description": "The ID of the role to update"})
     name: str = field(metadata={"description": "The name of the role"})
     active: bool = field(default=True, metadata={"description": "Whether the role is active"})
-    permissions: list[str] = field(default_factory=list, metadata={"description": "List of permissions"})
-    plant_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "List of plant IDs"})
-    scada_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "List of SCADA IDs"})
+    permissions: list[str] = field(
+        default_factory=list, metadata={"description": "List of permissions"}
+    )
+    plant_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of plant IDs"}
+    )
+    scada_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of SCADA IDs"}
+    )
 
 
 @identity_module.add(UpdateRoleCommand)
@@ -49,13 +55,13 @@ async def update_role(
         scada.id for role in roles for scada in role.scope.scadas if scada.plant_id in plant_ids
     }
 
-    if not set(command.permissions).issubset(permissions):
+    if set(command.permissions) - permissions:
         raise ApplicationException("包含未註冊的權限。", 400)
 
-    if not set(command.plant_ids).issubset(plant_ids):
+    if set(command.plant_ids) - plant_ids:
         raise ApplicationException("包含無權限的廠區。", 400)
 
-    if not set(command.scada_ids).issubset(scada_ids):
+    if set(command.scada_ids) - scada_ids:
         raise ApplicationException("包含無權限的SCADA。", 400)
 
     role.change_name(command.name)

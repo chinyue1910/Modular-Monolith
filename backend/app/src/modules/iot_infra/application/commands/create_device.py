@@ -49,7 +49,7 @@ async def create_device(
     plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
 
     sensor_tags = await sensor_tag_repository.get_by_plant_id(plant_id=plant.id)
-    if not set(command.sensor_tag_metadata.keys()).issubset({tag.id for tag in sensor_tags}):
+    if set(command.sensor_tag_metadata.keys()) - {tag.id for tag in sensor_tags}:
         raise ApplicationException(
             detail="Some sensor tags do not belong to the specified plant.", status_code=400
         )

@@ -28,7 +28,7 @@ async def update_line_bot_plants(
 ):
     current_user = await oauth2_provider.get_current_user()
     user = await user_repository.get_by_id(current_user.id)
-    if not set(command.plant_ids).issubset({plant.id for plant in user.plants} if user else {}):
+    if set(command.plant_ids) - {plant.id for plant in user.plants} if user else {}:
         raise ApplicationException(
             detail="Some plants do not belong to the current user.", status_code=400
         )

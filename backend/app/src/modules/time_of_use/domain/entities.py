@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
@@ -36,6 +36,9 @@ class TimeOfUse(AggregateRoot):
         if not self.tariffs:
             raise ValueError("At least one tariff is required")
 
+    def is_summer(self, datetime: datetime) -> bool:
+        return self.summer_start <= datetime.date() <= self.summer_end
+
     @staticmethod
     def load_config(setting: dict) -> "TimeOfUse":
         return TimeOfUse(
@@ -50,6 +53,23 @@ class TimeOfUse(AggregateRoot):
 @dataclass(kw_only=True)
 class Plant(AggregateRoot):
     name: str = field(metadata={"description": "案場名稱"})
-    node_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "節點ID列表"}
+    area_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "區域ID列表"}
+    )
+
+
+@dataclass(kw_only=True)
+class SensorTag(Entity):
+    name: str = field(metadata={"description": "感測標籤名稱"})
+    data_type: str | None = field(metadata={"description": "感測標籤屬性名稱"})
+
+
+@dataclass(kw_only=True)
+class Area(AggregateRoot):
+    name: str = field(metadata={"description": "區域名稱"})
+    area_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "包含的區域ID列表"}
+    )
+    sensor_tags: list[SensorTag] = field(
+        default_factory=list, metadata={"description": "感測標籤列表"}
     )
