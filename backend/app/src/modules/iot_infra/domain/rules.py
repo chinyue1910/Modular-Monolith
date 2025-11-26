@@ -95,3 +95,39 @@ class DeviceMustBeAccessibleByCurrentUserRule(BusinessRule):
 
     def is_broken(self) -> bool:
         return self.device_id not in self.device_ids
+
+
+@dataclass(kw_only=True)
+class OnlyGroupNodeCanHaveChildNodesRule(BusinessRule):
+    _message: str = "只有群組節點才能擁有子節點"
+
+    is_group_node: bool = field(
+        metadata={"description": "Indicates whether the node is a group node"}
+    )
+
+    def is_broken(self) -> bool:
+        return not self.is_group_node
+
+
+@dataclass(kw_only=True)
+class OnlyDeviceNodeCanHaveSensorTagsRule(BusinessRule):
+    _message: str = "只有裝置節點才能擁有SensorTag"
+
+    is_device_node: bool = field(
+        metadata={"description": "Indicates whether the node is a device node"}
+    )
+
+    def is_broken(self) -> bool:
+        return not self.is_device_node
+
+
+@dataclass(kw_only=True)
+class OnlyDeviceNodeCanChangeDeviceTypeRule(BusinessRule):
+    _message: str = "只有裝置節點才能改變裝置類型"
+
+    is_device_node: bool = field(
+        metadata={"description": "Indicates whether the node is a device node"}
+    )
+
+    def is_broken(self) -> bool:
+        return not self.is_device_node

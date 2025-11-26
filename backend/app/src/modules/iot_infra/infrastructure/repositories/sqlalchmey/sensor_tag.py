@@ -97,6 +97,7 @@ class SqlAlchemySensorTagRepository(SensorTagRepository, SqlAlchemyGenericReposi
         return SensorTagEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
+            data_type=model.data_type,
             topic=model.topic,
             plant_uid=model.plant_uid,
             sensor_tag_uid=model.sensor_tag_uid,

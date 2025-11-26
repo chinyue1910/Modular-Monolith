@@ -1,7 +1,7 @@
 from ...domain.entities import Node
 from ...domain.repositories import DeviceRepository, NodeRepository, PlantRepository
-from ..assemblers import DeviceAssembler
 from ..dtos import NodeDto
+from .device import DeviceAssembler
 
 
 class NodeAssembler:

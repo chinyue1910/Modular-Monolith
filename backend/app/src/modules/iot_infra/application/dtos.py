@@ -71,7 +71,8 @@ class DeviceDto:
 @dataclass(kw_only=True)
 class SensorTagDto:
     id: GenericUUID
-    name: str | None = None
+    name: str
+    data_type: str
     topic: str
     control: bool
     sensor_tag_uid: str

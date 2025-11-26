@@ -27,14 +27,12 @@ class Tariff(Entity):
 @dataclass(kw_only=True)
 class TimeOfUse(AggregateRoot):
     start_date: date = field(metadata={"description": "開始日期"})
-    summer_months: list[int] = field(metadata={"description": "夏季月份 (1-12)"})
+    summer_start: date = field(metadata={"description": "夏季開始日期"})
+    summer_end: date = field(metadata={"description": "夏季結束日期"})
     basic_fee: BasicFee = field(metadata={"description": "基本費配置"})
     tariffs: list[Tariff] = field(metadata={"description": "電價方案字典，至少需要一個方案"})
 
     def __post_init__(self):
-        if any(month < 1 or month > 12 for month in self.summer_months):
-            raise ValueError("Months in summer_months must be between 1 and 12")
-
         if not self.tariffs:
             raise ValueError("At least one tariff is required")
 
@@ -42,7 +40,8 @@ class TimeOfUse(AggregateRoot):
     def load_config(setting: dict) -> "TimeOfUse":
         return TimeOfUse(
             start_date=setting["start_date"],
-            summer_months=setting["summer_months"],
+            summer_start=setting["summer_start"],
+            summer_end=setting["summer_end"],
             basic_fee=BasicFee.load_config(setting["basic_fee"]),
             tariffs=[Tariff.load_config(tariff) for tariff in setting["tariffs"]],
         )

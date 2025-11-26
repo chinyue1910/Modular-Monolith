@@ -34,14 +34,55 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         self, node_id: GenericUUID, include_self: bool = False
     ) -> list[NodeEntity]:
         cte = select(NodeModel).where(NodeModel.id == node_id).cte(name="ancestors", recursive=True)
-        cte_alias = aliased(cte)
-        recursive = select(NodeModel).join(cte_alias, NodeModel.id == cte_alias.c.parent_id)
+        recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
         cte = aliased(NodeModel, cte.union_all(recursive))
 
         stmt = select(cte)
 
         if not include_self:
             stmt = stmt.where(cte.id != node_id)
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @overload
+    async def get_by_plant_id_with_device_type(
+        self, plant_id: GenericUUID | None, device_type: str, page: None = None, size: None = None
+    ) -> list[NodeEntity]: ...
+
+    @overload
+    async def get_by_plant_id_with_device_type(
+        self, plant_id: GenericUUID | None, device_type: str, page: int = 1, size: int = 10
+    ) -> tuple[int, list[NodeEntity]]: ...
+
+    async def get_by_plant_id_with_device_type(
+        self,
+        plant_id: GenericUUID | None,
+        device_type: str,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
+        if plant_id is None:
+            condition = NodeModel.plant_id.is_not(None)
+        else:
+            condition = NodeModel.plant_id == plant_id
+
+        cte = (
+            select(NodeModel)
+            .where(
+                condition,
+                NodeModel.devices.any(DeviceModel.device_type == device_type),
+            )
+            .cte(name="ancestors", recursive=True)
+        )
+        recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
+        cte = aliased(NodeModel, cte.union_all(recursive))
+
+        stmt = select(cte)
+
+        if page is not None and size is not None:
+            total, items = await self._paginate(stmt, page, size)
+            return total, [await self._get_entity(item) for item in items]
 
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]

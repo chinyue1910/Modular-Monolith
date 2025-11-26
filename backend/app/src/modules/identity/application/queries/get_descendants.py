@@ -14,7 +14,7 @@ class GetDescendantsQuery(Query[list[UserDto]]): ...
 
 
 @identity_module.add(GetDescendantsQuery)
-async def ge_descendants(
+async def get_descendants(
     pagination: PaginationQuery | None,
     user_repository: UserRepository,
     oauth2_provider: OAuth2Provider,

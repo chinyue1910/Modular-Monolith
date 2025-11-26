@@ -16,6 +16,9 @@ class GetPlantNodesQuery(Query[list[NodeDto]]):
     plant_id: GenericUUID | None = field(
         default=None, metadata={"description": "The ID of the plant to filter nodes"}
     )
+    device_type: str | None = field(
+        default=None, metadata={"description": "The device type to filter nodes"}
+    )
 
 
 @iot_infra_module.add(GetPlantNodesQuery)
@@ -35,19 +38,31 @@ async def get_plant_nodes(
 
     if pagination is None:
         nodes = (
-            await node_repository.get_by_plant_id(query.plant_id)
-            if query.plant_id
-            else await node_repository.get_by_user_id(current_user.id)
+            await node_repository.get_by_plant_id_with_device_type(
+                query.plant_id, query.device_type
+            )
+            if query.device_type
+            else (
+                await node_repository.get_by_plant_id(query.plant_id)
+                if query.plant_id
+                else await node_repository.get_by_user_id(current_user.id)
+            )
         )
         return [await node_assembler.to_dto(node) for node in nodes]
 
     total, nodes = (
-        await node_repository.get_by_plant_id(
-            query.plant_id, page=pagination.page, size=pagination.size
+        await node_repository.get_by_plant_id_with_device_type(
+            query.plant_id, query.device_type, page=pagination.page, size=pagination.size
         )
-        if query.plant_id
-        else await node_repository.get_by_user_id(
-            current_user.id, page=pagination.page, size=pagination.size
+        if query.device_type
+        else (
+            await node_repository.get_by_plant_id(
+                query.plant_id, page=pagination.page, size=pagination.size
+            )
+            if query.plant_id
+            else await node_repository.get_by_user_id(
+                current_user.id, page=pagination.page, size=pagination.size
+            )
         )
     )
     return total, [await node_assembler.to_dto(node) for node in nodes]

@@ -5,6 +5,7 @@ import click
 from faker import Faker
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+from src.seedwork.domain.value_objects import GenericUUID
 from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from src.modules.identity.infrastructure.models import (
@@ -18,7 +19,8 @@ from src.modules.identity.infrastructure.models import (
 from src.modules.iot_infra.infrastructure.models import (
     Gateway,
     Node,
-    NodeSensorTag,
+    NodeDevice,
+    Device,
     Plant,
     Scada,
     ScadaModule,
@@ -33,7 +35,7 @@ from src.modules.third_party.infrastructure.models import (
     PlantLineBot,
     RichMenu,
 )
-from src.seedwork.domain.registries import PermissionRegistry
+from src.seedwork.domain.registries import PermissionRegistry, DeviceTypeRegistry
 from src.seedwork.infrastructure.database import Base, engine, get_session
 
 fake = Faker()
@@ -50,30 +52,36 @@ async def init_scada_modules(session: Session):
     session.add_all(
         [
             ScadaModule(
+                id=GenericUUID.next_id(),
                 module_en_name="sewage",
                 module_zh_name="污水處理",
                 scada_module_items=[
                     ScadaModuleItem(
+                        id=GenericUUID.next_id(),
                         item_en_name="Pump",
                         item_zh_name="泵浦",
                         image_name="泵浦.png",
                     ),
                     ScadaModuleItem(
+                        id=GenericUUID.next_id(),
                         item_en_name="Blower",
                         item_zh_name="鼓風機",
                         image_name="鼓風機.png",
                     ),
                     ScadaModuleItem(
+                        id=GenericUUID.next_id(),
                         item_en_name="Mixer",
                         item_zh_name="攪拌機",
                         image_name="攪拌機.png",
                     ),
                     ScadaModuleItem(
+                        id=GenericUUID.next_id(),
                         item_en_name="Aerator",
                         item_zh_name="曝氣機",
                         image_name="曝氣機.png",
                     ),
                     ScadaModuleItem(
+                        id=GenericUUID.next_id(),
                         item_en_name="VFD",
                         item_zh_name="變頻器",
                         image_name="變頻器.png",
@@ -88,6 +96,7 @@ async def init_platform(session: Session) -> UUID:
     await init_scada_modules(session=session)
 
     root_role = Role(
+        id=GenericUUID.next_id(),
         name="root",
         permission_links=[
             RolePermission(name=f"{permission.module_item.en_name}:{permission.en_name}")
@@ -96,6 +105,7 @@ async def init_platform(session: Session) -> UUID:
     )
 
     root_user = User(
+        id=GenericUUID.next_id(),
         account="root",
         password=password_provider.hash_password("a1234567"),
         name="Root User",
@@ -111,6 +121,7 @@ async def init_platform(session: Session) -> UUID:
 
 async def init_admin(session: Session):
     admin_role = Role(
+        id=GenericUUID.next_id(),
         name=fake.user_name(),
         permission_links=[
             RolePermission(name=f"{permission.module_item.en_name}:{permission.en_name}")
@@ -119,6 +130,7 @@ async def init_admin(session: Session):
     )
 
     admin_user = User(
+        id=GenericUUID.next_id(),
         account=fake.user_name(),
         password=password_provider.hash_password("a1234567"),
         name=fake.name(),
@@ -142,6 +154,7 @@ async def init_fake_data(user: User, role: Role, session: Session):
     session.add_all(
         [
             User(
+                id=GenericUUID.next_id(),
                 account=fake.user_name(),
                 password=password_provider.hash_password("a1234567"),
                 name=fake.name(),
@@ -156,33 +169,49 @@ async def init_fake_data(user: User, role: Role, session: Session):
     session.flush()
 
 
-async def init_sensor_tags(plants: list[Plant], session: Session):
-    for plant in plants:
-        session.add_all(
-            [
-                SensorTag(
-                    name=fake.name(),
-                    topic=f"{plant.plant_uid}/{plant.plant_uid}{slaver}{str(modicom).zfill(3)}/{fake.word()}",
-                    control=fake.boolean(),
-                    gateway_id=plant.gateways[0].id,
-                )
-                for modicom in range(1, 11)
-                for slaver in range(1, 11)
-            ]
-        )
+async def init_devices(plants: list[Plant], session: Session):
+    session.add_all(
+        [
+            Device(
+                id=GenericUUID.next_id(),
+                name=fake.name(),
+                device_type=device_category.en_name,
+                plant_id=plant.id,
+                sensor_tags=[
+                    SensorTag(
+                        id=GenericUUID.next_id(),
+                        name=fake.name(),
+                        data_type=required_attribute,
+                        topic=f"{plant.plant_uid}/{plant.plant_uid}{slaver_id}{str(modicom_id).zfill(3)}/{fake.word()}",
+                        control=fake.boolean(),
+                        gateway_id=plant.gateways[0].id,
+                    )
+                    for modicom_id, required_attribute in enumerate(
+                        device_category.required_attributes.keys(), start=1
+                    )
+                ],
+            )
+            for plant in plants
+            for slaver_id, device_category in enumerate(
+                DeviceTypeRegistry.get_all_device_types(), start=1
+            )
+        ]
+    )
 
     session.flush()
 
 
 async def init_group_nodes(plants: list[Plant], session: Session):
-    for plant in plants:
+    with session.no_autoflush:
         session.add_all(
             [
                 Node(
+                    id=GenericUUID.next_id(),
                     name=fake.word(),
                     plant_id=plant.id,
-                    sensor_tags=plant.sensor_tags,
+                    devices=plant.devices,
                 )
+                for plant in plants
                 for _ in range(5)
             ]
         )
@@ -193,6 +222,7 @@ async def init_group_nodes(plants: list[Plant], session: Session):
 async def init_plants(role: Role, session: Session):
     plants = [
         Plant(
+            id=GenericUUID.next_id(),
             plant_uid=fake.word().upper(),
             name=fake.company(),
             country=fake.country(),
@@ -203,6 +233,7 @@ async def init_plants(role: Role, session: Session):
             latitude=fake.latitude(),
             scadas=[
                 Scada(
+                    id=GenericUUID.next_id(),
                     name=fake.company(),
                     active=fake.boolean(),
                     json_setting=fake.json(),
@@ -213,6 +244,7 @@ async def init_plants(role: Role, session: Session):
             ],
             gateways=[
                 Gateway(
+                    id=GenericUUID.next_id(),
                     name=fake.company(),
                     client_id=fake.uuid4(),
                     ip=fake.ipv4_public(),
@@ -230,7 +262,7 @@ async def init_plants(role: Role, session: Session):
         for scada in plant.scadas:
             role.scadas.append(scada)
 
-    await init_sensor_tags(plants=plants, session=session)
+    await init_devices(plants=plants, session=session)
     await init_group_nodes(plants=plants, session=session)
 
 
@@ -238,6 +270,7 @@ async def init_roles(role: Role, session: Session):
     session.add_all(
         [
             Role(
+                id=GenericUUID.next_id(),
                 name=name,
                 permission_links=[
                     RolePermission(name=permission_link.name)

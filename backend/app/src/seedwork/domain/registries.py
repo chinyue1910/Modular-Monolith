@@ -39,6 +39,10 @@ class DeviceTypeRegistry:
         device_category = cls._device_types.get(device_type, None)
         return device_category if device_category else cls._device_types["other"]
 
+    @classmethod
+    def get_all_device_types(cls) -> list[DeviceCategory]:
+        return list(cls._device_types.values())
+
 
 class PermissionRegistry:
     _modules: dict[str, Module] = {

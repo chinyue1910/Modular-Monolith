@@ -30,6 +30,7 @@ from .routers import (
     sensor_tag_setting_router,
     user_manage_router,
     line_user_manage_router,
+    device_setting_router,
 )
 
 
@@ -54,6 +55,7 @@ def get_application() -> FastAPI:
     app.include_router(scada_setting_router)
     app.include_router(sensor_tag_setting_router)
     app.include_router(line_user_manage_router)
+    app.include_router(device_setting_router)
 
     return app
 

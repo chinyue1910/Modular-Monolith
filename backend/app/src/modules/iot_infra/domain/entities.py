@@ -7,6 +7,11 @@ from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceCategory, GenericUUID
 
 from .events import PlantCreatedEvent
+from .rules import (
+    OnlyDeviceNodeCanChangeDeviceTypeRule,
+    OnlyDeviceNodeCanHaveSensorTagsRule,
+    OnlyGroupNodeCanHaveChildNodesRule,
+)
 from .value_objects import Address, Geolocation, UiRoute
 
 
@@ -133,10 +138,17 @@ class SensorTag(AggregateRoot):
 
 
 @dataclass(kw_only=True)
-class Device(AggregateRoot):
-    name: str = field(metadata={"description": "Device name"})
+class Node(AggregateRoot):
+    name: str = field(metadata={"description": "Node name"})
+    device_type: DeviceCategory | None = field(metadata={"description": "Category of the device"})
+
     plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
-    device_type: DeviceCategory = field(metadata={"description": "Category of the device"})
+    parent_id: GenericUUID | None = field(
+        default=None, metadata={"description": "ID of the parent node"}
+    )
+    node_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
+    )
     sensor_tag_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
     )
@@ -147,75 +159,58 @@ class Device(AggregateRoot):
         default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
     )
 
+    @property
+    def is_device_node(self) -> bool:
+        return self.device_type is not None
+
+    @property
+    def is_group_node(self) -> bool:
+        return self.device_type is None
+
     def rename(self, new_name: str) -> None:
         self.name = new_name
 
     def change_device_type(self, device_type: str) -> None:
+        self.check_rule(OnlyDeviceNodeCanChangeDeviceTypeRule(is_device_node=self.is_device_node))
         self.device_type = DeviceTypeRegistry.get_by_type(device_type)
 
+    def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
+        self.check_rule(OnlyGroupNodeCanHaveChildNodesRule(is_group_node=self.is_group_node))
+        self.node_ids = node_ids
+
     def sync_sensor_tags(self, sensor_tag_ids: list[GenericUUID]) -> None:
+        self.check_rule(OnlyDeviceNodeCanHaveSensorTagsRule(is_device_node=self.is_device_node))
         self.sensor_tag_ids = sensor_tag_ids
 
     @staticmethod
-    def create(
+    def create_group_node(
+        name: str,
+        plant_id: GenericUUID,
+        node_ids: list[GenericUUID],
+        created_by_id: GenericUUID,
+    ) -> "Node":
+        node = Node(
+            name=name,
+            device_type=None,
+            plant_id=plant_id,
+            node_ids=node_ids,
+            creator=Creator(id=created_by_id),
+        )
+        return node
+
+    @staticmethod
+    def create_device_node(
         name: str,
         plant_id: GenericUUID,
         device_type: str,
         sensor_tag_ids: list[GenericUUID],
         created_by_id: GenericUUID,
-    ) -> "Device":
-        device = Device(
-            name=name,
-            plant_id=plant_id,
-            device_type=DeviceTypeRegistry.get_by_type(device_type),
-            sensor_tag_ids=sensor_tag_ids,
-            creator=Creator(id=created_by_id),
-        )
-        return device
-
-
-@dataclass(kw_only=True)
-class Node(AggregateRoot):
-    name: str = field(metadata={"description": "Node name"})
-    plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
-    parent_id: GenericUUID | None = field(
-        default=None, metadata={"description": "ID of the parent node"}
-    )
-    node_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
-    )
-    device_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of device IDs"}
-    )
-    creator: Creator | None = field(
-        default=None, repr=False, metadata={"description": "Creator information"}
-    )
-    timestamp: TimestampMetaData = field(
-        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
-    )
-
-    def rename(self, new_name: str) -> None:
-        self.name = new_name
-
-    def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
-        self.node_ids = node_ids
-
-    def sync_devices(self, device_ids: list[GenericUUID]) -> None:
-        self.device_ids = device_ids
-
-    @staticmethod
-    def create(
-        name: str,
-        plant_id: GenericUUID,
-        node_ids: list[GenericUUID],
-        device_ids: list[GenericUUID],
-        created_by_id: GenericUUID,
     ) -> "Node":
         node = Node(
             name=name,
+            device_type=DeviceTypeRegistry.get_by_type(device_type),
             plant_id=plant_id,
-            node_ids=node_ids,
-            device_ids=device_ids,
+            sensor_tag_ids=sensor_tag_ids,
             creator=Creator(id=created_by_id),
         )
         return node

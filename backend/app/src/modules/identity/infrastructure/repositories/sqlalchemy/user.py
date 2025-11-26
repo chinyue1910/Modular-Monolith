@@ -60,8 +60,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         cte = (
             select(UserModel).where(UserModel.id == user_id).cte(name="descendants", recursive=True)
         )
-        cte_alias = aliased(cte)
-        recursive = select(UserModel).join(cte_alias, UserModel.created_by_id == cte_alias.c.id)
+        recursive = select(UserModel).join(cte, UserModel.created_by_id == cte.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
         stmt = select(cte).execution_options(
@@ -101,8 +100,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         self, user_id: GenericUUID, skip_filter: bool = False, include_self: bool = False
     ) -> list[UserEntity]:
         cte = select(UserModel).where(UserModel.id == user_id).cte(name="ancestors", recursive=True)
-        cte_alias = aliased(cte)
-        recursive = select(UserModel).join(cte_alias, UserModel.id == cte_alias.c.created_by_id)
+        recursive = select(UserModel).join(cte, UserModel.id == cte.c.created_by_id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
         stmt = select(cte).execution_options(
