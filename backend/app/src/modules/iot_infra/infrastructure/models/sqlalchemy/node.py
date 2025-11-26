@@ -10,12 +10,13 @@ if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
 
     from .plant import Plant
-    from .device import Device
+    from .sensor_tag import SensorTag
 
 
 class Node(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
+    device_type: Mapped[str | None]
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="nodes")
@@ -24,9 +25,7 @@ class Node(Base, TimestampMixin, OperationMixin):
     parent: Mapped["Node | None"] = relationship(remote_side=[id], back_populates="children")
     children: Mapped[list["Node"]] = relationship(back_populates="parent")
 
-    devices: Mapped[list["Device"]] = relationship(
-        back_populates="nodes", secondary="node_devices", passive_deletes=True
-    )
+    sensor_tags: Mapped[list["SensorTag"]] = relationship(back_populates="device")
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Node.created_by_id")
 
@@ -39,3 +38,11 @@ class Node(Base, TimestampMixin, OperationMixin):
     @property
     def creator(self) -> str | None:
         return self.created_by.name if self.created_by else None
+
+    @property
+    def is_device(self) -> bool:
+        return self.device_type is not None
+
+    @property
+    def is_group(self) -> bool:
+        return self.device_type is None

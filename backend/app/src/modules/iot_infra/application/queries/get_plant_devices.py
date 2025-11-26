@@ -5,10 +5,10 @@ from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import DeviceRepository
 from ...domain.services import AccessPolicyService
 from ..assemblers import DeviceAssembler
 from ..dtos import DeviceDto
+from ...domain.repositories import NodeRepository
 
 
 @dataclass
@@ -22,8 +22,8 @@ class GetPlantDevicesQuery(Query[list[DeviceDto]]):
 async def get_plant_devices(
     query: GetPlantDevicesQuery,
     pagination: PaginationQuery | None,
-    device_repository: DeviceRepository,
     oauth2_provider: OAuth2Provider,
+    node_repository: NodeRepository,
     access_policy_service: AccessPolicyService,
     device_assembler: DeviceAssembler,
 ) -> list[DeviceDto] | tuple[int, list[DeviceDto]]:
@@ -34,20 +34,20 @@ async def get_plant_devices(
         )
 
     if pagination is None:
-        devices = (
-            await device_repository.get_by_plant_id(query.plant_id)
+        device_nodes = (
+            await node_repository.get_by_plant_id(query.plant_id, True)
             if query.plant_id
-            else await device_repository.get_by_user_id(current_user.id)
+            else await node_repository.get_by_user_id(current_user.id, True)
         )
-        return [await device_assembler.to_dto(device) for device in devices]
+        return [await device_assembler.to_dto(device_node) for device_node in device_nodes]
 
-    total, devices = (
-        await device_repository.get_by_plant_id(
-            query.plant_id, page=pagination.page, size=pagination.size
+    total, device_nodes = (
+        await node_repository.get_by_plant_id(
+            query.plant_id, True, page=pagination.page, size=pagination.size
         )
         if query.plant_id
-        else await device_repository.get_by_user_id(
-            current_user.id, page=pagination.page, size=pagination.size
+        else await node_repository.get_by_user_id(
+            current_user.id, True, page=pagination.page, size=pagination.size
         )
     )
-    return total, [await device_assembler.to_dto(device) for device in devices]
+    return total, [await device_assembler.to_dto(device_node) for device_node in device_nodes]

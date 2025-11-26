@@ -85,19 +85,6 @@ class NodeMustBeAccessibleByCurrentUserRule(BusinessRule):
 
 
 @dataclass(kw_only=True)
-class DeviceMustBeAccessibleByCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該Device"
-
-    device_id: GenericUUID = field(metadata={"description": "The ID of the device to check"})
-    device_ids: list[GenericUUID] = field(
-        metadata={"description": "List of device IDs accessible by the current user"}
-    )
-
-    def is_broken(self) -> bool:
-        return self.device_id not in self.device_ids
-
-
-@dataclass(kw_only=True)
 class OnlyGroupNodeCanHaveChildNodesRule(BusinessRule):
     _message: str = "只有群組節點才能擁有子節點"
 

@@ -4,7 +4,7 @@ from typing import overload
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Device, Gateway, Node, Plant, Scada, ScadaModule, SensorTag
+from .entities import Gateway, Node, Plant, Scada, ScadaModule, SensorTag
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -114,76 +114,54 @@ class NodeRepository(GenericRepository[Node], ABC):
 
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
+        self,
+        plant_id: GenericUUID,
+        only_device_node: bool = False,
+        page: None = None,
+        size: None = None,
     ) -> list[Node]:
         raise NotImplementedError()
 
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+        self, plant_id: GenericUUID, only_device_node: bool = False, page: int = 1, size: int = 10
     ) -> tuple[int, list[Node]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        plant_id: GenericUUID,
+        only_device_node: bool = False,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[Node] | tuple[int, list[Node]]:
         raise NotImplementedError()
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
+        self,
+        user_id: GenericUUID,
+        only_device_node: bool = False,
+        page: None = None,
+        size: None = None,
     ) -> list[Node]:
         raise NotImplementedError()
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int = 1, size: int = 10
+        self, user_id: GenericUUID, only_device_node: bool = False, page: int = 1, size: int = 10
     ) -> tuple[int, list[Node]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        user_id: GenericUUID,
+        only_device_node: bool = False,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[Node] | tuple[int, list[Node]]:
-        raise NotImplementedError()
-
-
-class DeviceRepository(GenericRepository[Device], ABC):
-    @overload
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[Device]:
-        raise NotImplementedError()
-
-    @overload
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[Device]]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[Device] | tuple[int, list[Device]]:
-        raise NotImplementedError()
-
-    @overload
-    async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[Device]:
-        raise NotImplementedError()
-
-    @overload
-    async def get_by_user_id(
-        self, user_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[Device]]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[Device] | tuple[int, list[Device]]:
         raise NotImplementedError()
 
 

@@ -9,7 +9,6 @@ from .delete_gateway import DeleteGatewayCommand
 from .delete_node import DeleteNodeCommand
 from .delete_plant import DeletePlantCommand
 from .delete_scada import DeleteScadaCommand
-from .delete_sensor_tag import DeleteSensorTagCommand
 from .update_device import UpdateDeviceCommand
 from .update_gateway import UpdateGatewayCommand
 from .update_node import UpdateNodeCommand

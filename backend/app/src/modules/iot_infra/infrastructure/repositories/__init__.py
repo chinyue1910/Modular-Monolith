@@ -5,5 +5,4 @@ from .sqlalchmey import (
     SqlAlchemyNodeRepository,
     SqlAlchemySensorTagRepository,
     SqlAlchemyScadaModuleRepository,
-    SqlAlchemyDeviceRepository,
 )

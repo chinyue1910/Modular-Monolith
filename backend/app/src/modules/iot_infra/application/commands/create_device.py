@@ -7,8 +7,8 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.domain.registries import DeviceTypeRegistry
 
-from ...domain.entities import Device
-from ...domain.repositories import DeviceRepository, SensorTagRepository
+from ...domain.entities import Node
+from ...domain.repositories import NodeRepository, SensorTagRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -40,7 +40,7 @@ class CreateDeviceCommand(Command):
 @iot_infra_module.add(CreateDeviceCommand)
 async def create_device(
     command: CreateDeviceCommand,
-    device_repository: DeviceRepository,
+    node_repository: NodeRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     oauth2_provider: OAuth2Provider,
@@ -54,14 +54,14 @@ async def create_device(
             detail="Some sensor tags do not belong to the specified plant.", status_code=400
         )
 
-    device = Device.create(
+    device_node = Node.create_device_node(
         name=command.name,
         device_type=command.device_type,
         plant_id=command.plant_id,
         sensor_tag_ids=list(command.sensor_tag_metadata.keys()),
         created_by_id=current_user.id,
     )
-    await device_repository.add(device)
+    await node_repository.add(device_node)
 
     for sensor_tag in sensor_tags:
         if sensor_tag.id in command.sensor_tag_metadata:

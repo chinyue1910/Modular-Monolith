@@ -3,10 +3,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 
-from src.modules.iot_infra.application.commands import (
-    CreateSensorTagCommand,
-    DeleteSensorTagCommand,
-)
+from src.modules.iot_infra.application.commands import CreateSensorTagCommand
 from src.modules.iot_infra.application.queries import GetPlantSensorTagsQuery, GetSensorTagQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -63,17 +60,4 @@ async def get_single_sensor_tag(sensor_tag_id: GenericUUID, application: Applica
 )
 async def create_sensor_tag(data: CreateSensorTag, application: ApplicationDep):
     command = CreateSensorTagCommand(**data.model_dump())
-    await application.execute_command(command)
-
-
-@router.delete(
-    "/sensor_tags/{sensor_tag_id}",
-    summary="刪除感測器",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["delete_sensor_tag"]))
-    ],
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def delete_sensor_tag(sensor_tag_id: GenericUUID, application: ApplicationDep):
-    command = DeleteSensorTagCommand(sensor_tag_id=sensor_tag_id)
     await application.execute_command(command)

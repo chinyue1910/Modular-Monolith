@@ -17,7 +17,6 @@ from .domain.repositories import (
     ScadaModuleRepository,
     ScadaRepository,
     SensorTagRepository,
-    DeviceRepository,
 )
 from .domain.services import AccessPolicyService
 from .infrastructure.repositories import (
@@ -27,7 +26,6 @@ from .infrastructure.repositories import (
     SqlAlchemyScadaModuleRepository,
     SqlAlchemyScadaRepository,
     SqlAlchemySensorTagRepository,
-    SqlAlchemyDeviceRepository,
 )
 from src.seedwork.infrastructure.database import SessionDep
 
@@ -56,17 +54,12 @@ async def get_sensor_tag_repository(session: SessionDep) -> SqlAlchemySensorTagR
     return SqlAlchemySensorTagRepository(session)
 
 
-async def get_device_repository(session: SessionDep) -> SqlAlchemyDeviceRepository:
-    return SqlAlchemyDeviceRepository(session)
-
-
 async def get_access_policy_service(
     gateway_repository: Annotated[GatewayRepository, Depends(get_gateway_repository)],
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
     scada_repository: Annotated[ScadaRepository, Depends(get_scada_repository)],
     sensor_tag_repository: Annotated[SensorTagRepository, Depends(get_sensor_tag_repository)],
-    device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
 ) -> AccessPolicyService:
     return AccessPolicyService(
         gateway_repository=gateway_repository,
@@ -74,7 +67,6 @@ async def get_access_policy_service(
         plant_repository=plant_repository,
         scada_repository=scada_repository,
         sensor_tag_repository=sensor_tag_repository,
-        device_repository=device_repository,
     )
 
 
@@ -105,13 +97,13 @@ async def get_sensor_tag_assembler(
 
 async def get_device_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
-    device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
+    node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
     sensor_tag_repository: Annotated[SensorTagRepository, Depends(get_sensor_tag_repository)],
     sensor_tag_assembler: Annotated[SensorTagAssembler, Depends(get_sensor_tag_assembler)],
 ) -> DeviceAssembler:
     return DeviceAssembler(
         plant_repository=plant_repository,
-        device_repository=device_repository,
+        node_repository=node_repository,
         sensor_tag_repository=sensor_tag_repository,
         sensor_tag_assembler=sensor_tag_assembler,
     )
@@ -120,15 +112,8 @@ async def get_device_assembler(
 async def get_node_assembler(
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
-    device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
-    device_assembler: Annotated[DeviceAssembler, Depends(get_device_assembler)],
 ) -> NodeAssembler:
-    return NodeAssembler(
-        node_repository=node_repository,
-        plant_repository=plant_repository,
-        device_repository=device_repository,
-        device_assembler=device_assembler,
-    )
+    return NodeAssembler(node_repository=node_repository, plant_repository=plant_repository)
 
 
 class IotInfraModule:
@@ -142,7 +127,6 @@ class IotInfraModule:
             ScadaModuleRepository, Depends(get_scada_module_repository)
         ],
         sensor_tag_repository: Annotated[SensorTagRepository, Depends(get_sensor_tag_repository)],
-        device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
         access_policy_service: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
         plant_assembler: Annotated[PlantAssembler, Depends(get_plant_assembler)],
         gateway_assembler: Annotated[GatewayAssembler, Depends(get_gateway_assembler)],
@@ -165,7 +149,6 @@ class IotInfraModule:
             ScadaRepository: scada_repository,
             ScadaModuleRepository: scada_module_repository,
             SensorTagRepository: sensor_tag_repository,
-            DeviceRepository: device_repository,
         }
 
     @property

@@ -22,14 +22,16 @@ async def delete_node(
     access_policy_service: AccessPolicyService,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
-    node = await access_policy_service.can_access_node(
+    group_node = await access_policy_service.can_access_node(
         node_id=command.node_id, current_user_id=current_user.id
     )
 
-    parent_node = await node_repository.get_by_id(node.parent_id) if node.parent_id else None
-    children = await node_repository.get_by_ids(node.node_ids)
+    parent_node = (
+        await node_repository.get_by_id(group_node.parent_id) if group_node.parent_id else None
+    )
+    children = await node_repository.get_by_ids(group_node.node_ids)
     for child in children:
         child.parent_id = parent_node.id if parent_node else None
 
     await node_repository.persist_all()
-    await node_repository.remove(node)
+    await node_repository.remove(group_node)

@@ -37,7 +37,7 @@ async def get_plant_nodes(
         )
 
     if pagination is None:
-        nodes = (
+        group_nodes = (
             await node_repository.get_by_plant_id_with_device_type(
                 query.plant_id, query.device_type
             )
@@ -48,9 +48,9 @@ async def get_plant_nodes(
                 else await node_repository.get_by_user_id(current_user.id)
             )
         )
-        return [await node_assembler.to_dto(node) for node in nodes]
+        return [await node_assembler.to_dto(group_node) for group_node in group_nodes]
 
-    total, nodes = (
+    total, group_nodes = (
         await node_repository.get_by_plant_id_with_device_type(
             query.plant_id, query.device_type, page=pagination.page, size=pagination.size
         )
@@ -65,4 +65,4 @@ async def get_plant_nodes(
             )
         )
     )
-    return total, [await node_assembler.to_dto(node) for node in nodes]
+    return total, [await node_assembler.to_dto(group_node) for group_node in group_nodes]

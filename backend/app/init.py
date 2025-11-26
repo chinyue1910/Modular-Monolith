@@ -19,8 +19,6 @@ from src.modules.identity.infrastructure.models import (
 from src.modules.iot_infra.infrastructure.models import (
     Gateway,
     Node,
-    NodeDevice,
-    Device,
     Plant,
     Scada,
     ScadaModule,
@@ -172,7 +170,7 @@ async def init_fake_data(user: User, role: Role, session: Session):
 async def init_devices(plants: list[Plant], session: Session):
     session.add_all(
         [
-            Device(
+            Node(
                 id=GenericUUID.next_id(),
                 name=fake.name(),
                 device_type=device_category.en_name,
@@ -209,7 +207,7 @@ async def init_group_nodes(plants: list[Plant], session: Session):
                     id=GenericUUID.next_id(),
                     name=fake.word(),
                     plant_id=plant.id,
-                    devices=plant.devices,
+                    children=[node for node in plant.nodes if node.is_device],
                 )
                 for plant in plants
                 for _ in range(5)

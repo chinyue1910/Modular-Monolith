@@ -1,14 +1,13 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Plant, Gateway, SensorTag, Scada, Node, Device
+from .entities import Plant, Gateway, SensorTag, Scada, Node
 from .repositories import (
     PlantRepository,
     GatewayRepository,
     SensorTagRepository,
     ScadaRepository,
     NodeRepository,
-    DeviceRepository,
 )
 from .rules import (
     PlantMustBeAccessibleByCurrentUserRule,
@@ -16,7 +15,6 @@ from .rules import (
     SensorTagMustBeAccessibleByCurrentUserRule,
     ScadaMustBeAccessibleByCurrentUserRule,
     NodeMustBeAccessibleByCurrentUserRule,
-    DeviceMustBeAccessibleByCurrentUserRule,
 )
 from src.seedwork.domain.exceptions import EntityNotFoundException
 
@@ -29,14 +27,12 @@ class AccessPolicyService(DomainService):
         sensor_tag_repository: SensorTagRepository,
         scada_repository: ScadaRepository,
         node_repository: NodeRepository,
-        device_repository: DeviceRepository,
     ):
         self._plant_repository = plant_repository
         self._gateway_repository = gateway_repository
         self._sensor_tag_repository = sensor_tag_repository
         self._scada_repository = scada_repository
         self._node_repository = node_repository
-        self._device_repository = device_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
@@ -118,20 +114,3 @@ class AccessPolicyService(DomainService):
             raise EntityNotFoundException(self._node_repository, entity_id=node_id)
 
         return node
-
-    async def can_access_device(
-        self, device_id: GenericUUID, current_user_id: GenericUUID
-    ) -> Device:
-        devices = await self._device_repository.get_by_user_id(current_user_id)
-        self.check_rule(
-            DeviceMustBeAccessibleByCurrentUserRule(
-                device_id=device_id,
-                device_ids=[device.id for device in devices],
-            )
-        )
-
-        device = next((device for device in devices if device.id == device_id), None)
-        if not device:
-            raise EntityNotFoundException(self._device_repository, entity_id=device_id)
-
-        return device

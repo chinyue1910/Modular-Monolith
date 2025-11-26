@@ -23,8 +23,8 @@ async def get_node(
     access_policy_service: AccessPolicyService,
 ) -> NodeDto:
     current_user = await oauth2_provider.get_current_user()
-    node = await access_policy_service.can_access_node(
+    group_node = await access_policy_service.can_access_node(
         node_id=query.node_id, current_user_id=current_user.id
     )
 
-    return await node_assembler.to_dto(node)
+    return await node_assembler.to_dto(group_node)

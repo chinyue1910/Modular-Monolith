@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 import re
-from enum import IntEnum
 
 from src.seedwork.domain.value_objects import ValueObject
 

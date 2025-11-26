@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from .node import Node
     from .scada import Scada
     from .sensor_tag import SensorTag
-    from .device import Device
 
 
 class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
@@ -34,9 +33,6 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
 
     roles: Mapped[list["Role"]] = relationship(back_populates="plants", secondary="role_plants")
     nodes: Mapped[list["Node"]] = relationship(
-        back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
-    )
-    devices: Mapped[list["Device"]] = relationship(
         back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
     scadas: Mapped[list["Scada"]] = relationship(

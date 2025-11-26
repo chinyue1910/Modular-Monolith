@@ -7,7 +7,7 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import DeviceRepository, SensorTagRepository
+from ...domain.repositories import NodeRepository, SensorTagRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -39,24 +39,24 @@ class UpdateDeviceCommand(Command):
 @iot_infra_module.add(UpdateDeviceCommand)
 async def update_device(
     command: UpdateDeviceCommand,
-    device_repository: DeviceRepository,
+    node_repository: NodeRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     oauth2_provider: OAuth2Provider,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
-    device = await access_policy_service.can_access_device(command.device_id, current_user.id)
+    device_node = await access_policy_service.can_access_node(command.device_id, current_user.id)
 
-    sensor_tags = await sensor_tag_repository.get_by_plant_id(plant_id=device.plant_id)
+    sensor_tags = await sensor_tag_repository.get_by_plant_id(plant_id=device_node.plant_id)
     if not set(command.sensor_tag_metadata.keys()).issubset({tag.id for tag in sensor_tags}):
         raise ApplicationException(
             detail="Some sensor tags do not belong to the specified plant.", status_code=400
         )
 
-    device.rename(command.name)
-    device.change_device_type(command.device_type)
-    device.sync_sensor_tags(list(command.sensor_tag_metadata.keys()))
-    await device_repository.persist(device)
+    device_node.rename(command.name)
+    device_node.change_device_type(command.device_type)
+    device_node.sync_sensor_tags(list(command.sensor_tag_metadata.keys()))
+    await node_repository.persist(device_node)
 
     for sensor_tag in sensor_tags:
         if sensor_tag.id in command.sensor_tag_metadata:
