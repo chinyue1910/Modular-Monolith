@@ -1,0 +1,46 @@
+from sqlalchemy import select, and_
+
+from src.modules.iot_infra.infrastructure.models import (
+    Plant as PlantModel,
+)
+from src.modules.identity.infrastructure.models import (
+    Role as RoleModel,
+    User as UserModel,
+)
+from src.seedwork.domain.exceptions import EntityNotFoundException
+from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+
+from ....domain.entities import Plant as PlantEntity
+from ....domain.entities import SensorTag as SensorTagEntity
+from ....domain.repositories import PlantRepository
+
+
+class SqlAlchemyPlantRepository(
+    PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
+):
+    orm_model = PlantModel
+
+    async def get_by_user_id(self, user_id: GenericUUID) -> list[PlantEntity]:
+        stmt = select(PlantModel).where(
+            PlantModel.roles.any(
+                and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
+            )
+        )
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    async def _entity_to_model(self, entity: PlantEntity) -> PlantModel:
+        stmt = select(PlantModel).where(PlantModel.id == entity.id)
+        model = self._session.scalar(stmt)
+        if model is None:
+            raise EntityNotFoundException(repository=self, entity_id=entity.id)
+        return model
+
+    async def _model_to_entity(self, model: PlantModel) -> PlantEntity:
+        return PlantEntity(
+            id=GenericUUID(model.id.hex),
+            name=model.name,
+            area_ids=[GenericUUID(node.id.hex) for node in model.nodes],
+        )

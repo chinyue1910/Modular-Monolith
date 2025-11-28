@@ -1,12 +1,12 @@
 from pydantic import BaseModel, Field
 
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
 
 
 class DeviceInfo(BaseModel):
     id: GenericUUID = Field(..., description="Device ID")
     name: str = Field(..., description="Device 名稱")
-    device_type: str = Field(..., description="Device 類型")
+    device_type: DeviceTypeEnum = Field(..., description="Device 類型")
     plant_id: GenericUUID = Field(..., description="所屬案場 ID")
     plant_name: str = Field(..., description="所屬案場名稱")
     creator: str | None = Field(None, description="建立者")
@@ -25,7 +25,7 @@ class DeviceResponse(DeviceInfo):
 
 class CreateDevice(BaseModel):
     name: str = Field(..., description="Device 名稱")
-    device_type: str = Field(..., description="Device 類型")
+    device_type: DeviceTypeEnum = Field(..., description="Device 類型")
     sensor_tag_metadata: dict[GenericUUID, str] = Field(
         ..., description="關聯的感測標籤列表，鍵為感測標籤 ID，值為屬性名稱"
     )

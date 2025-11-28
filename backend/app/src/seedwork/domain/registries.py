@@ -1,10 +1,17 @@
-from .value_objects import Module, ModuleItem, Permission, DeviceAttributeMetaData, DeviceCategory
+from .value_objects import (
+    Module,
+    ModuleItem,
+    Permission,
+    DeviceAttributeMetaData,
+    DeviceCategory,
+    DeviceTypeEnum,
+)
 
 
 class DeviceTypeRegistry:
     _device_types: dict[str, DeviceCategory] = {
-        "power_meter": DeviceCategory(
-            en_name="power_meter",
+        DeviceTypeEnum.power_meter: DeviceCategory(
+            en_name=DeviceTypeEnum.power_meter,
             zh_name="電表",
             required_attributes={
                 "voltage": DeviceAttributeMetaData(en_name="voltage", zh_name="電壓", unit="V"),
@@ -18,8 +25,8 @@ class DeviceTypeRegistry:
                 ),
             },
         ),
-        "temperature_sensor": DeviceCategory(
-            en_name="temperature_sensor",
+        DeviceTypeEnum.temperature_sensor: DeviceCategory(
+            en_name=DeviceTypeEnum.temperature_sensor,
             zh_name="溫度感測器",
             required_attributes={
                 "temperature": DeviceAttributeMetaData(
@@ -35,9 +42,13 @@ class DeviceTypeRegistry:
     }
 
     @classmethod
-    def get_by_type(cls, device_type: str) -> DeviceCategory:
+    def get_by_type(cls, device_type: DeviceTypeEnum) -> DeviceCategory:
         device_category = cls._device_types.get(device_type, None)
         return device_category if device_category else cls._device_types["other"]
+
+    @classmethod
+    def get_all_device_type_names(cls) -> list[str]:
+        return list(cls._device_types.keys())
 
     @classmethod
     def get_all_device_types(cls) -> list[DeviceCategory]:
@@ -62,6 +73,7 @@ class PermissionRegistry:
         "plant_manage": Module(en_name="plant_manage", zh_name="案場管理"),
         "system_setting": Module(en_name="system_setting", zh_name="系統設定"),
         "platform_setting": Module(en_name="platform_setting", zh_name="平台設定"),
+        "time_of_use": Module(en_name="time_of_use", zh_name="時段電價管理"),
     }
 
     _module_items: dict[str, ModuleItem] = {
@@ -320,6 +332,16 @@ class PermissionRegistry:
             zh_name="前台使用者管理",
             module=_modules["platform_setting"],
         ),
+        "electricity_usage_analysis": ModuleItem(
+            en_name="electricity_usage_analysis",
+            zh_name="用電查詢",
+            module=_modules["time_of_use"],
+        ),
+        "electricity_band_comparison": ModuleItem(
+            en_name="electricity_band_comparison",
+            zh_name="用電比較",
+            module=_modules["time_of_use"],
+        ),
     }
 
     _permissions: dict[str, Permission] = {
@@ -497,6 +519,16 @@ class PermissionRegistry:
             en_name="delete_line_account",
             zh_name="刪除LINE 帳號",
             module_item=_module_items["line_user_manage"],
+        ),
+        "electricity_usage_analysis:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["electricity_usage_analysis"],
+        ),
+        "electricity_band_comparison:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["electricity_band_comparison"],
         ),
     }
 

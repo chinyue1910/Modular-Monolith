@@ -5,6 +5,16 @@ from .scada_module_item import ScadaModuleItem
 from .scada_module import ScadaModule
 from .scada import Scada
 from .sensor_tag import SensorTag
+from .time_series import TimeSeries
 
 
-__all__ = ["Gateway", "Node", "Plant", "Scada", "ScadaModule", "ScadaModuleItem", "SensorTag"]
+__all__ = [
+    "Gateway",
+    "Node",
+    "Plant",
+    "Scada",
+    "ScadaModule",
+    "ScadaModuleItem",
+    "SensorTag",
+    "TimeSeries",
+]

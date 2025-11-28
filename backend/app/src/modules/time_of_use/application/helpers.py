@@ -325,9 +325,9 @@ def regularize_minutely_with_flags(
     )
 
     # ---------------- 7) 能量守恆統計（QC） ----------------
-    delta_raw = minute_cum_raw.diff().fillna(0.0)
+    delta_raw = minute_cum_raw.diff().fillna(0.0).astype(float)
     neg_removed = float((-delta_raw[delta_raw < 0]).sum())  # 在單調化前理論上的負差
-    delta = minute_cum.diff().fillna(0.0).clip(lower=0.0)
+    delta = minute_cum.diff().fillna(0.0).clip(lower=0.0).astype(float)
     energy_span = float(minute_cum.iloc[-1] - minute_cum.iloc[0])
     balance_err = float(delta.sum() - energy_span)
 
@@ -343,7 +343,7 @@ def regularize_minutely_with_flags(
 
 def build_minutely_rate_series(
     clock: TariffClock, index: pd.DatetimeIndex, tariff: Tariff
-) -> pd.Series[float]:
+) -> pd.Series:
     """建立逐分鐘電價序列"""
     if len(index) == 0:
         return pd.Series([], dtype=float, index=index)

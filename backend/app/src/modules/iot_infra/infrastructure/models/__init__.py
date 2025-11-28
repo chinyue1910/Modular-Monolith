@@ -6,7 +6,17 @@ from .sqlalchemy import (
     ScadaModule,
     Scada,
     SensorTag,
+    TimeSeries,
 )
 
 
-__all__ = ["Gateway", "Node", "Plant", "ScadaModuleItem", "ScadaModule", "Scada", "SensorTag"]
+__all__ = [
+    "Gateway",
+    "Node",
+    "Plant",
+    "ScadaModuleItem",
+    "ScadaModule",
+    "Scada",
+    "SensorTag",
+    "TimeSeries",
+]

@@ -5,7 +5,7 @@ from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.registries import DeviceTypeRegistry
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ...domain.repositories import NodeRepository, SensorTagRepository
 from ...domain.services import AccessPolicyService
@@ -15,7 +15,7 @@ from ...domain.services import AccessPolicyService
 class UpdateDeviceCommand(Command):
     device_id: GenericUUID = field(metadata={"description": "The ID of the device to be updated"})
     name: str = field(metadata={"description": "The new name of the device"})
-    device_type: str = field(metadata={"description": "裝置類型"})
+    device_type: DeviceTypeEnum = field(metadata={"description": "裝置類型"})
     sensor_tag_metadata: dict[GenericUUID, str] = field(
         metadata={"description": "關聯的感測標籤列表，鍵為感測標籤 ID，值為屬性名稱"}
     )

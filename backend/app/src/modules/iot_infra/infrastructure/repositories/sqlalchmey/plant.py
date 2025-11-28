@@ -36,9 +36,8 @@ class SqlAlchemyPlantRepository(
             .execution_options(skip_filter=skip_filter and issubclass(PlantModel, SoftDeleteMixin))
         )
         instance = self._session.scalar(stmt)
-        if instance is None:
-            return None
-        return await self._get_entity(instance)
+        return await self._get_entity(instance) if instance else None
+
 
     @overload
     async def get_by_user_id(

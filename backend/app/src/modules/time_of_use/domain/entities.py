@@ -26,6 +26,8 @@ class Tariff(Entity):
 
 @dataclass(kw_only=True)
 class TimeOfUse(AggregateRoot):
+    version: str = field(metadata={"description": "版本號"})
+    currency: str = field(metadata={"description": "貨幣單位"})
     start_date: date = field(metadata={"description": "開始日期"})
     summer_start: date = field(metadata={"description": "夏季開始日期"})
     summer_end: date = field(metadata={"description": "夏季結束日期"})

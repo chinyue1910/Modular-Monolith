@@ -1,0 +1,62 @@
+from dataclasses import asdict
+from datetime import date
+from pathlib import Path
+
+from fastapi import APIRouter, Depends
+
+from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.time_of_use.application.queries import GetBandSummaryQuery, GetTariffsQuery
+from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
+
+from ..dependencies import ApplicationDep, authenticate
+from ..schemas.electricity_usage import AreaInfo, BandSummaryResponse, TariffInfo
+
+module_item = Path(__file__).stem
+
+router = APIRouter(
+    prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
+)
+
+
+@router.get(
+    "/tariffs",
+    summary="取得電價方案列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[TariffInfo],
+)
+async def get_tariffs(application: ApplicationDep, date: "date"):
+    query = GetTariffsQuery(start_date=date)
+    tariffs = await application.execute_query(query)
+    return [TariffInfo(**asdict(tariff)) for tariff in tariffs]
+
+
+@router.get(
+    "/plants/{plant_id}/areas",
+    summary="取得案場區域列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[AreaInfo],
+)
+async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
+    query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    areas = await application.execute_query(query)
+    return [AreaInfo(**asdict(area)) for area in areas]
+
+
+@router.get(
+    "/get_band_summary",
+    summary="取得分時電價用電量與費用彙總",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[BandSummaryResponse],
+)
+async def get_band_summary(
+    application: ApplicationDep,
+    dates: list[date],
+    tariff_id: GenericUUID,
+    area_ids: list[GenericUUID],
+):
+    query = GetBandSummaryQuery(dates=dates, tariff_id=tariff_id, area_ids=area_ids)
+    band_summary = await application.execute_query(query)
+    return [
+        BandSummaryResponse(band=item.band, total_kwh=item.kwh, total_price=item.price)
+        for item in band_summary
+    ]

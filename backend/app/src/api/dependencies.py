@@ -49,6 +49,7 @@ async def get_application(
     from src.modules.authentication.application import authentication_module
     from src.modules.identity.application import identity_module
     from src.modules.iot_infra.application import iot_infra_module
+    from src.modules.time_of_use.application import time_of_use_module
     from src.modules.third_party.application import third_party_module
 
     application = Application(
@@ -57,6 +58,7 @@ async def get_application(
     application.include_module(authentication_module)
     application.include_module(identity_module)
     application.include_module(iot_infra_module)
+    application.include_module(time_of_use_module)
     application.include_module(third_party_module)
 
     dependency_provider.add_dependency(EventBus, application)

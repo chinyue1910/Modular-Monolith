@@ -1,14 +1,20 @@
-from sqlalchemy import select
-from src.seedwork.domain.exceptions import EntityNotFoundException
+from datetime import date
+
+from sqlalchemy import func, select
+
 from src.modules.iot_infra.infrastructure.models import (
     Node as NodeModel,
 )
+from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
+from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Area as AreaEntity, SensorTag as SensorTagEntity
+from ....domain.entities import Area as AreaEntity
+from ....domain.entities import SensorTag as SensorTagEntity
 from ....domain.repositories import AreaRepository
+from ....domain.value_objects import EnergyCumulativeDataPoint
 
 
 class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaEntity, NodeModel]):
@@ -31,6 +37,19 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
             .execution_options(skip_filter=skip_filter and issubclass(NodeModel, SoftDeleteMixin))
         )
         return [await self._get_entity(instance) for instance in self._session.scalars(stmt).all()]
+
+    async def get_minute_data_by_sensor_tags(
+        self, sensor_tag_ids: list[GenericUUID], dates: list[date]
+    ) -> list[EnergyCumulativeDataPoint]:
+        stmt = select(TimeSeriesModel).where(
+            TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
+            func.date(TimeSeriesModel.timestamp).in_(dates),
+        )
+        results = self._session.scalars(stmt).all()
+        return [
+            EnergyCumulativeDataPoint(timestamp=result.timestamp, value=result.value)
+            for result in results
+        ]
 
     async def _entity_to_model(self, entity: AreaEntity) -> NodeModel:
         stmt = select(NodeModel).where(NodeModel.id == entity.id)

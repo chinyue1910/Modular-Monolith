@@ -24,6 +24,7 @@ from src.modules.iot_infra.infrastructure.models import (
     ScadaModule,
     ScadaModuleItem,
     SensorTag,
+    TimeSeries
 )
 from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.modules.third_party.infrastructure.models import (
@@ -33,6 +34,7 @@ from src.modules.third_party.infrastructure.models import (
     PlantLineBot,
     RichMenu,
 )
+from src.modules.time_of_use.infrastructure.models import TimeOfUse
 from src.seedwork.domain.registries import PermissionRegistry, DeviceTypeRegistry
 from src.seedwork.infrastructure.database import Base, engine, get_session
 
@@ -205,7 +207,7 @@ async def init_group_nodes(plants: list[Plant], session: Session):
             [
                 Node(
                     id=GenericUUID.next_id(),
-                    name=fake.word(),
+                    name=fake.unique.word(),
                     plant_id=plant.id,
                     children=[node for node in plant.nodes if node.is_device],
                 )
@@ -221,7 +223,7 @@ async def init_plants(role: Role, session: Session):
     plants = [
         Plant(
             id=GenericUUID.next_id(),
-            plant_uid=fake.word().upper(),
+            plant_uid=fake.unique.word().upper(),
             name=fake.company(),
             country=fake.country(),
             state=fake.state(),

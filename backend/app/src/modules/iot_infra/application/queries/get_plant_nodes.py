@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.queries import PaginationQuery, Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
 
 from ...domain.repositories import NodeRepository
 from ...domain.services import AccessPolicyService
@@ -16,7 +16,7 @@ class GetPlantNodesQuery(Query[list[NodeDto]]):
     plant_id: GenericUUID | None = field(
         default=None, metadata={"description": "The ID of the plant to filter nodes"}
     )
-    device_type: str | None = field(
+    device_type: DeviceTypeEnum | None = field(
         default=None, metadata={"description": "The device type to filter nodes"}
     )
 

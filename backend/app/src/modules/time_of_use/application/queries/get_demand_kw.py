@@ -1,31 +1,33 @@
 from dataclasses import dataclass, field
 from datetime import date
 
-from src.modules.time_of_use.application import time_of_use_module
-from src.seedwork.application.queries import Query
-
-from ...domain.repositories import PlantRepository, AreaRepository
-from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.authentication.application.providers import OAuth2Provider
 import pandas as pd
+
+from src.modules.authentication.application.providers import OAuth2Provider
+from src.modules.time_of_use.application import time_of_use_module
+from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.application.queries import Query
+from src.seedwork.domain.value_objects import GenericUUID
+
+from ...domain.repositories import AreaRepository, PlantRepository
+from ..dtos import DemandKwDto
 from ..helpers import regularize_minutely_with_flags
-from ..dtos import ElectricKwhUsageDto
 
 
 @dataclass
-class GetElectricKwhUsage(Query[list[ElectricKwhUsageDto]]):
+class GetDemandKwQuery(Query[list[DemandKwDto]]):
     date: "date" = field(metadata={"description": "日期，格式YYYY-MM-DD"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.add(GetElectricKwhUsage)
-async def get_electric_kwh_usage(
-    query: GetElectricKwhUsage,
+@time_of_use_module.add(GetDemandKwQuery)
+async def get_demand_kw(
+    query: GetDemandKwQuery,
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
     oauth2_provider: OAuth2Provider,
-) -> list[ElectricKwhUsageDto]:
+    coverage_th: float = 0.8,
+) -> list[DemandKwDto]:
     current_user = await oauth2_provider.get_current_user()
     plants = await plant_repository.get_by_user_id(current_user.id)
     if set(query.area_ids) - {area_id for plant in plants for area_id in plant.area_ids}:
@@ -42,9 +44,7 @@ async def get_electric_kwh_usage(
     }
 
     minute_data = await area_repository.get_minute_data_by_sensor_tags(
-        sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
-        start_date=query.date,
-        end_date=query.date,
+        sensor_tag_ids=list(energy_cumulative_sensor_tag_ids), dates=[query.date]
     )
 
     df_raw = pd.DataFrame(minute_data)
@@ -59,13 +59,29 @@ async def get_electric_kwh_usage(
         strict_drop=True,
     )
 
-    # 逐分用電(kWh/min)
+    # 逐分能量（kWh）
     e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)
 
-    # 每小時電費（曲線用）
-    kwh_hourly = e_min.resample("1h", label="right", closed="right").sum()
+    # 每分鐘歸屬的 block 起點
+    idx: pd.Index[pd.Timestamp] = df_min.index
+
+    def floor_to_15min(ts: pd.Timestamp) -> pd.Timestamp:
+        return ts - pd.Timedelta(
+            minutes=ts.minute % 15, seconds=ts.second, microseconds=ts.microsecond
+        )
+
+    block_start = pd.to_datetime(idx.map(lambda ts: floor_to_15min(ts)))
+    # 每個 block 的結束時刻（用來判帶別）
+    block_end = block_start + pd.Timedelta(minutes=15)
+    kW_block_series = e_min.groupby(block_end).sum().astype(float) * 4.0
+
+    # 剔除不可用窗口（使用 coverage_th 參數而不是硬編碼）
+    usable_count = df_min["usable_for_demand"].groupby(block_end).sum()
+    coverage = usable_count / 15.0
+    ok_block = coverage >= coverage_th
+    kW_block_series = kW_block_series.where(ok_block)
 
     return [
-        ElectricKwhUsageDto(timestamp=ts.to_pydatetime(), kwh=kwh)
-        for ts, kwh in zip(pd.DatetimeIndex(kwh_hourly.index), kwh_hourly.tolist())
+        DemandKwDto(timestamp=ts, kw=kw)
+        for ts, kw in zip(pd.DatetimeIndex(kW_block_series.index), kW_block_series.tolist())
     ]

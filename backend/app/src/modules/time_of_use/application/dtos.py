@@ -1,8 +1,10 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, date
 from typing import Literal
 
 from src.seedwork.domain.value_objects import GenericUUID
+from ..domain.value_objects import BasicFee
+from ..domain.entities import Tariff
 
 
 @dataclass(kw_only=True)
@@ -18,13 +20,36 @@ class TariffDto:
 
 
 @dataclass(kw_only=True)
-class ElectricFeePredictDto:
-    timestamp: datetime
-    twd: float
-    hourly_band: Literal["peak", "shoulder", "off_peak"]
+class TimeOfUseDto:
+    id: GenericUUID
+    version: str
+    currency: str
+    start_date: date
+    summer_start: date
+    summer_end: date
 
 
 @dataclass(kw_only=True)
-class ElectricKwhUsageDto:
+class HourlyFeePredictDto:
+    timestamp: datetime
+    price: float
+    band: Literal["peak", "shoulder", "off_peak"]
+
+
+@dataclass(kw_only=True)
+class HourlyKwhUsageDto:
     timestamp: datetime
     kwh: float
+
+
+@dataclass(kw_only=True)
+class DemandKwDto:
+    timestamp: datetime
+    kw: float
+
+
+@dataclass(kw_only=True)
+class BandSummaryDto:
+    band: Literal["peak", "shoulder", "off_peak"]
+    kwh: float
+    price: float

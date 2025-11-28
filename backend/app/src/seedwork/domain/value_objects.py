@@ -2,6 +2,7 @@ from uuid import UUID, uuid4
 from typing import Any
 from pydantic import GetCoreSchemaHandler
 from dataclasses import dataclass
+from enum import StrEnum
 
 
 class GenericUUID(UUID):
@@ -24,28 +25,25 @@ class Module(ValueObject):
 
 
 @dataclass(kw_only=True, frozen=True)
-class ModuleItem(ValueObject):
-    en_name: str
-    zh_name: str
+class ModuleItem(Module):
     module: Module
 
 
-@dataclass(kw_only=True)
-class Permission(ValueObject):
-    en_name: str
-    zh_name: str
+@dataclass(kw_only=True, frozen=True)
+class Permission(Module):
     module_item: ModuleItem
 
 
-@dataclass(kw_only=True)
-class DeviceAttributeMetaData(ValueObject):
-    en_name: str
-    zh_name: str
+@dataclass(kw_only=True, frozen=True)
+class DeviceAttributeMetaData(Module):
     unit: str
 
 
-@dataclass(kw_only=True)
-class DeviceCategory(ValueObject):
-    en_name: str
-    zh_name: str
+@dataclass(kw_only=True, frozen=True)
+class DeviceCategory(Module):
     required_attributes: dict[str, DeviceAttributeMetaData]
+
+
+class DeviceTypeEnum(StrEnum):
+    power_meter = "power_meter"
+    temperature_sensor = "temperature_sensor"

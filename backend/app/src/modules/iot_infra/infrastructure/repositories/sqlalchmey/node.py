@@ -10,7 +10,7 @@ from src.modules.identity.infrastructure.models import (
     User as UserModel,
 )
 from src.modules.shared.domain.value_objects import TimestampMetaData
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Creator as CreatorEntity
@@ -177,7 +177,9 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             id=GenericUUID(model.id.hex),
             name=model.name,
             device_type=(
-                DeviceTypeRegistry.get_by_type(model.device_type) if model.device_type else None
+                DeviceTypeRegistry.get_by_type(DeviceTypeEnum(model.device_type))
+                if model.device_type
+                else None
             ),
             plant_id=GenericUUID(model.plant_id.hex),
             parent_id=GenericUUID(model.parent_id.hex) if model.parent_id else None,

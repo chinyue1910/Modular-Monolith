@@ -43,9 +43,6 @@ class User(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
 
     role_children: Mapped[list["Role"]] = relationship(foreign_keys="Role.created_by_id")
 
-    created_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    updated_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-
     @property
     def active_roles(self) -> list["Role"]:
         return [role for role in self.roles if role.active]

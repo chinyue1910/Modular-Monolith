@@ -9,3 +9,5 @@ from .role_setting import router as role_setting_router
 from .scada_setting import router as scada_setting_router
 from .sensor_tag_setting import router as sensor_tag_setting_router
 from .user_manage import router as user_manage_router
+from .electricity_usage_analysis import router as electricity_usage_analysis_router
+from .electricity_band_comparison import router as electricity_band_comparison_router

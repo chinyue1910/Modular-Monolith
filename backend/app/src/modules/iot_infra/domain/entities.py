@@ -13,6 +13,7 @@ from .rules import (
     OnlyGroupNodeCanHaveChildNodesRule,
 )
 from .value_objects import Address, Geolocation, UiRoute
+from src.seedwork.domain.value_objects import DeviceTypeEnum
 
 
 @dataclass(kw_only=True)
@@ -170,7 +171,7 @@ class Node(AggregateRoot):
     def rename(self, new_name: str) -> None:
         self.name = new_name
 
-    def change_device_type(self, device_type: str) -> None:
+    def change_device_type(self, device_type: DeviceTypeEnum) -> None:
         self.check_rule(OnlyDeviceNodeCanChangeDeviceTypeRule(is_device_node=self.is_device_node))
         self.device_type = DeviceTypeRegistry.get_by_type(device_type)
 
@@ -202,7 +203,7 @@ class Node(AggregateRoot):
     def create_device_node(
         name: str,
         plant_id: GenericUUID,
-        device_type: str,
+        device_type: DeviceTypeEnum,
         sensor_tag_ids: list[GenericUUID],
         created_by_id: GenericUUID,
     ) -> "Node":
