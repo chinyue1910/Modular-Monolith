@@ -2,13 +2,7 @@ from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.value_objects import ValueObject
 from dataclasses import dataclass, field
 from datetime import time, datetime
-from enum import StrEnum
-
-
-class BandType(StrEnum):
-    PEAK = "peak"
-    SHOULDER = "shoulder"
-    OFF_PEAK = "off_peak"
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -168,4 +162,4 @@ class EnergyCumulativeDataPoint(ValueObject):
 class RangeBand(ValueObject):
     start_min: int = field(metadata={"description": "範圍起始值 (含)"})
     end_min: int = field(metadata={"description": "範圍結束值 (不含)"})
-    band: BandType = field(metadata={"description": "時段類型"})
+    band: Literal["peak", "shoulder", "off_peak"] = field(metadata={"description": "時段類型"})

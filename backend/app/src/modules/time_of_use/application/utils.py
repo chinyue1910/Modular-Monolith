@@ -1,7 +1,7 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from typing import Literal
-from ..domain.value_objects import BandType, RangeBand, TimeRange
+from ..domain.value_objects import RangeBand, TimeRange
 
 
 def now_taipei(dt: datetime | None = None) -> datetime:
@@ -34,13 +34,20 @@ def to_minutes(hhmm: str) -> int:
     return hh * 60 + mm
 
 
-def expand_ranges(ranges_by_band: dict[BandType, list[TimeRange]]) -> list[RangeBand]:
-    """將 {"peak":[{start,end}], "shoulder":[...], "offpeak":[...]} 轉成可比較的 RangeBand 清單"""
+def expand_ranges(
+    ranges_by_band: dict[Literal["peak", "shoulder", "off_peak"], list[TimeRange]],
+) -> list[RangeBand]:
+    """將 {"peak":[{start,end}], "shoulder":[...], "off_peak":[...]} 轉成可比較的 RangeBand 清單"""
     out: list[RangeBand] = []
     for band, lst in ranges_by_band.items():
         for item in lst:
-            start = _to_minutes(_normalize_time_str(item["start"]))
-            end = _to_minutes(_normalize_time_str(item["end"]))
+            start = item.start.hour * 60 + item.start.minute
+            # 如果結束時間是 00:00，則轉成 1440 分鐘
+            end = (
+                1440
+                if item.end.hour == 0 and item.end.minute == 0
+                else item.end.hour * 60 + item.end.minute
+            )
             if start == end:
                 continue  # 零長度，忽略
             if start < end:
