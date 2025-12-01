@@ -25,7 +25,7 @@ router = APIRouter(
     response_model=list[TariffInfo],
 )
 async def get_tariffs(application: ApplicationDep, date: "date"):
-    query = GetTariffsQuery(start_date=date)
+    query = GetTariffsQuery(date=date)
     tariffs = await application.execute_query(query)
     return [TariffInfo(**asdict(tariff)) for tariff in tariffs]
 

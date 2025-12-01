@@ -4,10 +4,10 @@ from datetime import date
 from sqlalchemy import JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
+from src.seedwork.infrastructure.database import Base, TimestampMixin
 
 
-class TimeOfUse(Base, TimestampMixin, OperationMixin):
+class TimeOfUse(Base, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     version: Mapped[str] = mapped_column(nullable=False)
     currency: Mapped[str] = mapped_column(nullable=False)

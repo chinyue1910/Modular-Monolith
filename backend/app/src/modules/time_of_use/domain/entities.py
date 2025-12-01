@@ -37,18 +37,30 @@ class TimeOfUse(AggregateRoot):
     def __post_init__(self):
         if not self.tariffs:
             raise ValueError("At least one tariff is required")
+        
+        if self.summer_start > self.summer_end:
+            raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
     def is_summer(self, datetime: datetime) -> bool:
         return self.summer_start <= datetime.date() <= self.summer_end
 
     @staticmethod
-    def load_config(setting: dict) -> "TimeOfUse":
+    def create(
+        version: str,
+        currency: str,
+        start_date: date,
+        summer_start: date,
+        summer_end: date,
+        config: dict,
+    ) -> "TimeOfUse":
         return TimeOfUse(
-            start_date=setting["start_date"],
-            summer_start=setting["summer_start"],
-            summer_end=setting["summer_end"],
-            basic_fee=BasicFee.load_config(setting["basic_fee"]),
-            tariffs=[Tariff.load_config(tariff) for tariff in setting["tariffs"]],
+            version=version,
+            currency=currency,
+            start_date=start_date,
+            summer_start=summer_start,
+            summer_end=summer_end,
+            basic_fee=BasicFee.load_config(config["basic_fee"]),
+            tariffs=[Tariff.load_config(tariff) for tariff in config["tariffs"]],
         )
 
 

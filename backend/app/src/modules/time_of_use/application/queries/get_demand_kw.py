@@ -48,6 +48,11 @@ async def get_demand_kw(
     )
 
     df_raw = pd.DataFrame(minute_data)
+    if df_raw.empty:
+        raise ApplicationException(
+            "No energy cumulative data found for the specified areas and date."
+        )
+
     df_min = regularize_minutely_with_flags(
         df_raw=df_raw,
         day=query.date,

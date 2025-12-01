@@ -1,5 +1,6 @@
 import asyncio
 from uuid import UUID
+from datetime import date
 
 import click
 from faker import Faker
@@ -24,7 +25,7 @@ from src.modules.iot_infra.infrastructure.models import (
     ScadaModule,
     ScadaModuleItem,
     SensorTag,
-    TimeSeries
+    TimeSeries,
 )
 from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.modules.third_party.infrastructure.models import (
@@ -46,6 +47,242 @@ redis_provider = RedisCacheProvider(
     db=redis_settings.REDIS_DB,
 )
 otp_provider = TotpProvider()
+
+
+async def init_time_of_use(session: Session):
+    session.add(
+        TimeOfUse(
+            id=GenericUUID.next_id(),
+            version="v1.0",
+            currency="TWD",
+            start_date=date(2024, 10, 9),
+            summer_start=date(2024, 5, 1),
+            summer_end=date(2024, 10, 31),
+            config={
+                "basic_fee": {"single": 129.10, "three": 262.50},
+                "tariffs": {
+                    "high_ultralhigh_tou_2_step": {
+                        "time_range": {
+                            "summer": {
+                                "weekday": {
+                                    "peak": [{"start": "09:00", "end": "24:00"}],
+                                    "shoulder": [],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                                "saturday": {
+                                    "peak": [{"start": "06:00", "end": "18:00"}],
+                                    "shoulder": [{"start": "18:00", "end": "22:00"}],
+                                    "offpeak": [{"start": "22:00", "end": "06:00"}],
+                                },
+                            },
+                            "nonsummer": {
+                                "weekday": {
+                                    "peak": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                                "saturday": {
+                                    "shoulder": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                            },
+                        },
+                        "energy_rate": {
+                            "summer": {
+                                "weekday": {"peak": 6.75, "offpeak": 2.71, "shoulder": 2.77},
+                                "saturday": {"peak": 0, "offpeak": 2.71, "shoulder": 2.77},
+                            },
+                            "nonsummer": {
+                                "weekday": {"peak": 6.37, "offpeak": 2.46, "shoulder": 2.54},
+                                "saturday": {"peak": 0, "offpeak": 2.46, "shoulder": 2.54},
+                            },
+                        },
+                        "demand_rate": {
+                            "summer": {"contract": 223.6},
+                            "nonsummer": {"contract": 166.9},
+                        },
+                    },
+                    "high_ultralhigh_tou_3_step": {
+                        "time_range": {
+                            "summer": {
+                                "weekday": {
+                                    "peak": [{"start": "16:00", "end": "22:00"}],
+                                    "shoulder": [
+                                        {"start": "09:00", "end": "16:00"},
+                                        {"start": "22:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                                "saturday": {
+                                    "peak": [],
+                                    "shoulder": [{"start": "09:00", "end": "24:00"}],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                            },
+                            "nonsummer": {
+                                "weekday": {
+                                    "peak": [],
+                                    "shoulder": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                                "saturday": {
+                                    "peak": [],
+                                    "shoulder": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                            },
+                        },
+                        "energy_rate": {
+                            "summer": {
+                                "weekday": {"peak": 9.39, "shoulder": 5.85, "offpeak": 2.53},
+                                "saturday": {"peak": 0, "shoulder": 2.60, "offpeak": 2.53},
+                            },
+                            "nonsummer": {
+                                "weekday": {"peak": 0, "shoulder": 5.47, "offpeak": 2.32},
+                                "saturday": {"peak": 0, "shoulder": 2.41, "offpeak": 2.32},
+                            },
+                        },
+                        "demand_rate": {
+                            "summer": {"contract": 236.20},
+                            "nonsummer": {"contract": 166.90},
+                        },
+                    },
+                    "standard_tou_2_step": {
+                        "time_range": {
+                            "summer": {
+                                "weekday": {
+                                    "peak": [{"start": "09:00", "end": "24:00"}],
+                                    "shoulder": [],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                                "saturday": {
+                                    "peak": [],
+                                    "shoulder": [{"start": "09:00", "end": "24:00"}],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                            },
+                            "nonsummer": {
+                                "weekday": {
+                                    "peak": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                                "saturday": {
+                                    "shoulder": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                            },
+                        },
+                        "energy_rate": {
+                            "summer": {
+                                "weekday": {"peak": 5.54, "offpeak": 2.27, "shoulder": 0},
+                                "saturday": {"peak": 0, "offpeak": 2.27, "shoulder": 2.76},
+                            },
+                            "nonsummer": {
+                                "weekday": {"peak": 5.39, "offpeak": 2.15, "shoulder": 0},
+                                "saturday": {"peak": 0, "offpeak": 2.15, "shoulder": 2.65},
+                            },
+                        },
+                        "demand_rate": {
+                            "summer": {"contract": 236.2},
+                            "nonsummer": {"contract": 173.2},
+                        },
+                    },
+                    "standard_tou_3_step": {
+                        "time_range": {
+                            "summer": {
+                                "weekday": {
+                                    "peak": [{"start": "16:00", "end": "22:00"}],
+                                    "shoulder": [
+                                        {"start": "09:00", "end": "16:00"},
+                                        {"start": "22:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                                "saturday": {
+                                    "peak": [],
+                                    "shoulder": [{"start": "09:00", "end": "24:00"}],
+                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                },
+                            },
+                            "nonsummer": {
+                                "weekday": {
+                                    "peak": [],
+                                    "shoulder": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                                "saturday": {
+                                    "peak": [],
+                                    "shoulder": [
+                                        {"start": "06:00", "end": "11:00"},
+                                        {"start": "14:00", "end": "24:00"},
+                                    ],
+                                    "offpeak": [
+                                        {"start": "00:00", "end": "06:00"},
+                                        {"start": "11:00", "end": "14:00"},
+                                    ],
+                                },
+                            },
+                        },
+                        "energy_rate": {
+                            "summer": {
+                                "weekday": {"peak": 8.12, "shoulder": 5.02, "offpeak": 2.23},
+                                "saturday": {"peak": 0, "shoulder": 2.50, "offpeak": 2.23},
+                            },
+                            "nonsummer": {
+                                "weekday": {"peak": 0, "shoulder": 4.86, "offpeak": 2.12},
+                                "saturday": {"peak": 0, "shoulder": 2.40, "offpeak": 2.12},
+                            },
+                        },
+                        "demand_rate": {
+                            "summer": {"contract": 236.20},
+                            "nonsummer": {"contract": 173.20},
+                        },
+                    },
+                },
+            },
+        )
+    )
 
 
 async def init_scada_modules(session: Session):
@@ -93,6 +330,7 @@ async def init_scada_modules(session: Session):
 
 
 async def init_platform(session: Session) -> UUID:
+    await init_time_of_use(session=session)
     await init_scada_modules(session=session)
 
     root_role = Role(

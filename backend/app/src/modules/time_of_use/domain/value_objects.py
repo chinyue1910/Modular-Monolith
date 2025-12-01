@@ -31,8 +31,8 @@ class TimeRange(ValueObject):
     @staticmethod
     def load_config(setting: dict) -> "TimeRange":
         return TimeRange(
-            start=time.fromisoformat(setting["start"]),
-            end=time.fromisoformat(setting["end"]),
+            start=datetime.strptime(setting["start"], "%H:%M").time(),
+            end=datetime.strptime(setting["end"], "%H:%M").time(),
         )
 
 

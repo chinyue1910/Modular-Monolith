@@ -58,6 +58,10 @@ async def get_band_summary(
     )
 
     df_raw = pd.DataFrame(minute_data)
+    if df_raw.empty:
+        raise ApplicationException(
+            "No energy cumulative data found for the specified areas and dates."
+        )
 
     summary = defaultdict(lambda: {"kwh": 0.0, "price": 0.0})
     for day in query.dates:
@@ -95,6 +99,8 @@ async def get_band_summary(
             summary[band]["price"] += band_summary["price"]
 
     return [
-        BandSummaryDto(band=band, kwh=round(band_data["kwh"], 4), price=round(band_data["price"], 2))
+        BandSummaryDto(
+            band=band, kwh=round(band_data["kwh"], 4), price=round(band_data["price"], 2)
+        )
         for band, band_data in summary.items()
     ]
