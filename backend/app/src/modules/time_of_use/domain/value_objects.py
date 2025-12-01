@@ -11,15 +11,10 @@ class BasicFee(ValueObject):
     three_phase: Money = field(metadata={"description": "三相基本費"})
 
     @staticmethod
-    def load_config(setting: dict) -> "BasicFee":
+    def load_config(currency: str, setting: dict) -> "BasicFee":
         return BasicFee(
-            single=Money(
-                amount=setting["single"]["amount"], currency=setting["single"]["currency"]
-            ),
-            three_phase=Money(
-                amount=setting["three_phase"]["amount"],
-                currency=setting["three_phase"]["currency"],
-            ),
+            single=Money(amount=setting["single"], currency=currency),
+            three_phase=Money(amount=setting["three"], currency=currency),
         )
 
 
@@ -32,7 +27,11 @@ class TimeRange(ValueObject):
     def load_config(setting: dict) -> "TimeRange":
         return TimeRange(
             start=datetime.strptime(setting["start"], "%H:%M").time(),
-            end=datetime.strptime(setting["end"], "%H:%M").time(),
+            end=(
+                time(0, 0)
+                if setting["end"] == "24:00"
+                else datetime.strptime(setting["end"], "%H:%M").time()
+            ),
         )
 
 
@@ -49,9 +48,13 @@ class PeriodConfig(ValueObject):
     @staticmethod
     def load_config(setting: dict) -> "PeriodConfig":
         return PeriodConfig(
-            peak=[TimeRange.load_config(time_range) for time_range in setting["peak"]],
-            shoulder=[TimeRange.load_config(time_range) for time_range in setting["shoulder"]],
-            off_peak=[TimeRange.load_config(time_range) for time_range in setting["off_peak"]],
+            peak=[TimeRange.load_config(time_range) for time_range in setting.get("peak", [])],
+            shoulder=(
+                [TimeRange.load_config(time_range) for time_range in setting.get("shoulder", [])]
+            ),
+            off_peak=[
+                TimeRange.load_config(time_range) for time_range in setting.get("off_peak", [])
+            ],
         )
 
 
@@ -88,15 +91,11 @@ class EnergyRateDayType(ValueObject):
     off_peak: Money = field(metadata={"description": "離峰電價/kwh"})
 
     @staticmethod
-    def load_config(setting: dict) -> "EnergyRateDayType":
+    def load_config(currency: str, setting: dict) -> "EnergyRateDayType":
         return EnergyRateDayType(
-            peak=Money(amount=setting["peak"]["amount"], currency=setting["peak"]["currency"]),
-            shoulder=Money(
-                amount=setting["shoulder"]["amount"], currency=setting["shoulder"]["currency"]
-            ),
-            off_peak=Money(
-                amount=setting["off_peak"]["amount"], currency=setting["off_peak"]["currency"]
-            ),
+            peak=Money(amount=setting["peak"], currency=currency),
+            shoulder=Money(amount=setting["shoulder"], currency=currency),
+            off_peak=Money(amount=setting["off_peak"], currency=currency),
         )
 
 
@@ -106,10 +105,10 @@ class EnergyRateSeason(ValueObject):
     saturday: EnergyRateDayType = field(metadata={"description": "星期六電價配置"})
 
     @staticmethod
-    def load_config(setting: dict) -> "EnergyRateSeason":
+    def load_config(currency: str, setting: dict) -> "EnergyRateSeason":
         return EnergyRateSeason(
-            weekday=EnergyRateDayType.load_config(setting["weekday"]),
-            saturday=EnergyRateDayType.load_config(setting["saturday"]),
+            weekday=EnergyRateDayType.load_config(currency, setting["weekday"]),
+            saturday=EnergyRateDayType.load_config(currency, setting["saturday"]),
         )
 
 
@@ -119,10 +118,10 @@ class EnergyRateConfig(ValueObject):
     non_summer: EnergyRateSeason = field(metadata={"description": "非夏季電價配置"})
 
     @staticmethod
-    def load_config(setting: dict) -> "EnergyRateConfig":
+    def load_config(currency: str, setting: dict) -> "EnergyRateConfig":
         return EnergyRateConfig(
-            summer=EnergyRateSeason.load_config(setting["summer"]),
-            non_summer=EnergyRateSeason.load_config(setting["non_summer"]),
+            summer=EnergyRateSeason.load_config(currency, setting["summer"]),
+            non_summer=EnergyRateSeason.load_config(currency, setting["non_summer"]),
         )
 
 
@@ -131,12 +130,8 @@ class DemandRateSeason(ValueObject):
     contract: Money = field(metadata={"description": "契約需量電價/kW"})
 
     @staticmethod
-    def load_config(setting: dict) -> "DemandRateSeason":
-        return DemandRateSeason(
-            contract=Money(
-                amount=setting["contract"]["amount"], currency=setting["contract"]["currency"]
-            )
-        )
+    def load_config(currency: str, setting: dict) -> "DemandRateSeason":
+        return DemandRateSeason(contract=Money(amount=setting["contract"], currency=currency))
 
 
 @dataclass(frozen=True)
@@ -145,10 +140,10 @@ class DemandRateConfig(ValueObject):
     non_summer: DemandRateSeason = field(metadata={"description": "非夏季需量費率配置"})
 
     @staticmethod
-    def load_config(setting: dict) -> "DemandRateConfig":
+    def load_config(currency: str, setting: dict) -> "DemandRateConfig":
         return DemandRateConfig(
-            summer=DemandRateSeason.load_config(setting["summer"]),
-            non_summer=DemandRateSeason.load_config(setting["non_summer"]),
+            summer=DemandRateSeason.load_config(currency, setting["summer"]),
+            non_summer=DemandRateSeason.load_config(currency, setting["non_summer"]),
         )
 
 

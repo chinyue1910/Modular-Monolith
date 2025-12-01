@@ -34,8 +34,8 @@ class DeviceTypeRegistry:
                 ),
             },
         ),
-        "other": DeviceCategory(
-            en_name="other",
+        DeviceTypeEnum.other: DeviceCategory(
+            en_name=DeviceTypeEnum.other,
             zh_name="其他",
             required_attributes={},
         ),
@@ -307,6 +307,11 @@ class PermissionRegistry:
             zh_name="群組設定",
             module=_modules["system_setting"],
         ),
+        "device_setting": ModuleItem(
+            en_name="device_setting",
+            zh_name="設備設定",
+            module=_modules["system_setting"],
+        ),
         "sensor_tag_setting": ModuleItem(
             en_name="sensor_tag_setting",
             zh_name="點位設定",
@@ -449,6 +454,26 @@ class PermissionRegistry:
             en_name="delete_node",
             zh_name="刪除群組",
             module_item=_module_items["group_node"],
+        ),
+        "device_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["device_setting"],
+        ),
+        "device_setting:create_device": Permission(
+            en_name="create_device",
+            zh_name="建立設備",
+            module_item=_module_items["device_setting"],
+        ),
+        "device_setting:update_device": Permission(
+            en_name="update_device",
+            zh_name="修改設備",
+            module_item=_module_items["device_setting"],
+        ),
+        "device_setting:delete_device": Permission(
+            en_name="delete_device",
+            zh_name="刪除設備",
+            module_item=_module_items["device_setting"],
         ),
         "sensor_tag_setting:view_page": Permission(
             en_name="view_page",

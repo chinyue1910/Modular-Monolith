@@ -60,28 +60,29 @@ async def init_time_of_use(session: Session):
             summer_end=date(2024, 10, 31),
             config={
                 "basic_fee": {"single": 129.10, "three": 262.50},
-                "tariffs": {
-                    "high_ultralhigh_tou_2_step": {
+                "tariffs": [
+                    {
+                        "name": "高壓及特高壓電力電價 二段式時間電價",
                         "time_range": {
                             "summer": {
                                 "weekday": {
                                     "peak": [{"start": "09:00", "end": "24:00"}],
                                     "shoulder": [],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                                 "saturday": {
                                     "peak": [{"start": "06:00", "end": "18:00"}],
                                     "shoulder": [{"start": "18:00", "end": "22:00"}],
-                                    "offpeak": [{"start": "22:00", "end": "06:00"}],
+                                    "off_peak": [{"start": "22:00", "end": "06:00"}],
                                 },
                             },
-                            "nonsummer": {
+                            "non_summer": {
                                 "weekday": {
                                     "peak": [
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -91,7 +92,7 @@ async def init_time_of_use(session: Session):
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -100,20 +101,21 @@ async def init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 6.75, "offpeak": 2.71, "shoulder": 2.77},
-                                "saturday": {"peak": 0, "offpeak": 2.71, "shoulder": 2.77},
+                                "weekday": {"peak": 6.75, "off_peak": 2.71, "shoulder": 2.77},
+                                "saturday": {"peak": 0, "off_peak": 2.71, "shoulder": 2.77},
                             },
-                            "nonsummer": {
-                                "weekday": {"peak": 6.37, "offpeak": 2.46, "shoulder": 2.54},
-                                "saturday": {"peak": 0, "offpeak": 2.46, "shoulder": 2.54},
+                            "non_summer": {
+                                "weekday": {"peak": 6.37, "off_peak": 2.46, "shoulder": 2.54},
+                                "saturday": {"peak": 0, "off_peak": 2.46, "shoulder": 2.54},
                             },
                         },
                         "demand_rate": {
                             "summer": {"contract": 223.6},
-                            "nonsummer": {"contract": 166.9},
+                            "non_summer": {"contract": 166.9},
                         },
                     },
-                    "high_ultralhigh_tou_3_step": {
+                    {
+                        "name": "高壓及特高壓電力電價 三段式時間電價",
                         "time_range": {
                             "summer": {
                                 "weekday": {
@@ -122,22 +124,22 @@ async def init_time_of_use(session: Session):
                                         {"start": "09:00", "end": "16:00"},
                                         {"start": "22:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                                 "saturday": {
                                     "peak": [],
                                     "shoulder": [{"start": "09:00", "end": "24:00"}],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                             },
-                            "nonsummer": {
+                            "non_summer": {
                                 "weekday": {
                                     "peak": [],
                                     "shoulder": [
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -148,7 +150,7 @@ async def init_time_of_use(session: Session):
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -157,40 +159,41 @@ async def init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 9.39, "shoulder": 5.85, "offpeak": 2.53},
-                                "saturday": {"peak": 0, "shoulder": 2.60, "offpeak": 2.53},
+                                "weekday": {"peak": 9.39, "shoulder": 5.85, "off_peak": 2.53},
+                                "saturday": {"peak": 0, "shoulder": 2.60, "off_peak": 2.53},
                             },
-                            "nonsummer": {
-                                "weekday": {"peak": 0, "shoulder": 5.47, "offpeak": 2.32},
-                                "saturday": {"peak": 0, "shoulder": 2.41, "offpeak": 2.32},
+                            "non_summer": {
+                                "weekday": {"peak": 0, "shoulder": 5.47, "off_peak": 2.32},
+                                "saturday": {"peak": 0, "shoulder": 2.41, "off_peak": 2.32},
                             },
                         },
                         "demand_rate": {
                             "summer": {"contract": 236.20},
-                            "nonsummer": {"contract": 166.90},
+                            "non_summer": {"contract": 166.90},
                         },
                     },
-                    "standard_tou_2_step": {
+                    {
+                        "name": "標準用電時間電價 二段式時間電價",
                         "time_range": {
                             "summer": {
                                 "weekday": {
                                     "peak": [{"start": "09:00", "end": "24:00"}],
                                     "shoulder": [],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                                 "saturday": {
                                     "peak": [],
                                     "shoulder": [{"start": "09:00", "end": "24:00"}],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                             },
-                            "nonsummer": {
+                            "non_summer": {
                                 "weekday": {
                                     "peak": [
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -200,7 +203,7 @@ async def init_time_of_use(session: Session):
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -209,20 +212,21 @@ async def init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 5.54, "offpeak": 2.27, "shoulder": 0},
-                                "saturday": {"peak": 0, "offpeak": 2.27, "shoulder": 2.76},
+                                "weekday": {"peak": 5.54, "off_peak": 2.27, "shoulder": 0},
+                                "saturday": {"peak": 0, "off_peak": 2.27, "shoulder": 2.76},
                             },
-                            "nonsummer": {
-                                "weekday": {"peak": 5.39, "offpeak": 2.15, "shoulder": 0},
-                                "saturday": {"peak": 0, "offpeak": 2.15, "shoulder": 2.65},
+                            "non_summer": {
+                                "weekday": {"peak": 5.39, "off_peak": 2.15, "shoulder": 0},
+                                "saturday": {"peak": 0, "off_peak": 2.15, "shoulder": 2.65},
                             },
                         },
                         "demand_rate": {
                             "summer": {"contract": 236.2},
-                            "nonsummer": {"contract": 173.2},
+                            "non_summer": {"contract": 173.2},
                         },
                     },
-                    "standard_tou_3_step": {
+                    {
+                        "name": "標準用電時間電價 三段式時間電價",
                         "time_range": {
                             "summer": {
                                 "weekday": {
@@ -231,22 +235,22 @@ async def init_time_of_use(session: Session):
                                         {"start": "09:00", "end": "16:00"},
                                         {"start": "22:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                                 "saturday": {
                                     "peak": [],
                                     "shoulder": [{"start": "09:00", "end": "24:00"}],
-                                    "offpeak": [{"start": "00:00", "end": "09:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                             },
-                            "nonsummer": {
+                            "non_summer": {
                                 "weekday": {
                                     "peak": [],
                                     "shoulder": [
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -257,7 +261,7 @@ async def init_time_of_use(session: Session):
                                         {"start": "06:00", "end": "11:00"},
                                         {"start": "14:00", "end": "24:00"},
                                     ],
-                                    "offpeak": [
+                                    "off_peak": [
                                         {"start": "00:00", "end": "06:00"},
                                         {"start": "11:00", "end": "14:00"},
                                     ],
@@ -266,20 +270,20 @@ async def init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 8.12, "shoulder": 5.02, "offpeak": 2.23},
-                                "saturday": {"peak": 0, "shoulder": 2.50, "offpeak": 2.23},
+                                "weekday": {"peak": 8.12, "shoulder": 5.02, "off_peak": 2.23},
+                                "saturday": {"peak": 0, "shoulder": 2.50, "off_peak": 2.23},
                             },
-                            "nonsummer": {
-                                "weekday": {"peak": 0, "shoulder": 4.86, "offpeak": 2.12},
-                                "saturday": {"peak": 0, "shoulder": 2.40, "offpeak": 2.12},
+                            "non_summer": {
+                                "weekday": {"peak": 0, "shoulder": 4.86, "off_peak": 2.12},
+                                "saturday": {"peak": 0, "shoulder": 2.40, "off_peak": 2.12},
                             },
                         },
                         "demand_rate": {
                             "summer": {"contract": 236.20},
-                            "nonsummer": {"contract": 173.20},
+                            "non_summer": {"contract": 173.20},
                         },
                     },
-                },
+                ],
             },
         )
     )

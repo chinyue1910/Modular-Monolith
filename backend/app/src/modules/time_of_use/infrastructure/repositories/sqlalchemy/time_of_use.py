@@ -1,6 +1,6 @@
 from dataclasses import asdict
-from datetime import datetime, date
-from sqlalchemy import select, cast, DATE, func
+from datetime import date
+from sqlalchemy import select
 
 from ...models import TimeOfUse as TimeOfUseModel
 from src.seedwork.domain.value_objects import GenericUUID
@@ -25,10 +25,7 @@ class SqlAlchemyTimeOfUseRepository(
         return await self._get_entity(instance) if instance else None
 
     async def get_by_start_date(self, start_date: date) -> TimeOfUseEntity | None:
-        stmt = select(TimeOfUseModel).where(
-            cast(func.json_extract_path_text(TimeOfUseModel.config, "start_date"), DATE)
-            <= start_date
-        )
+        stmt = select(TimeOfUseModel).where(TimeOfUseModel.start_date <= start_date)
         instance = self._session.scalars(stmt).first()
         return await self._get_entity(instance) if instance else None
 
@@ -53,6 +50,6 @@ class SqlAlchemyTimeOfUseRepository(
             start_date=model.start_date,
             summer_start=model.summer_start,
             summer_end=model.summer_end,
-            basic_fee=BasicFee.load_config(model.config["basic_fee"]),
-            tariffs=[TariffEntity.load_config(tariff) for tariff in model.config["tariffs"]],
+            basic_fee=BasicFee.load_config(model.currency, model.config["basic_fee"]),
+            tariffs=[TariffEntity.load_config(model.currency, tariff) for tariff in model.config["tariffs"]],
         )

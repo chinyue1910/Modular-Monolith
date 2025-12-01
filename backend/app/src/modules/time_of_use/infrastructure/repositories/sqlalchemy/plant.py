@@ -12,7 +12,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Plant as PlantEntity
-from ....domain.entities import SensorTag as SensorTagEntity
 from ....domain.repositories import PlantRepository
 
 

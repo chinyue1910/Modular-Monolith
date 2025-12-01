@@ -3,8 +3,6 @@ from datetime import datetime, date
 from typing import Literal
 
 from src.seedwork.domain.value_objects import GenericUUID
-from ..domain.value_objects import BasicFee
-from ..domain.entities import Tariff
 
 
 @dataclass(kw_only=True)

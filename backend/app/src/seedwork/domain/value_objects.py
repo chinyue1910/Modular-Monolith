@@ -47,3 +47,4 @@ class DeviceCategory(Module):
 class DeviceTypeEnum(StrEnum):
     power_meter = "power_meter"
     temperature_sensor = "temperature_sensor"
+    other = "other"

@@ -15,12 +15,12 @@ class Tariff(Entity):
     demand_rate: DemandRateConfig = field(metadata={"description": "需量費率配置"})
 
     @staticmethod
-    def load_config(setting: dict) -> "Tariff":
+    def load_config(currency: str, setting: dict) -> "Tariff":
         return Tariff(
             name=setting["name"],
             time_range=SeasonTimeConfig.load_config(setting["time_range"]),
-            energy_rate=EnergyRateConfig.load_config(setting["energy_rate"]),
-            demand_rate=DemandRateConfig.load_config(setting["demand_rate"]),
+            energy_rate=EnergyRateConfig.load_config(currency, setting["energy_rate"]),
+            demand_rate=DemandRateConfig.load_config(currency, setting["demand_rate"]),
         )
 
 
@@ -37,7 +37,7 @@ class TimeOfUse(AggregateRoot):
     def __post_init__(self):
         if not self.tariffs:
             raise ValueError("At least one tariff is required")
-        
+
         if self.summer_start > self.summer_end:
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
@@ -59,8 +59,8 @@ class TimeOfUse(AggregateRoot):
             start_date=start_date,
             summer_start=summer_start,
             summer_end=summer_end,
-            basic_fee=BasicFee.load_config(config["basic_fee"]),
-            tariffs=[Tariff.load_config(tariff) for tariff in config["tariffs"]],
+            basic_fee=BasicFee.load_config(currency, config["basic_fee"]),
+            tariffs=[Tariff.load_config(currency, tariff) for tariff in config["tariffs"]],
         )
 
 

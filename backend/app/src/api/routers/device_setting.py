@@ -8,11 +8,23 @@ from src.modules.iot_infra.application.commands import (
     DeleteDeviceCommand,
     UpdateDeviceCommand,
 )
-from src.modules.iot_infra.application.queries import GetDeviceQuery, GetPlantDevicesQuery
+from src.modules.iot_infra.application.queries import (
+    GetDeviceQuery,
+    GetPlantDevicesQuery,
+    GetDeviceTypesQuery,
+)
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
-from ..schemas.device_setting import CreateDevice, DeviceInfo, DeviceResponse, UpdateDevice
+from ..schemas.device_setting import (
+    CreateDevice,
+    DeviceInfo,
+    DeviceResponse,
+    UpdateDevice,
+    SensorTagInfo,
+    DeviceTypeMetadata,
+    DeviceAttributeMetaData,
+)
 from ..schemas.paginate import PaginationResponse
 
 module_item = Path(__file__).stem
@@ -36,7 +48,17 @@ async def get_plant_devices(
     return PaginationResponse[DeviceInfo](
         **asdict(pagination),
         total=total,
-        items=[DeviceInfo(**asdict(device)) for device in devices],
+        items=[
+            DeviceInfo(
+                id=device.id,
+                name=device.name,
+                device_type=device.device_type.zh_name,
+                plant_id=device.plant_id,
+                plant_name=device.plant_name,
+                creator=device.creator,
+            )
+            for device in devices
+        ],
     )
 
 
@@ -49,17 +71,65 @@ async def get_plant_devices(
 async def get_device(application: ApplicationDep, device_id: GenericUUID):
     query = GetDeviceQuery(device_id=device_id)
     device = await application.execute_query(query)
-    return DeviceResponse(**asdict(device))
+    return DeviceResponse(
+        id=device.id,
+        name=device.name,
+        device_type=device.device_type.zh_name,
+        plant_id=device.plant_id,
+        plant_name=device.plant_name,
+        creator=device.creator,
+        sensor_tags=[
+            SensorTagInfo(
+                id=sensor_tag.id,
+                name=sensor_tag.name,
+                data_type=sensor_tag.data_type,
+                topic=sensor_tag.topic,
+            )
+            for sensor_tag in device.sensor_tags
+        ],
+    )
+
+
+@router.get(
+    "/device_types",
+    summary="取得支援的Device類型列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DeviceTypeMetadata],
+)
+async def get_device_types(application: ApplicationDep):
+    query = GetDeviceTypesQuery()
+    device_types = await application.execute_query(query)
+    return [
+        DeviceTypeMetadata(
+            en_name=device_type.en_name,
+            zh_name=device_type.zh_name,
+            required_attributes=[
+                DeviceAttributeMetaData(
+                    en_name=attribute.en_name,
+                    zh_name=attribute.zh_name,
+                    unit=attribute.unit,
+                )
+                for attribute in device_type.required_attributes.values()
+            ],
+        )
+        for device_type in device_types
+    ]
 
 
 @router.post(
-    "plants/{plant_id}/devices",
+    "/plants/{plant_id}/devices",
     summary="建立Device",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_device"]))],
     status_code=status.HTTP_201_CREATED,
 )
 async def create_device(plant_id: GenericUUID, application: ApplicationDep, data: CreateDevice):
-    command = CreateDeviceCommand(plant_id=plant_id, **data.model_dump())
+    command = CreateDeviceCommand(
+        plant_id=plant_id,
+        **data.model_dump(exclude={"sensor_tag_metadata"}),
+        sensor_tag_metadata={
+            item.sensor_tag_id: item.attribute_name for item in data.sensor_tag_metadata
+        },
+    )
     await application.execute_command(command)
 
 

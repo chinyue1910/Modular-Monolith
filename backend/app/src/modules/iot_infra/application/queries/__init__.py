@@ -13,3 +13,4 @@ from .get_scada_image import GetScadaImageQuery
 from .get_scada_module_image import GetScadaModuleImageQuery
 from .get_scada_modules import GetScadaModulesQuery
 from .get_sensor_tag import GetSensorTagQuery
+from .get_device_types import GetDeviceTypesQuery

@@ -14,7 +14,7 @@ class NodeAssembler:
 
         return NodeDto(
             **node.to_dict(
-                exclude={"parent_id", "sensor_tag_ids", "node_ids", "creator", "timestamp"}
+                exclude={"device_type", "parent_id", "sensor_tag_ids", "node_ids", "creator", "timestamp"}
             ),
             plant_name=plant.name,  # type: ignore
             nodes=[await self.to_dto(node) for node in nodes],

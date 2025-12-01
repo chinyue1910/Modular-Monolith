@@ -24,6 +24,27 @@ services:
         max-size: "10m"
         max-file: 3
 
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      TZ: Asia/Taipei
+      PYDEVD_DISABLE_FILE_VALIDATION: 1
+    working_dir: /code
+    volumes:
+      - ./backend/app:/code/app
+    command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m celery -A app.src.celery_app worker --loglevel=info"
+    depends_on:
+      - mongodb
+      - redis
+      - minio
+      - postgres
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
   mongodb:
     image: mongo
     restart: always
