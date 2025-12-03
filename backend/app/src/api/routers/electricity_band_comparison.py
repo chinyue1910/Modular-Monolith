@@ -1,8 +1,9 @@
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
 from src.modules.time_of_use.application.queries import GetBandSummaryQuery, GetTariffsQuery
@@ -50,9 +51,9 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_band_summary(
     application: ApplicationDep,
-    dates: list[date],
+    dates: Annotated[list[date], Query(min_length=1)],
     tariff_id: GenericUUID,
-    area_ids: list[GenericUUID],
+    area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetBandSummaryQuery(dates=dates, tariff_id=tariff_id, area_ids=area_ids)
     band_summary = await application.execute_query(query)

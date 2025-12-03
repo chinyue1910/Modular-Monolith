@@ -1,8 +1,9 @@
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
 from src.modules.time_of_use.application.queries import (
@@ -74,7 +75,10 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     response_model=list[HourlyFeePredictResponse],
 )
 async def get_hourly_fee_predict(
-    application: ApplicationDep, date: "date", tariff_id: GenericUUID, area_ids: list[GenericUUID]
+    application: ApplicationDep,
+    date: "date",
+    tariff_id: GenericUUID,
+    area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetHourlyFeePredictQuery(date=date, tariff_id=tariff_id, area_ids=area_ids)
     hourly_fee_predict = await application.execute_query(query)
@@ -91,7 +95,9 @@ async def get_hourly_fee_predict(
     response_model=list[HourlyKwhUsageResponse],
 )
 async def get_hourly_kwh_usage(
-    application: ApplicationDep, date: "date", area_ids: list[GenericUUID]
+    application: ApplicationDep,
+    date: "date",
+    area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GethourlyKwhUsageQuery(date=date, area_ids=area_ids)
     hourly_kwh_usage = await application.execute_query(query)
@@ -106,7 +112,11 @@ async def get_hourly_kwh_usage(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[DemandKwResponse],
 )
-async def get_demand_kw(application: ApplicationDep, date: "date", area_ids: list[GenericUUID]):
+async def get_demand_kw(
+    application: ApplicationDep,
+    date: "date",
+    area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
+):
     query = GetDemandKwQuery(date=date, area_ids=area_ids)
     demand_kw = await application.execute_query(query)
     return [DemandKwResponse(timestamp=item.timestamp, demand_kw=item.kw) for item in demand_kw]

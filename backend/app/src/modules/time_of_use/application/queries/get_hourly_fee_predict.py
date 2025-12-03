@@ -78,16 +78,14 @@ async def get_hourly_fee_predict(
     rate = build_minutely_rate_series(clock, pd.DatetimeIndex(df_min.index), tariff)
 
     # 每小時電費（曲線用）
-    price_hourly = (e_min * rate).resample("1h", label="right", closed="right").sum()
+    price_hourly = (e_min * rate).resample("1h", label="left", closed="left").sum()
 
     # 計算每小時的時段標籤
     # 使用每小時的第一個分鐘來判斷該小時的時段
     hourly_bands: list[Literal["peak", "shoulder", "off_peak"]] = []
     for ts in price_hourly.index:
         # 使用 clock 的 classify 方法來判斷時段
-        # 使用該小時的起始時間（減去1小時因為 label='right'）
-        hour_start = ts - pd.Timedelta(hours=1)
-        band, _ = clock.classify(hour_start, tariff)
+        band, _ = clock.classify(ts, tariff)
         hourly_bands.append(band)
 
     return [

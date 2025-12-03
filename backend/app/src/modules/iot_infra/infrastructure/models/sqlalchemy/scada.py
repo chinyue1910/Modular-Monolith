@@ -1,8 +1,9 @@
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import JSON, ForeignKey, UniqueConstraint
+from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import JSONB
 
 from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
@@ -16,7 +17,7 @@ class Scada(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
-    json_setting: Mapped[Any | None] = mapped_column(JSON)
+    json_setting: Mapped[Any | None] = mapped_column(JSONB)
     page: Mapped[str] = mapped_column(nullable=False)
     path: Mapped[str] = mapped_column(nullable=False)
 

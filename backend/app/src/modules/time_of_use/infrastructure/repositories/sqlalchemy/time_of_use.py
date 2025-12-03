@@ -19,7 +19,7 @@ class SqlAlchemyTimeOfUseRepository(
 
     async def get_by_tariff_id(self, tariff_id: GenericUUID) -> TimeOfUseEntity | None:
         stmt = select(TimeOfUseModel).where(
-            TimeOfUseModel.config["tariffs"].contains([{"id": str(tariff_id)}])
+            TimeOfUseModel.config["tariffs"].op("@>")([{"id": str(tariff_id)}])
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
@@ -51,5 +51,8 @@ class SqlAlchemyTimeOfUseRepository(
             summer_start=model.summer_start,
             summer_end=model.summer_end,
             basic_fee=BasicFee.load_config(model.currency, model.config["basic_fee"]),
-            tariffs=[TariffEntity.load_config(model.currency, tariff) for tariff in model.config["tariffs"]],
+            tariffs=[
+                TariffEntity.load_config(model.currency, tariff)
+                for tariff in model.config["tariffs"]
+            ],
         )

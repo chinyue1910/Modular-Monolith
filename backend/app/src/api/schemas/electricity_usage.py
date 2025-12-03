@@ -28,7 +28,7 @@ class HourlyFeePredictResponse(BaseModel):
 
     model_config = ConfigDict(
         json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%S"),
+            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S"),
         },
     )
 
@@ -39,7 +39,7 @@ class HourlyKwhUsageResponse(BaseModel):
 
     model_config = ConfigDict(
         json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%S"),
+            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S"),
         },
     )
 
@@ -50,7 +50,7 @@ class DemandKwResponse(BaseModel):
 
     model_config = ConfigDict(
         json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%S"),
+            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S"),
         },
     )
 

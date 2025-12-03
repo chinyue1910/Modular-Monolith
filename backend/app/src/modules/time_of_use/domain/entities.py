@@ -17,6 +17,7 @@ class Tariff(Entity):
     @staticmethod
     def load_config(currency: str, setting: dict) -> "Tariff":
         return Tariff(
+            id=GenericUUID(setting["id"]),
             name=setting["name"],
             time_range=SeasonTimeConfig.load_config(setting["time_range"]),
             energy_rate=EnergyRateConfig.load_config(currency, setting["energy_rate"]),

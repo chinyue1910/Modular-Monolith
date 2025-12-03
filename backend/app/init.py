@@ -1,12 +1,11 @@
 import asyncio
+from datetime import date, datetime, timedelta
 from uuid import UUID
-from datetime import date
 
 import click
 from faker import Faker
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
-from src.seedwork.domain.value_objects import GenericUUID
 from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from src.modules.identity.infrastructure.models import (
@@ -36,7 +35,8 @@ from src.modules.third_party.infrastructure.models import (
     RichMenu,
 )
 from src.modules.time_of_use.infrastructure.models import TimeOfUse
-from src.seedwork.domain.registries import PermissionRegistry, DeviceTypeRegistry
+from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
+from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import Base, engine, get_session
 
 fake = Faker()
@@ -62,6 +62,7 @@ async def init_time_of_use(session: Session):
                 "basic_fee": {"single": 129.10, "three": 262.50},
                 "tariffs": [
                     {
+                        "id": str(GenericUUID.next_id()),
                         "name": "高壓及特高壓電力電價 二段式時間電價",
                         "time_range": {
                             "summer": {
@@ -115,6 +116,7 @@ async def init_time_of_use(session: Session):
                         },
                     },
                     {
+                        "id": str(GenericUUID.next_id()),
                         "name": "高壓及特高壓電力電價 三段式時間電價",
                         "time_range": {
                             "summer": {
@@ -173,6 +175,7 @@ async def init_time_of_use(session: Session):
                         },
                     },
                     {
+                        "id": str(GenericUUID.next_id()),
                         "name": "標準用電時間電價 二段式時間電價",
                         "time_range": {
                             "summer": {
@@ -226,6 +229,7 @@ async def init_time_of_use(session: Session):
                         },
                     },
                     {
+                        "id": str(GenericUUID.next_id()),
                         "name": "標準用電時間電價 三段式時間電價",
                         "time_range": {
                             "summer": {
@@ -547,6 +551,25 @@ async def link_all_to_root_role(session: Session):
             root_role.scadas.append(scada)
 
 
+async def init_time_series(session: Session):
+    for sensor_tag in session.scalars(select(SensorTag)).all():
+        for day in range(30):
+            print(f"Init time series for sensor tag {sensor_tag.id} - day {day + 1}")
+            stmt = insert(TimeSeries).values(
+                [
+                    {
+                        "sensor_tag_id": sensor_tag.id,
+                        "value": fake.pyfloat(left_digits=2, right_digits=2, positive=True),
+                        "timestamp": datetime.now().replace(second=0, microsecond=0)
+                        - timedelta(days=day, minutes=i),
+                    }
+                    for i in range(60 * 24 - 1)
+                ]
+            )
+            session.execute(stmt)
+            session.commit()
+
+
 async def main():
     confirm = click.confirm("Are you sure to reset the database?")
     if not confirm:
@@ -567,6 +590,8 @@ async def main():
         await link_all_to_root_role(session=session)
 
         session.commit()
+
+        await init_time_series(session=session)
 
 
 if __name__ == "__main__":

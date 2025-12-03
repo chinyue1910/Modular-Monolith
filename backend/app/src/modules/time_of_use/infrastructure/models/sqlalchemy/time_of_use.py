@@ -1,7 +1,8 @@
+from datetime import date
 from typing import Any
 from uuid import UUID
-from datetime import date
-from sqlalchemy import JSON
+
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.seedwork.infrastructure.database import Base, TimestampMixin
@@ -14,4 +15,4 @@ class TimeOfUse(Base, TimestampMixin):
     start_date: Mapped[date] = mapped_column(nullable=False)
     summer_start: Mapped[date] = mapped_column(nullable=False)
     summer_end: Mapped[date] = mapped_column(nullable=False)
-    config: Mapped[Any] = mapped_column(JSON, nullable=False)
+    config: Mapped[Any] = mapped_column(JSONB, nullable=False)

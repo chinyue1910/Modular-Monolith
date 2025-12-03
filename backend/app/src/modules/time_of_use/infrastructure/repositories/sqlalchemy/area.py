@@ -1,6 +1,7 @@
 from datetime import date
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import aliased
 
 from src.modules.iot_infra.infrastructure.models import (
     Node as NodeModel,
@@ -29,7 +30,7 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
             .cte(name="descendants", recursive=True)
         )
         recursive = select(NodeModel).join(cte, NodeModel.parent_id == cte.c.id)
-        cte = cte.union_all(recursive)
+        cte = aliased(NodeModel, cte.union_all(recursive))
 
         stmt = (
             select(cte)
@@ -49,6 +50,7 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
         return [
             EnergyCumulativeDataPoint(timestamp=result.timestamp, value=result.value)
             for result in results
+            if result.value is not None
         ]
 
     async def _entity_to_model(self, entity: AreaEntity) -> NodeModel:

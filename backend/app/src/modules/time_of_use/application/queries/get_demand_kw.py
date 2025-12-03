@@ -18,6 +18,9 @@ from ..helpers import regularize_minutely_with_flags
 class GetDemandKwQuery(Query[list[DemandKwDto]]):
     date: "date" = field(metadata={"description": "日期，格式YYYY-MM-DD"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
+    coverage_th: float = field(
+        default=0.8, metadata={"description": "需求計算可用覆蓋率門檻，預設0.8"}
+    )
 
 
 @time_of_use_module.add(GetDemandKwQuery)
@@ -26,7 +29,6 @@ async def get_demand_kw(
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
     oauth2_provider: OAuth2Provider,
-    coverage_th: float = 0.8,
 ) -> list[DemandKwDto]:
     current_user = await oauth2_provider.get_current_user()
     plants = await plant_repository.get_by_user_id(current_user.id)
@@ -83,7 +85,7 @@ async def get_demand_kw(
     # 剔除不可用窗口（使用 coverage_th 參數而不是硬編碼）
     usable_count = df_min["usable_for_demand"].groupby(block_end).sum()
     coverage = usable_count / 15.0
-    ok_block = coverage >= coverage_th
+    ok_block = coverage >= query.coverage_th
     kW_block_series = kW_block_series.where(ok_block)
 
     return [

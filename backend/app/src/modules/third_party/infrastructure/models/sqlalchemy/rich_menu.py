@@ -2,7 +2,8 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from linebot.v3.messaging.models import RichMenuRequest
-from sqlalchemy import JSON, Enum, ForeignKey, UniqueConstraint
+from sqlalchemy import Enum, ForeignKey, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.seedwork.infrastructure.database import Base, SoftDeleteMixin, TimestampMixin
 
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 class RichMenu(Base, TimestampMixin, SoftDeleteMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     rich_menu_id: Mapped[str] = mapped_column(unique=True, nullable=False)
-    rich_menu_setting: Mapped[Any] = mapped_column(JSON, nullable=False)
+    rich_menu_setting: Mapped[Any] = mapped_column(JSONB, nullable=False)
     image: Mapped[str | None]
     rich_menu_type: Mapped[RichMenuType | None] = mapped_column(Enum(RichMenuType))
 
