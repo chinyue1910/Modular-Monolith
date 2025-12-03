@@ -24,22 +24,18 @@ services:
         max-size: "10m"
         max-file: 3
 
-  celery_worker:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+  rabbitmq:
+    image: rabbitmq:management
+    restart: always
     environment:
       TZ: Asia/Taipei
-      PYDEVD_DISABLE_FILE_VALIDATION: 1
-    working_dir: /code
+      RABBITMQ_DEFAULT_USER: acmepoint
+      RABBITMQ_DEFAULT_PASS: 93614849
+    ports:
+      - 5672:5672
+      - 15672:15672
     volumes:
-      - ./backend/app:/code/app
-    command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m celery -A app.src.celery_app worker --loglevel=info"
-    depends_on:
-      - mongodb
-      - redis
-      - minio
-      - postgres
+      - rabbitmq_data:/var/lib/rabbitmq
     logging:
       options:
         max-size: "10m"
@@ -158,3 +154,4 @@ volumes:
   pgadmin:
   redis_data:
   minio_data:
+  rabbitmq_data:

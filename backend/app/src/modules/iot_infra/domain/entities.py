@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 from ipaddress import IPv4Address
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.registries import DeviceTypeRegistry
-from src.seedwork.domain.value_objects import DeviceCategory, GenericUUID
+from src.seedwork.domain.value_objects import DeviceCategory, DeviceTypeEnum, GenericUUID
 
 from .events import PlantCreatedEvent
 from .rules import (
@@ -12,8 +13,7 @@ from .rules import (
     OnlyDeviceNodeCanHaveSensorTagsRule,
     OnlyGroupNodeCanHaveChildNodesRule,
 )
-from .value_objects import Address, Geolocation, UiRoute
-from src.seedwork.domain.value_objects import DeviceTypeEnum
+from .value_objects import Address, Geolocation, TimeSeries, UiRoute
 
 
 @dataclass(kw_only=True)
@@ -109,6 +109,9 @@ class SensorTag(AggregateRoot):
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
     )
+    time_series: list[TimeSeries] = field(
+        default_factory=list, repr=False, metadata={"description": "List of time series data"}
+    )
 
     def enable_control(self) -> None:
         self.control = True
@@ -121,6 +124,11 @@ class SensorTag(AggregateRoot):
 
     def detach_from_device(self) -> None:
         self.data_type = None
+
+    def append_time_series(self, timestamp: int, value: float) -> None:
+        self.time_series.append(
+            TimeSeries(timestamp=datetime.fromtimestamp(timestamp), value=value)
+        )
 
     @staticmethod
     def create(

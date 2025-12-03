@@ -420,11 +420,6 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["gateway_setting"],
         ),
-        "gateway_setting:create_gateway": Permission(
-            en_name="create_gateway",
-            zh_name="建立收集器",
-            module_item=_module_items["gateway_setting"],
-        ),
         "gateway_setting:update_gateway": Permission(
             en_name="update_gateway",
             zh_name="修改收集器",
@@ -478,11 +473,6 @@ class PermissionRegistry:
         "sensor_tag_setting:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["sensor_tag_setting"],
-        ),
-        "sensor_tag_setting:create_sensor_tag": Permission(
-            en_name="create_sensor_tag",
-            zh_name="建立點位",
             module_item=_module_items["sensor_tag_setting"],
         ),
         "sensor_tag_setting:delete_sensor_tag": Permission(

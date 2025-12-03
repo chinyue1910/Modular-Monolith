@@ -30,24 +30,17 @@ async def get_access_policy_service(
     return AccessPolicyService(plant_repository=plant_repository)
 
 
-class TimeOfUseModule:
-    def __init__(
-        self,
-        time_of_use_repository: Annotated[TimeOfUseRepository, Depends(get_time_of_use_repository)],
-        plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
-        area_repository: Annotated[AreaRepository, Depends(get_area_repository)],
-        access_policy_service: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
-    ):
-        self._dependencies = {
-            AccessPolicyService: access_policy_service,
-            TimeOfUseRepository: time_of_use_repository,
-            PlantRepository: plant_repository,
-            AreaRepository: area_repository,
+class Container:
+    def __init__(self):
+        self._annotation = {
+            AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
+            TimeOfUseRepository: Annotated[
+                TimeOfUseRepository, Depends(get_time_of_use_repository)
+            ],
+            PlantRepository: Annotated[PlantRepository, Depends(get_plant_repository)],
+            AreaRepository: Annotated[AreaRepository, Depends(get_area_repository)],
         }
 
     @property
-    def dependencies(self):
-        return self._dependencies
-
-
-TimeOfUseModuleDep = Annotated[TimeOfUseModule, Depends(TimeOfUseModule)]
+    def annotations(self):
+        return self._annotation

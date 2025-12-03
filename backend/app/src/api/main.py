@@ -1,16 +1,17 @@
+import os
 from contextlib import asynccontextmanager
 from time import time
-import os
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
 
+from src.config.container import Container
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
-from src.modules.shared.application.providers import NotifyProvider
-from src.modules.shared.dependencies import ConnectionProviderDep
+from src.modules.shared.dependencies import ConnectionProviderDep, NotifyProviderDep
 from src.modules.third_party.infrastructure.models import *  # noqa: F403
+from src.modules.time_of_use.infrastructure.models import *  # noqa: F403
 from src.seedwork.domain.exceptions import (
     BusinessRuleValidationException,
     DomainException,
@@ -18,21 +19,20 @@ from src.seedwork.domain.exceptions import (
 )
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
 
-from .dependencies import DependencyProviderDep
 from .routers import (
     authentication_router,
+    device_setting_router,
+    electricity_band_comparison_router,
+    electricity_usage_analysis_router,
     gateway_setting_router,
     group_node_router,
     line_bot_setting_router,
+    line_user_manage_router,
     plant_setting_router,
     role_setting_router,
     scada_setting_router,
     sensor_tag_setting_router,
     user_manage_router,
-    line_user_manage_router,
-    device_setting_router,
-    electricity_usage_analysis_router,
-    electricity_band_comparison_router,
 )
 
 
@@ -61,6 +61,9 @@ def get_application() -> FastAPI:
     app.include_router(electricity_usage_analysis_router)
     app.include_router(electricity_band_comparison_router)
 
+    container = Container()
+    app.container = container  # type: ignore
+
     return app
 
 
@@ -87,6 +90,14 @@ async def add_process_time(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def clear_session_middleware(request: Request, call_next):
+    container: Container = request.app.container
+    response: Response = await call_next(request)
+    container.clear_dependencies()
+    return response
+
+
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -95,10 +106,9 @@ async def root():
 @app.websocket("/ws/{access_token}")
 async def websocket_endpoint(
     access_token: str,
-    dependency_provider: DependencyProviderDep,
+    notify_provider: NotifyProviderDep,
     connection_provider: ConnectionProviderDep,
 ):
-    notify_provider = dependency_provider.get_dependency(NotifyProvider)
     await notify_provider.connect(connection=connection_provider, access_token=access_token)
     try:
         while True:

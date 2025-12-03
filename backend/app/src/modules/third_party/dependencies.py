@@ -35,26 +35,16 @@ async def get_access_policy_service(
     return AccessPolicyService(line_bot_repository=line_bot_repository)
 
 
-class ThirdPartyModule:
-    def __init__(
-        self,
-        access_policy_service: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
-        line_bot_assembler: Annotated[LineBotAssembler, Depends(get_lint_bot_assembler)],
-        line_bot_api_provider: Annotated[LineBotAPIProvider, Depends(get_line_bot_api_provider)],
-        line_bot_repository: Annotated[LineBotRepository, Depends(get_line_bot_repository)],
-        user_repository: Annotated[UserRepository, Depends(get_user_repository)],
-    ):
-        self._dependencies = {
-            AccessPolicyService: access_policy_service,
-            LineBotAssembler: line_bot_assembler,
-            LineBotAPIProvider: line_bot_api_provider,
-            LineBotRepository: line_bot_repository,
-            UserRepository: user_repository,
+class Container:
+    def __init__(self):
+        self._annotation = {
+            AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
+            LineBotAssembler: Annotated[LineBotAssembler, Depends(get_lint_bot_assembler)],
+            LineBotAPIProvider: Annotated[LineBotAPIProvider, Depends(get_line_bot_api_provider)],
+            LineBotRepository: Annotated[LineBotRepository, Depends(get_line_bot_repository)],
+            UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
         }
 
     @property
-    def dependencies(self):
-        return self._dependencies
-
-
-ThirdPartyModuleDep = Annotated[ThirdPartyModule, Depends(ThirdPartyModule)]
+    def annotations(self):
+        return self._annotation

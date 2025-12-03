@@ -1,3 +1,10 @@
+from typing import Annotated
+
+from fastapi import BackgroundTasks, Depends
+
+from src.config import email_settings, minio_settings, redis_settings
+from src.modules.authentication.infrastructure.providers import JwtTokenProvider
+
 from .application.providers import (
     CacheProvider,
     ConnectionProvider,
@@ -5,18 +12,13 @@ from .application.providers import (
     NotifyProvider,
     StorageProvider,
 )
-from typing import Annotated
 from .infrastructure.providers import (
-    RedisCacheProvider,
-    WebSocketConnectionProvider,
-    SMTPEmailProvider,
-    WebSocketNotifyProvider,
     MinioStorageProvider,
+    RedisCacheProvider,
+    SMTPEmailProvider,
+    WebSocketConnectionProvider,
+    WebSocketNotifyProvider,
 )
-
-from fastapi import Depends, BackgroundTasks
-from src.config import redis_settings, email_settings, minio_settings
-from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 
 
 async def get_cache_provider() -> RedisCacheProvider:
@@ -25,6 +27,9 @@ async def get_cache_provider() -> RedisCacheProvider:
         port=redis_settings.REDIS_PORT,
         db=redis_settings.REDIS_DB,
     )
+
+
+CacheProviderDep = Annotated[CacheProvider, Depends(get_cache_provider)]
 
 
 async def get_email_provider(background_tasks: BackgroundTasks) -> SMTPEmailProvider:
@@ -37,8 +42,14 @@ async def get_email_provider(background_tasks: BackgroundTasks) -> SMTPEmailProv
     )
 
 
+EmailProviderDep = Annotated[EmailProvider, Depends(get_email_provider)]
+
+
 async def get_notify_provider() -> WebSocketNotifyProvider:
     return WebSocketNotifyProvider(JwtTokenProvider())
+
+
+NotifyProviderDep = Annotated[NotifyProvider, Depends(get_notify_provider)]
 
 
 async def get_storage_provider() -> MinioStorageProvider:
@@ -49,26 +60,21 @@ async def get_storage_provider() -> MinioStorageProvider:
     )
 
 
-class SharedModule:
-    def __init__(
-        self,
-        cache_provider: Annotated[CacheProvider, Depends(get_cache_provider)],
-        email_provider: Annotated[EmailProvider, Depends(get_email_provider)],
-        notify_provider: Annotated[NotifyProvider, Depends(get_notify_provider)],
-        storage_provider: Annotated[StorageProvider, Depends(get_storage_provider)],
-    ):
-        self._dependencies = {
-            CacheProvider: cache_provider,
-            EmailProvider: email_provider,
-            NotifyProvider: notify_provider,
-            StorageProvider: storage_provider,
+StorageProviderDep = Annotated[StorageProvider, Depends(get_storage_provider)]
+
+
+ConnectionProviderDep = Annotated[ConnectionProvider, Depends(WebSocketConnectionProvider)]
+
+
+class Container:
+    def __init__(self):
+        self._annotation = {
+            CacheProvider: CacheProviderDep,
+            EmailProvider: EmailProviderDep,
+            NotifyProvider: NotifyProviderDep,
+            StorageProvider: StorageProviderDep,
         }
 
     @property
-    def dependencies(self):
-        return self._dependencies
-
-
-SharedModuleDep = Annotated[SharedModule, Depends(SharedModule)]
-
-ConnectionProviderDep = Annotated[ConnectionProvider, Depends(WebSocketConnectionProvider)]
+    def annotations(self):
+        return self._annotation

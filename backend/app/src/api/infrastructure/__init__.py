@@ -1,3 +1,4 @@
+from .annotation_provider import AnnotationProvider
 from .dependency_provider import DependencyProvider
-from .application import Application
+from .application import create_application, Application
 from .line_webhook_processor import LineBotWebhookProcessor

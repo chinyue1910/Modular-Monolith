@@ -3,16 +3,12 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 
-from src.modules.iot_infra.application.commands import (
-    CreateGatewayCommand,
-    UpdateGatewayCommand,
-    DeleteGatewayCommand,
-)
+from src.modules.iot_infra.application.commands import UpdateGatewayCommand, DeleteGatewayCommand
 from src.modules.iot_infra.application.queries import GetGatewayQuery, GetPlantGatewaysQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
-from ..schemas.gateway_setting import CreateGateway, GatewayInfo, GatewayResponse, UpdateGateway
+from ..schemas.gateway_setting import GatewayInfo, GatewayResponse, UpdateGateway
 from ..schemas.paginate import PaginationResponse
 
 module_item = Path(__file__).stem
@@ -50,17 +46,6 @@ async def get_single_gateway(gateway_id: GenericUUID, application: ApplicationDe
     query = GetGatewayQuery(gateway_id=gateway_id)
     gateway = await application.execute_query(query)
     return GatewayResponse(**asdict(gateway))
-
-
-@router.post(
-    "/gateways",
-    summary="建立Gateway",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_gateway"]))],
-    status_code=status.HTTP_201_CREATED,
-)
-async def create_gateway(data: CreateGateway, application: ApplicationDep):
-    command = CreateGatewayCommand(**data.model_dump())
-    await application.execute_command(command)
 
 
 @router.patch(

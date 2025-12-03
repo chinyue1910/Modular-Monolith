@@ -25,13 +25,6 @@ class GatewayResponse(GatewayInfo):
     model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
 
 
-class CreateGateway(BaseModel):
-    client_id: str = Field(..., description="Client ID")
-    username: str = Field(..., description="使用者名稱")
-    peername: IPv4Address = Field(..., description="IP 位址")
-    topic: str = Field(..., description="主題名稱")
-
-
 class UpdateGateway(BaseModel):
     name: str = Field(..., description="收集器名稱")
     vendor: str | None = Field(None, description="廠商")

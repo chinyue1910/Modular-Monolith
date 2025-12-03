@@ -1,15 +1,15 @@
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 
-from src.modules.iot_infra.application.commands import CreateSensorTagCommand
+
 from src.modules.iot_infra.application.queries import GetPlantSensorTagsQuery, GetSensorTagQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.sensor_tag_setting import CreateSensorTag, SensorTagInfo, SensorTagResponse
+from ..schemas.sensor_tag_setting import SensorTagInfo, SensorTagResponse
 
 module_item = Path(__file__).stem
 
@@ -48,16 +48,3 @@ async def get_single_sensor_tag(sensor_tag_id: GenericUUID, application: Applica
     query = GetSensorTagQuery(sensor_tag_id=sensor_tag_id)
     sensor_tag = await application.execute_query(query)
     return SensorTagResponse(**asdict(sensor_tag))
-
-
-@router.post(
-    "/sensor_tags",
-    summary="建立感測器",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["create_sensor_tag"]))
-    ],
-    status_code=status.HTTP_201_CREATED,
-)
-async def create_sensor_tag(data: CreateSensorTag, application: ApplicationDep):
-    command = CreateSensorTagCommand(**data.model_dump())
-    await application.execute_command(command)

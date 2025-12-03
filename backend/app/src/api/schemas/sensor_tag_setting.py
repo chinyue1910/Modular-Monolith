@@ -21,10 +21,3 @@ class SensorTagResponse(SensorTagInfo):
     updated_at: datetime = Field(..., description="更新時間")
 
     model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
-
-
-class CreateSensorTag(BaseModel):
-    client_id: str = Field(..., description="Client ID")
-    name: str = Field(..., description="點位名稱")
-    topic: str = Field(..., description="點位主題")
-    control: bool = Field(..., description="是否可控")

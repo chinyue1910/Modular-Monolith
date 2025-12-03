@@ -1,3 +1,4 @@
+from .append_time_series import AppendTimeSeriesCommand
 from .create_device import CreateDeviceCommand
 from .create_gateway import CreateGatewayCommand
 from .create_node import CreateNodeCommand

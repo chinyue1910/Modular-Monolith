@@ -36,30 +36,6 @@ async def get_user_repository(session: SessionDep) -> SqlAlchemyUserRepository:
     return SqlAlchemyUserRepository(session)
 
 
-class AuthenticationModule:
-    def __init__(
-        self,
-        user_repository: Annotated[UserRepository, Depends(get_user_repository)],
-        permission_assembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
-        password_provider: Annotated[PasswordProvider, Depends(get_password_provider)],
-        otp_provider: Annotated[OtpProvider, Depends(get_otp_provider)],
-        token_provider: Annotated[TokenProvider, Depends(get_token_provider)],
-    ):
-        self._dependencies = {
-            PermissionAssembler: permission_assembler,
-            PasswordProvider: password_provider,
-            OtpProvider: otp_provider,
-            TokenProvider: token_provider,
-            UserRepository: user_repository,
-        }
-
-    @property
-    def dependencies(self):
-        return self._dependencies
-
-
-AuthenticationModuleDep = Annotated[AuthenticationModule, Depends(AuthenticationModule)]
-
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="authentication/login")
 
 
@@ -74,3 +50,18 @@ async def get_current_user_provider(
 
 
 OAuth2ProviderDep = Annotated[OAuth2Provider, Depends(get_current_user_provider)]
+
+
+class Container:
+    def __init__(self):
+        self._annotation = {
+            UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
+            PermissionAssembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
+            PasswordProvider: Annotated[PasswordProvider, Depends(get_password_provider)],
+            OtpProvider: Annotated[OtpProvider, Depends(get_otp_provider)],
+            TokenProvider: Annotated[TokenProvider, Depends(get_token_provider)],
+        }
+
+    @property
+    def annotations(self):
+        return self._annotation

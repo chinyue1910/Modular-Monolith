@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 import re
 
 from src.seedwork.domain.value_objects import ValueObject
@@ -60,3 +61,9 @@ class MQTTTopic(ValueObject):
 class UiRoute(ValueObject):
     page: str = field(metadata={"description": "The UI page name"})
     path: str = field(metadata={"description": "The UI route path"})
+
+
+@dataclass(kw_only=True, frozen=True)
+class TimeSeries(ValueObject):
+    timestamp: datetime = field(metadata={"description": "The timestamp of the time series data"})
+    value: float = field(metadata={"description": "The value of the time series data"})

@@ -49,28 +49,17 @@ async def get_permission_assembler() -> PermissionAssembler:
     return PermissionAssembler()
 
 
-class IdentityModule:
-    def __init__(
-        self,
-        access_policy_service: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
-        user_assembler: Annotated[UserAssembler, Depends(get_user_assembler)],
-        role_assembler: Annotated[RoleAssembler, Depends(get_role_assembler)],
-        permission_assembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
-        user_repository: Annotated[UserRepository, Depends(get_user_repository)],
-        role_repository: Annotated[RoleRepository, Depends(get_role_repository)],
-    ):
-        self._dependencies = {
-            AccessPolicyService: access_policy_service,
-            UserAssembler: user_assembler,
-            RoleAssembler: role_assembler,
-            PermissionAssembler: permission_assembler,
-            UserRepository: user_repository,
-            RoleRepository: role_repository,
+class Container:
+    def __init__(self):
+        self._annotation = {
+            AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
+            UserAssembler: Annotated[UserAssembler, Depends(get_user_assembler)],
+            RoleAssembler: Annotated[RoleAssembler, Depends(get_role_assembler)],
+            PermissionAssembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
+            UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
+            RoleRepository: Annotated[RoleRepository, Depends(get_role_repository)],
         }
 
     @property
-    def dependencies(self):
-        return self._dependencies
-
-
-IdentityModuleDep = Annotated[IdentityModule, Depends(IdentityModule)]
+    def annotations(self):
+        return self._annotation

@@ -2,14 +2,14 @@ from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
+from src.modules.shared.application.providers import EventBus
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ...domain.events import PlantDeletedEvent
 from ...domain.repositories import PlantRepository
 from ...domain.services import AccessPolicyService
-from ...domain.events import PlantDeletedEvent
-from src.modules.shared.application.providers import EventBus
 
 
 @dataclass
