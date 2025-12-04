@@ -1,0 +1,86 @@
+from abc import ABC, abstractmethod
+from typing import overload
+from datetime import date
+
+from src.seedwork.domain.repositories import GenericRepository
+from src.seedwork.domain.value_objects import GenericUUID
+
+from .entities import WorkOrder, Plant
+
+
+class PlantRepository(GenericRepository[Plant], ABC):
+    @abstractmethod
+    async def get_by_user_id(self, user_id: GenericUUID) -> list[Plant]:
+        raise NotImplementedError()
+
+
+class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
+    @overload
+    @abstractmethod
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[WorkOrder]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[WorkOrder]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[WorkOrder] | tuple[int, list[WorkOrder]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_by_user_id(
+        self,
+        user_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[WorkOrder]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_by_user_id(
+        self,
+        user_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[WorkOrder]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self,
+        user_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[WorkOrder] | tuple[int, list[WorkOrder]]:
+        raise NotImplementedError()

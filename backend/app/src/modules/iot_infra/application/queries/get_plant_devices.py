@@ -5,10 +5,10 @@ from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ...domain.repositories import NodeRepository
 from ...domain.services import AccessPolicyService
 from ..assemblers import DeviceAssembler
 from ..dtos import DeviceDto
-from ...domain.repositories import NodeRepository
 
 
 @dataclass

@@ -3,6 +3,7 @@ from typing import Generic, TypeVar, overload
 
 from .entities import Entity as DomainEntity
 from .value_objects import GenericUUID
+from .events import DomainEventSource
 
 TEntity = TypeVar("TEntity", bound=DomainEntity)
 
@@ -36,6 +37,10 @@ class GenericRepository(Generic[TEntity], ABC):
     async def get_all(
         self, page: int | None = None, size: int | None = None, skip_filter: bool = False
     ) -> list[TEntity] | tuple[int, list[TEntity]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEventSource]:
         raise NotImplementedError()
 
     @abstractmethod

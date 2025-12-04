@@ -1,6 +1,9 @@
 from dataclasses import dataclass, field, asdict
+from abc import ABC, abstractmethod
+from typing import Self
 
-from .events import DomainEvent
+
+from .events import DomainEvent, DomainEventSource
 from .mixins import BusinessRuleValidationMixin
 from .value_objects import GenericUUID
 
@@ -33,3 +36,33 @@ class AggregateRoot(BusinessRuleValidationMixin, Entity):
         events = self._events[:]
         self._events.clear()
         return events
+
+
+@dataclass(kw_only=True)
+class EventSourced(AggregateRoot, ABC):
+    _version: int = field(default=0)
+    _events: list[DomainEvent | DomainEventSource] = field(default_factory=list)
+
+    def register_event(self, event: DomainEvent | DomainEventSource):
+        self._events.append(event)
+
+    def collect_events(self) -> list[DomainEvent | DomainEventSource]:
+        events = self._events[:]
+        self._events.clear()
+        return events
+
+    @classmethod
+    def rebuild(cls, events: list[DomainEventSource]) -> Self:
+        self = object.__new__(cls)
+        cls.__init__(self)
+        self.load(events)
+        return self
+
+    def load(self, events: list[DomainEventSource]):
+        for event in events:
+            self.apply(event)
+            self._version += 1
+
+    @abstractmethod
+    def apply(self, event: DomainEventSource):
+        pass
