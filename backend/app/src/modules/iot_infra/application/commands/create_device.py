@@ -59,7 +59,6 @@ async def create_device(
         device_type=command.device_type,
         plant_id=command.plant_id,
         sensor_tag_ids=list(command.sensor_tag_metadata.keys()),
-        created_by_id=current_user.id,
     )
     await node_repository.add(device_node)
 

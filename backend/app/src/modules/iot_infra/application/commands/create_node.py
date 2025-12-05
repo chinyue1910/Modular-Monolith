@@ -39,9 +39,6 @@ async def create_node(
         )
 
     group_node = Node.create_group_node(
-        name=command.name,
-        plant_id=command.plant_id,
-        node_ids=command.node_ids,
-        created_by_id=current_user.id,
+        name=command.name, plant_id=command.plant_id, node_ids=command.node_ids
     )
     await node_repository.add(group_node)

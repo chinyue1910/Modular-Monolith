@@ -63,6 +63,10 @@ class FileObject(ValueObject):
         self.stream.seek(0)
         return self.stream.read()
 
+    def __post_init__(self):
+        if self.size > 2 * 1024 * 1024:
+            raise ValueError("File size exceeds the maximum limit of 2MB")
+
 
 @dataclass(kw_only=True, frozen=True)
 class TwoFactorAuthSecret(ValueObject):

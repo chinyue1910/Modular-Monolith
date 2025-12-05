@@ -4,7 +4,54 @@ from datetime import datetime
 from src.seedwork.domain.events import DomainEventSource
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_objects import WorkOrderType
+from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleType
+
+
+@dataclass(kw_only=True)
+class MaintainRuleCreatedEvent(DomainEventSource):
+    device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
+    title: str = field(metadata={"description": "維護規則標題"})
+    remark: str | None = field(default=None, metadata={"description": "備註"})
+    recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
+    recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
+    recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
+    end_rule_type: EndRuleType | None = field(metadata={"description": "結束規則類型"})
+    end_rule_value: int | datetime | None = field(
+        default=None, metadata={"description": "結束規則值"}
+    )
+
+    def __post_init__(self):
+        match self.recurrence_type:
+            case RecurrenceType.interval_days:
+                if not self.recurrence_period or not self.recurrence_unit:
+                    raise ValueError(
+                        "IntervalDaysRule requires recurrence_period and recurrence_unit"
+                    )
+            case RecurrenceType.running_hours:
+                if not isinstance(self.recurrence_period, int):
+                    raise ValueError("RunningHoursRule requires recurrence_period as hours (int)")
+            case _:
+                pass
+
+        match self.end_rule_type:
+            case EndRuleType.times:
+                if not isinstance(self.end_rule_value, int):
+                    raise ValueError("TimesEndRule requires end_rule_value as times (int)")
+            case EndRuleType.until:
+                if not isinstance(self.end_rule_value, datetime):
+                    raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
+            case _:
+                pass
+
+    @property
+    def is_recurring(self) -> bool:
+        return (
+            self.recurrence_type is not None
+            and self.recurrence_period is not None
+            and self.recurrence_unit is not None
+            and self.end_rule_type is not None
+            and self.end_rule_value is not None
+        )
 
 
 @dataclass(kw_only=True)
@@ -16,3 +63,34 @@ class WorkOrderCreatedEvent(DomainEventSource):
     dispatch_time: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
+
+
+@dataclass(kw_only=True)
+class WorkOrderAssignedEvent(DomainEventSource):
+    assignee: str | None = field(metadata={"description": "受派人"})
+    expect_completed_time: datetime | None = field(metadata={"description": "預計完成時間"})
+    remark: str | None = field(default=None, metadata={"description": "備註"})
+
+    def __post_init__(self):
+        if self.expect_completed_time and self.expect_completed_time < datetime.now():
+            raise ValueError("expect_completed_time cannot be in the past")
+
+
+@dataclass(kw_only=True)
+class WorkOrderImageUploadedEvent(DomainEventSource):
+    image_id: GenericUUID = field(metadata={"description": "圖片 ID"})
+
+
+@dataclass(kw_only=True)
+class WorkOrderStartedEvent(DomainEventSource):
+    remark: str | None = field(default=None, metadata={"description": "備註"})
+
+
+@dataclass(kw_only=True)
+class WorkOrderCompletedEvent(DomainEventSource):
+    remark: str | None = field(default=None, metadata={"description": "備註"})
+
+
+@dataclass(kw_only=True)
+class WorkOrderClosedEvent(DomainEventSource):
+    remark: str | None = field(default=None, metadata={"description": "備註"})

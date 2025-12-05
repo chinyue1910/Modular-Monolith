@@ -34,3 +34,14 @@ class DomainEventSource(DomainEvent):
                 "version",
             }
         }
+
+    @property
+    def default_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "aggregate_id": self.aggregate_id,
+            "aggregate_type": self.aggregate_type,
+            "event_type": self.event_type,
+            "occurred_on": self.occurred_on,
+            "version": self.version,
+        }

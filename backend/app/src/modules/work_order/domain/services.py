@@ -1,11 +1,12 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Plant, WorkOrder
+from .entities import Plant, WorkOrder, Device
 from .repositories import PlantRepository, WorkOrderRepository
 from .rules import (
     PlantMustBeAccessibleByCurrentUserRule,
     WorkOrderMustBeAccessibleByCurrentUserRule,
+    DeviceMustBeAccessibleByCurrentUserRule,
 )
 from src.seedwork.domain.exceptions import EntityNotFoundException
 
@@ -31,6 +32,25 @@ class AccessPolicyService(DomainService):
             raise EntityNotFoundException(self._plant_repository, entity_id=plant_id)
 
         return plant
+
+    async def can_access_device(
+        self, device_id: GenericUUID, current_user_id: GenericUUID
+    ) -> Device:
+        plants = await self._plant_repository.get_by_user_id(current_user_id)
+        self.check_rule(
+            DeviceMustBeAccessibleByCurrentUserRule(
+                device_id=device_id,
+                device_ids=[device.id for plant in plants for device in plant.devices],
+            )
+        )
+
+        devcie = next(
+            (device for plant in plants for device in plant.devices if device.id == device_id), None
+        )
+        if not devcie:
+            raise EntityNotFoundException(self._plant_repository, entity_id=device_id)
+
+        return devcie
 
     async def can_access_work_order(
         self, work_order_id: GenericUUID, current_user_id: GenericUUID

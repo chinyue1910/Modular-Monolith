@@ -37,6 +37,5 @@ async def create_scada(
         page=command.page,
         path=command.path,
         active=command.active,
-        created_by_id=current_user.id,
     )
     await scada_repository.add(scada)

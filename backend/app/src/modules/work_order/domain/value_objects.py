@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
+from dateutil.relativedelta import relativedelta
 from abc import ABC, abstractmethod
 from enum import StrEnum
 
@@ -31,6 +32,14 @@ class RecurrenceType(StrEnum):
     running_hours = "running_hours"
 
 
+class IntervalUnit(StrEnum):
+    days = "days"
+    weeks = "weeks"
+    months = "months"
+    quarters = "quarters"
+    years = "years"
+
+
 class EndRuleType(StrEnum):
     times = "times"
     until = "until"
@@ -47,19 +56,17 @@ class WorkOrderLifeCycle(ValueObject):
     dispatch_time: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
-    cancelled_time: datetime | None = field(default=None, metadata={"description": "取消時間"})
-    accepted_time: datetime | None = field(default=None, metadata={"description": "接單時間"})
     started_time: datetime | None = field(default=None, metadata={"description": "開始時間"})
     expect_completed_time: datetime | None = field(
         default=None, metadata={"description": "預計完成時間"}
     )
-    closed_time: datetime | None = field(default=None, metadata={"description": "結案時間"})
     completed_time: datetime | None = field(default=None, metadata={"description": "完成時間"})
+    cancelled_time: datetime | None = field(default=None, metadata={"description": "取消時間"})
 
 
 @dataclass(kw_only=True, frozen=True)
 class MaintainRuleInfo(ValueObject):
-    name: str = field(metadata={"description": "維護規則名稱"})
+    title: str = field(metadata={"description": "維護規則名稱"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
@@ -73,13 +80,100 @@ class MaintainRuleLifeCycle(ValueObject):
 
 
 @dataclass(kw_only=True, frozen=True)
-class RecurrenceRule(ValueObject):
+class RecurrenceRule(ValueObject, ABC):
     type: RecurrenceType = field(metadata={"description": "重複類型"})
+
+    @abstractmethod
+    def should_trigger(
+        self,
+        last_triggered: datetime,
+        current_time: datetime,
+        running_accumulated_hours: float | None = None,
+    ) -> bool:
+        raise NotImplementedError()
 
 
 @dataclass(kw_only=True, frozen=True)
 class IntervalDaysRule(RecurrenceRule):
+    period: int = field(metadata={"description": "間隔"})
+    unit: IntervalUnit = field(metadata={"description": "間隔單位"})
+
+    def __init__(self, period: int, unit: IntervalUnit):
+        super().__init__(type=RecurrenceType.interval_days)
+        object.__setattr__(self, "period", period)
+        object.__setattr__(self, "unit", unit)
+
+    def should_trigger(
+        self,
+        last_triggered: datetime,
+        current_time: datetime,
+        running_accumulated_hours: float | None = None,
+    ) -> bool:
+        match self.unit:
+            case IntervalUnit.days:
+                delta = relativedelta(days=self.period)
+            case IntervalUnit.weeks:
+                delta = relativedelta(weeks=self.period)
+            case IntervalUnit.months:
+                delta = relativedelta(months=self.period)
+            case IntervalUnit.quarters:
+                delta = relativedelta(months=3 * self.period)
+            case IntervalUnit.years:
+                delta = relativedelta(years=self.period)
+            case _:
+                raise ValueError("Invalid interval unit")
+
+        next_triggered = last_triggered + delta
+        return current_time >= next_triggered
+
 
 @dataclass(kw_only=True, frozen=True)
-class EndRule(ValueObject):
+class RunningHoursRule(RecurrenceRule):
+    hours: int = field(metadata={"description": "間隔小時"})
+
+    def __init__(self, hours: int):
+        super().__init__(type=RecurrenceType.running_hours)
+        object.__setattr__(self, "hours", hours)
+
+    def should_trigger(
+        self,
+        last_triggered: datetime,
+        current_time: datetime,
+        running_accumulated_hours: float | None = None,
+    ) -> bool:
+        if running_accumulated_hours is None:
+            running_accumulated_hours = 0
+        return running_accumulated_hours >= self.hours
+
+
+@dataclass(kw_only=True, frozen=True)
+class EndRule(ValueObject, ABC):
     type: EndRuleType = field(metadata={"description": "結束類型"})
+
+    @abstractmethod
+    def is_finished(self, occurrences: int, current_time: datetime) -> bool:
+        raise NotImplementedError()
+
+
+@dataclass(kw_only=True, frozen=True)
+class TimesEndRule(EndRule):
+    times: int = field(metadata={"description": "結束次數"})
+
+    def __init__(self, times: int):
+        super().__init__(type=EndRuleType.times)
+        object.__setattr__(self, "times", times)
+
+    def is_finished(self, occurrences: int, current_time: datetime) -> bool:
+        return occurrences >= self.times
+
+
+@dataclass(kw_only=True, frozen=True)
+class UntilEndRule(EndRule):
+    end_time: datetime = field(metadata={"description": "結束時間"})
+
+    def __init__(self, end_time: datetime):
+        super().__init__(type=EndRuleType.until)
+        object.__setattr__(self, "end_time", end_time)
+
+    def is_finished(self, occurrences: int, current_time: datetime) -> bool:
+        return current_time >= self.end_time

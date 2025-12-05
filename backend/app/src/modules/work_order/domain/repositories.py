@@ -5,7 +5,7 @@ from datetime import date
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import WorkOrder, Plant
+from .entities import WorkOrder, Plant, MaintainRule
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -83,4 +83,46 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrder] | tuple[int, list[WorkOrder]]:
+        raise NotImplementedError()
+
+
+class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
+    @overload
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_plant_id(
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: None = None, size: None = None
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
         raise NotImplementedError()
