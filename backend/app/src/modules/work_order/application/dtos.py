@@ -11,13 +11,16 @@ class WorkOrderDto:
     type: WorkOrderType
     status: WorkOrderStatus
     title: str
-    remark: str | None = None
     device_name: str | None = None
+    plant_name: str | None = None
     assignee_name: str | None = None
     dispatch_time: datetime
     expect_completed_time: datetime | None = None
     created_at: datetime
+    updated_at: datetime
+    approved_time: datetime | None = None
     completed_time: datetime | None = None
     cancelled_time: datetime | None = None
-    is_overdue: bool = False
     creator: str | None = None
+    is_overdue: bool = False
+    remark: str | None = None

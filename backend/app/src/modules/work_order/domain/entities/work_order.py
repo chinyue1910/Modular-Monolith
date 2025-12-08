@@ -47,6 +47,9 @@ class WorkOrder(EventSourced):
     pictures: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "工單相關圖片 ID 列表"}
     )
+    maintain_rule_id: GenericUUID | None = field(
+        default=None, metadata={"description": "關聯維護規則 ID"}
+    )
 
     @property
     def is_overdue(self) -> bool:

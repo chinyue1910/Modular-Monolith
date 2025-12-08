@@ -37,6 +37,9 @@ class MaintainRule(EventSourced):
     )
     recurrence_rule: RecurrenceRule | None = field(metadata={"description": "重複規則"})
     end_rule: EndRule | None = field(metadata={"description": "結束規則"})
+    work_order_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "關聯工單 ID 列表"}
+    )
     creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}

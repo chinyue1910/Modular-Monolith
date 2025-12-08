@@ -24,7 +24,7 @@ router = APIRouter(
     response_model=PaginationResponse[WorkOrderInfo],
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
 )
-async def get_work_order_list(
+async def get_work_orders(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     plant_id: GenericUUID | None = None,
@@ -36,22 +36,12 @@ async def get_work_order_list(
     return PaginationResponse[WorkOrderInfo](
         **asdict(pagination),
         total=total,
-        items=[
-            WorkOrderInfo(
-                id=work_order.id,
-                work_order_uid=work_order.work_order_uid,
-                plant_name=work_order.plant_name,
-                work_order_type=work_order.work_order_type,
-                work_order_status=work_order.work_order_status,
-                maintain_item=work_order.maintain_item,
-                maintain_type=work_order.maintain_type,
-                maintain_cycle=work_order.maintain_cycle,
-                start_date=work_order.start_date,
-                end_date=work_order.end_date,
-                created_at=work_order.created_at,
-                commander=work_order.commander,
-                assignee=work_order.assignee,
-            )
-            for work_order in work_orders
-        ],
+        items=[WorkOrderInfo(**asdict(work_order)) for work_order in work_orders],
     )
+
+
+@router.get(
+    "/work_orders/{work_order_id}",
+    summary="取得單一工單資訊",
+    response_model=WorkOrderInfo,
+)
