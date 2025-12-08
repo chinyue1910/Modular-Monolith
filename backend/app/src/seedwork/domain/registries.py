@@ -545,6 +545,26 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["electricity_band_comparison"],
         ),
+        "work_order_list:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["work_order_list"],
+        ),
+        "work_order_list:update_work_order": Permission(
+            en_name="update_work_order",
+            zh_name="更新工單",
+            module_item=_module_items["work_order_list"],
+        ),
+        "work_order_list:delete_work_order": Permission(
+            en_name="delete_work_order",
+            zh_name="刪除工單",
+            module_item=_module_items["work_order_list"],
+        ),
+        "maintain_rule_check:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["maintain_rule_check"],
+        ),
     }
 
     @classmethod

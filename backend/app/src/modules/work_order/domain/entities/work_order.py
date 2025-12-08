@@ -22,9 +22,10 @@ from ..rules import (
 )
 from ..value_objects import (
     WorkOrderInfo,
-    WorkOrderLifeCycle,
+    ProcessLifeCycle,
     WorkOrderStatus,
     WorkOrderType,
+    ReviewLifeCycle,
 )
 from .creator import Creator
 from .device import Device
@@ -38,7 +39,7 @@ class WorkOrder(EventSourced):
         default=WorkOrderStatus.pending, metadata={"description": "工單狀態"}
     )
     info: WorkOrderInfo = field(metadata={"description": "工單資訊"})
-    life_cycle: WorkOrderLifeCycle = field(metadata={"description": "工單進度"})
+    process_life_cycle: ProcessLifeCycle = field(metadata={"description": "工單進度"})
     assignee: str | None = field(default=None, metadata={"description": "受派人"})
     creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
@@ -47,15 +48,12 @@ class WorkOrder(EventSourced):
     pictures: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "工單相關圖片 ID 列表"}
     )
-    maintain_rule_id: GenericUUID | None = field(
-        default=None, metadata={"description": "關聯維護規則 ID"}
-    )
 
     @property
     def is_overdue(self) -> bool:
         return (
-            self.life_cycle.expect_completed_time is not None
-            and datetime.now() > self.life_cycle.expect_completed_time
+            self.process_life_cycle.expect_completed_time is not None
+            and datetime.now() > self.process_life_cycle.expect_completed_time
         )
 
     @staticmethod
@@ -71,7 +69,7 @@ class WorkOrder(EventSourced):
             type=work_order_type,
             device=Device(id=device_id),
             info=WorkOrderInfo(title=title, remark=remark),
-            life_cycle=WorkOrderLifeCycle(dispatch_time=dispatch_time),
+            process_life_cycle=ProcessLifeCycle(dispatch_time=dispatch_time),
         )
 
         event = WorkOrderCreatedEvent(
@@ -98,7 +96,7 @@ class WorkOrder(EventSourced):
     ):
         self.check_rule(
             WorkOrderCannotBeModifiedIfNotDispatchedRule(
-                dispatched_time=self.life_cycle.dispatch_time, status=self.status
+                dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
         event = WorkOrderAssignedEvent(
@@ -116,7 +114,7 @@ class WorkOrder(EventSourced):
     def upload_image(self) -> GenericUUID:
         self.check_rule(
             WorkOrderCannotBeModifiedIfNotDispatchedRule(
-                dispatched_time=self.life_cycle.dispatch_time, status=self.status
+                dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
         image_id = GenericUUID.next_id()
@@ -134,13 +132,13 @@ class WorkOrder(EventSourced):
     def start(self, remark: str | None = None):
         self.check_rule(
             WorkOrderCannotBeModifiedIfNotDispatchedRule(
-                dispatched_time=self.life_cycle.dispatch_time, status=self.status
+                dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
         self.check_rule(
             WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(
                 assignee=self.assignee,
-                expect_completed_time=self.life_cycle.expect_completed_time,
+                expect_completed_time=self.process_life_cycle.expect_completed_time,
             )
         )
 
@@ -228,13 +226,13 @@ class WorkOrder(EventSourced):
         self.type = event.work_order_type
         self.device = Device(id=event.device_id)
         self.info = WorkOrderInfo(title=event.title, remark=event.remark)
-        self.life_cycle = WorkOrderLifeCycle(dispatch_time=event.dispatch_time)
+        self.process_life_cycle = ProcessLifeCycle(dispatch_time=event.dispatch_time)
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee
         self.info = WorkOrderInfo(title=self.info.title, remark=event.remark)
-        self.life_cycle = WorkOrderLifeCycle(
-            dispatch_time=self.life_cycle.dispatch_time,
+        self.process_life_cycle = ProcessLifeCycle(
+            dispatch_time=self.process_life_cycle.dispatch_time,
             expect_completed_time=event.expect_completed_time,
         )
 
@@ -243,30 +241,30 @@ class WorkOrder(EventSourced):
 
     def _when_work_order_started(self, event: WorkOrderStartedEvent):
         self.status = WorkOrderStatus.in_progress
-        self.life_cycle = WorkOrderLifeCycle(
-            dispatch_time=self.life_cycle.dispatch_time,
+        self.process_life_cycle = ProcessLifeCycle(
+            dispatch_time=self.process_life_cycle.dispatch_time,
             started_time=event.occurred_on,
-            expect_completed_time=self.life_cycle.expect_completed_time,
+            expect_completed_time=self.process_life_cycle.expect_completed_time,
         )
         self.info = WorkOrderInfo(title=self.info.title, remark=event.remark)
 
     def _when_work_order_completed(self, event: WorkOrderCompletedEvent):
         self.status = WorkOrderStatus.completed
-        self.life_cycle = WorkOrderLifeCycle(
-            dispatch_time=self.life_cycle.dispatch_time,
-            started_time=self.life_cycle.started_time,
-            expect_completed_time=self.life_cycle.expect_completed_time,
+        self.process_life_cycle = ProcessLifeCycle(
+            dispatch_time=self.process_life_cycle.dispatch_time,
+            started_time=self.process_life_cycle.started_time,
+            expect_completed_time=self.process_life_cycle.expect_completed_time,
             completed_time=event.occurred_on,
         )
         self.info = WorkOrderInfo(title=self.info.title, remark=event.remark)
 
     def _when_work_order_cancelled(self, event: WorkOrderClosedEvent):
         self.status = WorkOrderStatus.cancelled
-        self.life_cycle = WorkOrderLifeCycle(
-            dispatch_time=self.life_cycle.dispatch_time,
-            started_time=self.life_cycle.started_time,
-            expect_completed_time=self.life_cycle.expect_completed_time,
-            completed_time=self.life_cycle.completed_time,
+        self.process_life_cycle = ProcessLifeCycle(
+            dispatch_time=self.process_life_cycle.dispatch_time,
+            started_time=self.process_life_cycle.started_time,
+            expect_completed_time=self.process_life_cycle.expect_completed_time,
+            completed_time=self.process_life_cycle.completed_time,
             cancelled_time=event.occurred_on,
         )
         self.info = WorkOrderInfo(title=self.info.title, remark=event.remark)

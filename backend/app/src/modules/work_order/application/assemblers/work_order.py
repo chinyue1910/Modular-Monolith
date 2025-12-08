@@ -1,38 +1,33 @@
 from ...domain.entities import WorkOrder
-from ...domain.repositories import WorkOrderRepository, MaintainRuleRepository
+from ...domain.repositories import MaintainRuleRepository, PlantRepository
 from ..dtos import WorkOrderDto
 
 
 class WorkOrderAssembler:
     def __init__(
-        self,
-        work_order_repository: WorkOrderRepository,
-        maintain_rule_repository: MaintainRuleRepository,
+        self, maintain_rule_repository: MaintainRuleRepository, plant_repository: PlantRepository
     ):
-        self._work_order_repository = work_order_repository
         self._maintain_rule_repository = maintain_rule_repository
+        self._plant_repository = plant_repository
 
     async def to_dto(self, work_order: WorkOrder) -> WorkOrderDto:
-        maintain_rule = None
+        maintain_rule = await self._maintain_rule_repository.get_by_work_order_id(work_order.id)
 
-        if work_order.maintain_rule_id:
-            maintain_rule = await self._maintain_rule_repository.get_by_id(
-                work_order.maintain_rule_id
-            )
+        plant = await self._plant_repository.get_by_device_id(work_order.device.id)
 
         return WorkOrderDto(
-            **work_order.to_dict(include={"id", "type", "status"}),
+            **work_order.to_dict(include={"id", "type", "status", "pictures"}),
             title=work_order.info.title,
             device_name=work_order.device.name,
-            plant_name=work_order.device.plant_name,
+            plant_name=plant.name if plant else None,
             assignee_name=work_order.assignee,
-            dispatch_time=work_order.life_cycle.dispatch_time,
-            approved_time=maintain_rule.life_cycle.approved_time if maintain_rule else None,
-            expect_completed_time=work_order.life_cycle.expect_completed_time,
+            dispatch_time=work_order.process_life_cycle.dispatch_time,
+            approved_time=maintain_rule.review_life_cycle.approved_time if maintain_rule else None,
+            expect_completed_time=work_order.process_life_cycle.expect_completed_time,
             created_at=work_order.timestamp.created_at,
             updated_at=work_order.timestamp.updated_at,
-            completed_time=work_order.life_cycle.completed_time,
-            cancelled_time=work_order.life_cycle.cancelled_time,
+            completed_time=work_order.process_life_cycle.completed_time,
+            cancelled_time=work_order.process_life_cycle.cancelled_time,
             creator=work_order.creator.name if work_order.creator else None,
             is_overdue=work_order.is_overdue,
             remark=work_order.info.remark,

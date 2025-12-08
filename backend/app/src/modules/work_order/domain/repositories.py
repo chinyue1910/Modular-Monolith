@@ -13,6 +13,10 @@ class PlantRepository(GenericRepository[Plant], ABC):
     async def get_by_user_id(self, user_id: GenericUUID) -> list[Plant]:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_by_device_id(self, device_id: GenericUUID) -> Plant | None:
+        raise NotImplementedError()
+
 
 class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     @overload
@@ -125,4 +129,8 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_work_order_id(self, work_order_id: GenericUUID) -> MaintainRule | None:
         raise NotImplementedError()

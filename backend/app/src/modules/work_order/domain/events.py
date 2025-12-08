@@ -11,6 +11,7 @@ from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleT
 class MaintainRuleCreatedEvent(DomainEventSource):
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
+    info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})

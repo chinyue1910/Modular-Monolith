@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, time
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
@@ -15,6 +15,9 @@ from ...domain.value_objects import EndRuleType, IntervalUnit, RecurrenceType
 @dataclass(kw_only=True)
 class CreateMaintainRuleCommand(Command):
     title: str = field(metadata={"description": "維護規則名稱"})
+    info: str = field(metadata={"description": "工單內容"})
+    start_time: datetime = field(metadata={"description": "開始時間"})
+    dispatch_time: time = field(metadata={"description": "派工時間"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
@@ -63,6 +66,9 @@ async def create_maintain_rule(
     maintain_rule = MaintainRule.create(
         device_id=command.device_id,
         title=command.title,
+        info=command.info,
+        start_time=command.start_time,
+        dispatch_time=command.dispatch_time,
         remark=command.remark,
         recurrence_type=command.recurrence_type,
         recurrence_period=command.recurrence_period,

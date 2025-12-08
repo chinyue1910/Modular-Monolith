@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, time
 from dateutil.relativedelta import relativedelta
 from abc import ABC, abstractmethod
 from enum import StrEnum
@@ -45,6 +45,12 @@ class EndRuleType(StrEnum):
     until = "until"
 
 
+class RemainStatus(StrEnum):
+    ongoing = "ongoing"
+    completed = "completed"
+    cancelled = "cancelled"
+
+
 @dataclass(kw_only=True, frozen=True)
 class WorkOrderInfo(ValueObject):
     title: str = field(metadata={"description": "工單標題"})
@@ -52,7 +58,7 @@ class WorkOrderInfo(ValueObject):
 
 
 @dataclass(kw_only=True, frozen=True)
-class WorkOrderLifeCycle(ValueObject):
+class ProcessLifeCycle(ValueObject):
     dispatch_time: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
@@ -67,11 +73,12 @@ class WorkOrderLifeCycle(ValueObject):
 @dataclass(kw_only=True, frozen=True)
 class MaintainRuleInfo(ValueObject):
     title: str = field(metadata={"description": "維護規則名稱"})
+    info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
 @dataclass(kw_only=True, frozen=True)
-class MaintainRuleLifeCycle(ValueObject):
+class ReviewLifeCycle(ValueObject):
     approved_time: datetime | None = field(default=None, metadata={"description": "審核時間"})
     rejected_time: datetime | None = field(default=None, metadata={"description": "駁回時間"})
     rejected_message: str | None = field(default=None, metadata={"description": "駁回原因"})

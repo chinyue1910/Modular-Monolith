@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, time
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
@@ -13,7 +13,7 @@ from ..value_objects import (
     IntervalDaysRule,
     IntervalUnit,
     MaintainRuleInfo,
-    MaintainRuleLifeCycle,
+    ReviewLifeCycle,
     MaintainRuleStatus,
     RecurrenceRule,
     RecurrenceType,
@@ -32,8 +32,10 @@ class MaintainRule(EventSourced):
         default=MaintainRuleStatus.draft, metadata={"description": "維護規則狀態"}
     )
     info: MaintainRuleInfo = field(metadata={"description": "維護規則資訊"})
-    life_cycle: MaintainRuleLifeCycle = field(
-        default_factory=MaintainRuleLifeCycle, metadata={"description": "維護規則進度"}
+    start_time: datetime = field(metadata={"description": "開始時間"})
+    dispatch_time: time = field(metadata={"description": "派工時間"})
+    review_life_cycle: ReviewLifeCycle = field(
+        default_factory=ReviewLifeCycle, metadata={"description": "審核生命週期"}
     )
     recurrence_rule: RecurrenceRule | None = field(metadata={"description": "重複規則"})
     end_rule: EndRule | None = field(metadata={"description": "結束規則"})
@@ -49,6 +51,9 @@ class MaintainRule(EventSourced):
     def create(
         device_id: GenericUUID,
         title: str,
+        info: str,
+        start_time: datetime,
+        dispatch_time: time,
         remark: str | None = None,
         recurrence_type: RecurrenceType | None = None,
         recurrence_period: int | None = None,
@@ -59,7 +64,9 @@ class MaintainRule(EventSourced):
         maintain_rule = MaintainRule(
             id=GenericUUID.next_id(),
             device=Device(id=device_id),
-            info=MaintainRuleInfo(title=title, remark=remark),
+            info=MaintainRuleInfo(title=title, info=info, remark=remark),
+            start_time=start_time,
+            dispatch_time=dispatch_time,
             recurrence_rule=(
                 IntervalDaysRule(period=recurrence_period, unit=recurrence_unit)
                 if recurrence_type == RecurrenceType.interval_days
@@ -87,6 +94,7 @@ class MaintainRule(EventSourced):
             version=maintain_rule._version + 1,
             device_id=device_id,
             title=title,
+            info=info,
             remark=remark,
             recurrence_type=recurrence_type,
             recurrence_period=recurrence_period,
@@ -112,6 +120,7 @@ class MaintainRule(EventSourced):
                         occurred_on=event.occurred_on,
                         device_id=event.payload["device_id"],
                         title=event.payload["title"],
+                        info=event.payload["info"],
                         remark=event.payload["remark"],
                         recurrence_type=event.payload["recurrence_type"],
                         recurrence_period=event.payload["recurrence_period"],
@@ -127,7 +136,7 @@ class MaintainRule(EventSourced):
 
     def _when_maintain_rule_created(self, event: MaintainRuleCreatedEvent):
         self.device = Device(id=event.device_id)
-        self.info = MaintainRuleInfo(title=event.title, remark=event.remark)
+        self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
         match event.recurrence_type:
             case RecurrenceType.interval_days:
                 if not event.recurrence_period or not event.recurrence_unit:
