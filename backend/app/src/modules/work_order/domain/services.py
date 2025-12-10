@@ -1,22 +1,27 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Plant, WorkOrder, Device
-from .repositories import PlantRepository, WorkOrderRepository
+from .entities import Plant, WorkOrder, Device, MaintainRule
+from .repositories import PlantRepository, WorkOrderRepository, MaintainRuleRepository
 from .rules import (
     PlantMustBeAccessibleByCurrentUserRule,
     WorkOrderMustBeAccessibleByCurrentUserRule,
     DeviceMustBeAccessibleByCurrentUserRule,
+    MaintainRuleMustBeAccessibleByCurrentUserRule,
 )
 from src.seedwork.domain.exceptions import EntityNotFoundException
 
 
 class AccessPolicyService(DomainService):
     def __init__(
-        self, plant_repository: PlantRepository, work_order_repository: WorkOrderRepository
+        self,
+        plant_repository: PlantRepository,
+        work_order_repository: WorkOrderRepository,
+        maintain_rule_repository: MaintainRuleRepository,
     ):
         self._plant_repository = plant_repository
         self._work_order_repository = work_order_repository
+        self._maintain_rule_repository = maintain_rule_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
@@ -70,3 +75,29 @@ class AccessPolicyService(DomainService):
             raise EntityNotFoundException(self._work_order_repository, entity_id=work_order_id)
 
         return work_order
+
+    async def can_access_maintain_rule(
+        self, maintain_rule_id: GenericUUID, current_user_id: GenericUUID
+    ) -> MaintainRule:
+        maintain_rules = await self._maintain_rule_repository.get_by_user_id(current_user_id)
+        self.check_rule(
+            MaintainRuleMustBeAccessibleByCurrentUserRule(
+                maintain_rule_id=maintain_rule_id,
+                maintain_rule_ids=[maintain_rule.id for maintain_rule in maintain_rules],
+            )
+        )
+
+        maintain_rule = next(
+            (
+                maintain_rule
+                for maintain_rule in maintain_rules
+                if maintain_rule.id == maintain_rule_id
+            ),
+            None,
+        )
+        if not maintain_rule:
+            raise EntityNotFoundException(
+                self._maintain_rule_repository, entity_id=maintain_rule_id
+            )
+
+        return maintain_rule

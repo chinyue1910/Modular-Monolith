@@ -6,9 +6,9 @@ from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import WorkOrderRepository
+from ...domain.repositories import MaintainRuleRepository
 from ...domain.services import AccessPolicyService
-from ..assemblers import WorkOrderAssembler
+from ..assemblers import MaintainRuleAssembler
 from ..dtos import MaintainRuleDto
 from typing import Literal
 
@@ -22,9 +22,92 @@ class GetPlantUnderReviewMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     created_by_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "建立者 ID 列表"}
     )
-    time_filter_type: Literal["reviewed_at", "created_at"] = field(
-        default="reviewed_at", metadata={"description": "篩選類型"}
-    )
     start_date: date | None = field(default=None, metadata={"description": "開始日期"})
     end_date: date | None = field(default=None, metadata={"description": "結束日期"})
-    
+    review_filter_type: Literal["overdue", "normal", None] = field(
+        default=None, metadata={"description": "審核過濾類型"}
+    )
+    recurrence_type: Literal["single", "recurring", None] = field(
+        default=None, metadata={"description": "重複規則類型"}
+    )
+
+    def __post_init__(self):
+        if (self.start_date is not None and self.end_date is not None) and (
+            self.start_date > self.end_date
+        ):
+            raise ValueError("start_date cannot be later than end_date")
+
+        if (self.start_date is None) != (self.end_date is None):
+            raise ValueError("start_date and end_date should be both provided or both None")
+
+
+@work_order_module.add(GetPlantUnderReviewMaintainRulesQuery)
+async def get_plant_under_review_maintain_rules(
+    query: GetPlantUnderReviewMaintainRulesQuery,
+    pagination: PaginationQuery | None,
+    oauth2_provider: OAuth2Provider,
+    maintain_rule_repository: MaintainRuleRepository,
+    access_policy_service: AccessPolicyService,
+    maintain_rule_assembler: MaintainRuleAssembler,
+) -> list[MaintainRuleDto] | tuple[int, list[MaintainRuleDto]]:
+    current_user = await oauth2_provider.get_current_user()
+    if query.plant_id:
+        await access_policy_service.can_access_plant(
+            plant_id=query.plant_id, current_user_id=current_user.id
+        )
+
+    if pagination is None:
+        maintain_rules = (
+            await maintain_rule_repository.get_under_review_by_plant_id(
+                plant_id=query.plant_id,
+                device_ids=query.device_ids,
+                created_by_ids=query.created_by_ids,
+                start_date=query.start_date,
+                end_date=query.end_date,
+                review_filter_type=query.review_filter_type,
+                recurrence_type=query.recurrence_type,
+            )
+            if query.plant_id
+            else await maintain_rule_repository.get_under_review_by_user_id(
+                user_id=current_user.id,
+                device_ids=query.device_ids,
+                created_by_ids=query.created_by_ids,
+                start_date=query.start_date,
+                end_date=query.end_date,
+                review_filter_type=query.review_filter_type,
+                recurrence_type=query.recurrence_type,
+            )
+        )
+        return [
+            await maintain_rule_assembler.to_dto(maintain_rule) for maintain_rule in maintain_rules
+        ]
+
+    total, maintain_rules = (
+        await maintain_rule_repository.get_under_review_by_plant_id(
+            plant_id=query.plant_id,
+            device_ids=query.device_ids,
+            created_by_ids=query.created_by_ids,
+            start_date=query.start_date,
+            end_date=query.end_date,
+            review_filter_type=query.review_filter_type,
+            recurrence_type=query.recurrence_type,
+            page=pagination.page,
+            size=pagination.size,
+        )
+        if query.plant_id
+        else await maintain_rule_repository.get_under_review_by_user_id(
+            user_id=current_user.id,
+            device_ids=query.device_ids,
+            created_by_ids=query.created_by_ids,
+            start_date=query.start_date,
+            end_date=query.end_date,
+            review_filter_type=query.review_filter_type,
+            recurrence_type=query.recurrence_type,
+            page=pagination.page,
+            size=pagination.size,
+        )
+    )
+    return (
+        total,
+        [await maintain_rule_assembler.to_dto(maintain_rule) for maintain_rule in maintain_rules],
+    )

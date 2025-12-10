@@ -53,7 +53,7 @@ class RemainStatus(StrEnum):
 
 @dataclass(kw_only=True, frozen=True)
 class WorkOrderInfo(ValueObject):
-    title: str = field(metadata={"description": "工單標題"})
+    info: str = field(metadata={"description": "工單標題"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
@@ -84,6 +84,16 @@ class ReviewLifeCycle(ValueObject):
     rejected_message: str | None = field(default=None, metadata={"description": "駁回原因"})
     cancelled_time: datetime | None = field(default=None, metadata={"description": "取消時間"})
     cancelled_message: str | None = field(default=None, metadata={"description": "取消原因"})
+
+    @property
+    def reviewed_at(self) -> datetime | None:
+        return self.approved_time or self.rejected_time
+
+
+@dataclass(kw_only=True, frozen=True)
+class TriggerLifeCycle(ValueObject):
+    last_triggered: datetime | None = field(default=None, metadata={"description": "最後觸發時間"})
+    occurrences: int = field(default=0, metadata={"description": "已觸發次數"})
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -158,7 +168,7 @@ class EndRule(ValueObject, ABC):
     type: EndRuleType = field(metadata={"description": "結束類型"})
 
     @abstractmethod
-    def is_finished(self, occurrences: int, current_time: datetime) -> bool:
+    def is_finished(self, occurrences: int) -> bool:
         raise NotImplementedError()
 
 
@@ -170,7 +180,7 @@ class TimesEndRule(EndRule):
         super().__init__(type=EndRuleType.times)
         object.__setattr__(self, "times", times)
 
-    def is_finished(self, occurrences: int, current_time: datetime) -> bool:
+    def is_finished(self, occurrences: int) -> bool:
         return occurrences >= self.times
 
 
@@ -182,5 +192,5 @@ class UntilEndRule(EndRule):
         super().__init__(type=EndRuleType.until)
         object.__setattr__(self, "end_time", end_time)
 
-    def is_finished(self, occurrences: int, current_time: datetime) -> bool:
-        return current_time >= self.end_time
+    def is_finished(self, occurrences: int) -> bool:
+        return datetime.now() >= self.end_time

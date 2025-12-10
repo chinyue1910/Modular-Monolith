@@ -11,7 +11,7 @@ class WorkOrderDto:
     id: GenericUUID
     type: WorkOrderType
     status: WorkOrderStatus
-    title: str
+    info: str
     device_name: str | None = None
     plant_name: str | None = None
     assignee_name: str | None = None
@@ -33,12 +33,12 @@ class MaintainRuleDto:
     id: GenericUUID
     title: str
     info: str
-    device_names: list[str]
-    reject_message: str | None = None
+    device_name: str | None = None
+    rejected_message: str | None = None
     created_at: datetime
     reviewed_at: datetime | None = None
-    closed_work_orders: list[GenericUUID]
-    remain_status: Literal["ongoing", "completed", "cancelled"]
+    cancelled_work_orders: list[WorkOrderDto]
+    remain_status: Literal["ongoing", "terminated", None]
     creator: str | None = None
     is_overdue: bool = False
     remark: str | None = None

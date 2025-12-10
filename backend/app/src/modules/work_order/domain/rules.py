@@ -63,6 +63,22 @@ class WorkOrderMustBeAccessibleByCurrentUserRule(BusinessRule):
 
 
 @dataclass(kw_only=True)
+class MaintainRuleMustBeAccessibleByCurrentUserRule(BusinessRule):
+    _message: str = "無權限查看該維護規則"
+    
+    maintain_rule_id: GenericUUID = field(
+        metadata={"description": "The ID of the maintain rule to check"}
+    )
+    maintain_rule_ids: list[GenericUUID] = field(
+        metadata={"description": "List of maintain rule IDs accessible by the current user"}
+    )
+    
+    def is_broken(self) -> bool:
+        return self.maintain_rule_id not in self.maintain_rule_ids
+
+
+
+@dataclass(kw_only=True)
 class WorkOrderCannotBeModifiedIfNotDispatchedRule(BusinessRule):
     _message: str = "工單未派工前不能被修改"
 

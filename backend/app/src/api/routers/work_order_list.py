@@ -13,9 +13,7 @@ from src.modules.work_order.application.commands import (
     CompleteWorkOrderCommand,
     StartWorkOrderCommand,
     UploadWorkOrderImageCommand,
-    CreateMaintainRuleCommand,
 )
-from src.modules.iot_infra.application.queries import GetPlantDevicesQuery
 from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application.queries import (
     GetPlantWorkOrdersQuery,
@@ -26,7 +24,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.work_order_list import AssignWorker, WorkOrderInfo, WorkOrderResponse, DeviceInfo
+from ..schemas.work_order_list import AssignWorker, WorkOrderInfo, WorkOrderResponse
 
 module_item = Path(__file__).stem
 
@@ -180,17 +178,3 @@ async def cancel_work_order(
 ):
     command = CancelWorkOrderCommand(work_order_id=work_order_id, remark=remark)
     await application.execute_command(command)
-
-
-@router.get(
-    "/devices",
-    summary="取得設備列表",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["create_maintain_rule"]))
-    ],
-    response_model=list[DeviceInfo],
-)
-async def get_devices(application: ApplicationDep, plant_id: GenericUUID | None = None):
-    query = GetPlantDevicesQuery(plant_id=plant_id)
-    devices = await application.execute_query(query)
-    return [DeviceInfo(**asdict(device)) for device in devices]

@@ -20,6 +20,7 @@ from ..value_objects import (
     RunningHoursRule,
     TimesEndRule,
     UntilEndRule,
+    TriggerLifeCycle,
 )
 from .creator import Creator
 from .device import Device
@@ -37,6 +38,9 @@ class MaintainRule(EventSourced):
     review_life_cycle: ReviewLifeCycle = field(
         default_factory=ReviewLifeCycle, metadata={"description": "審核生命週期"}
     )
+    trigger_life_cycle: TriggerLifeCycle = field(
+        default_factory=TriggerLifeCycle, metadata={"description": "觸發生命週期"}
+    )
     recurrence_rule: RecurrenceRule | None = field(metadata={"description": "重複規則"})
     end_rule: EndRule | None = field(metadata={"description": "結束規則"})
     work_order_ids: list[GenericUUID] = field(
@@ -46,6 +50,29 @@ class MaintainRule(EventSourced):
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
     )
+
+    @property
+    def is_overdue(self) -> bool:
+        if self.status in {MaintainRuleStatus.approved, MaintainRuleStatus.cancelled}:
+            return False
+
+        return self.start_time < datetime.now()
+
+    @property
+    def is_finished(self) -> bool:
+        if self.recurrence_rule is None and self.end_rule is None:
+            return True
+
+        if self.end_rule is not None:
+            match self.end_rule.type:
+                case EndRuleType.times:
+                    if isinstance(self.end_rule, TimesEndRule):
+                        return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
+                case EndRuleType.until:
+                    if isinstance(self.end_rule, UntilEndRule):
+                        return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
+
+        return False
 
     @staticmethod
     def create(

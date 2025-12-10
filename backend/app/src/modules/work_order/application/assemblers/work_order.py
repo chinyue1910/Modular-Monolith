@@ -17,7 +17,7 @@ class WorkOrderAssembler:
 
         return WorkOrderDto(
             **work_order.to_dict(include={"id", "type", "status", "pictures"}),
-            title=work_order.info.title,
+            info=work_order.info.info,
             device_name=work_order.device.name,
             plant_name=plant.name if plant else None,
             assignee_name=work_order.assignee,

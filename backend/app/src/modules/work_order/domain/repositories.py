@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import overload
+from typing import overload, Literal
 from datetime import date
 
 from src.seedwork.domain.repositories import GenericRepository
@@ -91,46 +91,486 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
 
 
 class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
-    @overload
-    @abstractmethod
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[MaintainRule]:
-        raise NotImplementedError()
-
-    @overload
-    @abstractmethod
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[MaintainRule]]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
-        raise NotImplementedError()
-
-    @overload
-    @abstractmethod
-    async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[MaintainRule]:
-        raise NotImplementedError()
-
-    @overload
-    @abstractmethod
-    async def get_by_user_id(
-        self, user_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[MaintainRule]]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
-        raise NotImplementedError()
-
     @abstractmethod
     async def get_by_work_order_id(self, work_order_id: GenericUUID) -> MaintainRule | None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_user_id(self, user_id: GenericUUID) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_under_review_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_under_review_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_under_review_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_under_review_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_under_review_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_under_review_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_rejected_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_rejected_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_rejected_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_rejected_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_rejected_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_rejected_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_draft_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_draft_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_draft_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_draft_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_draft_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_draft_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        review_filter_type: Literal["overdue", "normal", None] = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_approved_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_approved_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_approved_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_approved_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_approved_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_approved_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_cancelled_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        remain_status: Literal["ongoing", "terminated", None] = None,
+        cancelled_work_orders: int | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_cancelled_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        remain_status: Literal["ongoing", "terminated", None] = None,
+        cancelled_work_orders: int | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_cancelled_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        remain_status: Literal["ongoing", "terminated", None] = None,
+        cancelled_work_orders: int | None = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_cancelled_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        remain_status: Literal["ongoing", "terminated", None] = None,
+        cancelled_work_orders: int | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[MaintainRule]:
+        raise NotImplementedError()
+
+    @overload
+    @abstractmethod
+    async def get_cancelled_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        remain_status: Literal["ongoing", "terminated", None] = None,
+        cancelled_work_orders: int | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[MaintainRule]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_cancelled_by_user_id(
+        self,
+        user_id: GenericUUID,
+        device_ids: list[GenericUUID],
+        created_by_ids: list[GenericUUID],
+        start_date: date | None = None,
+        end_date: date | None = None,
+        recurrence_type: Literal["single", "recurring", None] = None,
+        remain_status: Literal["ongoing", "terminated", None] = None,
+        cancelled_work_orders: int | None = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
         raise NotImplementedError()
