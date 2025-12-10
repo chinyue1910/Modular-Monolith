@@ -480,6 +480,11 @@ class PermissionRegistry:
             zh_name="刪除點位",
             module_item=_module_items["sensor_tag_setting"],
         ),
+        "sensor_tag_setting:update_sensor_tag": Permission(
+            en_name="update_sensor_tag",
+            zh_name="更新點位",
+            module_item=_module_items["sensor_tag_setting"],
+        ),
         "scada_setting:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",

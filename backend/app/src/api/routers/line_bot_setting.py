@@ -1,4 +1,5 @@
-import re, os
+import os
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
@@ -14,7 +15,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import RedirectResponse, StreamingResponse, HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
 from linebot.v3.exceptions import InvalidSignatureError
@@ -64,7 +65,6 @@ from ..schemas.line_bot_setting import (
     UpdateLineBot,
 )
 from ..schemas.paginate import PaginationResponse
-
 
 templates = Jinja2Templates(directory=f"{os.getcwd()}/app/src/templates")
 

@@ -40,7 +40,6 @@ class GatewayDto:
     vendor: str | None = None
     description: str | None = None
     client_id: str
-    ip: str
     plant_id: GenericUUID
     plant_name: str
     created_at: datetime
@@ -73,11 +72,10 @@ class SensorTagDto:
     name: str
     data_type: str
     topic: str
-    control: bool
-    sensor_tag_uid: str
+    control: bool | None = None
     plant_id: GenericUUID | None = None
     plant_name: str | None = None
-    gateway_name: str
+    gateway_name: str | None = None
     created_at: datetime
     updated_at: datetime
 

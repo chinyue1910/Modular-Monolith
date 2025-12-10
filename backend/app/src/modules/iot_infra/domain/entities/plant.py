@@ -13,8 +13,12 @@ from .creator import Creator
 class Plant(AggregateRoot):
     plant_uid: str = field(metadata={"description": "Unique identifier for the plant"})
     name: str = field(metadata={"description": "Name of the plant"})
-    address: Address = field(metadata={"description": "Address of the plant"})
-    location: Geolocation = field(metadata={"description": "Geolocation of the plant"})
+    address: Address = field(
+        default_factory=Address, metadata={"description": "Address of the plant"}
+    )
+    location: Geolocation = field(
+        default_factory=Geolocation, metadata={"description": "Geolocation of the plant"}
+    )
     node_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of node IDs"}
     )
@@ -54,22 +58,7 @@ class Plant(AggregateRoot):
         self.location = Geolocation(longitude=longitude, latitude=latitude)
 
     @staticmethod
-    def create(
-        plant_uid: str,
-        name: str,
-        created_by_id: GenericUUID,
-        country: str | None = None,
-        state: str | None = None,
-        city: str | None = None,
-        address: str | None = None,
-        longitude: float | None = None,
-        latitude: float | None = None,
-    ) -> "Plant":
-        plant = Plant(
-            plant_uid=plant_uid,
-            name=name,
-            location=Geolocation(longitude=longitude, latitude=latitude),
-            address=Address(country=country, state=state, city=city, address=address),
-        )
+    def create(plant_uid: str, name: str, created_by_id: GenericUUID) -> "Plant":
+        plant = Plant(plant_uid=plant_uid, name=name)
         plant.register_event(PlantCreatedEvent(plant_id=plant.id, created_by_id=created_by_id))
         return plant

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
-
+from datetime import datetime
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -16,12 +16,14 @@ if TYPE_CHECKING:
 class Gateway(Base, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
-    vendor: Mapped[str | None]
+    vendor: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str | None]
     client_id: Mapped[str] = mapped_column(nullable=False)
-    ip: Mapped[str] = mapped_column(nullable=False)
+    connection_status_updated_at: Mapped[datetime | None]
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="gateways")
 
-    sensor_tags: Mapped[list["SensorTag"]] = relationship(back_populates="gateway", cascade="all, delete-orphan")
+    sensor_tags: Mapped[list["SensorTag"]] = relationship(
+        back_populates="gateway", cascade="all, delete-orphan"
+    )

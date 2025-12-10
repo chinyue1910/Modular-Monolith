@@ -1,15 +1,16 @@
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 
 
 from src.modules.iot_infra.application.queries import GetPlantSensorTagsQuery, GetSensorTagQuery
+from src.modules.iot_infra.application.commands import UpdateSensorTagCommand
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.sensor_tag_setting import SensorTagInfo, SensorTagResponse
+from ..schemas.sensor_tag_setting import SensorTagInfo, SensorTagResponse, UpdateSensorTag
 
 module_item = Path(__file__).stem
 
@@ -48,3 +49,18 @@ async def get_single_sensor_tag(sensor_tag_id: GenericUUID, application: Applica
     query = GetSensorTagQuery(sensor_tag_id=sensor_tag_id)
     sensor_tag = await application.execute_query(query)
     return SensorTagResponse(**asdict(sensor_tag))
+
+
+@router.patch(
+    "/sensor_tags/{sensor_tag_id}",
+    summary="更新感測器",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_sensor_tag"]))
+    ],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def update_sensor_tag(
+    sensor_tag_id: GenericUUID, data: UpdateSensorTag, application: ApplicationDep
+):
+    command = UpdateSensorTagCommand(sensor_tag_id=sensor_tag_id, **data.model_dump())
+    await application.execute_command(command)

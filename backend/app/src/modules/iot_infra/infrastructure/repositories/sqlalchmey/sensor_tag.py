@@ -1,6 +1,6 @@
 from typing import overload
 
-from sqlalchemy import select, insert
+from sqlalchemy import select
 
 from src.modules.identity.infrastructure.models import (
     Role as RoleModel,
@@ -20,7 +20,6 @@ from ...models import (
 from ...models import (
     SensorTag as SensorTagModel,
 )
-from ...models import TimeSeries as TimeSeriesModel
 
 
 class SqlAlchemySensorTagRepository(
@@ -94,17 +93,6 @@ class SqlAlchemySensorTagRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:
-        stmt = insert(TimeSeriesModel).values(
-            [
-                {
-                    "sensor_tag_id": entity.id.hex,
-                    "timestamp": time_series.timestamp,
-                    "value": time_series.value,
-                }
-                for time_series in entity.time_series
-            ]
-        )
-        self._session.execute(stmt)
         return SensorTagModel(**entity.to_dict(exclude={"timestamp"}))
 
     async def _model_to_entity(self, model: SensorTagModel) -> SensorTagEntity:
@@ -114,8 +102,7 @@ class SqlAlchemySensorTagRepository(
             data_type=model.data_type,
             topic=model.topic,
             plant_uid=model.plant_uid,
-            sensor_tag_uid=model.sensor_tag_uid,
             control=model.control,
-            gateway_id=GenericUUID(model.gateway_id.hex) if model.gateway_id else None,
+            gateway_id=GenericUUID(model.gateway_id.hex),
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
         )

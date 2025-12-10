@@ -27,7 +27,7 @@ class Geolocation(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class MQTTTopic(ValueObject):
-    TOPIC_REGEX: str = field(default=r"^([\w-]+)/([\w-]+)/([\w-]+)$", init=False)
+    TOPIC_REGEX: str = field(default=r"^([\w-]+)/.+/([\w-]+)$", init=False)
 
     topic: str = field(metadata={"description": "The MQTT topic string"})
 
@@ -43,17 +43,10 @@ class MQTTTopic(ValueObject):
         raise ValueError("Invalid MQTT topic format.")
 
     @property
-    def sensor_tag_uid(self) -> str:
-        match = re.match(self.TOPIC_REGEX, self.topic)
-        if match:
-            return match.group(2)
-        raise ValueError("Invalid MQTT topic format.")
-
-    @property
     def data_type(self) -> str:
         match = re.match(self.TOPIC_REGEX, self.topic)
         if match:
-            return match.group(3)
+            return match.group(2)
         raise ValueError("Invalid MQTT topic format.")
 
 

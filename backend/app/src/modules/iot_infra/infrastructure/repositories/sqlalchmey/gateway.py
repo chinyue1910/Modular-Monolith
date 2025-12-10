@@ -1,4 +1,3 @@
-from ipaddress import IPv4Address
 from typing import overload
 
 from sqlalchemy import select
@@ -93,7 +92,9 @@ class SqlAlchemyGatewayRepository(
         stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
         sensor_tags = self._session.scalars(stmt).all()
 
-        return GatewayModel(**entity.to_dict(exclude={"sensor_tag_ids", "timestamp"}), sensor_tags=sensor_tags)
+        return GatewayModel(
+            **entity.to_dict(exclude={"sensor_tag_ids", "timestamp"}), sensor_tags=sensor_tags
+        )
 
     async def _model_to_entity(self, model: GatewayModel) -> GatewayEntity:
         return GatewayEntity(
@@ -102,7 +103,7 @@ class SqlAlchemyGatewayRepository(
             vendor=model.vendor,
             description=model.description,
             client_id=model.client_id,
-            ip=IPv4Address(model.ip),
+            connection_status_updated_at=model.connection_status_updated_at,
             plant_id=GenericUUID(model.plant_id.hex),
             sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),

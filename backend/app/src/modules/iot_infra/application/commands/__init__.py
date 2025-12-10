@@ -1,4 +1,3 @@
-from .append_time_series import AppendTimeSeriesCommand
 from .create_device import CreateDeviceCommand
 from .create_gateway import CreateGatewayCommand
 from .create_node import CreateNodeCommand
@@ -16,3 +15,4 @@ from .update_node import UpdateNodeCommand
 from .update_plant import UpdatePlantCommand
 from .update_scada import UpdateScadaCommand
 from .upload_scada_image import UploadScadaImageCommand
+from .update_sensor_tag import UpdateSensorTagCommand

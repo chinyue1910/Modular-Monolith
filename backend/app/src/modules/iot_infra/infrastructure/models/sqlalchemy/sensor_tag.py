@@ -19,19 +19,16 @@ class SensorTag(Base, TimestampMixin, OperationMixin):
     name: Mapped[str] = mapped_column(nullable=False)
     data_type: Mapped[str | None] = mapped_column(nullable=True)
     topic: Mapped[str] = mapped_column(nullable=False)
-    control: Mapped[bool] = mapped_column(nullable=False)
+    control: Mapped[bool | None]
 
     plant_uid: Mapped[str] = mapped_column(
         ForeignKey("plants.plant_uid"), Computed("split_part(topic, '/', 1)", persisted=True)
-    )
-    sensor_tag_uid: Mapped[str] = mapped_column(
-        Computed("split_part(topic, '/', 2)", persisted=True), unique=True
     )
 
     device_id: Mapped[UUID | None] = mapped_column(ForeignKey("nodes.id", ondelete="SET NULL"))
     device: Mapped["Node"] = relationship(back_populates="sensor_tags")
 
-    gateway_id: Mapped[UUID | None] = mapped_column(ForeignKey("gateways.id", ondelete="SET NULL"))
+    gateway_id: Mapped[UUID] = mapped_column(ForeignKey("gateways.id", ondelete="CASCADE"))
     gateway: Mapped["Gateway"] = relationship(back_populates="sensor_tags")
 
     plant: Mapped["Plant"] = relationship(

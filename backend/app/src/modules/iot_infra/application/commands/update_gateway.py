@@ -12,10 +12,6 @@ from ...domain.services import AccessPolicyService
 @dataclass(kw_only=True)
 class UpdateGatewayCommand(Command):
     gateway_id: GenericUUID = field(metadata={"description": "The ID of the gateway to be updated"})
-    name: str = field(metadata={"description": "The new name of the gateway"})
-    vendor: str | None = field(
-        metadata={"description": "The new vendor of the gateway"}, default=None
-    )
     description: str | None = field(
         metadata={"description": "The new description of the gateway"}, default=None
     )
@@ -30,7 +26,5 @@ async def update_gateway(
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
     gateway = await access_policy_service.can_access_gateway(command.gateway_id, current_user.id)
-    gateway.rename(command.name)
-    gateway.update_vendor(command.vendor)
     gateway.update_description(command.description)
     await gateway_repository.persist(gateway)

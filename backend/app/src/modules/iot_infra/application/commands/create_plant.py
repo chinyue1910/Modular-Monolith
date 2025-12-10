@@ -45,12 +45,13 @@ async def create_plant(
     plant = Plant.create(
         plant_uid=command.plant_uid,
         name=command.name,
+        created_by_id=current_user.id,
+    )
+    plant.update_address(
         country=command.country,
         state=command.state,
         city=command.city,
         address=command.address,
-        longitude=command.longitude,
-        latitude=command.latitude,
-        created_by_id=current_user.id,
     )
+    plant.update_location(longitude=command.longitude, latitude=command.latitude)
     await plant_repository.add(plant)
