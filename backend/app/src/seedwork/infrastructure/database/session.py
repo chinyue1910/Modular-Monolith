@@ -1,4 +1,5 @@
-from typing import Annotated, Generator
+from typing import Annotated
+from collections.abc import Generator
 
 from fastapi import Depends
 from sqlalchemy import create_engine

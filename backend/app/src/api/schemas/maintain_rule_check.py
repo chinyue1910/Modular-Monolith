@@ -9,7 +9,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 class MaintainRuleInfo(BaseModel):
     id: GenericUUID = Field(..., description="維護規則 ID")
-    title: str = Field(..., description="維護規則名稱")p
+    title: str = Field(..., description="維護規則名稱")
     info: str = Field(..., description="工單內容")
     device_name: str = Field(..., description="相關設備名稱")
     rejected_message: str | None = Field(None, description="拒絕訊息")

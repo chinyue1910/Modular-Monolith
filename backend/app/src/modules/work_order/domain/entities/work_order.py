@@ -15,9 +15,9 @@ from ..events import (
     WorkOrderStartedEvent,
 )
 from ..rules import (
-    WorkOrderCannotBeCancelledIfStatusIsNotInProgressRule,
-    WorkOrderCannotBeCompletedIfStatusIsNotInProgressRule,
-    WorkOrderCannotBeModifiedIfNotDispatchedRule,
+    OnlyInProgresWorkOrderCanBeCancelledRule,
+    OnlyInProgresWorkOrderCanBeCompletedRule,
+    UndispatchedWorkOrderCannotBeModifiedRule,
     WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule,
 )
 from ..value_objects import WorkOrderInfo, ProcessLifeCycle, WorkOrderStatus, WorkOrderType
@@ -92,7 +92,7 @@ class WorkOrder(EventSourced):
         remark: str | None = None,
     ):
         self.check_rule(
-            WorkOrderCannotBeModifiedIfNotDispatchedRule(
+            UndispatchedWorkOrderCannotBeModifiedRule(
                 dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
@@ -110,7 +110,7 @@ class WorkOrder(EventSourced):
 
     def upload_image(self) -> GenericUUID:
         self.check_rule(
-            WorkOrderCannotBeModifiedIfNotDispatchedRule(
+            UndispatchedWorkOrderCannotBeModifiedRule(
                 dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
@@ -128,7 +128,7 @@ class WorkOrder(EventSourced):
 
     def start(self, remark: str | None = None):
         self.check_rule(
-            WorkOrderCannotBeModifiedIfNotDispatchedRule(
+            UndispatchedWorkOrderCannotBeModifiedRule(
                 dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
@@ -150,7 +150,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def complete(self, remark: str | None = None):
-        self.check_rule(WorkOrderCannotBeCompletedIfStatusIsNotInProgressRule(status=self.status))
+        self.check_rule(OnlyInProgresWorkOrderCanBeCompletedRule(status=self.status))
 
         event = WorkOrderCompletedEvent(
             aggregate_id=self.id,
@@ -163,7 +163,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def cancel(self, remark: str | None = None):
-        self.check_rule(WorkOrderCannotBeCancelledIfStatusIsNotInProgressRule(status=self.status))
+        self.check_rule(OnlyInProgresWorkOrderCanBeCancelledRule(status=self.status))
 
         event = WorkOrderClosedEvent(
             aggregate_id=self.id,

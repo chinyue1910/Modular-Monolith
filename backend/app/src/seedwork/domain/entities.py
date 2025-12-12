@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field, asdict
 from abc import ABC, abstractmethod
-from typing import Self
+from typing import Self, cast, override
 
 
 from .events import DomainEvent, DomainEventSource
@@ -16,8 +16,11 @@ class Entity:
     def next_id(cls) -> GenericUUID:
         return GenericUUID.next_id()
 
-    def to_dict(self, include: set[str] | None = None, exclude: set[str] | None = None) -> dict:
-        result = {k: v for k, v in asdict(self).items() if not k.startswith("_")}
+    def to_dict(
+        self, include: set[str] | None = None, exclude: set[str] | None = None
+    ) -> dict[str, object]:
+        raw = cast(dict[str, object], asdict(self))
+        result: dict[str, object] = {k: v for k, v in raw.items() if not k.startswith("_")}
         if include:
             result = {k: v for k, v in result.items() if k in include}
         if exclude:
@@ -43,9 +46,11 @@ class EventSourced(AggregateRoot, ABC):
     _version: int = field(default=0)
     _events: list[DomainEvent | DomainEventSource] = field(default_factory=list)
 
+    @override
     def register_event(self, event: DomainEvent | DomainEventSource):
         self._events.append(event)
 
+    @override
     def collect_events(self) -> list[DomainEvent | DomainEventSource]:
         events = self._events[:]
         self._events.clear()

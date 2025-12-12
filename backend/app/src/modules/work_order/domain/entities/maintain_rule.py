@@ -6,7 +6,19 @@ from src.seedwork.domain.entities import EventSourced
 from src.seedwork.domain.events import DomainEventSource
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..events import MaintainRuleCreatedEvent
+from ..events import (
+    MaintainRuleCreatedEvent,
+    MaintainRuleRevokedEvent,
+    MaintainRuleResubmittedEvent,
+    MaintainRuleUpdatedEvent,
+    MaintainRuleApprovedEvent,
+)
+from ..rules import (
+    MaintainRuleCanOnlyBeRevokedByCreatorRule,
+    OnlyUnderReviewMaintainRuleCanBeRevokedRule,
+    MaintainRuleCanOnlyBeResubmittedByCreatorRule,
+    OnlyDraftMaintainRuleCanBeResubmittedRule,
+)
 from ..value_objects import (
     EndRule,
     EndRuleType,
@@ -30,7 +42,7 @@ from .device import Device
 class MaintainRule(EventSourced):
     device: Device = field(metadata={"description": "相關設備"})
     status: MaintainRuleStatus = field(
-        default=MaintainRuleStatus.draft, metadata={"description": "維護規則狀態"}
+        default=MaintainRuleStatus.under_review, metadata={"description": "維護規則狀態"}
     )
     info: MaintainRuleInfo = field(metadata={"description": "維護規則資訊"})
     start_time: datetime = field(metadata={"description": "開始時間"})
@@ -122,6 +134,8 @@ class MaintainRule(EventSourced):
             device_id=device_id,
             title=title,
             info=info,
+            start_time=start_time,
+            dispatch_time=dispatch_time,
             remark=remark,
             recurrence_type=recurrence_type,
             recurrence_period=recurrence_period,
@@ -133,6 +147,78 @@ class MaintainRule(EventSourced):
         maintain_rule.apply(event)
 
         return maintain_rule
+
+    def update(
+        self,
+        title: str,
+        info: str,
+        start_time: datetime,
+        dispatch_time: time,
+        remark: str | None = None,
+        recurrence_period: int | None = None,
+        recurrence_unit: IntervalUnit | None = None,
+        end_rule_type: EndRuleType | None = None,
+        end_rule_value: int | datetime | None = None,
+    ):
+        if self.recurrence_rule is not None:
+            match self.recurrence_rule.type:
+                case RecurrenceType.interval_days:
+                    if not recurrence_period or not recurrence_unit:
+                        raise ValueError(
+                            "IntervalDaysRule requires recurrence_period and recurrence_unit"
+                        )
+                case RecurrenceType.running_hours:
+                    if not recurrence_period:
+                        raise ValueError(
+                            "RunningHoursRule requires recurrence_period as hours (int)"
+                        )
+                case _:
+                    pass
+
+        if self.end_rule is not None:
+            match end_rule_type:
+                case EndRuleType.times:
+                    if not isinstance(end_rule_value, int):
+                        raise ValueError("TimesEndRule requires end_rule_value as times (int)")
+                case EndRuleType.until:
+                    if not isinstance(end_rule_value, datetime):
+                        raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
+                case _:
+                    pass
+
+        event = MaintainRuleUpdatedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleUpdatedEvent.__name__,
+            version=self._version + 1,
+            title=title,
+            info=info,
+            start_time=start_time,
+            dispatch_time=dispatch_time,
+            remark=remark,
+            recurrence_period=recurrence_period,
+            recurrence_unit=recurrence_unit,
+            end_rule_type=end_rule_type,
+            end_rule_value=end_rule_value,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def revoke(self, current_user_id: GenericUUID):
+        self.check_rule(
+            MaintainRuleCanOnlyBeRevokedByCreatorRule(
+                maintain_rule=self, current_user_id=current_user_id
+            )
+        )
+        self.check_rule(OnlyUnderReviewMaintainRuleCanBeRevokedRule(status=self.status))
+        event = MaintainRuleRevokedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleRevokedEvent.__name__,
+            version=self._version + 1,
+        )
+        self.register_event(event)
+        self.apply(event)
 
     def apply(self, event: DomainEventSource):
         match event.event_type:
@@ -148,12 +234,56 @@ class MaintainRule(EventSourced):
                         device_id=event.payload["device_id"],
                         title=event.payload["title"],
                         info=event.payload["info"],
+                        start_time=event.payload["start_time"],
+                        dispatch_time=event.payload["dispatch_time"],
                         remark=event.payload["remark"],
                         recurrence_type=event.payload["recurrence_type"],
                         recurrence_period=event.payload["recurrence_period"],
                         recurrence_unit=event.payload["recurrence_unit"],
                         end_rule_type=event.payload["end_rule_type"],
                         end_rule_value=event.payload["end_rule_value"],
+                    )
+                )
+            case MaintainRuleUpdatedEvent.__name__:
+                self._when_maintain_rule_updated(
+                    MaintainRuleUpdatedEvent(
+                        id=event.id,
+                        aggregate_id=event.aggregate_id,
+                        aggregate_type=event.aggregate_type,
+                        event_type=event.event_type,
+                        version=event.version,
+                        occurred_on=event.occurred_on,
+                        title=event.payload["title"],
+                        info=event.payload["info"],
+                        start_time=event.payload["start_time"],
+                        dispatch_time=event.payload["dispatch_time"],
+                        remark=event.payload["remark"],
+                        recurrence_period=event.payload["recurrence_period"],
+                        recurrence_unit=event.payload["recurrence_unit"],
+                        end_rule_type=event.payload["end_rule_type"],
+                        end_rule_value=event.payload["end_rule_value"],
+                    )
+                )
+            case MaintainRuleRevokedEvent.__name__:
+                self._when_maintain_rule_revoked(
+                    MaintainRuleRevokedEvent(
+                        id=event.id,
+                        aggregate_id=event.aggregate_id,
+                        aggregate_type=event.aggregate_type,
+                        event_type=event.event_type,
+                        version=event.version,
+                        occurred_on=event.occurred_on,
+                    )
+                )
+            case MaintainRuleResubmittedEvent.__name__:
+                self._when_maintain_rule_resubmitted(
+                    MaintainRuleResubmittedEvent(
+                        id=event.id,
+                        aggregate_id=event.aggregate_id,
+                        aggregate_type=event.aggregate_type,
+                        event_type=event.event_type,
+                        version=event.version,
+                        occurred_on=event.occurred_on,
                     )
                 )
             case _:
@@ -164,6 +294,8 @@ class MaintainRule(EventSourced):
     def _when_maintain_rule_created(self, event: MaintainRuleCreatedEvent):
         self.device = Device(id=event.device_id)
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
+        self.start_time = event.start_time
+        self.dispatch_time = event.dispatch_time
         match event.recurrence_type:
             case RecurrenceType.interval_days:
                 if not event.recurrence_period or not event.recurrence_unit:
@@ -192,3 +324,55 @@ class MaintainRule(EventSourced):
                 self.end_rule = UntilEndRule(end_time=event.end_rule_value)
             case _:
                 pass
+
+    def _when_maintain_rule_updated(self, event: MaintainRuleUpdatedEvent):
+        self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
+        self.start_time = event.start_time
+        self.dispatch_time = event.dispatch_time
+        if self.recurrence_rule is not None:
+            match self.recurrence_rule.type:
+                case RecurrenceType.interval_days:
+                    if not event.recurrence_period or not event.recurrence_unit:
+                        raise ValueError(
+                            "IntervalDaysRule requires recurrence_period and recurrence_unit"
+                        )
+                    self.recurrence_rule = IntervalDaysRule(
+                        period=event.recurrence_period, unit=event.recurrence_unit
+                    )
+                case RecurrenceType.running_hours:
+                    if not event.recurrence_period:
+                        raise ValueError(
+                            "RunningHoursRule requires recurrence_period as hours (int)"
+                        )
+                    self.recurrence_rule = RunningHoursRule(hours=event.recurrence_period)
+                case _:
+                    pass
+
+        if self.end_rule is not None:
+            match event.end_rule_type:
+                case EndRuleType.times:
+                    if not event.end_rule_value or not isinstance(event.end_rule_value, int):
+                        raise ValueError("TimesEndRule requires end_rule_value as times (int)")
+                    self.end_rule = TimesEndRule(times=event.end_rule_value)
+                case EndRuleType.until:
+                    if not isinstance(event.end_rule_value, datetime):
+                        raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
+                    self.end_rule = UntilEndRule(end_time=event.end_rule_value)
+                case _:
+                    pass
+
+    def _when_maintain_rule_revoked(self, event: MaintainRuleRevokedEvent):
+        self.status = MaintainRuleStatus.draft
+
+    def _when_maintain_rule_resubmitted(self, event: MaintainRuleResubmittedEvent):
+        self.status = MaintainRuleStatus.under_review
+
+    def _when_maintain_rule_approved(self, event: MaintainRuleApprovedEvent):
+        self.status = MaintainRuleStatus.approved
+        self.review_life_cycle = ReviewLifeCycle(
+            approved_time=event.occurred_on,
+            rejected_time=self.review_life_cycle.rejected_time,
+            rejected_message=self.review_life_cycle.rejected_message,
+            cancelled_time=self.review_life_cycle.cancelled_time,
+            cancelled_message=self.review_life_cycle.cancelled_message,
+        )

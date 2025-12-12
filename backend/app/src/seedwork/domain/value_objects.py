@@ -1,8 +1,8 @@
-from uuid import UUID, uuid4
-from typing import Any
-from pydantic import GetCoreSchemaHandler
 from dataclasses import dataclass
 from enum import StrEnum
+from uuid import UUID, uuid4
+
+from pydantic import GetCoreSchemaHandler
 
 
 class GenericUUID(UUID):
@@ -11,7 +11,7 @@ class GenericUUID(UUID):
         return cls(uuid4().hex)
 
     @classmethod
-    def __get_pydantic_core_schema__(cls, source_type: Any, handler: GetCoreSchemaHandler):
+    def __get_pydantic_core_schema__(cls, source_type: type, handler: GetCoreSchemaHandler):
         return handler.generate_schema(UUID)
 
 

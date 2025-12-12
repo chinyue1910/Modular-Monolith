@@ -1,6 +1,8 @@
-from dataclasses import dataclass, field, asdict
-from .value_objects import GenericUUID
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from typing import cast
+
+from .value_objects import GenericUUID
 
 
 @dataclass(kw_only=True)
@@ -19,12 +21,13 @@ class DomainEventSource(DomainEvent):
         default_factory=datetime.now, metadata={"description": "事件發生時間"}
     )
     version: int = field(metadata={"description": "事件版本"})
-    payload: dict = field(init=False, metadata={"description": "事件有效負載"})
+    payload: dict[str, object] = field(init=False, metadata={"description": "事件有效負載"})
 
     def __post_init__(self):
+        raw = cast(dict[str, object], asdict(self))
         self.payload = {
             k: v
-            for k, v in asdict(self).items()
+            for k, v in raw.items()
             if k
             not in {
                 "id",
@@ -36,7 +39,7 @@ class DomainEventSource(DomainEvent):
         }
 
     @property
-    def default_dict(self) -> dict:
+    def default_dict(self) -> dict[str, object]:
         return {
             "id": self.id,
             "aggregate_id": self.aggregate_id,

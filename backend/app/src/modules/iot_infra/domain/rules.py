@@ -5,19 +5,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 
 @dataclass(kw_only=True)
-class UserMustBeDescendantOfCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該使用者資訊"
-
-    user_id: GenericUUID = field(metadata={"description": "The ID of the user to check"})
-    descendants_ids: list[GenericUUID] = field(
-        metadata={"description": "List of descendant user IDs of the current user"}
-    )
-
-    def is_broken(self) -> bool:
-        return self.user_id not in self.descendants_ids
-
-
-@dataclass(kw_only=True)
 class PlantMustBeAccessibleByCurrentUserRule(BusinessRule):
     _message: str = "無權限查看該案場"
 

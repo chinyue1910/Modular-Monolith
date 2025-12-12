@@ -3,7 +3,7 @@ from typing import Generic, TypeVar, overload
 
 from .entities import Entity as DomainEntity
 from .value_objects import GenericUUID
-from .events import DomainEventSource
+from .events import DomainEvent
 
 TEntity = TypeVar("TEntity", bound=DomainEntity)
 
@@ -40,29 +40,29 @@ class GenericRepository(Generic[TEntity], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEventSource]:
+    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
         raise NotImplementedError()
 
     @abstractmethod
-    async def add(self, entity: TEntity):
+    async def add(self, entity: TEntity) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def persist(self, entity: TEntity):
+    async def persist(self, entity: TEntity) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def persist_all(self):
+    async def persist_all(self) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def collect_events(self):
+    async def collect_events(self) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def remove(self, entity: TEntity):
+    async def remove(self, entity: TEntity) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def restore(self, entity: TEntity):
+    async def restore(self, entity: TEntity) -> None:
         raise NotImplementedError()

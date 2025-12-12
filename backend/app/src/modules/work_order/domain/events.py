@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, time
 
 from src.seedwork.domain.events import DomainEventSource
 from src.seedwork.domain.value_objects import GenericUUID
@@ -11,6 +11,8 @@ from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleT
 class MaintainRuleCreatedEvent(DomainEventSource):
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
+    start_time: datetime = field(metadata={"description": "開始時間"})
+    dispatch_time: time = field(metadata={"description": "派工時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
@@ -20,6 +22,7 @@ class MaintainRuleCreatedEvent(DomainEventSource):
     end_rule_value: int | datetime | None = field(
         default=None, metadata={"description": "結束規則值"}
     )
+    created_by_id: GenericUUID | None = field(default=None, metadata={"description": "建立者 ID"})
 
     def __post_init__(self):
         match self.recurrence_type:
@@ -53,6 +56,39 @@ class MaintainRuleCreatedEvent(DomainEventSource):
             and self.end_rule_type is not None
             and self.end_rule_value is not None
         )
+
+
+@dataclass(kw_only=True)
+class MaintainRuleUpdatedEvent(DomainEventSource):
+    title: str = field(metadata={"description": "維護規則標題"})
+    info: str = field(metadata={"description": "工單內容"})
+    start_time: datetime = field(metadata={"description": "開始時間"})
+    dispatch_time: time = field(metadata={"description": "派工時間"})
+    remark: str | None = field(default=None, metadata={"description": "備註"})
+    recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
+    recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
+    end_rule_type: EndRuleType | None = field(metadata={"description": "結束規則類型"})
+    end_rule_value: int | datetime | None = field(
+        default=None, metadata={"description": "結束規則值"}
+    )
+    updated_by_id: GenericUUID | None = field(default=None, metadata={"description": "更新者 ID"})
+
+
+@dataclass(kw_only=True)
+class MaintainRuleRevokedEvent(DomainEventSource):
+    revoked_by_id: GenericUUID | None = field(default=None, metadata={"description": "撤銷者 ID"})
+
+
+@dataclass(kw_only=True)
+class MaintainRuleResubmittedEvent(DomainEventSource):
+    resubmitted_by_id: GenericUUID | None = field(
+        default=None, metadata={"description": "重新提交者 ID"}
+    )
+
+
+@dataclass(kw_only=True)
+class MaintainRuleApprovedEvent(DomainEventSource):
+    approved_by_id: GenericUUID | None = field(default=None, metadata={"description": "審核者 ID"})
 
 
 @dataclass(kw_only=True)
