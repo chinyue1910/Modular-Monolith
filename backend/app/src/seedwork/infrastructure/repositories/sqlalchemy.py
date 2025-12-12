@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Generic, Type, TypeVar, overload
+from typing import Generic, TypeVar, overload, override
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -8,7 +8,7 @@ from sqlalchemy.sql import Select
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 
 from ...domain.entities import AggregateRoot
-from ...domain.events import DomainEvent
+from ...domain.events import DomainEventSource
 from ...domain.exceptions import EntityNotFoundException, SoftDeleteException
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
@@ -19,9 +19,11 @@ TModel = TypeVar("TModel", bound=Base)
 
 
 class Removed:
+    @override
     def __repr__(self):
         return "<Removed entity>"
 
+    @override
     def __str__(self):
         return "<Removed entity>"
 
@@ -30,14 +32,14 @@ REMOVED = Removed()
 
 
 class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, TModel], ABC):
-    orm_model: Type[TModel]
+    orm_model: type[TModel]
 
     def __init__(self, session: Session):
-        self._session = session
+        self._session: Session = session
         self._identity_map: dict[GenericUUID, TEntity | Removed] = dict()
 
     async def _paginate(
-        self, stmt: Select, page: int = 1, size: int = 10
+        self, stmt: Select[tuple[TModel]], page: int = 1, size: int = 10
     ) -> tuple[int, list[TModel]]:
         total_stmt = select(func.count()).select_from(stmt.subquery())
         items_stmt = stmt.offset((page - 1) * size).limit(size)
@@ -46,6 +48,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         items = list(self._session.scalars(items_stmt).unique().all())
         return total, items
 
+    @override
     async def get_by_id(self, entity_id: GenericUUID, skip_filter: bool = False) -> TEntity | None:
         stmt = (
             select(self.orm_model)
@@ -57,6 +60,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
+    @override
     async def get_by_ids(
         self, entity_ids: list[GenericUUID], skip_filter: bool = False
     ) -> list[TEntity]:
@@ -68,7 +72,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
             )
         )
         instances = self._session.scalars(stmt).all()
-        return [await self._get_entity(instance) for instance in instances if instance is not None]
+        return [await self._get_entity(instance) for instance in instances]
 
     @overload
     async def get_all(
@@ -80,6 +84,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         self, page: int = 1, size: int = 10, skip_filter: bool = False
     ) -> tuple[int, list[TEntity]]: ...
 
+    @override
     async def get_all(
         self, page: int | None = None, size: int | None = None, skip_filter: bool = False
     ) -> list[TEntity] | tuple[int, list[TEntity]]:
@@ -88,18 +93,23 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         )
         if page is not None and size is not None:
             total, instances = await self._paginate(stmt, page or 1, size or 10)
-            return total, [
-                await self._get_entity(instance) for instance in instances if instance is not None
-            ]
+            return total, [await self._get_entity(instance) for instance in instances]
 
         instances = self._session.scalars(stmt).all()
-        return [await self._get_entity(instance) for instance in instances if instance is not None]
+        return [await self._get_entity(instance) for instance in instances]
 
+    @override
+    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEventSource]:
+        # TODO: implement get_event_history
+        return []
+
+    @override
     async def add(self, entity: TEntity):
         self._identity_map[entity.id] = entity
         instance = await self._entity_to_model(entity)
         self._session.add(instance)
 
+    @override
     async def persist(self, entity: TEntity):
         if entity.id not in self._identity_map:
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
@@ -108,13 +118,15 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
 
         instance = await self._entity_to_model(entity)
-        self._session.merge(instance)
+        instance = self._session.merge(instance)
 
+    @override
     async def persist_all(self):
         for entity in self._identity_map.values():
             if not isinstance(entity, Removed):
                 await self.persist(entity)
 
+    @override
     async def collect_events(self) -> list[DomainEvent]:
         return [
             event
@@ -123,6 +135,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
             for event in entity.collect_events()
         ]
 
+    @override
     async def remove(self, entity: TEntity):
         if entity.id in self._identity_map:
             if self._identity_map[entity.id] is REMOVED:
@@ -136,6 +149,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
         self._session.delete(instance)
 
+    @override
     async def restore(self, entity: TEntity):
         if entity.id not in self._identity_map or self._identity_map[entity.id] is not REMOVED:
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
@@ -146,7 +160,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
         instance.deleted_at = None
         self._identity_map[entity.id] = entity
-        self._session.merge(instance)
+        instance = self._session.merge(instance)
 
     async def _get_entity(self, instance: TModel) -> TEntity:
         entity = await self._model_to_entity(instance)

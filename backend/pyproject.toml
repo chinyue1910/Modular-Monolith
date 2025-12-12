@@ -55,4 +55,6 @@ keep-runtime-typing = true
 line-length = 100
 
 [tool.pyright]
-extraPaths = ["./backend/app"]
+venvPath = "."
+venv = ".venv"
+exclude = ["__pypackages__", ".venv"]

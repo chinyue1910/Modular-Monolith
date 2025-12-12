@@ -47,7 +47,7 @@ def get_dependency_provider(request: Request) -> DependencyProvider:
 DependencyProviderDep = Annotated[DependencyProvider, Depends(get_dependency_provider)]
 
 
-def authenticate(module_item: str, permissions: list[str] = []):
+def authenticate(module_item: str, permissions: list[str]):
     async def dependency(
         dependency_provider: DependencyProviderDep,
         oauth2_provider: OAuth2ProviderDep,
@@ -56,7 +56,7 @@ def authenticate(module_item: str, permissions: list[str] = []):
     ):
         dependency_provider.add_dependency(OAuth2Provider, oauth2_provider)
 
-        module_item_permissions = set()
+        module_item_permissions: set[str] = set()
 
         account = await oauth2_provider.get_account()
 

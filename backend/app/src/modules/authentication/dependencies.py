@@ -54,7 +54,7 @@ OAuth2ProviderDep = Annotated[OAuth2Provider, Depends(get_current_user_provider)
 
 class Container:
     def __init__(self):
-        self._annotation = {
+        self._annotation: dict[type, object] = {
             UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
             PermissionAssembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
             PasswordProvider: Annotated[PasswordProvider, Depends(get_password_provider)],

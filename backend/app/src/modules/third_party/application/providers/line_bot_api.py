@@ -1,12 +1,11 @@
 from abc import ABC, abstractmethod
 
 from src.modules.shared.domain.value_objects import FileObject
-from src.seedwork.application.providers import SingletonABCMeta
 
 from ...domain.entities import LineBot, RichMenu
 
 
-class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
+class LineBotAPIProvider(ABC):
     @abstractmethod
     async def create_rich_menu(self, line_bot: LineBot, rich_menu_setting: str) -> str:
         raise NotImplementedError()
@@ -20,7 +19,7 @@ class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
     @abstractmethod
     async def upload_rich_menu_image(
         self, line_bot: LineBot, rich_menu: RichMenu, rich_menu_image: FileObject
-    ):
+    ) -> None:
         raise NotImplementedError()
 
     @abstractmethod
@@ -48,7 +47,9 @@ class LineBotAPIProvider(ABC, metaclass=SingletonABCMeta):
         raise NotImplementedError()
 
     @abstractmethod
-    async def reply_binding_url(self, line_bot: LineBot, user_id: str, reply_token: str, base_url: str) -> None:
+    async def reply_binding_url(
+        self, line_bot: LineBot, user_id: str, reply_token: str, base_url: str
+    ) -> None:
         raise NotImplementedError()
 
     @abstractmethod

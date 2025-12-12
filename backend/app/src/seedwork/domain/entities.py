@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field, asdict
 from abc import ABC, abstractmethod
-from typing import Self, cast, override
+from typing import Self, override
 
 
 from .events import DomainEvent, DomainEventSource
@@ -16,11 +16,8 @@ class Entity:
     def next_id(cls) -> GenericUUID:
         return GenericUUID.next_id()
 
-    def to_dict(
-        self, include: set[str] | None = None, exclude: set[str] | None = None
-    ) -> dict[str, object]:
-        raw = cast(dict[str, object], asdict(self))
-        result: dict[str, object] = {k: v for k, v in raw.items() if not k.startswith("_")}
+    def to_dict(self, include: set[str] | None = None, exclude: set[str] | None = None):
+        result = {k: v for k, v in asdict(self).items() if not k.startswith("_")}
         if include:
             result = {k: v for k, v in result.items() if k in include}
         if exclude:

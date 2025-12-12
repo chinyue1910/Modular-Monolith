@@ -1,12 +1,10 @@
 from abc import ABC, abstractmethod
 
-from src.seedwork.application.providers import SingletonABCMeta
-
 from ...domain.value_objects import NotifyMessage
 from .connection import ConnectionProvider
 
 
-class NotifyProvider(ABC, metaclass=SingletonABCMeta):
+class NotifyProvider(ABC):
     @abstractmethod
     async def connect(self, access_token: str, connection: ConnectionProvider) -> None:
         raise NotImplementedError()

@@ -1,5 +1,7 @@
 from .authentication import router as authentication_router
 from .device_setting import router as device_setting_router
+from .electricity_band_comparison import router as electricity_band_comparison_router
+from .electricity_usage_analysis import router as electricity_usage_analysis_router
 from .gateway_setting import router as gateway_setting_router
 from .group_node import router as group_node_router
 from .line_bot_setting import router as line_bot_setting_router
@@ -9,5 +11,20 @@ from .role_setting import router as role_setting_router
 from .scada_setting import router as scada_setting_router
 from .sensor_tag_setting import router as sensor_tag_setting_router
 from .user_manage import router as user_manage_router
-from .electricity_usage_analysis import router as electricity_usage_analysis_router
-from .electricity_band_comparison import router as electricity_band_comparison_router
+
+
+__all__ = [
+    "authentication_router",
+    "device_setting_router",
+    "electricity_band_comparison_router",
+    "electricity_usage_analysis_router",
+    "gateway_setting_router",
+    "group_node_router",
+    "line_bot_setting_router",
+    "line_user_manage_router",
+    "plant_setting_router",
+    "role_setting_router",
+    "scada_setting_router",
+    "sensor_tag_setting_router",
+    "user_manage_router",
+]

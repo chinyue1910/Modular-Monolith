@@ -1,10 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import Set
 
-from src.seedwork.application.providers import SingletonABCMeta
 
-
-class CacheProvider(ABC, metaclass=SingletonABCMeta):
+class CacheProvider(ABC):
     @abstractmethod
     def get(self, key: str) -> str | None:
         raise NotImplementedError()

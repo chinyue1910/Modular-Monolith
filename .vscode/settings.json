@@ -1,0 +1,8 @@
+{
+    "basedpyright.analysis.extraPaths": [
+        "backend/app"
+    ],
+    "basedpyright.analysis.diagnosticSeverityOverrides": {
+        "reportAny": "none"
+    }
+}

@@ -1,7 +1,8 @@
 import asyncio
 import inspect
 from contextlib import AsyncExitStack
-from typing import Callable, TypeVar, overload
+from typing import TypeVar, overload, override
+from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException, Request, status
 from fastapi.dependencies.models import Dependant
@@ -31,16 +32,16 @@ class Application(ApplicationModule, EventBus):
         dependency_provider: DependencyProvider,
     ):
         super().__init__(name=name)
-        self._annotation_provider = annotation_provider
-        self._dependency_provider = dependency_provider
+        self._annotation_provider: AnnotationProvider = annotation_provider
+        self._dependency_provider: DependencyProvider = dependency_provider
         self._session: Session | None = None
 
     def set_request_session(self, session: Session):
         self._session = session
 
-    async def _proxy_handler_dependency(self, handler: Callable):
+    async def _proxy_handler_dependency(self, handler: Callable[..., Awaitable[TResult]]):
         sinature = inspect.signature(handler)
-        new_params = []
+        new_params: list[inspect.Parameter] = []
         for param in sinature.parameters.values():
             if param.annotation in self._annotation_provider.annotations:
                 new_param = param.replace(
@@ -49,16 +50,16 @@ class Application(ApplicationModule, EventBus):
                 new_params.append(new_param)
         new_sinature = sinature.replace(parameters=new_params)
 
-        async def proxy(*args, **kwargs):
+        async def proxy(*args: object, **kwargs: object) -> TResult:
             return await handler(*args, **kwargs)
 
-        proxy.__signature__ = new_sinature  # type: ignore
+        proxy.__signature__ = new_sinature  # pyright: ignore[reportFunctionMemberAccess]
         return proxy
 
     async def _resolve_parameters(
         self,
-        handler: Callable,
-        message: "Command | Query | DomainEvent",
+        handler: Callable[..., Awaitable[TResult]],
+        message: "Command | Query[TResult] | DomainEvent",
         pagination: PaginationQuery | None,
     ):
         proxy_handler = await self._proxy_handler_dependency(handler)
@@ -83,7 +84,7 @@ class Application(ApplicationModule, EventBus):
                 logger.info(f"Dependency resolution errors: {error_details}")
 
             sinature = inspect.signature(handler)
-            parameters = {
+            parameters: dict[str, object] = {
                 name: (
                     message
                     if isinstance(param.annotation, type)
@@ -105,8 +106,8 @@ class Application(ApplicationModule, EventBus):
 
     async def call(
         self,
-        handler: Callable,
-        message: "Command | Query | DomainEvent",
+        handler: Callable[..., Awaitable[TResult]],
+        message: "Command | Query[TResult] | DomainEvent",
         pagination: PaginationQuery | None = None,
     ):
         if self._session is None:
@@ -139,7 +140,7 @@ class Application(ApplicationModule, EventBus):
     async def execute_command(self, command: Command) -> None:
         try:
             for handler in self.iterate_handlers(command):
-                return await self.call(handler, command)
+                _ = await self.call(handler, command)
         except ApplicationException as ex:
             logger.error(f"Executing command {command} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
@@ -167,10 +168,11 @@ class Application(ApplicationModule, EventBus):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
+    @override
     async def publish_event(self, domain_event: DomainEvent) -> None:
         try:
             for handler in self.iterate_handlers(domain_event):
-                await self.call(handler, domain_event)
+                _ = await self.call(handler, domain_event)
         except ApplicationException as ex:
             logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)

@@ -18,6 +18,7 @@ from src.seedwork.domain.exceptions import (
     EntityNotFoundException,
 )
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
+from collections.abc import Callable, Awaitable
 
 from .routers import (
     authentication_router,
@@ -38,7 +39,7 @@ from .routers import (
 
 def get_application() -> FastAPI:
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI):  # pyright: ignore[reportUnusedParameter]
         LoggerFactory.configure()
         configure_mappers()
         yield
@@ -62,7 +63,7 @@ def get_application() -> FastAPI:
     app.include_router(electricity_band_comparison_router)
 
     container = Container()
-    app.container = container  # type: ignore
+    app.container = container  # pyright: ignore[reportAttributeAccessIssue]
 
     return app
 
@@ -74,7 +75,7 @@ app = get_application()
 @app.exception_handler(EntityNotFoundException)
 @app.exception_handler(BusinessRuleValidationException)
 async def service_exception_handler(
-    request: Request,
+    request: Request,  # pyright: ignore[reportUnusedParameter]
     exc: DomainException | EntityNotFoundException | BusinessRuleValidationException,
 ):
     logger.error(f"Domain error occurred: {exc.detail}")
@@ -82,7 +83,7 @@ async def service_exception_handler(
 
 
 @app.middleware("http")
-async def add_process_time(request: Request, call_next):
+async def add_process_time(request: Request, call_next: Callable[[Request], Awaitable[Response]]):
     start_time = time()
     response: Response = await call_next(request)
     process_time = time() - start_time
@@ -91,7 +92,9 @@ async def add_process_time(request: Request, call_next):
 
 
 @app.middleware("http")
-async def clear_session_middleware(request: Request, call_next):
+async def clear_session_middleware(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+):
     container: Container = request.app.container
     response: Response = await call_next(request)
     container.clear_dependencies()
@@ -112,6 +115,6 @@ async def websocket_endpoint(
     await notify_provider.connect(connection=connection_provider, access_token=access_token)
     try:
         while True:
-            await connection_provider.receive_text()
+            _ = await connection_provider.receive_text()
     except WebSocketDisconnect:
         notify_provider.disconnect(connection_provider)

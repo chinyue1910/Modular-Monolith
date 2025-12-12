@@ -1,10 +1,9 @@
 from abc import ABC, abstractmethod
 
 from src.modules.shared.domain.value_objects import FileObject
-from src.seedwork.application.providers import SingletonABCMeta
 
 
-class StorageProvider(ABC, metaclass=SingletonABCMeta):
+class StorageProvider(ABC):
     @abstractmethod
     def set_bucket_lifecycle(self, bucket: str, days: int) -> None:
         raise NotImplementedError()

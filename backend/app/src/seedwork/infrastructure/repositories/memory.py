@@ -1,17 +1,20 @@
-from typing import overload
+from typing import overload, override
 
-from ...domain.entities import Entity
+from ...domain.entities import Entity, EventSourced, AggregateRoot
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
+from ...domain.events import DomainEventSource, DomainEvent
 
 
 class InMemoryRepository(GenericRepository[Entity]):
     def __init__(self) -> None:
         self.objects: dict[GenericUUID, Entity] = {}
 
+    @override
     async def get_by_id(self, entity_id: GenericUUID, skip_filter: bool = False) -> Entity | None:
         return self.objects.get(entity_id, None)
 
+    @override
     async def get_by_ids(
         self, entity_ids: list[GenericUUID], skip_filter: bool = False
     ) -> list[Entity]:
@@ -27,6 +30,7 @@ class InMemoryRepository(GenericRepository[Entity]):
         self, page: int = 1, size: int = 10, skip_filter: bool = False
     ) -> tuple[int, list[Entity]]: ...
 
+    @override
     async def get_all(
         self, page: int | None = None, size: int | None = None, skip_filter: bool = False
     ) -> list[Entity] | tuple[int, list[Entity]]:
@@ -39,15 +43,38 @@ class InMemoryRepository(GenericRepository[Entity]):
 
         return list(items)
 
+    @override
+    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEventSource]:
+        entity = self.objects.get(entity_id, None)
+        if entity is not None and isinstance(entity, EventSourced):
+            return [
+                event for event in entity.collect_events() if isinstance(event, DomainEventSource)
+            ]
+        return []
+
+    @override
     async def add(self, entity: Entity):
         self.objects[entity.id] = entity
 
+    @override
     async def persist(self, entity: Entity): ...
 
+    @override
     async def persist_all(self): ...
 
+    @override
+    async def collect_events(self) -> list[DomainEventSource | DomainEvent]:
+        return [
+            event
+            for entity in self.objects.values()
+            if isinstance(entity, AggregateRoot)
+            for event in entity.collect_events()
+        ]
+
+    @override
     async def remove(self, entity: Entity):
         del self.objects[entity.id]
 
+    @override
     async def restore(self, entity: Entity):
         self.objects[entity.id] = entity

@@ -4,17 +4,17 @@ from logging.config import dictConfig
 
 
 class LoggerFactory:
-    _configured = False
+    _configured: bool = False
 
     @classmethod
-    def configure(cls, logger_name: str = "app", log_relative_path="logs/app.log"):
+    def configure(cls, logger_name: str = "app", log_relative_path: str = "logs/app.log"):
         current_dir = os.path.dirname(os.path.abspath(__file__))
         project_src_dir = os.path.abspath(os.path.join(current_dir, "../../"))
         full_log_path = os.path.join(project_src_dir, log_relative_path)
         os.makedirs(os.path.dirname(full_log_path), exist_ok=True)
 
-        cls.logger_name = logger_name
-        cls.log_filename = full_log_path
+        cls.logger_name: str = logger_name
+        cls.log_filename: str = full_log_path
         cls._configured = True
 
     @classmethod
