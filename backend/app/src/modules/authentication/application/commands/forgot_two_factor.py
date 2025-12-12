@@ -13,7 +13,7 @@ from ..providers import OAuth2Provider, OtpProvider
 class ForgotTwoFactorCommand(Command): ...
 
 
-@authentication_module.add(ForgotTwoFactorCommand)
+@authentication_module.add_command_handler(ForgotTwoFactorCommand)
 async def forgot_two_factor(
     otp_provider: OtpProvider,
     cache_provider: CacheProvider,
@@ -26,7 +26,7 @@ async def forgot_two_factor(
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)
 
     otp_code = otp_provider.generate_totp(current_user.two_factor.secret)
-    cache_provider.set(f"otp_verification:{current_user.profile.email}", otp_code, 5 * 60)
+    cache_provider.set_value(f"otp_verification:{current_user.profile.email}", otp_code, 5 * 60)
 
     email_provider.send_email(
         to=current_user.profile.email,

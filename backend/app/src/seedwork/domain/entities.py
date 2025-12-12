@@ -1,7 +1,6 @@
-from dataclasses import dataclass, field, asdict
 from abc import ABC, abstractmethod
+from dataclasses import asdict, dataclass, field
 from typing import Self, override
-
 
 from .events import DomainEvent, DomainEventSource
 from .mixins import BusinessRuleValidationMixin

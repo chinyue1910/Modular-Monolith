@@ -3,6 +3,7 @@
         "backend/app"
     ],
     "basedpyright.analysis.diagnosticSeverityOverrides": {
-        "reportAny": "none"
-    }
+        "reportAny": "none",
+        "reportExplicitAny": "none",
+    },
 }

@@ -8,5 +8,7 @@ class EmailProvider(ABC):
         OTP_VERIFICATION = "otp_verification"
 
     @abstractmethod
-    def send_email(self, to: str, subject: str, email_template: EmailTemplate, **kwargs) -> None:
+    def send_email(
+        self, to: str, subject: str, email_template: EmailTemplate, **kwargs: object
+    ) -> None:
         raise NotImplementedError()

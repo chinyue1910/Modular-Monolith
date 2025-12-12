@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Self
+from typing import Self, ClassVar
 
 from pydantic import BaseModel, field_validator, model_validator, ConfigDict, Field
 from src.seedwork.domain.value_objects import GenericUUID
@@ -15,7 +15,7 @@ class LoginResponse(BaseModel):
     first_login: bool = Field(..., description="是否首次登入")
     verified_at: datetime | None = Field(None, description="驗證時間")
 
-    model_config = ConfigDict(
+    model_config: ClassVar[ConfigDict] = ConfigDict(
         json_encoders={
             datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S") if v else None,
         },
@@ -29,7 +29,7 @@ class UpdatePassword(BaseModel):
 
     @field_validator("new_password")
     @classmethod
-    def pwd_format_checker(cls, value):
+    def pwd_format_checker(cls, value: str) -> str:
         if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", value):
             return value
         raise ValueError("至少包含一個字母和一個數字，且長度至少為8個字符。")

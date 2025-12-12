@@ -3,26 +3,26 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 
+from src.modules.authentication.application.queries import GetPermissionsQuery
 from src.modules.identity.application.commands import (
     CreateRoleCommand,
     DeleteRoleCommand,
     UpdateRoleCommand,
 )
-from src.modules.authentication.application.queries import GetPermissionsQuery
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetRoleQuery
 from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetPlantsQuery
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
+from ..schemas.authentication import PermissionModuleItem
 from ..schemas.paginate import PaginationResponse
 from ..schemas.role_setting import (
     CreateRole,
-    PermissionModuleItem,
+    PlantInfo,
     RoleInfo,
     RoleResponse,
     ScadaInfo,
     UpdateRole,
-    PlantInfo,
 )
 
 module_item = Path(__file__).stem
@@ -153,7 +153,7 @@ async def create_role(data: CreateRole, application: ApplicationDep):
     "/roles/{role_id}",
     summary="更新角色",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_role"]))],
-    status_code=status.HTTP_204_NO_CONTENT,  
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_role(role_id: GenericUUID, data: UpdateRole, application: ApplicationDep):
     command = UpdateRoleCommand(

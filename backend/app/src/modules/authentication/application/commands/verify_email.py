@@ -14,7 +14,7 @@ class VerifyEmailCommand(Command):
     code: str = field(metadata={"description": "The verification code sent to the user's email"})
 
 
-@authentication_module.add(VerifyEmailCommand)
+@authentication_module.add_command_handler(VerifyEmailCommand)
 async def verify_email(
     command: VerifyEmailCommand,
     user_repository: UserRepository,

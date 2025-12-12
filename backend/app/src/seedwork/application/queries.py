@@ -10,7 +10,7 @@ class Query(Generic[TResult]):
     id: UUID = field(default_factory=uuid4)
 
 
-@dataclass
+@dataclass(kw_only=True)
 class PaginationQuery:
     page: int = 1
     size: int = 10

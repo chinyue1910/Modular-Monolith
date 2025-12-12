@@ -37,7 +37,7 @@ class CreateUser(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def pwd_format_checker(cls, value):
+    def pwd_format_checker(cls, value: str):
         if not re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", value):
             raise ValueError("Must contain a alphabet and a digital number")
         return value
@@ -54,7 +54,7 @@ class ResetPassword(BaseModel):
     password: str = Field(..., description="使用者密碼")
 
     @field_validator("password")
-    def pwd_format_checker(cls, value):
+    def pwd_format_checker(cls, value: str):
         if not re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", value):
             raise ValueError("Must contain a alphabet and a digital number")
         return value

@@ -68,7 +68,7 @@ ConnectionProviderDep = Annotated[ConnectionProvider, Depends(WebSocketConnectio
 
 class Container:
     def __init__(self):
-        self._annotation = {
+        self._annotation: dict[type, object] = {
             CacheProvider: CacheProviderDep,
             EmailProvider: EmailProviderDep,
             NotifyProvider: NotifyProviderDep,

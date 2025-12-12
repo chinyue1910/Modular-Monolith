@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,7 +19,9 @@ class GatewayResponse(GatewayInfo):
     plant_name: str = Field(description="案場名稱")
     created_at: datetime = Field(..., description="建立時間")
 
-    model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
+    )
 
 
 class UpdateGateway(BaseModel):

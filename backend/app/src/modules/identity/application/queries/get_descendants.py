@@ -13,7 +13,7 @@ from ..dtos import UserDto
 class GetDescendantsQuery(Query[list[UserDto]]): ...
 
 
-@identity_module.add(GetDescendantsQuery)
+@identity_module.add_query_handler(GetDescendantsQuery)
 async def get_descendants(
     pagination: PaginationQuery | None,
     user_repository: UserRepository,

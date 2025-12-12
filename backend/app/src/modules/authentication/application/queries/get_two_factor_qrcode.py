@@ -4,7 +4,6 @@ from src.modules.authentication.application import authentication_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 
-from ...domain.repositories import UserRepository
 from ..providers import OAuth2Provider, OtpProvider
 
 
@@ -12,10 +11,8 @@ from ..providers import OAuth2Provider, OtpProvider
 class GetTwoFactorQRcodeQuery(Query[str]): ...
 
 
-@authentication_module.add(GetTwoFactorQRcodeQuery)
-async def get_two_factor_qrcode(
-    otp_provider: OtpProvider, oauth2_provider: OAuth2Provider, user_repository: UserRepository
-) -> str:
+@authentication_module.add_query_handler(GetTwoFactorQRcodeQuery)
+async def get_two_factor_qrcode(otp_provider: OtpProvider, oauth2_provider: OAuth2Provider) -> str:
     current_user = await oauth2_provider.get_current_user()
     if not current_user.first_login:
         raise ApplicationException("不允許重複驗證", 400)

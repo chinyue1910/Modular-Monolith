@@ -118,7 +118,7 @@ async def get_allowable_roles(user_id: GenericUUID, application: ApplicationDep)
     query = GetUserQuery(user_id=user_id)
     user = await application.execute_query(query)
     if not user.created_by_id:
-        return []
+        return list[RoleInfo]([])
 
     query = GetCreatedRolesQuery(user_id=user.created_by_id)
     created_roles = await application.execute_query(query)

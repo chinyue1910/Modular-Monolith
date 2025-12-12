@@ -1,9 +1,8 @@
 from dataclasses import dataclass, field
 
+from src.modules.authentication.application import authentication_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
-from src.modules.authentication.application import authentication_module
-
 
 from ...domain.repositories import UserRepository
 from ..dtos import LoginOutput
@@ -16,7 +15,7 @@ class LoginQuery(Query[LoginOutput]):
     password: str = field(metadata={"description": "The user's password"})
 
 
-@authentication_module.add(LoginQuery)
+@authentication_module.add_query_handler(LoginQuery)
 async def login(
     query: LoginQuery,
     user_repository: UserRepository,

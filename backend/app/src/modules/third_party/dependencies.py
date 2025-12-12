@@ -37,7 +37,7 @@ async def get_access_policy_service(
 
 class Container:
     def __init__(self):
-        self._annotation = {
+        self._annotation: dict[type, object] = {
             AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
             LineBotAssembler: Annotated[LineBotAssembler, Depends(get_lint_bot_assembler)],
             LineBotAPIProvider: Annotated[LineBotAPIProvider, Depends(get_line_bot_api_provider)],

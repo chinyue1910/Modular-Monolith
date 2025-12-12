@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,7 +20,9 @@ class SensorTagResponse(SensorTagInfo):
     created_at: datetime = Field(..., description="建立時間")
     updated_at: datetime = Field(..., description="更新時間")
 
-    model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
+    )
 
 
 class UpdateSensorTag(BaseModel):

@@ -1,5 +1,8 @@
-from linebot.v3.webhook import WebhookPayload
-from linebot.v3.webhooks.models import (
+import base64
+from typing import cast
+
+from linebot.v3.webhook import WebhookPayload  # pyright: ignore[reportMissingTypeStubs]
+from linebot.v3.webhooks.models import (  # pyright: ignore[reportMissingTypeStubs]
     AccountLinkEvent,
     Event,
     FollowEvent,
@@ -10,15 +13,14 @@ from linebot.v3.webhooks.models import (
     TextMessageContent,
     UserSource,
 )
-import base64
 
 from src.modules.third_party.application.commands import (
-    ToggleRichMenuCommand,
-    VerifyLineBotCommand,
+    AccountLinkCommand,
+    MemberBindingCommand,
     ReplyIntroductionCommand,
     SetFollowerRichMenuCommand,
-    MemberBindingCommand,
-    AccountLinkCommand,
+    ToggleRichMenuCommand,
+    VerifyLineBotCommand,
 )
 from src.modules.third_party.domain.value_object import Action
 
@@ -28,8 +30,8 @@ from .application import Application
 
 class LineBotWebhookProcessor:
     def __init__(self, application: Application, proxy_header_host: str):
-        self._application = application
-        self._host = proxy_header_host
+        self._application: Application = application
+        self._host: str = proxy_header_host
 
     async def __process_text_message(
         self, channel_id: str, user_id: str, message: TextMessageContent
@@ -47,6 +49,8 @@ class LineBotWebhookProcessor:
             case Action.PowerConsumption:
                 pass
             case Action.PowerGeneration:
+                pass
+            case _:
                 pass
 
     async def __process_postback(
@@ -66,6 +70,8 @@ class LineBotWebhookProcessor:
                     base_url=f"{self._host}/line_bot_setting",
                 )
                 await self._application.execute_command(command)
+            case _:
+                pass
 
     async def __process_follow(self, channel_id: str, user_id: str):
         command = SetFollowerRichMenuCommand(channel_id=channel_id, user_id=user_id)
@@ -92,7 +98,6 @@ class LineBotWebhookProcessor:
         if (
             isinstance(event, PostbackEvent)
             and isinstance(event.source, UserSource)
-            and isinstance(event.postback, PostbackContent)
             and event.source.user_id
             and event.reply_token
         ):
@@ -110,17 +115,14 @@ class LineBotWebhookProcessor:
         if (
             isinstance(event, AccountLinkEvent)
             and isinstance(event.source, UserSource)
-            and isinstance(event.link, LinkContent)
             and event.source.user_id
         ):
             await self.__process_account_link(channel_id, event.source.user_id, event.link)
 
-    async def process_webhook_events(self, channel_id: str, events: WebhookPayload | list):
-        webhook_events: list = []
-        if isinstance(events, list):
-            webhook_events = events
-        elif isinstance(events.events, list):
-            webhook_events = events.events
+    async def process_webhook_events(self, channel_id: str, events: WebhookPayload | list[Event]):
+        webhook_events: list[Event] = (
+            events if isinstance(events, list) else cast(list[Event], events.events)
+        )
 
         if len(webhook_events):
             for webhook_event in webhook_events:

@@ -16,7 +16,7 @@ class VerifyTwoFactorCommand(Command):
     ip: IPv4Address = field(metadata={"description": "The user's IP address"})
 
 
-@authentication_module.add(VerifyTwoFactorCommand)
+@authentication_module.add_command_handler(VerifyTwoFactorCommand)
 async def verify_two_factor(
     command: VerifyTwoFactorCommand,
     user_repository: UserRepository,

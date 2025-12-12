@@ -2,7 +2,7 @@ import os
 import re
 from dataclasses import asdict
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import (
     APIRouter,
@@ -18,15 +18,16 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
-from linebot.v3.exceptions import InvalidSignatureError
-from linebot.v3.messaging.models import (
+from linebot.v3.exceptions import InvalidSignatureError  # pyright: ignore[reportMissingTypeStubs]
+from linebot.v3.messaging.models import (  # pyright: ignore[reportMissingTypeStubs]
     PostbackAction,
     RichMenuArea,
     RichMenuBounds,
     RichMenuRequest,
     RichMenuSize,
 )
-from linebot.v3.webhook import WebhookParser
+from linebot.v3.webhook import WebhookParser, WebhookPayload  # pyright: ignore[reportMissingTypeStubs]
+from linebot.v3.webhooks.models import Event  # pyright: ignore[reportMissingTypeStubs]
 
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.modules.shared.domain.value_objects import FileObject
@@ -396,10 +397,12 @@ async def line_bot_callback(
     try:
         query = GetLineBotByChannelQuery(channel_id=channel_id)
         line_bot = await application.execute_query(query)
-        events = WebhookParser(channel_secret=line_bot.channel_secret).parse(
-            (await request.body()).decode(), x_line_signature
+        events: WebhookPayload | list[Event] = WebhookParser(  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+            channel_secret=line_bot.channel_secret
+        ).parse((await request.body()).decode(), x_line_signature)
+        await line_webhook_processor.process_webhook_events(
+            channel_id, events if isinstance(events, list) else cast(list[Event], events.events)
         )
-        await line_webhook_processor.process_webhook_events(channel_id, events)
     except InvalidSignatureError as ex:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=ex.message)
 

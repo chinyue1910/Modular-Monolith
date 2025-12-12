@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from ...application.providers import OAuth2Provider, TokenProvider
 from ...domain.entities import User
 from ...domain.repositories import UserRepository
+from typing import override
 
 
 class CurrentUserProvider(OAuth2Provider):
@@ -12,13 +13,15 @@ class CurrentUserProvider(OAuth2Provider):
         token_provider: TokenProvider,
         user_repository: UserRepository,
     ):
-        self._token = token
-        self._token_provider = token_provider
-        self._user_repository = user_repository
+        self._token: str = token
+        self._token_provider: TokenProvider = token_provider
+        self._user_repository: UserRepository = user_repository
 
+    @override
     async def get_account(self) -> str:
         return self._token_provider.decode_access_token(self._token)
 
+    @override
     async def get_current_user(self) -> User:
         account = await self.get_account()
         user = await self._user_repository.get_by_account(account)

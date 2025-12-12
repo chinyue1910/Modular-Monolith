@@ -13,7 +13,7 @@ from ..providers import OAuth2Provider, OtpProvider
 class SendEmailVerifyCommand(Command): ...
 
 
-@authentication_module.add(SendEmailVerifyCommand)
+@authentication_module.add_command_handler(SendEmailVerifyCommand)
 async def send_email_verify(
     oauth2_provider: OAuth2Provider,
     cache_provider: CacheProvider,
@@ -26,7 +26,9 @@ async def send_email_verify(
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)
 
     verify_code = otp_provider.generate_totp(current_user.two_factor.secret)
-    cache_provider.set(f"email_verification:{current_user.profile.email}", verify_code, 10 * 60)
+    cache_provider.set_value(
+        f"email_verification:{current_user.profile.email}", verify_code, 10 * 60
+    )
 
     email_provider.send_email(
         to=current_user.profile.email,

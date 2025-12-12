@@ -1,8 +1,8 @@
-from .rules import BusinessRule
-from typing import override, TypeVar
-from .repositories import GenericRepository
-from .entities import Entity as DomainEntity
+from typing import TypeVar, override
 
+from .entities import Entity as DomainEntity
+from .repositories import GenericRepository
+from .rules import BusinessRule
 
 TEntity = TypeVar("TEntity", bound=DomainEntity)
 

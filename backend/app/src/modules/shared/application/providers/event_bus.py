@@ -8,5 +8,5 @@ TResult = TypeVar("TResult")
 
 class EventBus(ABC):
     @abstractmethod
-    async def publish_event(self, domain_event: DomainEvent):
+    async def publish_event(self, domain_event: DomainEvent) -> None:
         raise NotImplementedError()

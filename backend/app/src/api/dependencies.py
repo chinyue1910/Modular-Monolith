@@ -47,7 +47,7 @@ def get_dependency_provider(request: Request) -> DependencyProvider:
 DependencyProviderDep = Annotated[DependencyProvider, Depends(get_dependency_provider)]
 
 
-def authenticate(module_item: str, permissions: list[str]):
+def authenticate(module_item: str, permissions: list[str] | None = None):
     async def dependency(
         dependency_provider: DependencyProviderDep,
         oauth2_provider: OAuth2ProviderDep,
@@ -74,7 +74,7 @@ def authenticate(module_item: str, permissions: list[str]):
                     f"user:{current_user.account}:permissions", *module_item_permissions
                 )
                 cache_provider.expire(f"user:{current_user.account}:permissions", 60 * 60 * 24)
-                cache_provider.set(
+                cache_provider.set_value(
                     f"user:{current_user.account}:id", current_user.id.hex, 60 * 60 * 24
                 )
                 cache_provider.expire(f"user:{current_user.account}:id", 60 * 60 * 24)
@@ -84,7 +84,7 @@ def authenticate(module_item: str, permissions: list[str]):
             user_id = current_user.id
 
         if (
-            len(permissions)
+            permissions
             and not {f"{module_item}:{permission}" for permission in permissions}
             & module_item_permissions
         ):

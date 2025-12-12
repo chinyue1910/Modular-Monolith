@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, conlist
 
@@ -18,7 +18,9 @@ class LineBotInfo(BaseModel):
     plant_names: list[str] = Field(..., description="綁定案場名稱列表")
     verified_at: datetime | None = Field(None, description="驗證時間")
 
-    model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
+    )
 
 
 class RichMenuInfo(BaseModel):

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
 from src.seedwork.domain.value_objects import GenericUUID
@@ -17,7 +18,7 @@ class ScadaInfo(BaseModel):
     creator: str = Field(..., description="建立者")
     created_at: datetime = Field(..., description="建立時間")
 
-    model_config = ConfigDict(
+    model_config: ClassVar[ConfigDict] = ConfigDict(
         json_encoders={datetime: lambda value: value.strftime("%Y-%m-%d %H:%M:%S")},
     )
 

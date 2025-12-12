@@ -13,16 +13,14 @@ from ..providers import OAuth2Provider
 class GetPermissionsQuery(Query[list[PermissionDto]]): ...
 
 
-@authentication_module.add(GetPermissionsQuery)
+@authentication_module.add_query_handler(GetPermissionsQuery)
 async def get_permissions(
     permission_assembler: PermissionAssembler,
     oauth2_provider: OAuth2Provider,
 ) -> list[PermissionDto]:
     current_user = await oauth2_provider.get_current_user()
     permissions = {
-        permission: PermissionRegistry.get_by_permission(
-            permission
-        )
+        permission: PermissionRegistry.get_by_permission(permission)
         for permission in current_user.permissions
     }.values()
     return [

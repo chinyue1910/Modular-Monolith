@@ -1,14 +1,14 @@
-import asyncio
 import inspect
-from contextlib import AsyncExitStack
-from typing import TypeVar, overload, override
 from collections.abc import Awaitable, Callable
+from contextlib import AsyncExitStack
+from typing import Any, TypeVar, overload, override
 
 from fastapi import HTTPException, Request, status
 from fastapi.dependencies.models import Dependant
 from fastapi.dependencies.utils import get_dependant, solve_dependencies
 from sqlalchemy.orm import Session
 
+from src.modules.shared.application.providers import EventBus
 from src.seedwork.application import ApplicationModule
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
@@ -16,7 +16,6 @@ from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.infrastructure.logging import logger
-from src.modules.shared.application.providers import EventBus
 
 from .annotation_provider import AnnotationProvider
 from .dependency_provider import DependencyProvider
@@ -39,7 +38,11 @@ class Application(ApplicationModule, EventBus):
     def set_request_session(self, session: Session):
         self._session = session
 
-    async def _proxy_handler_dependency(self, handler: Callable[..., Awaitable[TResult]]):
+    async def _proxy_handler_dependency(
+        self,
+        handler: Callable[..., Awaitable[TResult | tuple[int, TResult]]]
+        | Callable[..., Awaitable[None]],
+    ):
         sinature = inspect.signature(handler)
         new_params: list[inspect.Parameter] = []
         for param in sinature.parameters.values():
@@ -50,7 +53,7 @@ class Application(ApplicationModule, EventBus):
                 new_params.append(new_param)
         new_sinature = sinature.replace(parameters=new_params)
 
-        async def proxy(*args: object, **kwargs: object) -> TResult:
+        async def proxy(*args: object, **kwargs: object) -> TResult | tuple[int, TResult] | None:
             return await handler(*args, **kwargs)
 
         proxy.__signature__ = new_sinature  # pyright: ignore[reportFunctionMemberAccess]
@@ -58,10 +61,12 @@ class Application(ApplicationModule, EventBus):
 
     async def _resolve_parameters(
         self,
-        handler: Callable[..., Awaitable[TResult]],
-        message: "Command | Query[TResult] | DomainEvent",
-        pagination: PaginationQuery | None,
-    ):
+        handler: Callable[..., Awaitable[TResult]]
+        | Callable[..., Awaitable[tuple[int, TResult]]]
+        | Callable[..., Awaitable[None]],
+        message: Command | Query[TResult] | DomainEvent,
+        pagination: PaginationQuery | None = None,
+    ) -> dict[str, object]:
         proxy_handler = await self._proxy_handler_dependency(handler)
         dependant: Dependant = get_dependant(path="command", call=proxy_handler)
         if dependant.call is None or not callable(dependant.call):
@@ -84,32 +89,51 @@ class Application(ApplicationModule, EventBus):
                 logger.info(f"Dependency resolution errors: {error_details}")
 
             sinature = inspect.signature(handler)
-            parameters: dict[str, object] = {
-                name: (
-                    message
-                    if isinstance(param.annotation, type)
-                    and issubclass(param.annotation, (Command, Query, DomainEvent))
-                    else (
-                        pagination
-                        if param.annotation == PaginationQuery | None
-                        else (
-                            self._dependency_provider.get_dependency(param.annotation)
-                            if param.annotation in self._dependency_provider.dependencies
-                            else solved_result.values[name]
-                        )
-                    )
-                )
-                for name, param in sinature.parameters.items()
-                if param.annotation != inspect.Parameter.empty
-            }
+            parameters: dict[str, object] = {}
+            for name, param in sinature.parameters.items():
+                annotation = param.annotation
+
+                if annotation == inspect.Parameter.empty:
+                    continue
+
+                if isinstance(annotation, type) and issubclass(
+                    annotation, (Command, Query, DomainEvent)
+                ):
+                    parameters[name] = message
+                    continue
+
+                if isinstance(annotation, type) and issubclass(annotation, PaginationQuery):
+                    parameters[name] = pagination
+                    continue
+
+                if isinstance(annotation, type):
+                    parameters[name] = self._dependency_provider.get_dependency(annotation)
+                else:
+                    parameters[name] = solved_result.values[name]
             return parameters
 
-    async def call(
+    @overload
+    async def call_query(
         self,
         handler: Callable[..., Awaitable[TResult]],
-        message: "Command | Query[TResult] | DomainEvent",
+        message: Query[TResult],
+        pagination: None = None,
+    ) -> TResult: ...
+
+    @overload
+    async def call_query(
+        self,
+        handler: Callable[..., Awaitable[tuple[int, TResult]]],
+        message: Query[TResult],
+        pagination: PaginationQuery,
+    ) -> tuple[int, TResult]: ...
+
+    async def call_query(
+        self,
+        handler: Callable[..., Awaitable[TResult]] | Callable[..., Awaitable[tuple[int, TResult]]],
+        message: Query[TResult],
         pagination: PaginationQuery | None = None,
-    ):
+    ) -> TResult | tuple[int, TResult]:
         if self._session is None:
             raise HTTPException(
                 detail="Database session is not set in application.",
@@ -118,16 +142,65 @@ class Application(ApplicationModule, EventBus):
 
         parameters = await self._resolve_parameters(handler, message, pagination)
 
-        repository_dependencies: list[GenericRepository] = [
+        repository_dependencies: list[GenericRepository[Any]] = [
             dependency
             for dependency in parameters.values()
             if isinstance(dependency, GenericRepository)
         ]
 
-        if asyncio.iscoroutinefunction(handler):
-            result = await handler(**parameters)
-        else:
-            result = handler(**parameters)
+        result = await handler(**parameters)
+
+        for repository_dependency in repository_dependencies:
+            for domain_event in await repository_dependency.collect_events():
+                await self.publish_event(domain_event)
+
+        self._session.commit()
+
+        return result
+
+    async def call_command(self, handler: Callable[..., Awaitable[None]], message: Command) -> None:
+        if self._session is None:
+            raise HTTPException(
+                detail="Database session is not set in application.",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        parameters = await self._resolve_parameters(handler, message)
+
+        repository_dependencies: list[GenericRepository[Any]] = [
+            dependency
+            for dependency in parameters.values()
+            if isinstance(dependency, GenericRepository)
+        ]
+
+        result = await handler(**parameters)
+
+        for repository_dependency in repository_dependencies:
+            for domain_event in await repository_dependency.collect_events():
+                await self.publish_event(domain_event)
+
+        self._session.commit()
+
+        return result
+
+    async def call_event(
+        self, handler: Callable[..., Awaitable[None]], message: DomainEvent
+    ) -> None:
+        if self._session is None:
+            raise HTTPException(
+                detail="Database session is not set in application.",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        parameters = await self._resolve_parameters(handler, message)
+
+        repository_dependencies: list[GenericRepository[Any]] = [
+            dependency
+            for dependency in parameters.values()
+            if isinstance(dependency, GenericRepository)
+        ]
+
+        result = await handler(**parameters)
 
         for repository_dependency in repository_dependencies:
             for domain_event in await repository_dependency.collect_events():
@@ -140,7 +213,8 @@ class Application(ApplicationModule, EventBus):
     async def execute_command(self, command: Command) -> None:
         try:
             for handler in self.iterate_handlers(command):
-                _ = await self.call(handler, command)
+                _ = await self.call_command(handler, command)
+                break
         except ApplicationException as ex:
             logger.error(f"Executing command {command} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
@@ -158,7 +232,7 @@ class Application(ApplicationModule, EventBus):
     ) -> TResult | tuple[int, TResult]:
         try:
             for handler in self.iterate_handlers(query):
-                return await self.call(handler, query, pagination)
+                return await self.call_query(handler, query, pagination)
         except ApplicationException as ex:
             logger.error(f"Executing query {query} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
@@ -172,7 +246,7 @@ class Application(ApplicationModule, EventBus):
     async def publish_event(self, domain_event: DomainEvent) -> None:
         try:
             for handler in self.iterate_handlers(domain_event):
-                _ = await self.call(handler, domain_event)
+                _ = await self.call_event(handler, domain_event)
         except ApplicationException as ex:
             logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)

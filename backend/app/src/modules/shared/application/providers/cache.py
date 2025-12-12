@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from typing import Set
 
 
 class CacheProvider(ABC):
@@ -8,7 +7,7 @@ class CacheProvider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def set(self, key: str, value: str, expire: int = 0) -> None:
+    def set_value(self, key: str, value: str, expire: int = 0) -> None:
         raise NotImplementedError()
 
     @abstractmethod
@@ -16,7 +15,7 @@ class CacheProvider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def get_set(self, key: str) -> Set[str]:
+    def get_set(self, key: str) -> set[str]:
         raise NotImplementedError()
 
     @abstractmethod

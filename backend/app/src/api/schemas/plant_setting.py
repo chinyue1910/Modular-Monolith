@@ -1,7 +1,9 @@
 from datetime import datetime
-from src.seedwork.domain.value_objects import GenericUUID
+from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from src.seedwork.domain.value_objects import GenericUUID
 
 
 class PlantInfo(BaseModel):
@@ -21,7 +23,9 @@ class PlantResponse(PlantInfo):
     created_at: datetime = Field(..., description="建立時間")
     creator: str | None = Field(None, description="建立者")
 
-    model_config = ConfigDict(json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")})
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
+    )
 
 
 class UpdatePlant(BaseModel):

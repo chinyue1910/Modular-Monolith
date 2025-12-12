@@ -51,7 +51,7 @@ async def get_permission_assembler() -> PermissionAssembler:
 
 class Container:
     def __init__(self):
-        self._annotation = {
+        self._annotation: dict[type, object] = {
             AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
             UserAssembler: Annotated[UserAssembler, Depends(get_user_assembler)],
             RoleAssembler: Annotated[RoleAssembler, Depends(get_role_assembler)],

@@ -1,10 +1,11 @@
 import io
+import mimetypes
 import secrets
 from pathlib import Path
-import mimetypes
+from typing import override
 
-from minio import Minio
 from fastapi import HTTPException, status
+from minio import Minio
 from minio.commonconfig import ENABLED, Filter
 from minio.lifecycleconfig import Expiration, LifecycleConfig, Rule
 
@@ -17,10 +18,11 @@ class MinioStorageProvider(StorageProvider):
     def __init__(
         self, endpoint: str, access_key: str, secret_key: str, secure: bool = False
     ) -> None:
-        self._client = Minio(
+        self._client: Minio = Minio(
             endpoint=endpoint, access_key=access_key, secret_key=secret_key, secure=secure
         )
 
+    @override
     def set_bucket_lifecycle(self, bucket: str, days: int) -> None:
         if not self._client.bucket_exists(bucket_name=bucket):
             self._client.make_bucket(bucket_name=bucket)
@@ -46,10 +48,11 @@ class MinioStorageProvider(StorageProvider):
     def __check_file_exists(self, bucket: str, file_path: str) -> None:
         self.__check_bucket_exists(bucket=bucket)
         try:
-            self._client.stat_object(bucket_name=bucket, object_name=file_path)
+            _ = self._client.stat_object(bucket_name=bucket, object_name=file_path)
         except Exception:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
 
+    @override
     def get_file(self, bucket: str, file_path: str) -> FileObject:
         self.__check_file_exists(bucket=bucket, file_path=file_path)
         response = self._client.get_object(bucket_name=bucket, object_name=file_path)
@@ -65,11 +68,12 @@ class MinioStorageProvider(StorageProvider):
             filename=f"{Path(file_path).name}{mimetypes.guess_extension(content_type)}",
         )
 
+    @override
     def upload_file(self, bucket: str, file: FileObject, object_name: str) -> None:
         if not self._client.bucket_exists(bucket_name=bucket):
             self._client.make_bucket(bucket_name=bucket)
 
-        self._client.put_object(
+        _ = self._client.put_object(
             bucket_name=bucket,
             object_name=object_name,
             data=io.BytesIO(file.to_bytes()),

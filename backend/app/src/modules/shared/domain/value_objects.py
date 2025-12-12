@@ -27,9 +27,7 @@ class NotifyMessage(ValueObject):
 @dataclass(frozen=True)
 class PermissionMessage(NotifyMessage):
     type: NotifyType = NotifyType.PERMISSION
-    message: str = (
-        "Your permissions have been updated. Please log out and log in again to refresh your session."
-    )
+    message: str = "Your permissions have been updated. Please log out and log in again to refresh your session."
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -60,7 +58,7 @@ class FileObject(ValueObject):
     stream: BinaryIO
 
     def to_bytes(self) -> bytes:
-        self.stream.seek(0)
+        _ = self.stream.seek(0)
         return self.stream.read()
 
     def __post_init__(self):
