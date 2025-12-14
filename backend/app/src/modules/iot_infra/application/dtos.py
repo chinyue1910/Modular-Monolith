@@ -30,7 +30,7 @@ class ScadaDto:
     creator: str | None = None
     created_at: datetime
     plant_id: GenericUUID
-    plant_name: str
+    plant_name: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -41,7 +41,7 @@ class GatewayDto:
     description: str | None = None
     client_id: str
     plant_id: GenericUUID
-    plant_name: str
+    plant_name: str | None = None
     created_at: datetime
 
 
@@ -50,7 +50,7 @@ class NodeDto:
     id: GenericUUID
     name: str
     plant_id: GenericUUID
-    plant_name: str
+    plant_name: str | None = None
     nodes: list["NodeDto | DeviceDto"]
     creator: str | None = None
 
@@ -61,7 +61,7 @@ class DeviceDto:
     name: str
     device_type: DeviceCategory
     plant_id: GenericUUID
-    plant_name: str
+    plant_name: str | None = None
     sensor_tags: list["SensorTagDto"]
     creator: str | None = None
 

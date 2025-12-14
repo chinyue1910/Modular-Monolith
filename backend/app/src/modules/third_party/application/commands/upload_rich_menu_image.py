@@ -23,7 +23,7 @@ class UploadRichMenuImageCommand(Command):
     )
 
 
-@third_party_module.add(UploadRichMenuImageCommand)
+@third_party_module.add_command_handler(UploadRichMenuImageCommand)
 async def upload_rich_menu_image(
     command: UploadRichMenuImageCommand,
     oauth2_provider: OAuth2Provider,

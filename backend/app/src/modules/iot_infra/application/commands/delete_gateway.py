@@ -15,7 +15,7 @@ class DeleteGatewayCommand(Command):
     gateway_id: GenericUUID = field(metadata={"description": "The ID of the gateway to be deleted"})
 
 
-@iot_infra_module.add(DeleteGatewayCommand)
+@iot_infra_module.add_command_handler(DeleteGatewayCommand)
 async def delete_gateway(
     command: DeleteGatewayCommand,
     gateway_repository: GatewayRepository,

@@ -17,7 +17,7 @@ class LineAccount(Base, TimestampMixin):
     line_id: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str] = mapped_column(nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
-    remark: Mapped[str | None]
+    remark: Mapped[str | None] = mapped_column(nullable=True)
 
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     user: Mapped["User"] = relationship(back_populates="line_accounts")

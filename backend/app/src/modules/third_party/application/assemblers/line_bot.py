@@ -5,7 +5,7 @@ from ..dtos import LineBotDTO, PlantDTO, RichMenuDTO
 
 class LineBotAssembler:
     def __init__(self, user_repository: UserRepository):
-        self._user_repository = user_repository
+        self._user_repository: UserRepository = user_repository
 
     async def to_dto(self, line_bot: LineBot) -> LineBotDTO:
         creator = (

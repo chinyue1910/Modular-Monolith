@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import and_, select
 from src.modules.identity.infrastructure.models import (
@@ -28,7 +28,7 @@ from ...models import RichMenu as RichMenuModel
 class SqlAlchemyLineBotRepository(
     LineBotRepository, SqlAlchemyGenericRepository[LineBotEntity, LineBotModel]
 ):
-    orm_model = LineBotModel
+    orm_model: type[LineBotModel] = LineBotModel
 
     @overload
     async def get_by_user_id(
@@ -42,6 +42,7 @@ class SqlAlchemyLineBotRepository(
     ) -> tuple[int, list[LineBotEntity]]:
         raise NotImplementedError()
 
+    @override
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[LineBotEntity] | tuple[int, list[LineBotEntity]]:
@@ -63,6 +64,7 @@ class SqlAlchemyLineBotRepository(
             entities = [await self._get_entity(instance) for instance in instances]
             return entities
 
+    @override
     async def get_by_channel_id(self, channel_id: str) -> LineBotEntity | None:
         stmt = select(LineBotModel).where(LineBotModel.channel_id == channel_id)
         instance = self._session.scalars(stmt).first()
@@ -70,6 +72,7 @@ class SqlAlchemyLineBotRepository(
             return None
         return await self._get_entity(instance)
 
+    @override
     async def _entity_to_model(self, entity: LineBotEntity) -> LineBotModel:
         stmt = select(PlantModel).where(
             PlantModel.id.in_([plant.id.hex for plant in entity.plants])
@@ -102,6 +105,7 @@ class SqlAlchemyLineBotRepository(
             ],
         )
 
+    @override
     async def _model_to_entity(self, model: LineBotModel) -> LineBotEntity:
         return LineBotEntity(
             id=GenericUUID(model.id.hex),

@@ -13,7 +13,8 @@ from .infrastructure.providers import (
     TotpProvider,
 )
 from .infrastructure.repositories import SqlAlchemyUserRepository
-from src.seedwork.infrastructure.database import SessionDep
+from src.seedwork.infrastructure.database import get_session
+from sqlalchemy.orm import Session
 
 
 async def get_permission_assembler() -> PermissionAssembler:
@@ -32,7 +33,9 @@ async def get_token_provider() -> JwtTokenProvider:
     return JwtTokenProvider()
 
 
-async def get_user_repository(session: SessionDep) -> SqlAlchemyUserRepository:
+async def get_user_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyUserRepository:
     return SqlAlchemyUserRepository(session)
 
 

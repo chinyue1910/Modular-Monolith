@@ -14,7 +14,7 @@ class GetLineAccountsQuery(Query[list[LineAccountDTO]]):
     line_bot_id: GenericUUID = field(metadata={"description": "The ID of the Line bot"})
 
 
-@third_party_module.add(GetLineAccountsQuery)
+@third_party_module.add_query_handler(GetLineAccountsQuery)
 async def get_line_accounts(
     query: GetLineAccountsQuery,
     pagination: PaginationQuery | None,

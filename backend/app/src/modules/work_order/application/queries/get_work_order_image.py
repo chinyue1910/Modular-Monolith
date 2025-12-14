@@ -15,7 +15,7 @@ class GetWorkOrderImageQuery(Query[FileObject]):
     image_id: GenericUUID = field(metadata={"description": "圖片 ID"})
 
 
-@work_order_module.add(GetWorkOrderImageQuery)
+@work_order_module.add_query_handler(GetWorkOrderImageQuery)
 async def get_work_order_image(
     query: GetWorkOrderImageQuery,
     oauth2_provider: OAuth2Provider,

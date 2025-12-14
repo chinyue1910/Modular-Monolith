@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import and_, select
 
@@ -25,19 +25,19 @@ from ....infrastructure.models import Plant as PlantModel
 class SqlAlchemyPlantRepository(
     PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
 ):
-    orm_model = PlantModel
+    orm_model: type[PlantModel] = PlantModel
 
+    @override
     async def get_by_plant_uid(
         self, plant_uid: str, skip_filter: bool = False
     ) -> PlantEntity | None:
         stmt = (
             select(PlantModel)
             .where(PlantModel.plant_uid == plant_uid)
-            .execution_options(skip_filter=skip_filter and issubclass(PlantModel, SoftDeleteMixin))
+            .execution_options(skip_filter=skip_filter)
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
-
 
     @overload
     async def get_by_user_id(
@@ -59,6 +59,7 @@ class SqlAlchemyPlantRepository(
     ) -> tuple[int, list[PlantEntity]]:
         raise NotImplementedError()
 
+    @override
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
@@ -73,7 +74,7 @@ class SqlAlchemyPlantRepository(
                     and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
                 )
             )
-            .execution_options(skip_filter=skip_filter and issubclass(PlantModel, SoftDeleteMixin))
+            .execution_options(skip_filter=skip_filter)
         )
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -82,6 +83,7 @@ class SqlAlchemyPlantRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: PlantEntity) -> PlantModel:
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
@@ -109,6 +111,7 @@ class SqlAlchemyPlantRepository(
             gateways=gateways,
         )
 
+    @override
     async def _model_to_entity(self, model: PlantModel) -> PlantEntity:
         return PlantEntity(
             id=GenericUUID(model.id.hex),

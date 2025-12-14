@@ -18,7 +18,7 @@ class GetPlantGatewaysQuery(Query[list[GatewayDto]]):
     )
 
 
-@iot_infra_module.add(GetPlantGatewaysQuery)
+@iot_infra_module.add_query_handler(GetPlantGatewaysQuery)
 async def get_plant_gateways(
     query: GetPlantGatewaysQuery,
     pagination: PaginationQuery | None,
@@ -29,7 +29,7 @@ async def get_plant_gateways(
 ) -> list[GatewayDto] | tuple[int, list[GatewayDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
-        await access_policy_service.can_access_plant(
+        _ = await access_policy_service.can_access_plant(
             plant_id=query.plant_id, current_user_id=current_user.id
         )
 

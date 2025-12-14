@@ -127,15 +127,17 @@ async def start_work_order(
 )
 async def upload_work_order_image(
     work_order_id: GenericUUID, file: UploadFile, application: ApplicationDep
-):
+) -> GenericUUID:
     if file.size and file.size > 2 * 1024 * 1024:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
 
     if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
 
+    image_id = GenericUUID().next_id()
     command = UploadWorkOrderImageCommand(
         work_order_id=work_order_id,
+        image_id=image_id,
         file=FileObject(
             filename=file.filename or "",
             content_type=file.content_type,
@@ -144,6 +146,7 @@ async def upload_work_order_image(
         ),
     )
     await application.execute_command(command)
+    return image_id
 
 
 @router.post(

@@ -16,7 +16,7 @@ class DeleteLineBotCommand(Command):
     )
 
 
-@third_party_module.add(DeleteLineBotCommand)
+@third_party_module.add_command_handler(DeleteLineBotCommand)
 async def delete_line_bot(
     command: DeleteLineBotCommand,
     oauth2_provider: OAuth2Provider,

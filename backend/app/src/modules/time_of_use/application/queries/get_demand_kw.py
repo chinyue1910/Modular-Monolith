@@ -23,7 +23,7 @@ class GetDemandKwQuery(Query[list[DemandKwDto]]):
     )
 
 
-@time_of_use_module.add(GetDemandKwQuery)
+@time_of_use_module.add_query_handler(GetDemandKwQuery)
 async def get_demand_kw(
     query: GetDemandKwQuery,
     plant_repository: PlantRepository,
@@ -67,7 +67,7 @@ async def get_demand_kw(
     )
 
     # 逐分能量（kWh）
-    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)
+    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)  # pyright: ignore[reportUnknownMemberType]
 
     # 每分鐘歸屬的 block 起點
     idx: pd.Index[pd.Timestamp] = df_min.index
@@ -80,10 +80,10 @@ async def get_demand_kw(
     block_start = pd.to_datetime(idx.map(lambda ts: floor_to_15min(ts)))
     # 每個 block 的結束時刻（用來判帶別）
     block_end = block_start + pd.Timedelta(minutes=15)
-    kW_block_series = e_min.groupby(block_end).sum().astype(float) * 4.0
+    kW_block_series = e_min.groupby(block_end).sum().astype(float) * 4.0  # pyright: ignore[reportUnknownMemberType]
 
     # 剔除不可用窗口（使用 coverage_th 參數而不是硬編碼）
-    usable_count = df_min["usable_for_demand"].groupby(block_end).sum()
+    usable_count = df_min["usable_for_demand"].groupby(block_end).sum()  # pyright: ignore[reportUnknownMemberType]
     coverage = usable_count / 15.0
     ok_block = coverage >= query.coverage_th
     kW_block_series = kW_block_series.where(ok_block)

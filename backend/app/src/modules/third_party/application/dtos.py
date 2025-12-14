@@ -1,6 +1,8 @@
 from dataclasses import dataclass
-from src.seedwork.domain.value_objects import GenericUUID
 from datetime import datetime
+
+from src.seedwork.domain.value_objects import GenericUUID
+
 from ..domain.value_object import RichMenuType
 
 

@@ -22,7 +22,7 @@ class CreateNodeCommand(Command):
             raise ApplicationException(detail="至少需要關聯一個節點。", status_code=400)
 
 
-@iot_infra_module.add(CreateNodeCommand)
+@iot_infra_module.add_command_handler(CreateNodeCommand)
 async def create_node(
     command: CreateNodeCommand,
     node_repository: NodeRepository,

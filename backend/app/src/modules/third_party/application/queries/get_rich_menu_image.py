@@ -17,7 +17,7 @@ class GetRichMenuImageQuery(Query[FileObject]):
     rich_menu_id: GenericUUID = field(metadata={"description": "The ID of the rich menu"})
 
 
-@third_party_module.add(GetRichMenuImageQuery)
+@third_party_module.add_query_handler(GetRichMenuImageQuery)
 async def get_rich_menu_image(
     query: GetRichMenuImageQuery,
     oauth2_provider: OAuth2Provider,

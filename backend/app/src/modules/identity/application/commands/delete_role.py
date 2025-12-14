@@ -15,7 +15,7 @@ class DeleteRoleCommand(Command):
     role_id: GenericUUID = field(metadata={"description": "The ID of the role to delete"})
 
 
-@identity_module.add(DeleteRoleCommand)
+@identity_module.add_command_handler(DeleteRoleCommand)
 async def delete_role(
     command: DeleteRoleCommand,
     user_repository: UserRepository,

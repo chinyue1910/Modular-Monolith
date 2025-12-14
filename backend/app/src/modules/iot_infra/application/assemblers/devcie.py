@@ -14,10 +14,10 @@ class DeviceAssembler:
         sensor_tag_repository: SensorTagRepository,
         sensor_tag_assembler: SensorTagAssembler,
     ):
-        self._node_repository = node_repository
-        self._plant_repository = plant_repository
-        self._sensor_tag_repository = sensor_tag_repository
-        self._sensor_tag_assembler = sensor_tag_assembler
+        self._node_repository: NodeRepository = node_repository
+        self._plant_repository: PlantRepository = plant_repository
+        self._sensor_tag_repository: SensorTagRepository = sensor_tag_repository
+        self._sensor_tag_assembler: SensorTagAssembler = sensor_tag_assembler
 
     async def to_dto(self, node: Node) -> DeviceDto:
         if node.device_type is None:
@@ -31,7 +31,7 @@ class DeviceAssembler:
                 exclude={"parent_id", "sensor_tag_ids", "node_ids", "creator", "timestamp"}
             ),
             device_type=node.device_type,
-            plant_name=plant.name,  # type: ignore
+            plant_name=plant.name if plant else None,
             sensor_tags=[
                 await self._sensor_tag_assembler.to_dto(sensor_tag) for sensor_tag in sensor_tags
             ],

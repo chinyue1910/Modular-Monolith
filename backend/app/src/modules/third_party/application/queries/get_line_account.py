@@ -16,7 +16,7 @@ class GetLineAccountQuery(Query[LineAccountDTO]):
     line_account_id: GenericUUID = field(metadata={"description": "The ID of the Line account"})
 
 
-@third_party_module.add(GetLineAccountQuery)
+@third_party_module.add_query_handler(GetLineAccountQuery)
 async def get_line_account(
     query: GetLineAccountQuery,
     oauth2_provider: OAuth2Provider,

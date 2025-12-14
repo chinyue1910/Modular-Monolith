@@ -21,7 +21,7 @@ class LineBot(Base, TimestampMixin, OperationMixin):
     channel_name: Mapped[str] = mapped_column(nullable=False)
     channel_secret: Mapped[str] = mapped_column(nullable=False)
     channel_access_token: Mapped[str] = mapped_column(nullable=False)
-    verified_at: Mapped[datetime | None]
+    verified_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
     plants: Mapped[list["Plant"]] = relationship(
         back_populates="line_bots", secondary="plant_line_bots"

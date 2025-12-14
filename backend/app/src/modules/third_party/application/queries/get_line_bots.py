@@ -13,7 +13,7 @@ from ..assemblers import LineBotAssembler
 class GetLineBotsQuery(Query[list[LineBotDTO]]): ...
 
 
-@third_party_module.add(GetLineBotsQuery)
+@third_party_module.add_query_handler(GetLineBotsQuery)
 async def get_line_bots(
     pagination: PaginationQuery | None,
     line_bot_repository: LineBotRepository,

@@ -28,7 +28,7 @@ class UpdateRoleCommand(Command):
     )
 
 
-@identity_module.add(UpdateRoleCommand)
+@identity_module.add_command_handler(UpdateRoleCommand)
 async def update_role(
     command: UpdateRoleCommand,
     user_repository: UserRepository,

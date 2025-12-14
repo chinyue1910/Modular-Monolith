@@ -6,3 +6,12 @@ from .sqlalchmey import (
     SqlAlchemySensorTagRepository,
     SqlAlchemyScadaModuleRepository,
 )
+
+__all__ = [
+    "SqlAlchemyPlantRepository",
+    "SqlAlchemyGatewayRepository",
+    "SqlAlchemyScadaRepository",
+    "SqlAlchemyNodeRepository",
+    "SqlAlchemySensorTagRepository",
+    "SqlAlchemyScadaModuleRepository",
+]

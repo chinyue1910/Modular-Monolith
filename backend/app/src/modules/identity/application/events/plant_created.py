@@ -6,7 +6,7 @@ from src.modules.shared.domain.value_objects import PermissionMessage
 from ...domain.repositories import RoleRepository, UserRepository
 
 
-@identity_module.add(PlantCreatedEvent)
+@identity_module.add_domain_event_handler(PlantCreatedEvent)
 async def plant_created(
     event: PlantCreatedEvent,
     user_repository: UserRepository,

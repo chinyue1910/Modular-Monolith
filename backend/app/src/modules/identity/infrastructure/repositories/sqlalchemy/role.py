@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import select
 
@@ -18,7 +18,7 @@ from ...models import User as UserModel
 
 
 class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleEntity, RoleModel]):
-    orm_model = RoleModel
+    orm_model: type[RoleModel] = RoleModel
 
     @overload
     async def get_by_creator_id(
@@ -32,6 +32,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
     ) -> tuple[int, list[RoleEntity]]:
         raise NotImplementedError()
 
+    @override
     async def get_by_creator_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[RoleEntity] | tuple[int, list[RoleEntity]]:
@@ -44,6 +45,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[RoleEntity]:
         stmt = select(RoleModel).where(
             RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True)
@@ -51,6 +53,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: RoleEntity) -> RoleModel:
         stmt = select(PlantModel).where(
             PlantModel.id.in_([plant.id for plant in entity.scope.plants])
@@ -70,6 +73,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
             scadas=scadas,
         )
 
+    @override
     async def _model_to_entity(self, model: RoleModel) -> RoleEntity:
         return RoleEntity(
             id=GenericUUID(model.id.hex),

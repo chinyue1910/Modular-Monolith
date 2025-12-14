@@ -11,10 +11,12 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteScadaCommand(Command):
-    scada_id: GenericUUID = field(metadata={"description": "The ID of the SCADA system to be deleted"})
+    scada_id: GenericUUID = field(
+        metadata={"description": "The ID of the SCADA system to be deleted"}
+    )
 
 
-@iot_infra_module.add(DeleteScadaCommand)
+@iot_infra_module.add_command_handler(DeleteScadaCommand)
 async def delete_scada(
     command: DeleteScadaCommand,
     scada_repository: ScadaRepository,

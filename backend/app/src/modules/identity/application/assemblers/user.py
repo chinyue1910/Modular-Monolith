@@ -1,6 +1,6 @@
 from ...domain.entities import User
 from ...domain.repositories import RoleRepository, UserRepository
-from ..dtos import UserDto, PlantDto
+from ..dtos import PlantDto, UserDto
 from .role import RoleAssembler
 
 
@@ -11,9 +11,9 @@ class UserAssembler:
         user_repository: UserRepository,
         role_assembler: RoleAssembler,
     ):
-        self._role_repository = role_repository
-        self._user_repository = user_repository
-        self._role_assembler = role_assembler
+        self._role_repository: RoleRepository = role_repository
+        self._user_repository: UserRepository = user_repository
+        self._role_assembler: RoleAssembler = role_assembler
 
     async def to_dto(self, user: User) -> UserDto:
         roles = await self._role_repository.get_by_ids(user.role_ids)

@@ -20,7 +20,7 @@ class UpdateLineAccountCommand(Command):
     )
 
 
-@third_party_module.add(UpdateLineAccountCommand)
+@third_party_module.add_command_handler(UpdateLineAccountCommand)
 async def update_line_account(
     command: UpdateLineAccountCommand,
     oauth2_provider: OAuth2Provider,

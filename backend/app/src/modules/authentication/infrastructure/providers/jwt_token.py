@@ -1,7 +1,7 @@
 import secrets
-from datetime import datetime, timedelta
-from typing import Any, override, cast
 from collections.abc import Callable
+from datetime import datetime, timedelta
+from typing import Any, cast, override
 
 import jwt
 from jwt import InvalidTokenError
@@ -9,7 +9,6 @@ from jwt import InvalidTokenError
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...application.providers import TokenProvider
-
 
 jwt_encode = cast(Callable[[dict[str, Any], str, str], str], jwt.encode)
 jwt_decode = cast(Callable[[str, str, list[str]], dict[str, Any]], jwt.decode)

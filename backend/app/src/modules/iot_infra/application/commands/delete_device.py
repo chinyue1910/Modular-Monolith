@@ -14,7 +14,7 @@ class DeleteDeviceCommand(Command):
     device_id: GenericUUID = field(metadata={"description": "The ID of the device to be deleted"})
 
 
-@iot_infra_module.add(DeleteDeviceCommand)
+@iot_infra_module.add_command_handler(DeleteDeviceCommand)
 async def delete_device(
     command: DeleteDeviceCommand,
     node_repository: NodeRepository,

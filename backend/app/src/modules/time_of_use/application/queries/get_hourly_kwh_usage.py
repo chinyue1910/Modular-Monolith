@@ -20,7 +20,7 @@ class GethourlyKwhUsageQuery(Query[list[HourlyKwhUsageDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.add(GethourlyKwhUsageQuery)
+@time_of_use_module.add_query_handler(GethourlyKwhUsageQuery)
 async def get_hourly_kwh_usage(
     query: GethourlyKwhUsageQuery,
     plant_repository: PlantRepository,
@@ -64,7 +64,7 @@ async def get_hourly_kwh_usage(
     )
 
     # 逐分用電(kWh/min)
-    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)
+    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)  # pyright: ignore[reportUnknownMemberType]
 
     # 每小時電費（曲線用）
     kwh_hourly = e_min.resample("1h", label="right", closed="right").sum().astype(float)

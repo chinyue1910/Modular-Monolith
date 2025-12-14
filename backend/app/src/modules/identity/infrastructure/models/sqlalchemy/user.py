@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey
+from sqlalchemy import Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import (
@@ -25,11 +25,11 @@ class User(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     account: Mapped[str] = mapped_column(unique=True, nullable=False)
     password: Mapped[str] = mapped_column(nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
-    ip: Mapped[str | None]
+    ip: Mapped[str | None] = mapped_column()
     email: Mapped[str] = mapped_column(nullable=False)
     two_factor: Mapped[str] = mapped_column(nullable=False)
     alarm_level: Mapped[AlarmLevel | None] = mapped_column(Enum(AlarmLevel), default=None)
-    verified_at: Mapped[datetime | None]
+    verified_at: Mapped[datetime | None] = mapped_column()
 
     roles: Mapped[list["Role"]] = relationship(
         back_populates="users", secondary="user_roles", passive_deletes=True

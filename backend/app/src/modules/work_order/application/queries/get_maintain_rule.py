@@ -14,7 +14,7 @@ class GetMaintainRuleQuery(Query[MaintainRuleDto]):
     maintain_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
 
 
-@work_order_module.add(GetMaintainRuleQuery)
+@work_order_module.add_query_handler(GetMaintainRuleQuery)
 async def get_maintain_rule(
     query: GetMaintainRuleQuery,
     oauth2_provider: OAuth2Provider,

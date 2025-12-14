@@ -36,7 +36,7 @@ class UpdatePlantCommand(Command):
             raise ApplicationException("Latitude must be between -90 and 90 degrees.", 400)
 
 
-@iot_infra_module.add(UpdatePlantCommand)
+@iot_infra_module.add_command_handler(UpdatePlantCommand)
 async def update_plant(
     command: UpdatePlantCommand,
     plant_repository: PlantRepository,

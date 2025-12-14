@@ -1,5 +1,6 @@
 from dataclasses import asdict
 from datetime import date
+from typing import override
 from sqlalchemy import select
 
 from ...models import TimeOfUse as TimeOfUseModel
@@ -15,8 +16,9 @@ from ....domain.repositories import TimeOfUseRepository
 class SqlAlchemyTimeOfUseRepository(
     TimeOfUseRepository, SqlAlchemyGenericRepository[TimeOfUseEntity, TimeOfUseModel]
 ):
-    orm_model = TimeOfUseModel
+    orm_model: type[TimeOfUseModel] = TimeOfUseModel
 
+    @override
     async def get_by_tariff_id(self, tariff_id: GenericUUID) -> TimeOfUseEntity | None:
         stmt = select(TimeOfUseModel).where(
             TimeOfUseModel.config["tariffs"].op("@>")([{"id": str(tariff_id)}])
@@ -24,11 +26,13 @@ class SqlAlchemyTimeOfUseRepository(
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
+    @override
     async def get_by_start_date(self, start_date: date) -> TimeOfUseEntity | None:
         stmt = select(TimeOfUseModel).where(TimeOfUseModel.start_date <= start_date)
         instance = self._session.scalars(stmt).first()
         return await self._get_entity(instance) if instance else None
 
+    @override
     async def _entity_to_model(self, entity: TimeOfUseEntity) -> TimeOfUseModel:
         return TimeOfUseModel(
             version=entity.version,
@@ -42,6 +46,7 @@ class SqlAlchemyTimeOfUseRepository(
             },
         )
 
+    @override
     async def _model_to_entity(self, model: TimeOfUseModel) -> TimeOfUseEntity:
         return TimeOfUseEntity(
             id=GenericUUID(model.id.hex),

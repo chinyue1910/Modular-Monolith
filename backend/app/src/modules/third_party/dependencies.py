@@ -8,14 +8,19 @@ from .domain.repositories import LineBotRepository, UserRepository
 from .domain.services import AccessPolicyService
 from .infrastructure.providers import LineBotSDKProvider
 from .infrastructure.repositories import SqlAlchemyLineBotRepository, SqlAlchemyUserRepository
-from src.seedwork.infrastructure.database import SessionDep
+from src.seedwork.infrastructure.database import get_session
+from sqlalchemy.orm import Session
 
 
-async def get_line_bot_repository(session: SessionDep) -> SqlAlchemyLineBotRepository:
+async def get_line_bot_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyLineBotRepository:
     return SqlAlchemyLineBotRepository(session)
 
 
-async def get_user_repository(session: SessionDep) -> SqlAlchemyUserRepository:
+async def get_user_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyUserRepository:
     return SqlAlchemyUserRepository(session)
 
 

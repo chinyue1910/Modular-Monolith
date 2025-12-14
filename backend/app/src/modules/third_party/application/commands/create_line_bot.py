@@ -21,7 +21,7 @@ class CreateLineBotCommand(Command):
     )
 
 
-@third_party_module.add(CreateLineBotCommand)
+@third_party_module.add_command_handler(CreateLineBotCommand)
 async def create_line_bot(
     command: CreateLineBotCommand,
     oauth2_provider: OAuth2Provider,

@@ -1,12 +1,12 @@
 from ...domain.entities import SensorTag
-from ...domain.repositories import PlantRepository, GatewayRepository
+from ...domain.repositories import GatewayRepository, PlantRepository
 from ..dtos import SensorTagDto
 
 
 class SensorTagAssembler:
     def __init__(self, plant_repository: PlantRepository, gateway_repository: GatewayRepository):
-        self._plant_repository = plant_repository
-        self._gateway_repository = gateway_repository
+        self._plant_repository: PlantRepository = plant_repository
+        self._gateway_repository: GatewayRepository = gateway_repository
 
     async def to_dto(self, sensor_tag: SensorTag) -> SensorTagDto:
         if not sensor_tag.plant_uid:

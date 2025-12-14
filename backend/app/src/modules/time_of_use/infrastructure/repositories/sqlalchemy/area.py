@@ -1,4 +1,5 @@
 from datetime import date
+from typing import override
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import aliased
@@ -19,8 +20,9 @@ from ....domain.value_objects import EnergyCumulativeDataPoint
 
 
 class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaEntity, NodeModel]):
-    orm_model = NodeModel
+    orm_model: type[NodeModel] = NodeModel
 
+    @override
     async def get_by_ids(
         self, entity_ids: list[GenericUUID], skip_filter: bool = False
     ) -> list[AreaEntity]:
@@ -39,6 +41,7 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
         )
         return [await self._get_entity(instance) for instance in self._session.scalars(stmt).all()]
 
+    @override
     async def get_minute_data_by_sensor_tags(
         self, sensor_tag_ids: list[GenericUUID], dates: list[date]
     ) -> list[EnergyCumulativeDataPoint]:
@@ -53,6 +56,7 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
             if result.value is not None
         ]
 
+    @override
     async def _entity_to_model(self, entity: AreaEntity) -> NodeModel:
         stmt = select(NodeModel).where(NodeModel.id == entity.id)
         model = self._session.scalar(stmt)
@@ -60,6 +64,7 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
         return model
 
+    @override
     async def _model_to_entity(self, model: NodeModel) -> AreaEntity:
         return AreaEntity(
             id=GenericUUID(model.id.hex),

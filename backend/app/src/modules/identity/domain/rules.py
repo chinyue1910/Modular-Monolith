@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import override
 
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
@@ -13,6 +14,7 @@ class UserMustBeDescendantOfCurrentUserRule(BusinessRule):
         metadata={"description": "List of descendant user IDs of the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.user_id not in self.descendants_ids
 
@@ -26,5 +28,6 @@ class RoleMustBeCreatedByCurrentUserRule(BusinessRule):
         metadata={"description": "List of role IDs created by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.role_id not in self.created_role_ids

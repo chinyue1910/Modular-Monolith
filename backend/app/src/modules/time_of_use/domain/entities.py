@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from typing import Any
 
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
@@ -15,7 +16,7 @@ class Tariff(Entity):
     demand_rate: DemandRateConfig = field(metadata={"description": "需量費率配置"})
 
     @staticmethod
-    def load_config(currency: str, setting: dict) -> "Tariff":
+    def load_config(currency: str, setting: dict[str, Any]) -> "Tariff":
         return Tariff(
             id=GenericUUID(setting["id"]),
             name=setting["name"],
@@ -52,7 +53,7 @@ class TimeOfUse(AggregateRoot):
         start_date: date,
         summer_start: date,
         summer_end: date,
-        config: dict,
+        config: dict[str, Any],
     ) -> "TimeOfUse":
         return TimeOfUse(
             version=version,

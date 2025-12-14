@@ -22,7 +22,7 @@ class GetHourlyFeePredictQuery(Query[list[HourlyFeePredictDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.add(GetHourlyFeePredictQuery)
+@time_of_use_module.add_query_handler(GetHourlyFeePredictQuery)
 async def get_hourly_fee_predict(
     query: GetHourlyFeePredictQuery,
     time_of_use_repository: TimeOfUseRepository,
@@ -74,7 +74,7 @@ async def get_hourly_fee_predict(
 
     # 逐分單價(TWD/kWh)
     clock = TariffClock(time_of_use)
-    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0).astype(float)
+    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0).astype(float)  # pyright: ignore[reportUnknownMemberType]
     rate = build_minutely_rate_series(clock, pd.DatetimeIndex(df_min.index), tariff)
 
     # 每小時電費（曲線用）

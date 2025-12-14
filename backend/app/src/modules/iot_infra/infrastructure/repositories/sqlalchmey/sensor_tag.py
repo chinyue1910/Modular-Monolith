@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import select
 
@@ -25,7 +25,7 @@ from ...models import (
 class SqlAlchemySensorTagRepository(
     SensorTagRepository, SqlAlchemyGenericRepository[SensorTagEntity, SensorTagModel]
 ):
-    orm_model = SensorTagModel
+    orm_model: type[SensorTagModel] = SensorTagModel
 
     @overload
     async def get_by_plant_uid(
@@ -40,6 +40,7 @@ class SqlAlchemySensorTagRepository(
         self, plant_uid: str, page: int = 1, size: int = 10
     ) -> tuple[int, list[SensorTagEntity]]: ...
 
+    @override
     async def get_by_plant_uid(
         self, plant_uid: str, page: int | None = None, size: int | None = None
     ) -> list[SensorTagEntity] | tuple[int, list[SensorTagEntity]]:
@@ -62,6 +63,7 @@ class SqlAlchemySensorTagRepository(
         self, user_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[SensorTagEntity]]: ...
 
+    @override
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[SensorTagEntity] | tuple[int, list[SensorTagEntity]]:
@@ -82,19 +84,23 @@ class SqlAlchemySensorTagRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_by_topic(self, topic: str) -> SensorTagEntity | None:
         stmt = select(SensorTagModel).where(SensorTagModel.topic == topic)
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
+    @override
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[SensorTagEntity]:
         stmt = select(SensorTagModel).where(SensorTagModel.plant.has(PlantModel.id == plant_id))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:
         return SensorTagModel(**entity.to_dict(exclude={"timestamp"}))
 
+    @override
     async def _model_to_entity(self, model: SensorTagModel) -> SensorTagEntity:
         return SensorTagEntity(
             id=GenericUUID(model.id.hex),

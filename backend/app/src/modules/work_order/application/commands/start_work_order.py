@@ -15,7 +15,7 @@ class StartWorkOrderCommand(Command):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
-@work_order_module.add(StartWorkOrderCommand)
+@work_order_module.add_command_handler(StartWorkOrderCommand)
 async def start_work_order(
     command: StartWorkOrderCommand,
     access_policy_service: AccessPolicyService,

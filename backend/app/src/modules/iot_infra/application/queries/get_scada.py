@@ -12,10 +12,12 @@ from ..assemblers import ScadaAssembler
 
 @dataclass
 class GetScadaQuery(Query[ScadaDto]):
-    scada_id: GenericUUID = field(metadata={"description": "The ID of the SCADA system to retrieve"})
+    scada_id: GenericUUID = field(
+        metadata={"description": "The ID of the SCADA system to retrieve"}
+    )
 
 
-@iot_infra_module.add(GetScadaQuery)
+@iot_infra_module.add_query_handler(GetScadaQuery)
 async def get_scada(
     query: GetScadaQuery,
     oauth2_provider: OAuth2Provider,

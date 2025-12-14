@@ -41,7 +41,7 @@ class GetPlantDraftMaintainRulesQuery(Query[list[MaintainRuleDto]]):
             raise ValueError("start_date and end_date should be both provided or both None")
 
 
-@work_order_module.add(GetPlantDraftMaintainRulesQuery)
+@work_order_module.add_query_handler(GetPlantDraftMaintainRulesQuery)
 async def get_plant_draft_maintain_rules(
     query: GetPlantDraftMaintainRulesQuery,
     pagination: PaginationQuery | None,
@@ -52,7 +52,7 @@ async def get_plant_draft_maintain_rules(
 ) -> list[MaintainRuleDto] | tuple[int, list[MaintainRuleDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
-        await access_policy_service.can_access_plant(
+        _ = await access_policy_service.can_access_plant(
             plant_id=query.plant_id, current_user_id=current_user.id
         )
 

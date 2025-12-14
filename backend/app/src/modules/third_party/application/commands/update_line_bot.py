@@ -24,7 +24,7 @@ class UpdateLineBotCommand(Command):
     )
 
 
-@third_party_module.add(UpdateLineBotCommand)
+@third_party_module.add_command_handler(UpdateLineBotCommand)
 async def update_line_bot(
     command: UpdateLineBotCommand,
     oauth2_provider: OAuth2Provider,

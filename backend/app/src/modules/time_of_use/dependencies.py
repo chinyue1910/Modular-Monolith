@@ -9,18 +9,25 @@ from .infrastructure.repositories import (
     SqlAlchemyPlantRepository,
     SqlAlchemyAreaRepository,
 )
-from src.seedwork.infrastructure.database import SessionDep
+from src.seedwork.infrastructure.database import get_session
+from sqlalchemy.orm import Session
 
 
-async def get_time_of_use_repository(session: SessionDep) -> SqlAlchemyTimeOfUseRepository:
+async def get_time_of_use_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyTimeOfUseRepository:
     return SqlAlchemyTimeOfUseRepository(session)
 
 
-async def get_plant_repository(session: SessionDep) -> SqlAlchemyPlantRepository:
+async def get_plant_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyPlantRepository:
     return SqlAlchemyPlantRepository(session)
 
 
-async def get_area_repository(session: SessionDep) -> SqlAlchemyAreaRepository:
+async def get_area_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyAreaRepository:
     return SqlAlchemyAreaRepository(session)
 
 

@@ -22,8 +22,8 @@ class TariffClock:
         time_of_use: TimeOfUse,
         sunday_policy: Literal["weekday", "saturday", "offpeak_all_day"] = "saturday",
     ):
-        self.time_of_use = time_of_use
-        self.sunday_policy = sunday_policy
+        self.time_of_use: TimeOfUse = time_of_use
+        self.sunday_policy: Literal["weekday", "saturday", "offpeak_all_day"] = sunday_policy
 
     def season_for(self, dt: datetime) -> Literal["summer", "non_summer"]:
         dt = now_taipei(dt)
@@ -74,6 +74,8 @@ class TariffClock:
                 pcfg = dcfg.weekday
             case "saturday":
                 pcfg = dcfg.saturday
+            case "sunday":
+                pass
 
         if pcfg is None:
             fallback: Literal["saturday", "weekday"] = (
@@ -81,7 +83,7 @@ class TariffClock:
                 if (daytype == "sunday" and self.sunday_policy == "saturday")
                 else "weekday"
             )
-            pcfg: PeriodConfig | None = getattr(dcfg, fallback, None)
+            pcfg = getattr(dcfg, fallback, None)
             if pcfg is None:
                 raise ValueError(f"No period config found for daytype '{daytype}'.")
 
@@ -137,8 +139,6 @@ class TariffClock:
                 return erd.shoulder.amount
             case "off_peak":
                 return erd.off_peak.amount
-            case _:
-                return 0
 
     def daily_schedule(
         self,
@@ -166,6 +166,8 @@ class TariffClock:
                 pcfg = dcfg.weekday
             case "saturday":
                 pcfg = dcfg.saturday
+            case "sunday":
+                pass
 
         if pcfg is None:
             fallback: Literal["saturday", "weekday"] = (
@@ -173,7 +175,7 @@ class TariffClock:
                 if (daytype == "sunday" and self.sunday_policy == "saturday")
                 else "weekday"
             )
-            pcfg: PeriodConfig | None = getattr(dcfg, fallback, None)
+            pcfg = getattr(dcfg, fallback, None)
             if pcfg is None:
                 raise ValueError(f"No period config found for daytype '{daytype}'.")
 
@@ -230,13 +232,13 @@ def regularize_minutely_with_flags(
     bad_kwh = int(df[kwh_col].isna().sum()) if kwh_col in df.columns else 0
 
     if strict_drop and (bad_ts > 0 or bad_kwh > 0):
-        df = df.dropna(subset=[ts_col, kwh_col])
+        df = df.dropna(subset=[ts_col, kwh_col])  # pyright: ignore[reportUnknownMemberType]
         if df.empty:
             raise ValueError(
                 "All data rows are invalid after dropping bad timestamps or kWh values."
             )
     else:
-        df = df.dropna(subset=[ts_col, kwh_col])
+        df = df.dropna(subset=[ts_col, kwh_col])  # pyright: ignore[reportUnknownMemberType]
 
     df = df.sort_values(by=ts_col).drop_duplicates(subset=[ts_col], keep="last")
     df[kwh_col] = df[kwh_col].astype(float)
@@ -278,8 +280,8 @@ def regularize_minutely_with_flags(
     # ---------------- 6) 標籤 + 缺口長度 + 可用性 ----------------
     is_exact = idx_min.isin(raw.index)
 
-    raw_ts = pd.DatetimeIndex(raw.index).tz_convert("Asia/Taipei").view(np.int64)
-    minute_ts = idx_min.tz_convert("Asia/Taipei").view(np.int64)
+    raw_ts = pd.DatetimeIndex(raw.index).tz_convert("Asia/Taipei").to_numpy(np.int64)
+    minute_ts = idx_min.tz_convert("Asia/Taipei").to_numpy(np.int64)
     pos = np.searchsorted(raw_ts, minute_ts, side="right")
     left_idx = pos - 1
     right_idx = pos
@@ -325,9 +327,9 @@ def regularize_minutely_with_flags(
     )
 
     # ---------------- 7) 能量守恆統計（QC） ----------------
-    delta_raw = minute_cum_raw.diff().fillna(0.0).astype(float)
+    delta_raw = minute_cum_raw.diff().fillna(0.0).astype(float)  # pyright: ignore[reportUnknownMemberType]
     neg_removed = float((-delta_raw[delta_raw < 0]).sum())  # 在單調化前理論上的負差
-    delta = minute_cum.diff().fillna(0.0).clip(lower=0.0).astype(float)
+    delta = minute_cum.diff().fillna(0.0).clip(lower=0.0).astype(float)  # pyright: ignore[reportUnknownMemberType]
     energy_span = float(minute_cum.iloc[-1] - minute_cum.iloc[0])
     balance_err = float(delta.sum() - energy_span)
 

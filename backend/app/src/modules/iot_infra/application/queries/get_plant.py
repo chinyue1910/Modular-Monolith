@@ -15,7 +15,7 @@ class GetPlantQuery(Query[PlantDto]):
     plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to retrieve"})
 
 
-@iot_infra_module.add(GetPlantQuery)
+@iot_infra_module.add_query_handler(GetPlantQuery)
 async def get_plant(
     query: GetPlantQuery,
     plant_assembler: PlantAssembler,

@@ -8,8 +8,8 @@ from .rules import UserMustBeDescendantOfCurrentUserRule, RoleMustBeCreatedByCur
 
 class AccessPolicyService(DomainService):
     def __init__(self, user_repository: UserRepository, role_repository: RoleRepository):
-        self._user_repository = user_repository
-        self._role_repository = role_repository
+        self._user_repository: UserRepository = user_repository
+        self._role_repository: RoleRepository = role_repository
 
     async def can_access_user(self, user_id: GenericUUID, current_user_id: GenericUUID) -> User:
         descendants = await self._user_repository.get_descendants(

@@ -6,7 +6,7 @@ from src.modules.shared.application.providers import CacheProvider, NotifyProvid
 from src.modules.shared.domain.value_objects import PermissionMessage
 
 
-@identity_module.add(RoleDeletedEvent)
+@identity_module.add_domain_event_handler(RoleDeletedEvent)
 async def role_deleted(
     event: RoleDeletedEvent,
     user_repository: UserRepository,

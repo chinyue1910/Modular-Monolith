@@ -12,10 +12,12 @@ from ..dtos import SensorTagDto
 
 @dataclass
 class GetSensorTagQuery(Query[SensorTagDto]):
-    sensor_tag_id: GenericUUID = field(metadata={"description": "The ID of the sensor_tag to retrieve"})
+    sensor_tag_id: GenericUUID = field(
+        metadata={"description": "The ID of the sensor_tag to retrieve"}
+    )
 
 
-@iot_infra_module.add(GetSensorTagQuery)
+@iot_infra_module.add_query_handler(GetSensorTagQuery)
 async def get_sensor_tag(
     query: GetSensorTagQuery,
     oauth2_provider: OAuth2Provider,

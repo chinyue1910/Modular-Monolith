@@ -108,13 +108,12 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def upload_image(self) -> GenericUUID:
+    def upload_image(self, image_id: GenericUUID) -> None:
         self.check_rule(
             UndispatchedWorkOrderCannotBeModifiedRule(
                 dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
             )
         )
-        image_id = GenericUUID.next_id()
         event = WorkOrderImageUploadedEvent(
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
@@ -124,7 +123,6 @@ class WorkOrder(EventSourced):
         )
         self.register_event(event)
         self.apply(event)
-        return image_id
 
     def start(self, remark: str | None = None):
         self.check_rule(

@@ -1,5 +1,5 @@
 from ipaddress import IPv4Address
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
@@ -7,7 +7,6 @@ from sqlalchemy.orm import aliased
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
-from src.seedwork.infrastructure.database import SoftDeleteMixin
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import User as UserEntity
@@ -18,13 +17,14 @@ from ...models import User as UserModel
 
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
-    orm_model = UserModel
+    orm_model: type[UserModel] = UserModel
 
+    @override
     async def get_by_account(self, account: str, skip_filter: bool = False) -> UserEntity | None:
         stmt = (
             select(UserModel)
             .where(UserModel.account == account)
-            .execution_options(skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin))
+            .execution_options(skip_filter=skip_filter)
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
@@ -49,6 +49,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         include_self: bool = False,
     ) -> tuple[int, list[UserEntity]]: ...
 
+    @override
     async def get_descendants(
         self,
         user_id: GenericUUID,
@@ -63,9 +64,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         recursive = select(UserModel).join(cte, UserModel.created_by_id == cte.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
-        stmt = select(cte).execution_options(
-            skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin)
-        )
+        stmt = select(cte).execution_options(skip_filter=skip_filter)
 
         if not include_self:
             stmt = stmt.where(cte.id != user_id)
@@ -77,16 +76,19 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_by_role_id(self, role_id: GenericUUID) -> list[UserEntity]:
         stmt = select(UserModel).where(UserModel.roles.any(RoleModel.id == role_id))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_by_creator_id(self, user_id: GenericUUID) -> list[UserEntity]:
         stmt = select(UserModel).where(UserModel.created_by_id == user_id)
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[UserEntity]:
         stmt = (
             select(UserModel)
@@ -96,6 +98,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_ancestors(
         self, user_id: GenericUUID, skip_filter: bool = False, include_self: bool = False
     ) -> list[UserEntity]:
@@ -103,9 +106,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         recursive = select(UserModel).join(cte, UserModel.id == cte.c.created_by_id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
-        stmt = select(cte).execution_options(
-            skip_filter=skip_filter and issubclass(UserModel, SoftDeleteMixin)
-        )
+        stmt = select(cte).execution_options(skip_filter=skip_filter)
 
         if not include_self:
             stmt = stmt.where(cte.id != user_id)
@@ -113,6 +114,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
@@ -124,6 +126,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
             roles=roles,
         )
 
+    @override
     async def _model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
             id=GenericUUID(model.id.hex),

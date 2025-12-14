@@ -24,12 +24,12 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     plant_uid: Mapped[str] = mapped_column(unique=True, nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
-    country: Mapped[str | None]
-    state: Mapped[str | None]
-    city: Mapped[str | None]
-    address: Mapped[str | None]
-    longitude: Mapped[float | None]
-    latitude: Mapped[float | None]
+    country: Mapped[str | None] = mapped_column(nullable=True)
+    state: Mapped[str | None] = mapped_column(nullable=True)
+    city: Mapped[str | None] = mapped_column(nullable=True)
+    address: Mapped[str | None] = mapped_column(nullable=True)
+    longitude: Mapped[float | None] = mapped_column(nullable=True)
+    latitude: Mapped[float | None] = mapped_column(nullable=True)
 
     roles: Mapped[list["Role"]] = relationship(back_populates="plants", secondary="role_plants")
     nodes: Mapped[list["Node"]] = relationship(

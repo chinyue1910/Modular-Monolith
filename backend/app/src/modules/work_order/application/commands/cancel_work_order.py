@@ -15,7 +15,7 @@ class CancelWorkOrderCommand(Command):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
-@work_order_module.add(CancelWorkOrderCommand)
+@work_order_module.add_command_handler(CancelWorkOrderCommand)
 async def cancel_work_order(
     command: CancelWorkOrderCommand,
     access_policy_service: AccessPolicyService,

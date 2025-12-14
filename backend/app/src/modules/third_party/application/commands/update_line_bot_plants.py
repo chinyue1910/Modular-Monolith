@@ -18,7 +18,7 @@ class UpdateLineBotPlantsCommand(Command):
     )
 
 
-@third_party_module.add(UpdateLineBotPlantsCommand)
+@third_party_module.add_command_handler(UpdateLineBotPlantsCommand)
 async def update_line_bot_plants(
     command: UpdateLineBotPlantsCommand,
     oauth2_provider: OAuth2Provider,

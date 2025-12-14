@@ -27,30 +27,43 @@ from .infrastructure.repositories import (
     SqlAlchemyScadaRepository,
     SqlAlchemySensorTagRepository,
 )
-from src.seedwork.infrastructure.database import SessionDep
+from src.seedwork.infrastructure.database import get_session
+from sqlalchemy.orm import Session
 
 
-async def get_gateway_repository(session: SessionDep) -> SqlAlchemyGatewayRepository:
+async def get_gateway_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyGatewayRepository:
     return SqlAlchemyGatewayRepository(session)
 
 
-async def get_node_repository(session: SessionDep) -> SqlAlchemyNodeRepository:
+async def get_node_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyNodeRepository:
     return SqlAlchemyNodeRepository(session)
 
 
-async def get_plant_repository(session: SessionDep) -> SqlAlchemyPlantRepository:
+async def get_plant_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyPlantRepository:
     return SqlAlchemyPlantRepository(session)
 
 
-async def get_scada_repository(session: SessionDep) -> SqlAlchemyScadaRepository:
+async def get_scada_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyScadaRepository:
     return SqlAlchemyScadaRepository(session)
 
 
-async def get_scada_module_repository(session: SessionDep) -> SqlAlchemyScadaModuleRepository:
+async def get_scada_module_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyScadaModuleRepository:
     return SqlAlchemyScadaModuleRepository(session)
 
 
-async def get_sensor_tag_repository(session: SessionDep) -> SqlAlchemySensorTagRepository:
+async def get_sensor_tag_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemySensorTagRepository:
     return SqlAlchemySensorTagRepository(session)
 
 

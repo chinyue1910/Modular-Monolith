@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class Node(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
-    device_type: Mapped[str | None]
+    device_type: Mapped[str | None] = mapped_column(nullable=True)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="nodes")
@@ -29,7 +29,9 @@ class Node(Base, TimestampMixin, OperationMixin):
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Node.created_by_id")
 
-    __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_node_name_plant_id"),)
+    __table_args__: tuple[UniqueConstraint] = (
+        UniqueConstraint("name", "plant_id", name="uq_node_name_plant_id"),
+    )
 
     @property
     def plant_name(self) -> str | None:

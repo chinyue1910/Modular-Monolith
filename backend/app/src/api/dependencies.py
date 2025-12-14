@@ -2,15 +2,16 @@ from ipaddress import IPv4Address
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.authentication.dependencies import OAuth2ProviderDep
 from src.modules.shared.dependencies import CacheProviderDep
 from src.seedwork.application.queries import PaginationQuery
-from src.seedwork.infrastructure.database import SessionDep
 from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure.database import get_session
 
-from .infrastructure import LineBotWebhookProcessor, DependencyProvider, Application
+from .infrastructure import Application, DependencyProvider, LineBotWebhookProcessor
 
 PaginationQueryDep = Annotated[PaginationQuery, Depends()]
 
@@ -52,7 +53,7 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
         dependency_provider: DependencyProviderDep,
         oauth2_provider: OAuth2ProviderDep,
         cache_provider: CacheProviderDep,
-        session: SessionDep,
+        session: Annotated[Session, Depends(get_session)],
     ):
         dependency_provider.add_dependency(OAuth2Provider, oauth2_provider)
 
@@ -97,7 +98,9 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
     return dependency
 
 
-def get_event_bus(request: Request, session: SessionDep) -> Application:
+def get_event_bus(
+    request: Request, session: Annotated[Session, Depends(get_session)]
+) -> Application:
     application: Application = request.app.container.application
     application.set_request_session(session)
     return application

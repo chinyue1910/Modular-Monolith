@@ -18,7 +18,7 @@ class GetPlantScadasQuery(Query[list[ScadaDto]]):
     )
 
 
-@iot_infra_module.add(GetPlantScadasQuery)
+@iot_infra_module.add_query_handler(GetPlantScadasQuery)
 async def get_plant_scadas(
     query: GetPlantScadasQuery,
     pagination: PaginationQuery | None,
@@ -29,7 +29,7 @@ async def get_plant_scadas(
 ) -> list[ScadaDto] | tuple[int, list[ScadaDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
-        await access_policy_service.can_access_plant(
+        _ = await access_policy_service.can_access_plant(
             plant_id=query.plant_id, current_user_id=current_user.id
         )
     if pagination is None:

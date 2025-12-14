@@ -19,7 +19,7 @@ class UpdateRichMenuCommand(Command):
     rich_menu_type: RichMenuType = field(metadata={"description": "The type of the rich menu"})
 
 
-@third_party_module.add(UpdateRichMenuCommand)
+@third_party_module.add_command_handler(UpdateRichMenuCommand)
 async def update_rich_menu(
     command: UpdateRichMenuCommand,
     line_bot_repository: LineBotRepository,

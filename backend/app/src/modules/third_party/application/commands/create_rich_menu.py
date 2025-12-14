@@ -19,7 +19,7 @@ class CreateRichMenuCommand(Command):
     )
 
 
-@third_party_module.add(CreateRichMenuCommand)
+@third_party_module.add_command_handler(CreateRichMenuCommand)
 async def create_rich_menu(
     command: CreateRichMenuCommand,
     line_bot_repository: LineBotRepository,
@@ -38,7 +38,7 @@ async def create_rich_menu(
     rich_menu_id = await line_bot_api_provider.create_rich_menu(
         line_bot=line_bot, rich_menu_setting=command.rich_menu_setting
     )
-    line_bot.create_rich_menu(
+    _ = line_bot.create_rich_menu(
         rich_menu_id=rich_menu_id, rich_menu_setting=command.rich_menu_setting
     )
     await line_bot_repository.persist(line_bot)

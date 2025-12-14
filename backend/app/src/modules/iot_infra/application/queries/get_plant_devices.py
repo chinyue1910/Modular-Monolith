@@ -18,7 +18,7 @@ class GetPlantDevicesQuery(Query[list[DeviceDto]]):
     )
 
 
-@iot_infra_module.add(GetPlantDevicesQuery)
+@iot_infra_module.add_query_handler(GetPlantDevicesQuery)
 async def get_plant_devices(
     query: GetPlantDevicesQuery,
     pagination: PaginationQuery | None,
@@ -29,7 +29,7 @@ async def get_plant_devices(
 ) -> list[DeviceDto] | tuple[int, list[DeviceDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
-        await access_policy_service.can_access_plant(
+        _ = await access_policy_service.can_access_plant(
             plant_id=query.plant_id, current_user_id=current_user.id
         )
 

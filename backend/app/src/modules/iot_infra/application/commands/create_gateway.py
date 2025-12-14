@@ -19,7 +19,7 @@ class CreateGatewayCommand(Command):
     topic: str = field(metadata={"description": "The MQTT topic associated with the gateway"})
 
 
-@iot_infra_module.add(CreateGatewayCommand)
+@iot_infra_module.add_command_handler(CreateGatewayCommand)
 async def create_gateway(
     command: CreateGatewayCommand,
     plant_repository: PlantRepository,
@@ -32,7 +32,7 @@ async def create_gateway(
     plant = await plant_repository.get_by_plant_uid(mqtt_topic.plant_uid)
     if plant is None:
         raise ApplicationException("指定的案場不存在", 400)
-    await access_policy_service.can_access_plant(plant.id, current_user.id)
+    _ = await access_policy_service.can_access_plant(plant.id, current_user.id)
 
     if gateway := await gateway_repository.get_by_client_id(command.client_id):
         await gateway_repository.persist(gateway)

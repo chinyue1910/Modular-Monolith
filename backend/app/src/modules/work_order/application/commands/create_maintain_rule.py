@@ -52,7 +52,7 @@ class CreateMaintainRuleCommand(Command):
                 pass
 
 
-@work_order_module.add(CreateMaintainRuleCommand)
+@work_order_module.add_command_handler(CreateMaintainRuleCommand)
 async def create_maintain_rule(
     command: CreateMaintainRuleCommand,
     access_policy_service: AccessPolicyService,
@@ -60,7 +60,7 @@ async def create_maintain_rule(
     maintain_rule_repository: MaintainRuleRepository,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
-    await access_policy_service.can_access_device(
+    _ = await access_policy_service.can_access_device(
         device_id=command.device_id, current_user_id=current_user.id
     )
     maintain_rule = MaintainRule.create(

@@ -2,18 +2,24 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from .application.assemblers import UserAssembler, RoleAssembler, PermissionAssembler
+from src.seedwork.infrastructure.database import get_session
+from sqlalchemy.orm import Session
+
+from .application.assemblers import PermissionAssembler, RoleAssembler, UserAssembler
 from .domain.repositories import RoleRepository, UserRepository
 from .domain.services import AccessPolicyService
 from .infrastructure.repositories import SqlAlchemyRoleRepository, SqlAlchemyUserRepository
-from src.seedwork.infrastructure.database import SessionDep
 
 
-async def get_user_repository(session: SessionDep) -> SqlAlchemyUserRepository:
+async def get_user_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyUserRepository:
     return SqlAlchemyUserRepository(session)
 
 
-async def get_role_repository(session: SessionDep) -> SqlAlchemyRoleRepository:
+async def get_role_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyRoleRepository:
     return SqlAlchemyRoleRepository(session)
 
 

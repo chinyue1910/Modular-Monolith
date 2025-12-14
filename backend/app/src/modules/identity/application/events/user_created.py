@@ -7,7 +7,7 @@ from src.modules.shared.application.providers import EmailProvider
 from ...domain.events import UserCreatedEvent
 
 
-@identity_module.add(UserCreatedEvent)
+@identity_module.add_domain_event_handler(UserCreatedEvent)
 async def user_created(
     event: UserCreatedEvent, otp_provider: OtpProvider, email_provider: EmailProvider
 ):

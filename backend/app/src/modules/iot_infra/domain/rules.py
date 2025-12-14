@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import override
 
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
@@ -13,6 +14,7 @@ class PlantMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of plant IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.plant_id not in self.plant_ids
 
@@ -26,6 +28,7 @@ class GatewayMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of gateway IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.gateway_id not in self.gateway_ids
 
@@ -41,6 +44,7 @@ class SensorTagMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of sensor_tag IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.sensor_tag_id not in self.sensor_tag_ids
 
@@ -54,6 +58,7 @@ class ScadaMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of SCADA IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.scada_id not in self.scada_ids
 
@@ -67,6 +72,7 @@ class NodeMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of node IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.node_id not in self.node_ids
 
@@ -79,6 +85,7 @@ class OnlyGroupNodeCanHaveChildNodesRule(BusinessRule):
         metadata={"description": "Indicates whether the node is a group node"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return not self.is_group_node
 
@@ -91,6 +98,7 @@ class OnlyDeviceNodeCanHaveSensorTagsRule(BusinessRule):
         metadata={"description": "Indicates whether the node is a device node"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return not self.is_device_node
 
@@ -103,5 +111,6 @@ class OnlyDeviceNodeCanChangeDeviceTypeRule(BusinessRule):
         metadata={"description": "Indicates whether the node is a device node"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return not self.is_device_node

@@ -14,7 +14,7 @@ class SetFollowerRichMenuCommand(Command):
     user_id: str = field(metadata={"description": "The user ID of the Line account"})
 
 
-@third_party_module.add(SetFollowerRichMenuCommand)
+@third_party_module.add_command_handler(SetFollowerRichMenuCommand)
 async def set_follower_rich_menu(
     command: SetFollowerRichMenuCommand,
     line_bot_api_provider: LineBotAPIProvider,

@@ -14,9 +14,9 @@ class MaintainRuleAssembler:
         work_order_repository: WorkOrderRepository,
         work_order_assembler: WorkOrderAssembler,
     ):
-        self._maintain_rule_repository = maintain_rule_repository
-        self._work_order_repository = work_order_repository
-        self._work_order_assembler = work_order_assembler
+        self._maintain_rule_repository: MaintainRuleRepository = maintain_rule_repository
+        self._work_order_repository: WorkOrderRepository = work_order_repository
+        self._work_order_assembler: WorkOrderAssembler = work_order_assembler
 
     async def to_dto(self, maintain_rule: MaintainRule) -> MaintainRuleDto:
         work_orders = await self._work_order_repository.get_by_ids(maintain_rule.work_order_ids)

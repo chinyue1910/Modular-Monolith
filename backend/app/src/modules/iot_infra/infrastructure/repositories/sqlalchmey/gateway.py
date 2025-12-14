@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import select
 
@@ -28,7 +28,7 @@ from ...models import (
 class SqlAlchemyGatewayRepository(
     GatewayRepository, SqlAlchemyGenericRepository[GatewayEntity, GatewayModel]
 ):
-    orm_model = GatewayModel
+    orm_model: type[GatewayModel] = GatewayModel
 
     @overload
     async def get_by_plant_id(
@@ -40,6 +40,7 @@ class SqlAlchemyGatewayRepository(
         self, plant_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[GatewayEntity]]: ...
 
+    @override
     async def get_by_plant_id(
         self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[GatewayEntity] | tuple[int, list[GatewayEntity]]:
@@ -62,6 +63,7 @@ class SqlAlchemyGatewayRepository(
         self, user_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[GatewayEntity]]: ...
 
+    @override
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[GatewayEntity] | tuple[int, list[GatewayEntity]]:
@@ -82,12 +84,14 @@ class SqlAlchemyGatewayRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def get_by_client_id(self, client_id: str) -> GatewayEntity | None:
         stmt = select(GatewayModel).where(GatewayModel.client_id == client_id)
         instance = self._session.scalar(stmt)
 
         return await self._get_entity(instance) if instance else None
 
+    @override
     async def _entity_to_model(self, entity: GatewayEntity) -> GatewayModel:
         stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
         sensor_tags = self._session.scalars(stmt).all()
@@ -96,6 +100,7 @@ class SqlAlchemyGatewayRepository(
             **entity.to_dict(exclude={"sensor_tag_ids", "timestamp"}), sensor_tags=sensor_tags
         )
 
+    @override
     async def _model_to_entity(self, model: GatewayModel) -> GatewayEntity:
         return GatewayEntity(
             id=GenericUUID(model.id.hex),

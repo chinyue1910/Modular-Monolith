@@ -9,7 +9,7 @@ from .rules import LineBotMustBeAccessibleByCurrentUserRule
 
 class AccessPolicyService(DomainService):
     def __init__(self, line_bot_repository: LineBotRepository):
-        self._line_bot_repository = line_bot_repository
+        self._line_bot_repository: LineBotRepository = line_bot_repository
 
     async def can_access_line_bot(
         self, line_bot_id: GenericUUID, current_user_id: GenericUUID

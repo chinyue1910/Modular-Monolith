@@ -25,7 +25,7 @@ class CreateRoleCommand(Command):
     )
 
 
-@identity_module.add(CreateRoleCommand)
+@identity_module.add_command_handler(CreateRoleCommand)
 async def create_role(
     command: CreateRoleCommand,
     role_repository: RoleRepository,

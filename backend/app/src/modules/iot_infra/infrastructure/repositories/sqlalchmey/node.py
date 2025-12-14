@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
@@ -27,8 +27,9 @@ from ...models import SensorTag as SensorTagModel
 
 
 class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeEntity, NodeModel]):
-    orm_model = NodeModel
+    orm_model: type[NodeModel] = NodeModel
 
+    @override
     async def get_ancestors(
         self, node_id: GenericUUID, include_self: bool = False
     ) -> list[NodeEntity]:
@@ -54,6 +55,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         self, plant_id: GenericUUID | None, device_type: str, page: int = 1, size: int = 10
     ) -> tuple[int, list[NodeEntity]]: ...
 
+    @override
     async def get_by_plant_id_with_device_type(
         self,
         plant_id: GenericUUID | None,
@@ -97,6 +99,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         self, plant_id: GenericUUID, only_device_node: bool = False, page: int = 1, size: int = 10
     ) -> tuple[int, list[NodeEntity]]: ...
 
+    @override
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
@@ -130,6 +133,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         self, user_id: GenericUUID, only_device_node: bool = False, page: int = 1, size: int = 10
     ) -> tuple[int, list[NodeEntity]]: ...
 
+    @override
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
@@ -157,6 +161,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: NodeEntity) -> NodeModel:
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
@@ -172,6 +177,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             sensor_tags=sensor_tags,
         )
 
+    @override
     async def _model_to_entity(self, model: NodeModel) -> NodeEntity:
         return NodeEntity(
             id=GenericUUID(model.id.hex),

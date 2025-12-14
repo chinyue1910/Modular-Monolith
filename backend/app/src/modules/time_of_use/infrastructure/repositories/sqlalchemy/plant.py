@@ -1,3 +1,4 @@
+from typing import override
 from sqlalchemy import select, and_
 
 from src.modules.iot_infra.infrastructure.models import (
@@ -18,8 +19,9 @@ from ....domain.repositories import PlantRepository
 class SqlAlchemyPlantRepository(
     PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
 ):
-    orm_model = PlantModel
+    orm_model: type[PlantModel] = PlantModel
 
+    @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[PlantEntity]:
         stmt = select(PlantModel).where(
             PlantModel.roles.any(
@@ -30,6 +32,7 @@ class SqlAlchemyPlantRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: PlantEntity) -> PlantModel:
         stmt = select(PlantModel).where(PlantModel.id == entity.id)
         model = self._session.scalar(stmt)
@@ -37,6 +40,7 @@ class SqlAlchemyPlantRepository(
             raise EntityNotFoundException(repository=self, entity_id=entity.id)
         return model
 
+    @override
     async def _model_to_entity(self, model: PlantModel) -> PlantEntity:
         return PlantEntity(
             id=GenericUUID(model.id.hex),

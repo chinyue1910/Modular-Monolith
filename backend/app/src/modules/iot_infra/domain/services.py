@@ -28,11 +28,11 @@ class AccessPolicyService(DomainService):
         scada_repository: ScadaRepository,
         node_repository: NodeRepository,
     ):
-        self._plant_repository = plant_repository
-        self._gateway_repository = gateway_repository
-        self._sensor_tag_repository = sensor_tag_repository
-        self._scada_repository = scada_repository
-        self._node_repository = node_repository
+        self._plant_repository: PlantRepository = plant_repository
+        self._gateway_repository: GatewayRepository = gateway_repository
+        self._sensor_tag_repository: SensorTagRepository = sensor_tag_repository
+        self._scada_repository: ScadaRepository = scada_repository
+        self._node_repository: NodeRepository = node_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)

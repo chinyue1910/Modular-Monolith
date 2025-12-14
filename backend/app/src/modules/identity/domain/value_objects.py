@@ -1,10 +1,10 @@
+import re
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
 from src.seedwork.domain.value_objects import ValueObject
-import re
 
 if TYPE_CHECKING:
     from .entities import Plant, Scada

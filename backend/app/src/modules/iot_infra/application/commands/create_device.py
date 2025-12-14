@@ -37,7 +37,7 @@ class CreateDeviceCommand(Command):
                 )
 
 
-@iot_infra_module.add(CreateDeviceCommand)
+@iot_infra_module.add_command_handler(CreateDeviceCommand)
 async def create_device(
     command: CreateDeviceCommand,
     node_repository: NodeRepository,

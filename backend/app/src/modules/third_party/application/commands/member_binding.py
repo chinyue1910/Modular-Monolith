@@ -16,7 +16,7 @@ class MemberBindingCommand(Command):
     base_url: str = field(metadata={"description": "The base URL for reply"})
 
 
-@third_party_module.add(MemberBindingCommand)
+@third_party_module.add_command_handler(MemberBindingCommand)
 async def member_binding(
     command: MemberBindingCommand,
     line_bot_api_provider: LineBotAPIProvider,

@@ -17,7 +17,7 @@ class CreateSensorTagCommand(Command):
     topic: str = field(metadata={"description": "The MQTT topic associated with the sensor_tag"})
 
 
-@iot_infra_module.add(CreateSensorTagCommand)
+@iot_infra_module.add_command_handler(CreateSensorTagCommand)
 async def create_sensor_tag(
     command: CreateSensorTagCommand,
     plant_repository: PlantRepository,
@@ -31,7 +31,7 @@ async def create_sensor_tag(
     plant = await plant_repository.get_by_plant_uid(mqtt_topic.plant_uid)
     if plant is None:
         raise ApplicationException("指定的案場不存在", 400)
-    await access_policy_service.can_access_plant(plant.id, current_user.id)
+    _ = await access_policy_service.can_access_plant(plant.id, current_user.id)
 
     gateway = await gateway_repository.get_by_client_id(command.client_id)
     if gateway is None:

@@ -15,7 +15,7 @@ class CompleteWorkOrderCommand(Command):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
-@work_order_module.add(CompleteWorkOrderCommand)
+@work_order_module.add_command_handler(CompleteWorkOrderCommand)
 async def complete_work_order(
     command: CompleteWorkOrderCommand,
     access_policy_service: AccessPolicyService,

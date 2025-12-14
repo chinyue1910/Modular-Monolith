@@ -19,7 +19,7 @@ class UpdateNodeCommand(Command):
     )
 
 
-@iot_infra_module.add(UpdateNodeCommand)
+@iot_infra_module.add_command_handler(UpdateNodeCommand)
 async def update_node(
     command: UpdateNodeCommand,
     node_repository: NodeRepository,

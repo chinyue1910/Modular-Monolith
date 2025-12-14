@@ -15,7 +15,7 @@ class ReplyIntroductionCommand(Command):
     host: str = field(metadata={"description": "The host URL for static resources"})
 
 
-@third_party_module.add(ReplyIntroductionCommand)
+@third_party_module.add_command_handler(ReplyIntroductionCommand)
 async def reply_introduction(
     command: ReplyIntroductionCommand,
     line_bot_api_provider: LineBotAPIProvider,

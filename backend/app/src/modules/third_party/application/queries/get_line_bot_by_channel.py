@@ -14,7 +14,7 @@ class GetLineBotByChannelQuery(Query[LineBotDTO]):
     channel_id: str = field(metadata={"description": "The channel ID of the Line Bot"})
 
 
-@third_party_module.add(GetLineBotByChannelQuery)
+@third_party_module.add_query_handler(GetLineBotByChannelQuery)
 async def get_line_bot_by_channel(
     query: GetLineBotByChannelQuery,
     line_bot_repository: LineBotRepository,

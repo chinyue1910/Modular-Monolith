@@ -17,7 +17,7 @@ class DeletePlantCommand(Command):
     plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to be deleted"})
 
 
-@iot_infra_module.add(DeletePlantCommand)
+@iot_infra_module.add_command_handler(DeletePlantCommand)
 async def delete_plant(
     command: DeletePlantCommand,
     plant_repository: PlantRepository,

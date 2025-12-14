@@ -21,7 +21,7 @@ class CreateScadaCommand(Command):
     path: str = field(metadata={"description": "The path of the SCADA system"})
 
 
-@iot_infra_module.add(CreateScadaCommand)
+@iot_infra_module.add_command_handler(CreateScadaCommand)
 async def create_scada(
     command: CreateScadaCommand,
     scada_repository: ScadaRepository,
@@ -29,11 +29,11 @@ async def create_scada(
     oauth2_provider: OAuth2Provider,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
-    await access_policy_service.can_access_plant(command.plant_id, current_user.id)
+    plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
 
     scada = Scada.create(
         name=command.name,
-        plant_id=command.plant_id,
+        plant_id=plant.id,
         page=command.page,
         path=command.path,
         active=command.active,

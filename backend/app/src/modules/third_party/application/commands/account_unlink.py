@@ -17,7 +17,7 @@ class AccountUnlinkCommand(Command):
     )
 
 
-@third_party_module.add(AccountUnlinkCommand)
+@third_party_module.add_command_handler(AccountUnlinkCommand)
 async def account_unlink(
     command: AccountUnlinkCommand,
     oauth2_provider: OAuth2Provider,

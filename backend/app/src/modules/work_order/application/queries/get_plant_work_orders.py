@@ -19,7 +19,7 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
     end_date: date | None = field(default=None, metadata={"description": "結束日期"})
 
 
-@work_order_module.add(GetPlantWorkOrdersQuery)
+@work_order_module.add_query_handler(GetPlantWorkOrdersQuery)
 async def get_plant_work_orders(
     query: GetPlantWorkOrdersQuery,
     pagination: PaginationQuery | None,
@@ -30,7 +30,7 @@ async def get_plant_work_orders(
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
-        await access_policy_service.can_access_plant(
+        _ = await access_policy_service.can_access_plant(
             plant_id=query.plant_id, current_user_id=current_user.id
         )
 

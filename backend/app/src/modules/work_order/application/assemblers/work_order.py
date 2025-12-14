@@ -7,8 +7,8 @@ class WorkOrderAssembler:
     def __init__(
         self, maintain_rule_repository: MaintainRuleRepository, plant_repository: PlantRepository
     ):
-        self._maintain_rule_repository = maintain_rule_repository
-        self._plant_repository = plant_repository
+        self._maintain_rule_repository: MaintainRuleRepository = maintain_rule_repository
+        self._plant_repository: PlantRepository = plant_repository
 
     async def to_dto(self, work_order: WorkOrder) -> WorkOrderDto:
         maintain_rule = await self._maintain_rule_repository.get_by_work_order_id(work_order.id)

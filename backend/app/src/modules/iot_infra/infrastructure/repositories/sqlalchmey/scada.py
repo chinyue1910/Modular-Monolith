@@ -1,4 +1,4 @@
-from typing import overload
+from typing import overload, override
 
 from sqlalchemy import select
 
@@ -23,7 +23,7 @@ from ...models import Scada as ScadaModel
 class SqlAlchemyScadaRepository(
     ScadaRepository, SqlAlchemyGenericRepository[ScadaEntity, ScadaModel]
 ):
-    orm_model = ScadaModel
+    orm_model: type[ScadaModel] = ScadaModel
 
     @overload
     async def get_by_plant_id(
@@ -35,6 +35,7 @@ class SqlAlchemyScadaRepository(
         self, plant_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[ScadaEntity]]: ...
 
+    @override
     async def get_by_plant_id(
         self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
@@ -57,6 +58,7 @@ class SqlAlchemyScadaRepository(
         self, user_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[ScadaEntity]]: ...
 
+    @override
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
@@ -77,6 +79,7 @@ class SqlAlchemyScadaRepository(
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
+    @override
     async def _entity_to_model(self, entity: ScadaEntity) -> ScadaModel:
         return ScadaModel(
             **entity.to_dict(exclude={"route", "creator", "timestamp"}),
@@ -84,6 +87,7 @@ class SqlAlchemyScadaRepository(
             path=entity.route.path,
         )
 
+    @override
     async def _model_to_entity(self, model: ScadaModel) -> ScadaEntity:
         return ScadaEntity(
             id=GenericUUID(model.id.hex),

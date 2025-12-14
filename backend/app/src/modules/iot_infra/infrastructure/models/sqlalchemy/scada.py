@@ -30,7 +30,9 @@ class Scada(Base, TimestampMixin, OperationMixin):
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Scada.created_by_id")
 
-    __table_args__ = (UniqueConstraint("name", "plant_id", name="uq_scada_name_plant_id"),)
+    __table_args__: tuple[UniqueConstraint] = (
+        UniqueConstraint("name", "plant_id", name="uq_scada_name_plant_id"),
+    )
 
     @property
     def creator(self) -> str | None:
