@@ -62,6 +62,7 @@ class MaintainRule(EventSourced):
     )
     recurrence_rule: RecurrenceRule | None = field(metadata={"description": "重複規則"})
     end_rule: EndRule | None = field(metadata={"description": "結束規則"})
+    is_deleted: bool = field(default=False, metadata={"description": "是否已刪除"})
     work_order_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "關聯工單 ID 列表"}
     )
@@ -157,6 +158,40 @@ class MaintainRule(EventSourced):
 
         return maintain_rule
 
+    def revoke(self, current_user_id: GenericUUID):
+        self.check_rule(
+            MaintainRuleCanOnlyBeRevokedByCreatorRule(
+                maintain_rule=self, current_user_id=current_user_id
+            )
+        )
+        self.check_rule(OnlyUnderReviewMaintainRuleCanBeRevokedRule(maintain_rule=self))
+        event = MaintainRuleRevokedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleRevokedEvent.__name__,
+            version=self._version + 1,
+            revoked_by_id=current_user_id,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def resubmit(self, current_user_id: GenericUUID):
+        self.check_rule(
+            MaintainRuleCanOnlyBeResubmittedByCreatorRule(
+                maintain_rule=self, current_user_id=current_user_id
+            )
+        )
+        self.check_rule(OnlyDraftMaintainRuleCanBeResubmittedRule(maintain_rule=self))
+        event = MaintainRuleResubmittedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleResubmittedEvent.__name__,
+            version=self._version + 1,
+            resubmitted_by_id=current_user_id,
+        )
+        self.register_event(event)
+        self.apply(event)
+
     def update(
         self,
         title: str,
@@ -222,30 +257,13 @@ class MaintainRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def revoke(self, current_user_id: GenericUUID):
-        self.check_rule(
-            MaintainRuleCanOnlyBeRevokedByCreatorRule(
-                maintain_rule=self, current_user_id=current_user_id
-            )
-        )
-        self.check_rule(OnlyUnderReviewMaintainRuleCanBeRevokedRule(status=self.status))
-        event = MaintainRuleRevokedEvent(
-            aggregate_id=self.id,
-            aggregate_type=MaintainRule.__name__,
-            event_type=MaintainRuleRevokedEvent.__name__,
-            version=self._version + 1,
-            revoked_by_id=current_user_id,
-        )
-        self.register_event(event)
-        self.apply(event)
-
     def delete(self, current_user_id: GenericUUID):
         self.check_rule(
             MaintainRuleCanOnlyBeDeletedByCreatorRule(
                 maintain_rule=self, current_user_id=current_user_id
             )
         )
-        self.check_rule(OnlyUnderReviewMaintainRuleCanBeDeletedRule(status=self.status))
+        self.check_rule(OnlyDraftMaintainRuleCanBeDeletedRule(maintain_rule=self))
         event = MaintainRuleDeletedEvent(
             aggregate_id=self.id,
             aggregate_type=MaintainRule.__name__,
@@ -282,6 +300,10 @@ class MaintainRule(EventSourced):
                         created_by_id=event.payload["created_by_id"],
                     )
                 )
+            case MaintainRuleRevokedEvent.__name__:
+                self._when_maintain_rule_revoked()
+            case MaintainRuleResubmittedEvent.__name__:
+                self._when_maintain_rule_resubmitted()
             case MaintainRuleUpdatedEvent.__name__:
                 self._when_maintain_rule_updated(
                     MaintainRuleUpdatedEvent(
@@ -303,10 +325,8 @@ class MaintainRule(EventSourced):
                         updated_by_id=event.payload["updated_by_id"],
                     )
                 )
-            case MaintainRuleRevokedEvent.__name__:
-                self._when_maintain_rule_revoked()
-            case MaintainRuleResubmittedEvent.__name__:
-                self._when_maintain_rule_resubmitted()
+            case MaintainRuleDeletedEvent.__name__:
+                self._when_maintain_rule_deleted()
             case MaintainRuleApprovedEvent.__name__:
                 self._when_maintain_rule_approved(
                     MaintainRuleApprovedEvent(
@@ -358,6 +378,12 @@ class MaintainRule(EventSourced):
             case _:
                 pass
 
+    def _when_maintain_rule_revoked(self):
+        self.status = MaintainRuleStatus.draft
+
+    def _when_maintain_rule_resubmitted(self):
+        self.status = MaintainRuleStatus.under_review
+
     def _when_maintain_rule_updated(self, event: MaintainRuleUpdatedEvent):
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
         self.start_time = event.start_time
@@ -392,11 +418,8 @@ class MaintainRule(EventSourced):
                 case _:
                     pass
 
-    def _when_maintain_rule_revoked(self):
-        self.status = MaintainRuleStatus.draft
-
-    def _when_maintain_rule_resubmitted(self):
-        self.status = MaintainRuleStatus.under_review
+    def _when_maintain_rule_deleted(self):
+        self.is_deleted = True
 
     def _when_maintain_rule_approved(self, event: MaintainRuleApprovedEvent):
         self.status = MaintainRuleStatus.approved

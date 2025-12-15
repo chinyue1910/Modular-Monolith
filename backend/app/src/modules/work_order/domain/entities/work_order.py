@@ -93,11 +93,7 @@ class WorkOrder(EventSourced):
         expect_completed_time: datetime | None,
         remark: str | None = None,
     ):
-        self.check_rule(
-            UndispatchedWorkOrderCannotBeModifiedRule(
-                dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
-            )
-        )
+        self.check_rule(UndispatchedWorkOrderCannotBeModifiedRule(work_order=self))
         event = WorkOrderAssignedEvent(
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
@@ -111,11 +107,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def upload_image(self, image_id: GenericUUID) -> None:
-        self.check_rule(
-            UndispatchedWorkOrderCannotBeModifiedRule(
-                dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
-            )
-        )
+        self.check_rule(UndispatchedWorkOrderCannotBeModifiedRule(work_order=self))
         event = WorkOrderImageUploadedEvent(
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
@@ -127,11 +119,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def start(self, remark: str | None = None):
-        self.check_rule(
-            UndispatchedWorkOrderCannotBeModifiedRule(
-                dispatched_time=self.process_life_cycle.dispatch_time, status=self.status
-            )
-        )
+        self.check_rule(UndispatchedWorkOrderCannotBeModifiedRule(work_order=self))
         self.check_rule(
             WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(
                 assignee=self.assignee,

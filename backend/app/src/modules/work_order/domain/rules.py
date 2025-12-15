@@ -79,8 +79,8 @@ class UndispatchedWorkOrderCannotBeModifiedRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return (
-            self.work_order.process_life_cycle.dispatched_time > datetime.now()
-            or self.work_order.status != WorkOrderStatus.pending
+            self.work_order.process_life_cycle.dispatch_time > datetime.now()
+            and self.work_order.status != WorkOrderStatus.pending
         )
 
 
@@ -117,7 +117,7 @@ class OnlyInProgresWorkOrderCanBeCancelledRule(BusinessRule):
 
     @override
     def is_broken(self) -> bool:
-        return self.status != WorkOrderStatus.in_progress
+        return self.work_order.status != WorkOrderStatus.in_progress
 
 
 @dataclass(kw_only=True)
