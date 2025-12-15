@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import datetime
+from typing import override
 from dateutil.relativedelta import relativedelta
 from abc import ABC, abstractmethod
 from enum import StrEnum
@@ -120,6 +121,7 @@ class IntervalDaysRule(RecurrenceRule):
         object.__setattr__(self, "period", period)
         object.__setattr__(self, "unit", unit)
 
+    @override
     def should_trigger(
         self,
         last_triggered: datetime,
@@ -137,8 +139,6 @@ class IntervalDaysRule(RecurrenceRule):
                 delta = relativedelta(months=3 * self.period)
             case IntervalUnit.years:
                 delta = relativedelta(years=self.period)
-            case _:
-                raise ValueError("Invalid interval unit")
 
         next_triggered = last_triggered + delta
         return current_time >= next_triggered
@@ -152,6 +152,7 @@ class RunningHoursRule(RecurrenceRule):
         super().__init__(type=RecurrenceType.running_hours)
         object.__setattr__(self, "hours", hours)
 
+    @override
     def should_trigger(
         self,
         last_triggered: datetime,
@@ -180,6 +181,7 @@ class TimesEndRule(EndRule):
         super().__init__(type=EndRuleType.times)
         object.__setattr__(self, "times", times)
 
+    @override
     def is_finished(self, occurrences: int) -> bool:
         return occurrences >= self.times
 
@@ -192,5 +194,6 @@ class UntilEndRule(EndRule):
         super().__init__(type=EndRuleType.until)
         object.__setattr__(self, "end_time", end_time)
 
+    @override
     def is_finished(self, occurrences: int) -> bool:
         return datetime.now() >= self.end_time
