@@ -14,6 +14,7 @@ from ..events import (
     MaintainRuleRevokedEvent,
     MaintainRuleDeletedEvent,
     MaintainRuleUpdatedEvent,
+    MaintainRuleExceptionCreatedEvent,
 )
 from ..rules import (
     MaintainRuleCanOnlyBeRevokedByCreatorRule,
@@ -39,9 +40,11 @@ from ..value_objects import (
     TimesEndRule,
     TriggerLifeCycle,
     UntilEndRule,
+    WorkOrderInfo,
 )
 from .creator import Creator
 from .device import Device
+from .maintain_rule_exception import MaintainRuleException
 
 
 @final
@@ -52,8 +55,8 @@ class MaintainRule(EventSourced):
         default=MaintainRuleStatus.under_review, metadata={"description": "維護規則狀態"}
     )
     info: MaintainRuleInfo = field(metadata={"description": "維護規則資訊"})
-    start_time: datetime = field(metadata={"description": "開始時間"})
-    dispatch_time: time = field(metadata={"description": "派工時間"})
+    start_at: datetime = field(metadata={"description": "開始時間"})
+    dispatch_at: time = field(metadata={"description": "派工時間"})
     review_life_cycle: ReviewLifeCycle = field(
         default_factory=ReviewLifeCycle, metadata={"description": "審核生命週期"}
     )
@@ -66,6 +69,9 @@ class MaintainRule(EventSourced):
     work_order_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "關聯工單 ID 列表"}
     )
+    maintain_rule_exceptions: list[MaintainRuleException] = field(
+        default_factory=list, metadata={"description": "關聯維護規則異常列表"}
+    )
     creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
@@ -76,7 +82,7 @@ class MaintainRule(EventSourced):
         if self.status in {MaintainRuleStatus.approved, MaintainRuleStatus.cancelled}:
             return False
 
-        return self.start_time < datetime.now()
+        return self.start_at < datetime.now()
 
     @property
     def is_finished(self) -> bool:
@@ -99,8 +105,8 @@ class MaintainRule(EventSourced):
         device_id: GenericUUID,
         title: str,
         info: str,
-        start_time: datetime,
-        dispatch_time: time,
+        start_at: datetime,
+        dispatch_at: time,
         current_user_id: GenericUUID,
         remark: str | None = None,
         recurrence_type: RecurrenceType | None = None,
@@ -113,8 +119,8 @@ class MaintainRule(EventSourced):
             id=GenericUUID.next_id(),
             device=Device(id=device_id),
             info=MaintainRuleInfo(title=title, info=info, remark=remark),
-            start_time=start_time,
-            dispatch_time=dispatch_time,
+            start_at=start_at,
+            dispatch_at=dispatch_at,
             recurrence_rule=(
                 IntervalDaysRule(period=recurrence_period, unit=recurrence_unit)
                 if recurrence_type == RecurrenceType.interval_days
@@ -129,7 +135,7 @@ class MaintainRule(EventSourced):
                 TimesEndRule(times=end_rule_value)
                 if end_rule_type == EndRuleType.times and isinstance(end_rule_value, int)
                 else (
-                    UntilEndRule(end_time=end_rule_value)
+                    UntilEndRule(end_at=end_rule_value)
                     if end_rule_type == EndRuleType.until and isinstance(end_rule_value, datetime)
                     else None
                 )
@@ -143,8 +149,8 @@ class MaintainRule(EventSourced):
             device_id=device_id,
             title=title,
             info=info,
-            start_time=start_time,
-            dispatch_time=dispatch_time,
+            start_at=start_at,
+            dispatch_at=dispatch_at,
             remark=remark,
             recurrence_type=recurrence_type,
             recurrence_period=recurrence_period,
@@ -157,6 +163,28 @@ class MaintainRule(EventSourced):
         maintain_rule.apply(event)
 
         return maintain_rule
+
+    def add_exception(
+        self,
+        recurrence_at: datetime,
+        info: str,
+        device_id: GenericUUID,
+        dispatch_at: datetime,
+        remark: str | None = None,
+    ):
+        event = MaintainRuleExceptionCreatedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleExceptionCreatedEvent.__name__,
+            version=self._version + 1,
+            recurrence_at=recurrence_at,
+            info=info,
+            remark=remark,
+            device_id=device_id,
+            dispatch_at=dispatch_at,
+        )
+        self.register_event(event)
+        self.apply(event)
 
     def revoke(self, current_user_id: GenericUUID):
         self.check_rule(
@@ -196,8 +224,8 @@ class MaintainRule(EventSourced):
         self,
         title: str,
         info: str,
-        start_time: datetime,
-        dispatch_time: time,
+        start_at: datetime,
+        dispatch_at: time,
         current_user_id: GenericUUID,
         remark: str | None = None,
         recurrence_period: int | None = None,
@@ -245,8 +273,8 @@ class MaintainRule(EventSourced):
             version=self._version + 1,
             title=title,
             info=info,
-            start_time=start_time,
-            dispatch_time=dispatch_time,
+            start_at=start_at,
+            dispatch_at=dispatch_at,
             remark=remark,
             recurrence_period=recurrence_period,
             recurrence_unit=recurrence_unit,
@@ -289,8 +317,8 @@ class MaintainRule(EventSourced):
                         device_id=event.payload["device_id"],
                         title=event.payload["title"],
                         info=event.payload["info"],
-                        start_time=event.payload["start_time"],
-                        dispatch_time=event.payload["dispatch_time"],
+                        start_at=event.payload["start_at"],
+                        dispatch_at=event.payload["dispatch_at"],
                         remark=event.payload["remark"],
                         recurrence_type=event.payload["recurrence_type"],
                         recurrence_period=event.payload["recurrence_period"],
@@ -298,6 +326,22 @@ class MaintainRule(EventSourced):
                         end_rule_type=event.payload["end_rule_type"],
                         end_rule_value=event.payload["end_rule_value"],
                         created_by_id=event.payload["created_by_id"],
+                    )
+                )
+            case MaintainRuleExceptionCreatedEvent.__name__:
+                self._when_maintain_rule_exception_created(
+                    MaintainRuleExceptionCreatedEvent(
+                        id=event.id,
+                        aggregate_id=event.aggregate_id,
+                        aggregate_type=event.aggregate_type,
+                        event_type=event.event_type,
+                        version=event.version,
+                        occurred_on=event.occurred_on,
+                        recurrence_at=event.payload["recurrence_at"],
+                        info=event.payload["info"],
+                        device_id=event.payload["device_id"],
+                        dispatch_at=event.payload["dispatch_at"],
+                        remark=event.payload["remark"],
                     )
                 )
             case MaintainRuleRevokedEvent.__name__:
@@ -315,8 +359,8 @@ class MaintainRule(EventSourced):
                         occurred_on=event.occurred_on,
                         title=event.payload["title"],
                         info=event.payload["info"],
-                        start_time=event.payload["start_time"],
-                        dispatch_time=event.payload["dispatch_time"],
+                        start_at=event.payload["start_at"],
+                        dispatch_at=event.payload["dispatch_at"],
                         remark=event.payload["remark"],
                         recurrence_period=event.payload["recurrence_period"],
                         recurrence_unit=event.payload["recurrence_unit"],
@@ -347,8 +391,8 @@ class MaintainRule(EventSourced):
     def _when_maintain_rule_created(self, event: MaintainRuleCreatedEvent):
         self.device = Device(id=event.device_id)
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
-        self.start_time = event.start_time
-        self.dispatch_time = event.dispatch_time
+        self.start_at = event.start_at
+        self.dispatch_at = event.dispatch_at
         match event.recurrence_type:
             case RecurrenceType.interval_days:
                 if not event.recurrence_period or not event.recurrence_unit:
@@ -374,9 +418,20 @@ class MaintainRule(EventSourced):
             case EndRuleType.until:
                 if not isinstance(event.end_rule_value, datetime):
                     raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
-                self.end_rule = UntilEndRule(end_time=event.end_rule_value)
+                self.end_rule = UntilEndRule(end_at=event.end_rule_value)
             case _:
                 pass
+
+    def _when_maintain_rule_exception_created(self, event: MaintainRuleExceptionCreatedEvent):
+        self.maintain_rule_exceptions.append(
+            MaintainRuleException(
+                id=event.id,
+                recurrence_at=event.recurrence_at,
+                info=WorkOrderInfo(info=event.info, remark=event.remark),
+                device=Device(id=event.device_id),
+                dispatch_at=event.dispatch_at,
+            )
+        )
 
     def _when_maintain_rule_revoked(self):
         self.status = MaintainRuleStatus.draft
@@ -386,8 +441,8 @@ class MaintainRule(EventSourced):
 
     def _when_maintain_rule_updated(self, event: MaintainRuleUpdatedEvent):
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
-        self.start_time = event.start_time
-        self.dispatch_time = event.dispatch_time
+        self.start_at = event.start_at
+        self.dispatch_at = event.dispatch_at
         if self.recurrence_rule is not None:
             match self.recurrence_rule.type:
                 case RecurrenceType.interval_days:
@@ -414,7 +469,7 @@ class MaintainRule(EventSourced):
                 case EndRuleType.until:
                     if not isinstance(event.end_rule_value, datetime):
                         raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
-                    self.end_rule = UntilEndRule(end_time=event.end_rule_value)
+                    self.end_rule = UntilEndRule(end_at=event.end_rule_value)
                 case _:
                     pass
 
@@ -424,9 +479,9 @@ class MaintainRule(EventSourced):
     def _when_maintain_rule_approved(self, event: MaintainRuleApprovedEvent):
         self.status = MaintainRuleStatus.approved
         self.review_life_cycle = ReviewLifeCycle(
-            approved_time=event.occurred_on,
-            rejected_time=self.review_life_cycle.rejected_time,
+            approved_at=event.occurred_on,
+            rejected_at=self.review_life_cycle.rejected_at,
             rejected_message=self.review_life_cycle.rejected_message,
-            cancelled_time=self.review_life_cycle.cancelled_time,
+            cancelled_at=self.review_life_cycle.cancelled_at,
             cancelled_message=self.review_life_cycle.cancelled_message,
         )

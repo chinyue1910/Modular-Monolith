@@ -19,9 +19,9 @@ class AccessPolicyService(DomainService):
         work_order_repository: WorkOrderRepository,
         maintain_rule_repository: MaintainRuleRepository,
     ):
-        self._plant_repository = plant_repository
-        self._work_order_repository = work_order_repository
-        self._maintain_rule_repository = maintain_rule_repository
+        self._plant_repository: PlantRepository = plant_repository
+        self._work_order_repository: WorkOrderRepository = work_order_repository
+        self._maintain_rule_repository: MaintainRuleRepository = maintain_rule_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)

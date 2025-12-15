@@ -14,6 +14,7 @@ class WorkOrderType(StrEnum):
 
 
 class WorkOrderStatus(StrEnum):
+    scheduled = "scheduled"
     pending = "pending"
     in_progress = "in_progress"
     completed = "completed"
@@ -60,15 +61,15 @@ class WorkOrderInfo(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class ProcessLifeCycle(ValueObject):
-    dispatch_time: datetime = field(
+    dispatch_at: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
-    started_time: datetime | None = field(default=None, metadata={"description": "開始時間"})
-    expect_completed_time: datetime | None = field(
+    started_at: datetime | None = field(default=None, metadata={"description": "開始時間"})
+    expect_completed_at: datetime | None = field(
         default=None, metadata={"description": "預計完成時間"}
     )
-    completed_time: datetime | None = field(default=None, metadata={"description": "完成時間"})
-    cancelled_time: datetime | None = field(default=None, metadata={"description": "取消時間"})
+    completed_at: datetime | None = field(default=None, metadata={"description": "完成時間"})
+    cancelled_at: datetime | None = field(default=None, metadata={"description": "取消時間"})
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -80,20 +81,22 @@ class MaintainRuleInfo(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class ReviewLifeCycle(ValueObject):
-    approved_time: datetime | None = field(default=None, metadata={"description": "審核時間"})
-    rejected_time: datetime | None = field(default=None, metadata={"description": "駁回時間"})
+    approved_at: datetime | None = field(default=None, metadata={"description": "審核時間"})
+    rejected_at: datetime | None = field(default=None, metadata={"description": "駁回時間"})
     rejected_message: str | None = field(default=None, metadata={"description": "駁回原因"})
-    cancelled_time: datetime | None = field(default=None, metadata={"description": "取消時間"})
+    cancelled_at: datetime | None = field(default=None, metadata={"description": "取消時間"})
     cancelled_message: str | None = field(default=None, metadata={"description": "取消原因"})
 
     @property
     def reviewed_at(self) -> datetime | None:
-        return self.approved_time or self.rejected_time
+        return self.approved_at or self.rejected_at
 
 
 @dataclass(kw_only=True, frozen=True)
 class TriggerLifeCycle(ValueObject):
-    last_triggered: datetime | None = field(default=None, metadata={"description": "最後觸發時間"})
+    last_triggered_at: datetime | None = field(
+        default=None, metadata={"description": "最後觸發時間"}
+    )
     occurrences: int = field(default=0, metadata={"description": "已觸發次數"})
 
 
@@ -188,12 +191,12 @@ class TimesEndRule(EndRule):
 
 @dataclass(kw_only=True, frozen=True)
 class UntilEndRule(EndRule):
-    end_time: datetime = field(metadata={"description": "結束時間"})
+    end_at: datetime = field(metadata={"description": "結束時間"})
 
-    def __init__(self, end_time: datetime):
+    def __init__(self, end_at: datetime):
         super().__init__(type=EndRuleType.until)
-        object.__setattr__(self, "end_time", end_time)
+        object.__setattr__(self, "end_at", end_at)
 
     @override
     def is_finished(self, occurrences: int) -> bool:
-        return datetime.now() >= self.end_time
+        return datetime.now() >= self.end_at

@@ -11,8 +11,8 @@ from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleT
 class MaintainRuleCreatedEvent(DomainEventSource):
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
-    start_time: datetime = field(metadata={"description": "開始時間"})
-    dispatch_time: time = field(metadata={"description": "派工時間"})
+    start_at: datetime = field(metadata={"description": "開始時間"})
+    dispatch_at: time = field(metadata={"description": "派工時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
@@ -49,21 +49,32 @@ class MaintainRuleCreatedEvent(DomainEventSource):
 
     @property
     def is_recurring(self) -> bool:
+        if self.recurrence_type == RecurrenceType.interval_days and self.recurrence_unit is None:
+            return False
+
         return (
             self.recurrence_type is not None
             and self.recurrence_period is not None
-            and self.recurrence_unit is not None
             and self.end_rule_type is not None
             and self.end_rule_value is not None
         )
 
 
 @dataclass(kw_only=True)
+class MaintainRuleExceptionCreatedEvent(DomainEventSource):
+    recurrence_at: datetime = field(metadata={"description": "重複規則時間"})
+    info: str = field(metadata={"description": "工單內容"})
+    remark: str | None = field(default=None, metadata={"description": "備註"})
+    device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
+    dispatch_at: datetime = field(metadata={"description": "派工時間"})
+
+
+@dataclass(kw_only=True)
 class MaintainRuleUpdatedEvent(DomainEventSource):
     title: str = field(metadata={"description": "維護規則標題"})
     info: str = field(metadata={"description": "工單內容"})
-    start_time: datetime = field(metadata={"description": "開始時間"})
-    dispatch_time: time = field(metadata={"description": "派工時間"})
+    start_at: datetime = field(metadata={"description": "開始時間"})
+    dispatch_at: time = field(metadata={"description": "派工時間"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
     recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
@@ -100,7 +111,7 @@ class WorkOrderCreatedEvent(DomainEventSource):
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     info: str = field(metadata={"description": "工單標題"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
-    dispatch_time: datetime = field(
+    dispatch_at: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
 
@@ -108,12 +119,12 @@ class WorkOrderCreatedEvent(DomainEventSource):
 @dataclass(kw_only=True)
 class WorkOrderAssignedEvent(DomainEventSource):
     assignee: str | None = field(metadata={"description": "受派人"})
-    expect_completed_time: datetime | None = field(metadata={"description": "預計完成時間"})
+    expect_completed_at: datetime | None = field(metadata={"description": "預計完成時間"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
     def __post_init__(self):
-        if self.expect_completed_time and self.expect_completed_time < datetime.now():
-            raise ValueError("expect_completed_time cannot be in the past")
+        if self.expect_completed_at and self.expect_completed_at < datetime.now():
+            raise ValueError("expect_completed_at cannot be in the past")
 
 
 @dataclass(kw_only=True)

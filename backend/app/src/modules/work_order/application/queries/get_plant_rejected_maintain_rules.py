@@ -16,11 +16,11 @@ from typing import Literal
 @dataclass(kw_only=True)
 class GetPlantRejectedMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區 ID"})
-    device_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "設備 ID 列表"}
+    device_ids: list[GenericUUID] | None = field(
+        default=None, metadata={"description": "設備 ID 列表"}
     )
-    created_by_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "建立者 ID 列表"}
+    created_by_ids: list[GenericUUID] | None = field(
+        default=None, metadata={"description": "建立者 ID 列表"}
     )
     date_filter_type: Literal["created_at", "reviewed_at", None] = field(
         default=None, metadata={"description": "日期過濾類型"}

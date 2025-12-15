@@ -8,21 +8,21 @@ from ..domain.value_objects import WorkOrderType, WorkOrderStatus
 
 @dataclass(kw_only=True)
 class WorkOrderDto:
-    id: GenericUUID
+    id: GenericUUID | None = None
     type: WorkOrderType
     status: WorkOrderStatus
     info: str
     device_name: str | None = None
     plant_name: str | None = None
     assignee_name: str | None = None
-    dispatch_time: datetime
-    expect_completed_time: datetime | None = None
+    dispatch_at: datetime
+    expect_completed_at: datetime | None = None
     pictures: list[GenericUUID]
     created_at: datetime
     updated_at: datetime
-    approved_time: datetime | None = None
-    completed_time: datetime | None = None
-    cancelled_time: datetime | None = None
+    approved_at: datetime | None = None
+    completed_at: datetime | None = None
+    cancelled_at: datetime | None = None
     creator: str | None = None
     is_overdue: bool = False
     remark: str | None = None
@@ -43,3 +43,12 @@ class MaintainRuleDto:
     creator: str | None = None
     is_overdue: bool = False
     remark: str | None = None
+
+
+@dataclass(kw_only=True)
+class MaintainRuleExceptionDto:
+    recurrence_at: datetime
+    info: str
+    remark: str | None = None
+    device_id: GenericUUID
+    dispatch_at: datetime

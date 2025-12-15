@@ -79,7 +79,7 @@ class UndispatchedWorkOrderCannotBeModifiedRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return (
-            self.work_order.process_life_cycle.dispatch_time > datetime.now()
+            self.work_order.process_life_cycle.dispatch_at > datetime.now()
             and self.work_order.status != WorkOrderStatus.pending
         )
 
@@ -89,13 +89,13 @@ class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRul
     _message: str = "預計完成時間以及受派人必須在工單開始進行前設定"
 
     assignee: str | None = field(metadata={"description": "The assignee of the work order"})
-    expect_completed_time: datetime | None = field(
+    expect_completed_at: datetime | None = field(
         metadata={"description": "The expected completed time of the work order"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.assignee is None or self.expect_completed_time is None
+        return self.assignee is None or self.expect_completed_at is None
 
 
 @dataclass(kw_only=True)

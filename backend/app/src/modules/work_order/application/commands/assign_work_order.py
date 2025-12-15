@@ -13,12 +13,12 @@ from ...domain.services import AccessPolicyService
 @dataclass(kw_only=True)
 class AssignWorkOrderCommand(Command):
     work_order_id: GenericUUID = field(metadata={"description": "工單 ID"})
-    expect_completed_time: datetime | None = field(metadata={"description": "預計完成時間"})
+    expect_completed_at: datetime | None = field(metadata={"description": "預計完成時間"})
     assignee: str | None = field(metadata={"description": "受派人"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
     def __post_init__(self):
-        if self.expect_completed_time and self.expect_completed_time < datetime.now():
+        if self.expect_completed_at and self.expect_completed_at < datetime.now():
             raise ValueError("expect_completed_time cannot be in the past")
 
 
@@ -35,7 +35,7 @@ async def assign_work_order(
     )
     work_order.assign(
         assignee=command.assignee,
-        expect_completed_time=command.expect_completed_time,
+        expect_completed_at=command.expect_completed_at,
         remark=command.remark,
     )
     await work_order_repository.persist(work_order)
