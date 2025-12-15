@@ -22,7 +22,7 @@ class MaintainRuleCreatedEvent(DomainEventSource):
     end_rule_value: int | datetime | None = field(
         default=None, metadata={"description": "結束規則值"}
     )
-    created_by_id: GenericUUID | None = field(default=None, metadata={"description": "建立者 ID"})
+    created_by_id: GenericUUID = field(metadata={"description": "建立者 ID"})
 
     def __post_init__(self):
         match self.recurrence_type:
@@ -71,24 +71,27 @@ class MaintainRuleUpdatedEvent(DomainEventSource):
     end_rule_value: int | datetime | None = field(
         default=None, metadata={"description": "結束規則值"}
     )
-    updated_by_id: GenericUUID | None = field(default=None, metadata={"description": "更新者 ID"})
+    updated_by_id: GenericUUID = field(metadata={"description": "更新者 ID"})
 
 
 @dataclass(kw_only=True)
 class MaintainRuleRevokedEvent(DomainEventSource):
-    revoked_by_id: GenericUUID | None = field(default=None, metadata={"description": "撤銷者 ID"})
+    revoked_by_id: GenericUUID = field(metadata={"description": "撤銷者 ID"})
 
 
 @dataclass(kw_only=True)
 class MaintainRuleResubmittedEvent(DomainEventSource):
-    resubmitted_by_id: GenericUUID | None = field(
-        default=None, metadata={"description": "重新提交者 ID"}
-    )
+    resubmitted_by_id: GenericUUID = field(metadata={"description": "重新提交者 ID"})
+
+
+@dataclass(kw_only=True)
+class MaintainRuleDeletedEvent(DomainEventSource):
+    deleted_by_id: GenericUUID = field(metadata={"description": "刪除者 ID"})
 
 
 @dataclass(kw_only=True)
 class MaintainRuleApprovedEvent(DomainEventSource):
-    approved_by_id: GenericUUID | None = field(default=None, metadata={"description": "審核者 ID"})
+    approved_by_id: GenericUUID = field(metadata={"description": "審核者 ID"})
 
 
 @dataclass(kw_only=True)

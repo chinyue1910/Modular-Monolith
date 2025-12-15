@@ -51,6 +51,7 @@ class MaintainRuleAssembler:
                 for work_order in cancelled_work_orders
             ],
             remain_status=remain_status,
+            created_by_id=maintain_rule.creator.id if maintain_rule.creator else None,
             creator=maintain_rule.creator.name if maintain_rule.creator else None,
             is_overdue=maintain_rule.is_overdue,
             remark=maintain_rule.info.remark,

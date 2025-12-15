@@ -4,10 +4,10 @@ from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
 from datetime import datetime
 from .value_objects import WorkOrderStatus, MaintainRuleStatus
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 if TYPE_CHECKING:
-    from .entities import MaintainRule
+    from .entities import MaintainRule, WorkOrder
 
 
 @dataclass(kw_only=True)
@@ -19,6 +19,7 @@ class PlantMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of plant IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.plant_id not in self.plant_ids
 
@@ -32,6 +33,7 @@ class DeviceMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of device IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.device_id not in self.device_ids
 
@@ -47,6 +49,7 @@ class MaintainRuleMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of maintain rule IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.maintain_rule_id not in self.maintain_rule_ids
 
@@ -62,6 +65,7 @@ class WorkOrderMustBeAccessibleByCurrentUserRule(BusinessRule):
         metadata={"description": "List of work order IDs accessible by the current user"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.work_order_id not in self.work_order_ids
 
@@ -70,15 +74,14 @@ class WorkOrderMustBeAccessibleByCurrentUserRule(BusinessRule):
 class UndispatchedWorkOrderCannotBeModifiedRule(BusinessRule):
     _message: str = "未派工的工單不能被修改"
 
-    dispatched_time: datetime = field(
-        metadata={"description": "The dispatch time of the work order"}
-    )
-    status: WorkOrderStatus = field(
-        metadata={"description": "The status of the work order to check"}
-    )
+    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
 
+    @override
     def is_broken(self) -> bool:
-        return self.dispatched_time > datetime.now() or self.status != WorkOrderStatus.pending
+        return (
+            self.work_order.process_life_cycle.dispatched_time > datetime.now()
+            or self.work_order.status != WorkOrderStatus.pending
+        )
 
 
 @dataclass(kw_only=True)
@@ -90,6 +93,7 @@ class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRul
         metadata={"description": "The expected completed time of the work order"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.assignee is None or self.expect_completed_time is None
 
@@ -98,22 +102,20 @@ class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRul
 class OnlyInProgresWorkOrderCanBeCompletedRule(BusinessRule):
     _message: str = "僅有進行中狀態的工單能被完成"
 
-    status: WorkOrderStatus = field(
-        metadata={"description": "The status of the work order to check"}
-    )
+    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
 
+    @override
     def is_broken(self) -> bool:
-        return self.status != WorkOrderStatus.in_progress
+        return self.work_order.status != WorkOrderStatus.in_progress
 
 
 @dataclass(kw_only=True)
 class OnlyInProgresWorkOrderCanBeCancelledRule(BusinessRule):
     _message: str = "僅有進行中狀態的工單能被取消"
 
-    status: WorkOrderStatus = field(
-        metadata={"description": "The status of the work order to check"}
-    )
+    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
 
+    @override
     def is_broken(self) -> bool:
         return self.status != WorkOrderStatus.in_progress
 
@@ -125,6 +127,7 @@ class MaintainRuleCanOnlyBeRevokedByCreatorRule(BusinessRule):
     maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
     current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
 
+    @override
     def is_broken(self) -> bool:
         return (
             self.maintain_rule.creator is None
@@ -136,12 +139,13 @@ class MaintainRuleCanOnlyBeRevokedByCreatorRule(BusinessRule):
 class OnlyUnderReviewMaintainRuleCanBeRevokedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被撤銷"
 
-    status: MaintainRuleStatus = field(
+    maintain_rule: MaintainRule = field(
         metadata={"description": "The status of the work order to check"}
     )
 
+    @override
     def is_broken(self) -> bool:
-        return self.status != MaintainRuleStatus.under_review
+        return self.maintain_rule.status != MaintainRuleStatus.under_review
 
 
 @dataclass(kw_only=True)
@@ -151,6 +155,7 @@ class MaintainRuleCanOnlyBeResubmittedByCreatorRule(BusinessRule):
     maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
     current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
 
+    @override
     def is_broken(self) -> bool:
         return (
             self.maintain_rule.creator is None
@@ -162,12 +167,13 @@ class MaintainRuleCanOnlyBeResubmittedByCreatorRule(BusinessRule):
 class OnlyDraftMaintainRuleCanBeResubmittedRule(BusinessRule):
     _message: str = "維護規則非草稿狀態不能被重新送出"
 
-    status: MaintainRuleStatus = field(
+    maintain_rule: MaintainRule = field(
         metadata={"description": "The status of the work order to check"}
     )
 
+    @override
     def is_broken(self) -> bool:
-        return self.status != MaintainRuleStatus.draft
+        return self.maintain_rule.status != MaintainRuleStatus.draft
 
 
 @dataclass(kw_only=True)
@@ -178,5 +184,65 @@ class OverdueMaintainRuleCannotBeResubmittedRule(BusinessRule):
         metadata={"description": "The status of the work order to check"}
     )
 
+    @override
     def is_broken(self) -> bool:
         return self.maintain_rule.is_overdue
+
+
+@dataclass(kw_only=True)
+class MaintainRuleCanOnlyBeUpdatedByCreatorRule(BusinessRule):
+    _message: str = "使用者僅能更新自己建立的維護規則"
+
+    maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
+    current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
+
+    @override
+    def is_broken(self) -> bool:
+        return (
+            self.maintain_rule.creator is None
+            or self.maintain_rule.creator.id != self.current_user_id
+        )
+
+
+@dataclass(kw_only=True)
+class OnlyDraftOrRejectedMaintainRuleCanBeUpdatedRule(BusinessRule):
+    _message: str = "僅有草稿或拒絕狀態的維護規則能被更新"
+
+    maintain_rule: MaintainRule = field(
+        metadata={"description": "The status of the work order to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return (
+            self.maintain_rule.status != MaintainRuleStatus.draft
+            and self.maintain_rule.status != MaintainRuleStatus.rejected
+        )
+
+
+@dataclass(kw_only=True)
+class MaintainRuleCanOnlyBeDeletedByCreatorRule(BusinessRule):
+    _message: str = "使用者僅能刪除自己建立的維護規則"
+
+    maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
+    current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
+
+    @override
+    def is_broken(self) -> bool:
+        return (
+            self.maintain_rule.creator is None
+            or self.maintain_rule.creator.id != self.current_user_id
+        )
+
+
+@dataclass(kw_only=True)
+class OnlyDraftMaintainRuleCanBeDeletedRule(BusinessRule):
+    _message: str = "僅有草稿狀態的維護規則能被刪除"
+
+    maintain_rule: MaintainRule = field(
+        metadata={"description": "The status of the maintain rule to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.maintain_rule.status != MaintainRuleStatus.draft

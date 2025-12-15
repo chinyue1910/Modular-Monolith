@@ -1,5 +1,6 @@
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from typing import final, override
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
@@ -25,6 +26,7 @@ from .creator import Creator
 from .device import Device
 
 
+@final
 @dataclass(kw_only=True)
 class WorkOrder(EventSourced):
     type: WorkOrderType = field(metadata={"description": "工單類型"})
@@ -148,7 +150,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def complete(self, remark: str | None = None):
-        self.check_rule(OnlyInProgresWorkOrderCanBeCompletedRule(status=self.status))
+        self.check_rule(OnlyInProgresWorkOrderCanBeCompletedRule(work_order=self))
 
         event = WorkOrderCompletedEvent(
             aggregate_id=self.id,
@@ -161,7 +163,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def cancel(self, remark: str | None = None):
-        self.check_rule(OnlyInProgresWorkOrderCanBeCancelledRule(status=self.status))
+        self.check_rule(OnlyInProgresWorkOrderCanBeCancelledRule(work_order=self))
 
         event = WorkOrderClosedEvent(
             aggregate_id=self.id,
@@ -173,12 +175,13 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
+    @override
     def apply(self, event: DomainEventSource):
         match event.event_type:
             case WorkOrderCreatedEvent.__name__:
                 self._when_work_order_created(
                     WorkOrderCreatedEvent(
-                        **event.default_dict,
+                        **asdict(event.default_dict),
                         work_order_type=event.payload["work_order_type"],
                         device_id=event.payload["device_id"],
                         info=event.payload["info"],
@@ -189,7 +192,7 @@ class WorkOrder(EventSourced):
             case WorkOrderAssignedEvent.__name__:
                 self._when_work_order_assigned(
                     WorkOrderAssignedEvent(
-                        **event.default_dict,
+                        **asdict(event.default_dict),
                         assignee=event.payload["assignee"],
                         expect_completed_time=event.payload["expect_completed_time"],
                     )
@@ -197,20 +200,26 @@ class WorkOrder(EventSourced):
             case WorkOrderImageUploadedEvent.__name__:
                 self._when_work_order_image_uploaded(
                     WorkOrderImageUploadedEvent(
-                        **event.default_dict, image_id=event.payload["image_id"]
+                        **asdict(event.default_dict), image_id=event.payload["image_id"]
                     )
                 )
             case WorkOrderStartedEvent.__name__:
                 self._when_work_order_started(
-                    WorkOrderStartedEvent(**event.default_dict, remark=event.payload["remark"])
+                    WorkOrderStartedEvent(
+                        **asdict(event.default_dict), remark=event.payload["remark"]
+                    )
                 )
             case WorkOrderCompletedEvent.__name__:
                 self._when_work_order_completed(
-                    WorkOrderCompletedEvent(**event.default_dict, remark=event.payload["remark"])
+                    WorkOrderCompletedEvent(
+                        **asdict(event.default_dict), remark=event.payload["remark"]
+                    )
                 )
             case WorkOrderClosedEvent.__name__:
                 self._when_work_order_cancelled(
-                    WorkOrderClosedEvent(**event.default_dict, remark=event.payload["remark"])
+                    WorkOrderClosedEvent(
+                        **asdict(event.default_dict), remark=event.payload["remark"]
+                    )
                 )
             case _:
                 pass

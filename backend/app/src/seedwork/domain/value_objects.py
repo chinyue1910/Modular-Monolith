@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -48,3 +49,13 @@ class DeviceTypeEnum(StrEnum):
     power_meter = "power_meter"
     temperature_sensor = "temperature_sensor"
     other = "other"
+
+
+@dataclass(kw_only=True, frozen=True)
+class DomainEventSourceDefaultDict(ValueObject):
+    id: GenericUUID = field(metadata={"description": "事件 ID"})
+    aggregate_id: GenericUUID = field(metadata={"description": "聚合根 ID"})
+    aggregate_type: str = field(metadata={"description": "聚合根類型"})
+    event_type: str = field(metadata={"description": "事件類型"})
+    occurred_on: datetime = field(metadata={"description": "事件發生時間"})
+    version: int = field(metadata={"description": "事件版本"})

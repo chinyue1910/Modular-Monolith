@@ -39,6 +39,7 @@ class MaintainRuleDto:
     reviewed_at: datetime | None = None
     cancelled_work_orders: list[WorkOrderDto]
     remain_status: Literal["ongoing", "terminated", None]
+    created_by_id: GenericUUID | None = None
     creator: str | None = None
     is_overdue: bool = False
     remark: str | None = None
