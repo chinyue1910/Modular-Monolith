@@ -124,6 +124,20 @@ class IntervalDaysRule(RecurrenceRule):
         object.__setattr__(self, "period", period)
         object.__setattr__(self, "unit", unit)
 
+    @property
+    def delta(self) -> relativedelta:
+        match self.unit:
+            case IntervalUnit.days:
+                return relativedelta(days=self.period)
+            case IntervalUnit.weeks:
+                return relativedelta(weeks=self.period)
+            case IntervalUnit.months:
+                return relativedelta(months=self.period)
+            case IntervalUnit.quarters:
+                return relativedelta(months=3 * self.period)
+            case IntervalUnit.years:
+                return relativedelta(years=self.period)
+
     @override
     def should_trigger(
         self,
@@ -131,19 +145,7 @@ class IntervalDaysRule(RecurrenceRule):
         current_time: datetime,
         running_accumulated_hours: float | None = None,
     ) -> bool:
-        match self.unit:
-            case IntervalUnit.days:
-                delta = relativedelta(days=self.period)
-            case IntervalUnit.weeks:
-                delta = relativedelta(weeks=self.period)
-            case IntervalUnit.months:
-                delta = relativedelta(months=self.period)
-            case IntervalUnit.quarters:
-                delta = relativedelta(months=3 * self.period)
-            case IntervalUnit.years:
-                delta = relativedelta(years=self.period)
-
-        next_triggered = last_triggered + delta
+        next_triggered = last_triggered + self.delta
         return current_time >= next_triggered
 
 

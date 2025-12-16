@@ -89,14 +89,11 @@ class MaintainRule(EventSourced):
         if self.recurrence_rule is None and self.end_rule is None:
             return True
 
-        if self.end_rule is not None:
-            match self.end_rule.type:
-                case EndRuleType.times:
-                    if isinstance(self.end_rule, TimesEndRule):
-                        return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
-                case EndRuleType.until:
-                    if isinstance(self.end_rule, UntilEndRule):
-                        return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
+        if isinstance(self.end_rule, TimesEndRule):
+            return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
+
+        if isinstance(self.end_rule, UntilEndRule):
+            return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
 
         return False
 
@@ -249,29 +246,19 @@ class MaintainRule(EventSourced):
             OnlyDraftOrRejectedMaintainRuleCanBeUpdatedRule(maintain_rule=self),
         )
 
-        if self.recurrence_rule is not None:
-            match self.recurrence_rule.type:
-                case RecurrenceType.interval_days:
-                    if not recurrence_period or not recurrence_unit:
-                        raise ValueError(
-                            "IntervalDaysRule requires recurrence_period and recurrence_unit"
-                        )
-                case RecurrenceType.running_hours:
-                    if not recurrence_period:
-                        raise ValueError(
-                            "RunningHoursRule requires recurrence_period as hours (int)"
-                        )
+        if isinstance(self.recurrence_rule, IntervalDaysRule) and not (
+            recurrence_period and recurrence_unit
+        ):
+            raise ValueError("IntervalDaysRule requires recurrence_period and recurrence_unit")
 
-        if self.end_rule is not None:
-            match end_rule_type:
-                case EndRuleType.times:
-                    if not isinstance(end_rule_value, int):
-                        raise ValueError("TimesEndRule requires end_rule_value as times (int)")
-                case EndRuleType.until:
-                    if not isinstance(end_rule_value, datetime):
-                        raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
-                case _:
-                    pass
+        if isinstance(self.recurrence_rule, RunningHoursRule) and not recurrence_period:
+            raise ValueError("RunningHoursRule requires recurrence_period")
+
+        if isinstance(self.end_rule, TimesEndRule) and not isinstance(end_rule_value, int):
+            raise ValueError("TimesEndRule requires end_rule_value as times (int)")
+
+        if isinstance(self.end_rule, UntilEndRule) and not isinstance(end_rule_value, datetime):
+            raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
 
         event = MaintainRuleUpdatedEvent(
             aggregate_id=self.id,
