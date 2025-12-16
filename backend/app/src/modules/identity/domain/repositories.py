@@ -12,6 +12,10 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_by_account(self, account: str, skip_filter: bool = False) -> User | None:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_creator_by_plant_id(self, plant_id: GenericUUID) -> User | None:
+        raise NotImplementedError()
+
     @overload
     async def get_descendants(
         self,

@@ -25,14 +25,17 @@ async def verify_two_factor(
     oauth2_provider: OAuth2Provider,
 ):
     current_user = await oauth2_provider.get_current_user()
+    user = await user_repository.get_by_id(current_user.id)
+    if user is None:
+        raise ApplicationException("User not found.", 404)
 
-    if otp_provider.verify_totp(current_user.two_factor.secret, command.code):
-        current_user.verify_two_factor(command.ip)
-        return await user_repository.persist(current_user)
+    if otp_provider.verify_totp(user.two_factor.secret, command.code):
+        user.verify_two_factor(command.ip)
+        return await user_repository.persist(user)
 
-    otp_code = cache_provider.get(f"otp_verification:{current_user.profile.email}")
+    otp_code = cache_provider.get(f"otp_verification:{user.profile.email}")
     if otp_code and otp_code == command.code:
-        current_user.verify_two_factor(command.ip)
-        return await user_repository.persist(current_user)
+        user.verify_two_factor(command.ip)
+        return await user_repository.persist(user)
 
     raise ApplicationException("兩階段驗證失敗。", 400)

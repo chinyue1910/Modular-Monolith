@@ -22,12 +22,16 @@ async def verify_email(
     oauth2_provider: OAuth2Provider,
 ):
     current_user = await oauth2_provider.get_current_user()
-    verify_code = cache_provider.get(f"email_verification:{current_user.profile.email}")
+    user = await user_repository.get_by_id(current_user.id)
+    if user is None:
+        raise ApplicationException("User not found.", 404)
+
+    verify_code = cache_provider.get(f"email_verification:{user.profile.email}")
 
     if not verify_code:
         raise ApplicationException("驗證碼不存在或已過期。", 400)
     if verify_code != command.code:
         raise ApplicationException("驗證碼錯誤。", 400)
 
-    current_user.verify_email()
-    await user_repository.persist(current_user)
+    user.verify_email()
+    await user_repository.persist(user)

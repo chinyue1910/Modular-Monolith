@@ -4,27 +4,28 @@ from typing import final, override
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
-from src.seedwork.domain.events import DomainEventSource
+from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..events import (
     MaintainRuleApprovedEvent,
     MaintainRuleCreatedEvent,
+    MaintainRuleDeletedEvent,
+    MaintainRuleExceptionCreatedEvent,
     MaintainRuleResubmittedEvent,
     MaintainRuleRevokedEvent,
-    MaintainRuleDeletedEvent,
     MaintainRuleUpdatedEvent,
-    MaintainRuleExceptionCreatedEvent,
 )
 from ..rules import (
-    MaintainRuleCanOnlyBeRevokedByCreatorRule,
-    MaintainRuleCanOnlyBeResubmittedByCreatorRule,
-    MaintainRuleCanOnlyBeUpdatedByCreatorRule,
     MaintainRuleCanOnlyBeDeletedByCreatorRule,
-    OnlyUnderReviewMaintainRuleCanBeRevokedRule,
+    MaintainRuleCanOnlyBeResubmittedByCreatorRule,
+    MaintainRuleCanOnlyBeRevokedByCreatorRule,
+    MaintainRuleCanOnlyBeUpdatedByCreatorRule,
+    OnlyDraftMaintainRuleCanBeDeletedRule,
     OnlyDraftMaintainRuleCanBeResubmittedRule,
     OnlyDraftOrRejectedMaintainRuleCanBeUpdatedRule,
-    OnlyDraftMaintainRuleCanBeDeletedRule,
+    OnlyUnderReviewMaintainRuleCanBeRevokedRule,
+    OnlyUnderReviewMaintainRuleCanBeApprovedRule,
 )
 from ..value_objects import (
     EndRule,
@@ -41,6 +42,7 @@ from ..value_objects import (
     TriggerLifeCycle,
     UntilEndRule,
     WorkOrderInfo,
+    WorkOrderType,
 )
 from .creator import Creator
 from .device import Device
@@ -50,6 +52,7 @@ from .maintain_rule_exception import MaintainRuleException
 @final
 @dataclass(kw_only=True)
 class MaintainRule(EventSourced):
+    work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device: Device = field(metadata={"description": "相關設備"})
     status: MaintainRuleStatus = field(
         default=MaintainRuleStatus.under_review, metadata={"description": "維護規則狀態"}
@@ -66,9 +69,6 @@ class MaintainRule(EventSourced):
     recurrence_rule: RecurrenceRule | None = field(metadata={"description": "重複規則"})
     end_rule: EndRule | None = field(metadata={"description": "結束規則"})
     is_deleted: bool = field(default=False, metadata={"description": "是否已刪除"})
-    work_order_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "關聯工單 ID 列表"}
-    )
     maintain_rule_exceptions: list[MaintainRuleException] = field(
         default_factory=list, metadata={"description": "關聯維護規則異常列表"}
     )
@@ -100,8 +100,13 @@ class MaintainRule(EventSourced):
 
         return False
 
+    @property
+    def is_recurring(self) -> bool:
+        return self.recurrence_rule is not None
+
     @staticmethod
     def create(
+        work_order_type: WorkOrderType,
         device_id: GenericUUID,
         title: str,
         info: str,
@@ -117,6 +122,7 @@ class MaintainRule(EventSourced):
     ) -> "MaintainRule":
         maintain_rule = MaintainRule(
             id=GenericUUID.next_id(),
+            work_order_type=work_order_type,
             device=Device(id=device_id),
             info=MaintainRuleInfo(title=title, info=info, remark=remark),
             start_at=start_at,
@@ -146,6 +152,7 @@ class MaintainRule(EventSourced):
             aggregate_type=MaintainRule.__name__,
             event_type=MaintainRuleCreatedEvent.__name__,
             version=maintain_rule._version + 1,
+            work_order_type=work_order_type,
             device_id=device_id,
             title=title,
             info=info,
@@ -302,8 +309,20 @@ class MaintainRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
+    def approve(self, current_user_id: GenericUUID):
+        self.check_rule(OnlyUnderReviewMaintainRuleCanBeApprovedRule(maintain_rule=self))
+        event = MaintainRuleApprovedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleApprovedEvent.__name__,
+            version=self._version + 1,
+            approved_by_id=current_user_id,
+        )
+        self.register_event(event)
+        self.apply(event)
+
     @override
-    def apply(self, event: DomainEventSource):
+    def apply(self, event: DomainEvent):
         match event.event_type:
             case MaintainRuleCreatedEvent.__name__:
                 self._when_maintain_rule_created(
@@ -314,6 +333,7 @@ class MaintainRule(EventSourced):
                         event_type=event.event_type,
                         version=event.version,
                         occurred_on=event.occurred_on,
+                        work_order_type=event.payload["work_order_type"],
                         device_id=event.payload["device_id"],
                         title=event.payload["title"],
                         info=event.payload["info"],
@@ -389,10 +409,12 @@ class MaintainRule(EventSourced):
         self._version = event.version
 
     def _when_maintain_rule_created(self, event: MaintainRuleCreatedEvent):
+        self.work_order_type = event.work_order_type
         self.device = Device(id=event.device_id)
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
         self.start_at = event.start_at
         self.dispatch_at = event.dispatch_at
+        self.creator = Creator(id=event.created_by_id)
         match event.recurrence_type:
             case RecurrenceType.interval_days:
                 if not event.recurrence_period or not event.recurrence_unit:

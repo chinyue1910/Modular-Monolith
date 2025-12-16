@@ -58,7 +58,13 @@ class Plant(AggregateRoot):
         self.location = Geolocation(longitude=longitude, latitude=latitude)
 
     @staticmethod
-    def create(plant_uid: str, name: str, created_by_id: GenericUUID) -> "Plant":
+    def create(plant_uid: str, name: str) -> "Plant":
         plant = Plant(plant_uid=plant_uid, name=name)
-        plant.register_event(PlantCreatedEvent(plant_id=plant.id, created_by_id=created_by_id))
+        plant.register_event(
+            PlantCreatedEvent(
+                aggregate_id=plant.id,
+                aggregate_type=plant.__class__.__name__,
+                event_type=PlantCreatedEvent.__name__,
+            )
+        )
         return plant

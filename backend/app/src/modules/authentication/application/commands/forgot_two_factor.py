@@ -22,14 +22,14 @@ async def forgot_two_factor(
 ):
     current_user = await oauth2_provider.get_current_user()
 
-    if cache_provider.ttl(f"otp_verification:{current_user.profile.email}") > 5 * 60:
+    if cache_provider.ttl(f"otp_verification:{current_user.email}") > 5 * 60:
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)
 
-    otp_code = otp_provider.generate_totp(current_user.two_factor.secret)
-    cache_provider.set_value(f"otp_verification:{current_user.profile.email}", otp_code, 5 * 60)
+    otp_code = otp_provider.generate_totp(current_user.two_factor_secret)
+    cache_provider.set_value(f"otp_verification:{current_user.email}", otp_code, 5 * 60)
 
     email_provider.send_email(
-        to=current_user.profile.email,
+        to=current_user.email,
         subject="兩階段驗證",
         email_template=EmailProvider.EmailTemplate.OTP_VERIFICATION,
         otp_code=otp_code,

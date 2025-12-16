@@ -13,7 +13,7 @@ async def plant_deleted(
     cache_provider: CacheProvider,
     notify_provider: NotifyProvider,
 ) -> None:
-    users = await user_repository.get_by_plant_id(event.plant_id)
+    users = await user_repository.get_by_plant_id(event.aggregate_id)
     for user in users:
         cache_provider.delete(f"user:{user.account}:permissions")
         await notify_provider.send_personal_message(

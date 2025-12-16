@@ -52,7 +52,7 @@ class DeviceTypeEnum(StrEnum):
 
 
 @dataclass(kw_only=True, frozen=True)
-class DomainEventSourceDefaultDict(ValueObject):
+class DomainEventDefaultDict(ValueObject):
     id: GenericUUID = field(metadata={"description": "事件 ID"})
     aggregate_id: GenericUUID = field(metadata={"description": "聚合根 ID"})
     aggregate_type: str = field(metadata={"description": "聚合根類型"})

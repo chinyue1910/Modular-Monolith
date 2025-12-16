@@ -23,3 +23,15 @@ class PermissionDto:
     module_item_zh_name: str
     module_en_name: str
     module_zh_name: str
+
+
+@dataclass(kw_only=True)
+class CurrentUserDto:
+    id: GenericUUID
+    account: str
+    name: str
+    email: str
+    two_factor_secret: str
+    permissions: list[str]
+    is_verified: bool
+    first_login: bool

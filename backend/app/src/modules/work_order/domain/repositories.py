@@ -89,6 +89,15 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     ) -> list[WorkOrder] | tuple[int, list[WorkOrder]]:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_by_maintain_rule_id(
+        self,
+        maintain_rule_id: GenericUUID,
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> list[WorkOrder]:
+        raise NotImplementedError()
+
 
 class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
     @abstractmethod

@@ -65,5 +65,11 @@ class User(AggregateRoot):
             created_by_id=created_by_id,
             role_ids=role_ids,
         )
-        user.register_event(UserCreatedEvent(email=email, two_factor=two_factor))
+        user.register_event(
+            UserCreatedEvent(
+                aggregate_id=user.id,
+                aggregate_type=User.__name__,
+                event_type=UserCreatedEvent.__name__,
+            )
+        )
         return user

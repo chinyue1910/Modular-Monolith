@@ -14,36 +14,38 @@ async def role_updated(
     cache_provider: CacheProvider,
     notify_provider: NotifyProvider,
 ):
-    roles = await role_repository.get_by_user_id(event.user_id)
+    users = await user_repository.get_by_role_id(event.aggregate_id)
+    for user in users:
+        roles = await role_repository.get_by_user_id(user.id)
 
-    allow_permissions = {permission for role in roles for permission in role.scope.permissions}
-    allow_plant_ids = {plant.id for role in roles for plant in role.scope.plants}
-    allow_scada_ids = {scada.id for role in roles for scada in role.scope.scadas}
+        allow_permissions = {permission for role in roles for permission in role.scope.permissions}
+        allow_plant_ids = {plant.id for role in roles for plant in role.scope.plants}
+        allow_scada_ids = {scada.id for role in roles for scada in role.scope.scadas}
 
-    descendants = await user_repository.get_descendants(
-        event.user_id, include_self=True, skip_filter=True
-    )
-    for descendant in descendants:
-        created_roles = await role_repository.get_by_creator_id(descendant.id)
-        for role in created_roles:
-            permissions = [
-                permission
-                for permission in role.scope.permissions
-                if permission in allow_permissions
-            ]
-            plant_ids = [plant.id for plant in role.scope.plants if plant.id in allow_plant_ids]
-            scada_ids = [
-                scada.id
-                for scada in role.scope.scadas
-                if scada.id in allow_scada_ids and scada.plant_id in plant_ids
-            ]
-            role.assign_scope(permissions=permissions, plant_ids=plant_ids, scada_ids=scada_ids)
-            if len(permissions) != len(role.scope.permissions) or len(plant_ids) != len(
-                role.scope.plants
-            ):
-                cache_provider.delete(f"user:{descendant.account}:permissions")
-                await notify_provider.send_personal_message(
-                    account=descendant.account, message=PermissionMessage()
-                )
+        descendants = await user_repository.get_descendants(
+            user.id, include_self=True, skip_filter=True
+        )
+        for descendant in descendants:
+            created_roles = await role_repository.get_by_creator_id(descendant.id)
+            for role in created_roles:
+                permissions = [
+                    permission
+                    for permission in role.scope.permissions
+                    if permission in allow_permissions
+                ]
+                plant_ids = [plant.id for plant in role.scope.plants if plant.id in allow_plant_ids]
+                scada_ids = [
+                    scada.id
+                    for scada in role.scope.scadas
+                    if scada.id in allow_scada_ids and scada.plant_id in plant_ids
+                ]
+                role.assign_scope(permissions=permissions, plant_ids=plant_ids, scada_ids=scada_ids)
+                if len(permissions) != len(role.scope.permissions) or len(plant_ids) != len(
+                    role.scope.plants
+                ):
+                    cache_provider.delete(f"user:{descendant.account}:permissions")
+                    await notify_provider.send_personal_message(
+                        account=descendant.account, message=PermissionMessage()
+                    )
 
     await role_repository.persist_all()

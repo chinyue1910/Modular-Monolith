@@ -8,7 +8,9 @@ from .rules import (
     WorkOrderMustBeAccessibleByCurrentUserRule,
     DeviceMustBeAccessibleByCurrentUserRule,
     MaintainRuleMustBeAccessibleByCurrentUserRule,
+    OnlyUnderReviewMaintainRuleCanBeApprovedRule,
 )
+from .value_objects import WorkOrderType
 from src.seedwork.domain.exceptions import EntityNotFoundException
 
 
@@ -101,3 +103,44 @@ class AccessPolicyService(DomainService):
             )
 
         return maintain_rule
+
+
+class MaintainRuleReviewService(DomainService):
+    MANAGER_PERMISSION: str = "maintain_rule_check.approve_maintain_rule"
+
+    def __init__(
+        self,
+        maintain_rule_repository: MaintainRuleRepository,
+        work_order_repository: WorkOrderRepository,
+    ):
+        self._maintain_rule_repository: MaintainRuleRepository = maintain_rule_repository
+        self._work_order_repository: WorkOrderRepository = work_order_repository
+
+    def _should_auto_approve(
+        self,
+        maintain_rule: MaintainRule,
+        current_user_permissions: list[str],
+    ) -> bool:
+        if MaintainRuleReviewService.MANAGER_PERMISSION in current_user_permissions:
+            return True
+
+        if maintain_rule.work_order_type == WorkOrderType.temporary:
+            return True
+
+        return False
+
+    async def process_submission_approval(
+        self,
+        maintain_rule: MaintainRule,
+        current_user_id: GenericUUID,
+        current_user_permissions: list[str],
+    ) -> None:
+        self.check_rule(OnlyUnderReviewMaintainRuleCanBeApprovedRule(maintain_rule=maintain_rule))
+
+        if not self._should_auto_approve(
+            maintain_rule=maintain_rule, current_user_permissions=current_user_permissions
+        ):
+            return
+
+        maintain_rule.approve(current_user_id=current_user_id)
+        await self._maintain_rule_repository.persist(maintain_rule)

@@ -1,7 +1,9 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from typing import Literal
-from ..domain.value_objects import RangeBand, TimeRange
+
+
+from .domain.value_objects import RangeBand, TimeRange
 
 
 def now_taipei(dt: datetime | None = None) -> datetime:

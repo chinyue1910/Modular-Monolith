@@ -8,7 +8,7 @@ from sqlalchemy.sql import Select
 from src.seedwork.infrastructure.database import SoftDeleteMixin
 
 from ...domain.entities import AggregateRoot
-from ...domain.events import DomainEvent, DomainEventSource
+from ...domain.events import DomainEvent
 from ...domain.exceptions import EntityNotFoundException, SoftDeleteException
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
@@ -99,7 +99,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         return [await self._get_entity(instance) for instance in instances]
 
     @override
-    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEventSource]:
+    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
         # TODO: implement get_event_history
         return []
 
@@ -127,7 +127,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
                 await self.persist(entity)
 
     @override
-    async def collect_events(self) -> list[DomainEventSource | DomainEvent]:
+    async def collect_events(self) -> list[DomainEvent]:
         return [
             event
             for entity in self._identity_map.values()

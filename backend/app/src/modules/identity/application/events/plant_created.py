@@ -14,7 +14,11 @@ async def plant_created(
     cache_provider: CacheProvider,
     notify_provider: NotifyProvider,
 ) -> None:
-    users = await user_repository.get_ancestors(event.created_by_id, include_self=True)
+    user = await user_repository.get_creator_by_plant_id(event.aggregate_id)
+    if user is None:
+        return
+
+    users = await user_repository.get_ancestors(user.id, include_self=True)
 
     PLANT_SETTING_CREATE_PERMISSION = "plant_setting:create_plant"
 
@@ -24,7 +28,7 @@ async def plant_created(
             role for role in roles if role.has_permission(PLANT_SETTING_CREATE_PERMISSION)
         ]
         for role in roles_having_permission:
-            role.attach_plant(event.plant_id)
+            role.attach_plant(event.aggregate_id)
 
         if len(roles_having_permission) > 0:
             cache_provider.delete(f"user:{user.account}:permissions")

@@ -3,7 +3,7 @@ from typing import overload, override
 from ...domain.entities import Entity, EventSourced, AggregateRoot
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
-from ...domain.events import DomainEventSource, DomainEvent
+from ...domain.events import DomainEvent, DomainEvent
 
 
 class InMemoryRepository(GenericRepository[Entity]):
@@ -44,12 +44,10 @@ class InMemoryRepository(GenericRepository[Entity]):
         return list(items)
 
     @override
-    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEventSource]:
+    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
         entity = self.objects.get(entity_id, None)
         if entity is not None and isinstance(entity, EventSourced):
-            return [
-                event for event in entity.collect_events() if isinstance(event, DomainEventSource)
-            ]
+            return [event for event in entity.collect_events() if isinstance(event, DomainEvent)]
         return []
 
     @override
@@ -63,7 +61,7 @@ class InMemoryRepository(GenericRepository[Entity]):
     async def persist_all(self): ...
 
     @override
-    async def collect_events(self) -> list[DomainEventSource | DomainEvent]:
+    async def collect_events(self) -> list[DomainEvent]:
         return [
             event
             for entity in self.objects.values()

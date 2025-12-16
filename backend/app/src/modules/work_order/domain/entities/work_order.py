@@ -4,7 +4,7 @@ from typing import final, override
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
-from src.seedwork.domain.events import DomainEventSource
+from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..events import (
@@ -164,7 +164,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     @override
-    def apply(self, event: DomainEventSource):
+    def apply(self, event: DomainEvent):
         match event.event_type:
             case WorkOrderCreatedEvent.__name__:
                 self._when_work_order_created(

@@ -19,7 +19,7 @@ class MaintainRuleAssembler:
         self._work_order_assembler: WorkOrderAssembler = work_order_assembler
 
     async def to_dto(self, maintain_rule: MaintainRule) -> MaintainRuleDto:
-        work_orders = await self._work_order_repository.get_by_ids(maintain_rule.work_order_ids)
+        work_orders = await self._work_order_repository.get_by_maintain_rule_id(maintain_rule.id)
         cancelled_work_orders = [
             work_order
             for work_order in work_orders

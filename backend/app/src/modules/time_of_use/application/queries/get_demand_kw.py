@@ -11,7 +11,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import AreaRepository, PlantRepository
 from ..dtos import DemandKwDto
-from ..helpers import regularize_minutely_with_flags
+from ..services import ConsumptionDataProcessor
 
 
 @dataclass
@@ -29,6 +29,7 @@ async def get_demand_kw(
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
     oauth2_provider: OAuth2Provider,
+    consumption_data_processor: ConsumptionDataProcessor,
 ) -> list[DemandKwDto]:
     current_user = await oauth2_provider.get_current_user()
     plants = await plant_repository.get_by_user_id(current_user.id)
@@ -55,7 +56,7 @@ async def get_demand_kw(
             "No energy cumulative data found for the specified areas and date."
         )
 
-    df_min = regularize_minutely_with_flags(
+    df_min = consumption_data_processor.regularize_minutely_with_flags(
         df_raw=df_raw,
         day=query.date,
         ts_col="timestamp",

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from ...domain.entities import User
+from ..dtos import CurrentUserDto
 
 
 class OAuth2Provider(ABC):
@@ -9,5 +9,5 @@ class OAuth2Provider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_current_user(self) -> User:
+    async def get_current_user(self) -> CurrentUserDto:
         raise NotImplementedError()

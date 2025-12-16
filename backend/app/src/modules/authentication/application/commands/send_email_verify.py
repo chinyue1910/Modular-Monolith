@@ -22,16 +22,14 @@ async def send_email_verify(
 ):
     current_user = await oauth2_provider.get_current_user()
 
-    if cache_provider.ttl(f"email_verification:{current_user.profile.email}") > 10 * 60:
+    if cache_provider.ttl(f"email_verification:{current_user.email}") > 10 * 60:
         raise ApplicationException("請勿頻繁操作，請稍後再試。", 400)
 
-    verify_code = otp_provider.generate_totp(current_user.two_factor.secret)
-    cache_provider.set_value(
-        f"email_verification:{current_user.profile.email}", verify_code, 10 * 60
-    )
+    verify_code = otp_provider.generate_totp(current_user.two_factor_secret)
+    cache_provider.set_value(f"email_verification:{current_user.email}", verify_code, 10 * 60)
 
     email_provider.send_email(
-        to=current_user.profile.email,
+        to=current_user.email,
         subject="信箱驗證",
         email_template=EmailProvider.EmailTemplate.EMAIL_VERIFICATION,
         verify_code=verify_code,

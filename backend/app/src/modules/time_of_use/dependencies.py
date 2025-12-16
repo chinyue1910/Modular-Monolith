@@ -4,11 +4,13 @@ from fastapi import Depends
 
 from .domain.repositories import TimeOfUseRepository, PlantRepository, AreaRepository
 from .domain.services import AccessPolicyService
+from .application.services import ConsumptionDataProcessor
 from .infrastructure.repositories import (
     SqlAlchemyTimeOfUseRepository,
     SqlAlchemyPlantRepository,
     SqlAlchemyAreaRepository,
 )
+from .infrastructure.services import PandasDataProcessor
 from src.seedwork.infrastructure.database import get_session
 from sqlalchemy.orm import Session
 
@@ -46,6 +48,7 @@ class Container:
             ],
             PlantRepository: Annotated[PlantRepository, Depends(get_plant_repository)],
             AreaRepository: Annotated[AreaRepository, Depends(get_area_repository)],
+            ConsumptionDataProcessor: Annotated[ConsumptionDataProcessor, PandasDataProcessor],
         }
 
     @property

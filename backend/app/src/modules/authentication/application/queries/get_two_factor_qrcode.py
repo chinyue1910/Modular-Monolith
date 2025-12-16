@@ -18,8 +18,8 @@ async def get_two_factor_qrcode(otp_provider: OtpProvider, oauth2_provider: OAut
         raise ApplicationException("不允許重複驗證", 400)
 
     file_path = otp_provider.generate_totp_qrcode(
-        secret=current_user.two_factor.secret,
-        name=current_user.profile.name,
+        secret=current_user.two_factor_secret,
+        name=current_user.name,
         account=current_user.account,
     )
 

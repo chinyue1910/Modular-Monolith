@@ -12,7 +12,8 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
 from ..dtos import HourlyFeePredictDto
-from ..helpers import TariffClock, build_minutely_rate_series, regularize_minutely_with_flags
+from ..services import ConsumptionDataProcessor
+from ...domain.services import TariffClockService
 
 
 @dataclass
@@ -29,6 +30,7 @@ async def get_hourly_fee_predict(
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
     oauth2_provider: OAuth2Provider,
+    consumption_data_processor: ConsumptionDataProcessor,
 ) -> list[HourlyFeePredictDto]:
     current_user = await oauth2_provider.get_current_user()
     plants = await plant_repository.get_by_user_id(current_user.id)
@@ -61,7 +63,7 @@ async def get_hourly_fee_predict(
             "No energy cumulative data found for the specified areas and date."
         )
 
-    df_min = regularize_minutely_with_flags(
+    df_min = consumption_data_processor.regularize_minutely_with_flags(
         df_raw=df_raw,
         day=query.date,
         ts_col="timestamp",
@@ -73,9 +75,11 @@ async def get_hourly_fee_predict(
     )
 
     # 逐分單價(TWD/kWh)
-    clock = TariffClock(time_of_use)
+    clock = TariffClockService(time_of_use)
     e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0).astype(float)  # pyright: ignore[reportUnknownMemberType]
-    rate = build_minutely_rate_series(clock, pd.DatetimeIndex(df_min.index), tariff)
+    rate = consumption_data_processor.build_minutely_rate_series(
+        clock, pd.DatetimeIndex(df_min.index), tariff
+    )
 
     # 每小時電費（曲線用）
     price_hourly = (e_min * rate).resample("1h", label="left", closed="left").sum()

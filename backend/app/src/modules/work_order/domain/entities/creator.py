@@ -5,4 +5,4 @@ from src.seedwork.domain.entities import Entity
 
 @dataclass(kw_only=True)
 class Creator(Entity):
-    name: str = field(metadata={"description": "建立者姓名"})
+    name: str | None = field(default=None, metadata={"description": "建立者姓名"})

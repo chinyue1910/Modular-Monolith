@@ -15,7 +15,8 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
 from ..dtos import BandSummaryDto
-from ..helpers import TariffClock, build_minutely_rate_series, regularize_minutely_with_flags
+from ..services import ConsumptionDataProcessor
+from ...domain.services import TariffClockService
 
 
 @dataclass
@@ -32,6 +33,7 @@ async def get_band_summary(
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
     oauth2_provider: OAuth2Provider,
+    consumption_data_processor: ConsumptionDataProcessor,
 ) -> list[BandSummaryDto]:
     current_user = await oauth2_provider.get_current_user()
     plants = await plant_repository.get_by_user_id(current_user.id)
@@ -68,7 +70,7 @@ async def get_band_summary(
         lambda: {"kwh": 0.0, "price": 0.0}
     )
     for day in query.dates:
-        df_min = regularize_minutely_with_flags(
+        df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
             day=day,
             ts_col="timestamp",
@@ -80,9 +82,11 @@ async def get_band_summary(
         )
 
         # 逐分單價(TWD/kWh)
-        clock = TariffClock(time_of_use)
+        clock = TariffClockService(time_of_use)
         e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0).astype(float)  # pyright: ignore[reportUnknownMemberType]
-        rate = build_minutely_rate_series(clock, pd.DatetimeIndex(df_min.index), tariff)
+        rate = consumption_data_processor.build_minutely_rate_series(
+            clock, pd.DatetimeIndex(df_min.index), tariff
+        )
 
         # 分帶別計算
         bands = pd.Index(

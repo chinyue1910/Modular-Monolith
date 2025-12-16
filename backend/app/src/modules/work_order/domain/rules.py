@@ -246,3 +246,16 @@ class OnlyDraftMaintainRuleCanBeDeletedRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return self.maintain_rule.status != MaintainRuleStatus.draft
+
+
+@dataclass(kw_only=True)
+class OnlyUnderReviewMaintainRuleCanBeApprovedRule(BusinessRule):
+    _message: str = "僅有審核中狀態的維護規則能被批準"
+
+    maintain_rule: MaintainRule = field(
+        metadata={"description": "The status of the maintain rule to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.maintain_rule.status != MaintainRuleStatus.under_review

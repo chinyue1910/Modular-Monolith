@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
@@ -32,21 +31,12 @@ class CreatePlantCommand(Command):
 
 
 @iot_infra_module.add_command_handler(CreatePlantCommand)
-async def create_plant(
-    command: CreatePlantCommand,
-    plant_repository: PlantRepository,
-    oauth2_provider: OAuth2Provider,
-) -> None:
+async def create_plant(command: CreatePlantCommand, plant_repository: PlantRepository) -> None:
     plant = await plant_repository.get_by_plant_uid(command.plant_uid)
     if plant is not None:
         raise ApplicationException("案場 UID 已存在", 400)
 
-    current_user = await oauth2_provider.get_current_user()
-    plant = Plant.create(
-        plant_uid=command.plant_uid,
-        name=command.name,
-        created_by_id=current_user.id,
-    )
+    plant = Plant.create(plant_uid=command.plant_uid, name=command.name)
     plant.update_address(
         country=command.country,
         state=command.state,

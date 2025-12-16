@@ -1,14 +1,15 @@
 from dataclasses import dataclass, field
 from datetime import datetime, time
 
-from src.seedwork.domain.events import DomainEventSource
+from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleType
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCreatedEvent(DomainEventSource):
+class MaintainRuleCreatedEvent(DomainEvent):
+    work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
     start_at: datetime = field(metadata={"description": "開始時間"})
@@ -47,21 +48,9 @@ class MaintainRuleCreatedEvent(DomainEventSource):
             case _:
                 pass
 
-    @property
-    def is_recurring(self) -> bool:
-        if self.recurrence_type == RecurrenceType.interval_days and self.recurrence_unit is None:
-            return False
-
-        return (
-            self.recurrence_type is not None
-            and self.recurrence_period is not None
-            and self.end_rule_type is not None
-            and self.end_rule_value is not None
-        )
-
 
 @dataclass(kw_only=True)
-class MaintainRuleExceptionCreatedEvent(DomainEventSource):
+class MaintainRuleExceptionCreatedEvent(DomainEvent):
     recurrence_at: datetime = field(metadata={"description": "重複規則時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
@@ -70,7 +59,7 @@ class MaintainRuleExceptionCreatedEvent(DomainEventSource):
 
 
 @dataclass(kw_only=True)
-class MaintainRuleUpdatedEvent(DomainEventSource):
+class MaintainRuleUpdatedEvent(DomainEvent):
     title: str = field(metadata={"description": "維護規則標題"})
     info: str = field(metadata={"description": "工單內容"})
     start_at: datetime = field(metadata={"description": "開始時間"})
@@ -86,27 +75,27 @@ class MaintainRuleUpdatedEvent(DomainEventSource):
 
 
 @dataclass(kw_only=True)
-class MaintainRuleRevokedEvent(DomainEventSource):
+class MaintainRuleRevokedEvent(DomainEvent):
     revoked_by_id: GenericUUID = field(metadata={"description": "撤銷者 ID"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleResubmittedEvent(DomainEventSource):
+class MaintainRuleResubmittedEvent(DomainEvent):
     resubmitted_by_id: GenericUUID = field(metadata={"description": "重新提交者 ID"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleDeletedEvent(DomainEventSource):
+class MaintainRuleDeletedEvent(DomainEvent):
     deleted_by_id: GenericUUID = field(metadata={"description": "刪除者 ID"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleApprovedEvent(DomainEventSource):
+class MaintainRuleApprovedEvent(DomainEvent):
     approved_by_id: GenericUUID = field(metadata={"description": "審核者 ID"})
 
 
 @dataclass(kw_only=True)
-class WorkOrderCreatedEvent(DomainEventSource):
+class WorkOrderCreatedEvent(DomainEvent):
     work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     info: str = field(metadata={"description": "工單標題"})
@@ -117,7 +106,7 @@ class WorkOrderCreatedEvent(DomainEventSource):
 
 
 @dataclass(kw_only=True)
-class WorkOrderAssignedEvent(DomainEventSource):
+class WorkOrderAssignedEvent(DomainEvent):
     assignee: str | None = field(metadata={"description": "受派人"})
     expect_completed_at: datetime | None = field(metadata={"description": "預計完成時間"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
@@ -128,20 +117,20 @@ class WorkOrderAssignedEvent(DomainEventSource):
 
 
 @dataclass(kw_only=True)
-class WorkOrderImageUploadedEvent(DomainEventSource):
+class WorkOrderImageUploadedEvent(DomainEvent):
     image_id: GenericUUID = field(metadata={"description": "圖片 ID"})
 
 
 @dataclass(kw_only=True)
-class WorkOrderStartedEvent(DomainEventSource):
+class WorkOrderStartedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
 @dataclass(kw_only=True)
-class WorkOrderCompletedEvent(DomainEventSource):
+class WorkOrderCompletedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
 @dataclass(kw_only=True)
-class WorkOrderClosedEvent(DomainEventSource):
+class WorkOrderClosedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})

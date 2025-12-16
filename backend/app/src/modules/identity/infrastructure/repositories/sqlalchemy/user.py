@@ -1,7 +1,7 @@
 from ipaddress import IPv4Address
 from typing import overload, override
 
-from sqlalchemy import select
+from sqlalchemy import over, select
 from sqlalchemy.orm import aliased
 
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
@@ -28,6 +28,16 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
+
+    @override
+    async def get_creator_by_plant_id(self, plant_id: GenericUUID) -> UserEntity | None:
+        stmt = select(PlantModel).where(PlantModel.id == plant_id)
+        instance = self._session.scalar(stmt)
+        return (
+            await self._get_entity(instance.created_by)
+            if instance and instance.created_by
+            else None
+        )
 
     @overload
     async def get_descendants(

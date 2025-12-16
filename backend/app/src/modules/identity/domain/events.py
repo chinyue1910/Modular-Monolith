@@ -1,20 +1,15 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from src.seedwork.domain.events import DomainEvent
-from src.seedwork.domain.value_objects import GenericUUID
 
 
 @dataclass
-class UserCreatedEvent(DomainEvent):
-    email: str = field(metadata={"description": "The email of the created user"})
-    two_factor: str = field(metadata={"description": "The two-factor authentication secret"})
+class UserCreatedEvent(DomainEvent): ...
 
 
 @dataclass
-class RoleUpdatedEvent(DomainEvent):
-    user_id: GenericUUID = field(metadata={"description": "The ID of the user who had the role"})
+class RoleUpdatedEvent(DomainEvent): ...
 
 
 @dataclass
-class RoleDeletedEvent(DomainEvent):
-    user_id: GenericUUID = field(metadata={"description": "The ID of the user who had the role"})
+class RoleDeletedEvent(DomainEvent): ...
