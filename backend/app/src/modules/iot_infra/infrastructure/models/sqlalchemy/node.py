@@ -8,6 +8,7 @@ from src.seedwork.infrastructure.database import Base, OperationMixin, Timestamp
 
 if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
+    from src.modules.work_order.infrastructure.models.sqlalchemy import MaintainRule, WorkOrder
 
     from .plant import Plant
     from .sensor_tag import SensorTag
@@ -26,6 +27,8 @@ class Node(Base, TimestampMixin, OperationMixin):
     children: Mapped[list["Node"]] = relationship(back_populates="parent")
 
     sensor_tags: Mapped[list["SensorTag"]] = relationship(back_populates="device")
+    maintain_rules: Mapped[list["MaintainRule"]] = relationship(back_populates="device")
+    work_orders: Mapped[list["WorkOrder"]] = relationship(back_populates="device")
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Node.created_by_id")
 

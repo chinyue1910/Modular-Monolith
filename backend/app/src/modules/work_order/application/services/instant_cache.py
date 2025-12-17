@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Literal, overload
+from typing import overload
 
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -15,7 +15,6 @@ class InstantCacheService(ABC):
         self,
         plant_id: GenericUUID,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -30,7 +29,6 @@ class InstantCacheService(ABC):
         self,
         plant_id: GenericUUID,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -44,7 +42,6 @@ class InstantCacheService(ABC):
         self,
         plant_id: GenericUUID,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -59,7 +56,6 @@ class InstantCacheService(ABC):
         self,
         user_id: GenericUUID,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -74,7 +70,6 @@ class InstantCacheService(ABC):
         self,
         user_id: GenericUUID,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -88,7 +83,6 @@ class InstantCacheService(ABC):
         self,
         user_id: GenericUUID,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,

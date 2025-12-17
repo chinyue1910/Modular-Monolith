@@ -99,7 +99,6 @@ async def get_plant_work_orders(
             await instant_cache_service.get_by_plant_id(
                 plant_id=query.plant_id,
                 status=query.status,
-                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
@@ -108,7 +107,6 @@ async def get_plant_work_orders(
             else await instant_cache_service.get_by_user_id(
                 user_id=current_user.id,
                 status=query.status,
-                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
@@ -147,7 +145,6 @@ async def get_plant_work_orders(
         await instant_cache_service.get_by_plant_id(
             plant_id=query.plant_id,
             status=query.status,
-            date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             search=query.search,
@@ -156,7 +153,6 @@ async def get_plant_work_orders(
         else await instant_cache_service.get_by_user_id(
             user_id=current_user.id,
             status=query.status,
-            date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             search=query.search,

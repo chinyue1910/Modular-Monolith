@@ -24,6 +24,7 @@ async def maintain_rule_approved(
 
     if maintain_rule.recurrence_rule is None:
         work_order = WorkOrder.create(
+            maintain_rule_id=maintain_rule.id,
             work_order_type=maintain_rule.work_order_type,
             device_id=maintain_rule.device.id,
             info=maintain_rule.info.info,
