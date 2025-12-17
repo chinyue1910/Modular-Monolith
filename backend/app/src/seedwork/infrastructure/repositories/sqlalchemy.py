@@ -112,10 +112,14 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
     @override
     async def persist(self, entity: TEntity):
         if entity.id not in self._identity_map:
-            raise EntityNotFoundException(repository=self, entity_id=entity.id)
+            raise EntityNotFoundException(
+                repository_name=self.__class__.__name__, entity_id=entity.id
+            )
 
         if self._identity_map[entity.id] is REMOVED:
-            raise EntityNotFoundException(repository=self, entity_id=entity.id)
+            raise EntityNotFoundException(
+                repository_name=self.__class__.__name__, entity_id=entity.id
+            )
 
         instance = await self._entity_to_model(entity)
         instance = self._session.merge(instance)
@@ -139,24 +143,30 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
     async def remove(self, entity: TEntity):
         if entity.id in self._identity_map:
             if self._identity_map[entity.id] is REMOVED:
-                raise EntityNotFoundException(repository=self, entity_id=entity.id)
+                raise EntityNotFoundException(
+                    repository_name=self.__class__.__name__, entity_id=entity.id
+                )
             self._identity_map[entity.id] = REMOVED
 
         stmt = select(self.orm_model).where(getattr(self.orm_model, "id") == entity.id)
         instance = self._session.scalar(stmt)
         if not instance:
-            raise EntityNotFoundException(repository=self, entity_id=entity.id)
+            raise EntityNotFoundException(
+                repository_name=self.__class__.__name__, entity_id=entity.id
+            )
 
         self._session.delete(instance)
 
     @override
     async def restore(self, entity: TEntity):
         if entity.id not in self._identity_map or self._identity_map[entity.id] is not REMOVED:
-            raise EntityNotFoundException(repository=self, entity_id=entity.id)
+            raise EntityNotFoundException(
+                repository_name=self.__class__.__name__, entity_id=entity.id
+            )
 
         instance = await self._entity_to_model(entity)
         if not isinstance(instance, SoftDeleteMixin):
-            raise SoftDeleteException(repository=self, entity_id=entity.id)
+            raise SoftDeleteException(repository_name=self.__class__.__name__, entity_id=entity.id)
 
         instance.deleted_at = None
         self._identity_map[entity.id] = entity
@@ -166,7 +176,9 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         entity = await self._model_to_entity(instance)
         if entity.id in self._identity_map:
             if isinstance(self._identity_map[entity.id], Removed):
-                raise EntityNotFoundException(repository=self, entity_id=entity.id)
+                raise EntityNotFoundException(
+                    repository_name=self.__class__.__name__, entity_id=entity.id
+                )
 
             cached_entity = self._identity_map[entity.id]
             if not isinstance(cached_entity, Removed):

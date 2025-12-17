@@ -36,7 +36,9 @@ class AccessPolicyService(DomainService):
 
         plant = next((plant for plant in plants if plant.id == plant_id), None)
         if not plant:
-            raise EntityNotFoundException(self._plant_repository, entity_id=plant_id)
+            raise EntityNotFoundException(
+                repository_name=self._plant_repository.__class__.__name__, entity_id=plant_id
+            )
 
         return plant
 
@@ -55,7 +57,9 @@ class AccessPolicyService(DomainService):
             (device for plant in plants for device in plant.devices if device.id == device_id), None
         )
         if not devcie:
-            raise EntityNotFoundException(self._plant_repository, entity_id=device_id)
+            raise EntityNotFoundException(
+                repository_name=self._plant_repository.__class__.__name__, entity_id=device_id
+            )
 
         return devcie
 
@@ -74,7 +78,10 @@ class AccessPolicyService(DomainService):
             (work_order for work_order in work_orders if work_order.id == work_order_id), None
         )
         if not work_order:
-            raise EntityNotFoundException(self._work_order_repository, entity_id=work_order_id)
+            raise EntityNotFoundException(
+                repository_name=self._work_order_repository.__class__.__name__,
+                entity_id=work_order_id,
+            )
 
         return work_order
 
@@ -99,7 +106,8 @@ class AccessPolicyService(DomainService):
         )
         if not maintain_rule:
             raise EntityNotFoundException(
-                self._maintain_rule_repository, entity_id=maintain_rule_id
+                repository_name=self._maintain_rule_repository.__class__.__name__,
+                entity_id=maintain_rule_id,
             )
 
         return maintain_rule

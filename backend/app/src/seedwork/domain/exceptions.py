@@ -1,10 +1,6 @@
-from typing import TypeVar, override
+from typing import override
 
-from .entities import Entity as DomainEntity
-from .repositories import GenericRepository
 from .rules import BusinessRule
-
-TEntity = TypeVar("TEntity", bound=DomainEntity)
 
 
 class DomainException(Exception):
@@ -37,9 +33,9 @@ class EntityNotFoundException(DomainException):
     detail: str
     status_code: int
 
-    def __init__(self, repository: GenericRepository[TEntity], **kwargs: object):
+    def __init__(self, repository_name: str, **kwargs: object):
         super().__init__(self.detail, self.status_code)
-        self.detail = f"Entity {kwargs} not found in {repository.__class__.__name__}"
+        self.detail = f"Entity {kwargs} not found in {repository_name}"
         self.status_code = 404
 
 
@@ -47,7 +43,7 @@ class SoftDeleteException(DomainException):
     detail: str
     status_code: int
 
-    def __init__(self, repository: GenericRepository[TEntity], **kwargs: object):
+    def __init__(self, repository_name: str, **kwargs: object):
         super().__init__(self.detail, self.status_code)
-        self.detail = f"The entity's ORM model does not support soft delete in {repository.__class__.__name__}"
+        self.detail = f"The entity's ORM model does not support soft delete in {repository_name}"
         self.status_code = 400

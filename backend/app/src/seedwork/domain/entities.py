@@ -1,15 +1,17 @@
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
-from typing import Self, override
+from typing import Self, override, TYPE_CHECKING
 
-from .events import DomainEvent, DomainEvent
 from .mixins import BusinessRuleValidationMixin
 from .value_objects import GenericUUID
+
+if TYPE_CHECKING:
+    from .events import DomainEvent
 
 
 @dataclass
 class Entity:
-    id: GenericUUID = field(default=GenericUUID.next_id(), hash=True)
+    id: GenericUUID = field(default_factory=GenericUUID.next_id, hash=True)
 
     @classmethod
     def next_id(cls) -> GenericUUID:
@@ -26,12 +28,12 @@ class Entity:
 
 @dataclass(kw_only=True)
 class AggregateRoot(BusinessRuleValidationMixin, Entity):
-    _events: list[DomainEvent] = field(default_factory=list)
+    _events: list["DomainEvent"] = field(default_factory=list)
 
-    def register_event(self, event: DomainEvent):
+    def register_event(self, event: "DomainEvent"):
         self._events.append(event)
 
-    def collect_events(self) -> list[DomainEvent]:
+    def collect_events(self) -> list["DomainEvent"]:
         events = self._events[:]
         self._events.clear()
         return events
@@ -40,30 +42,30 @@ class AggregateRoot(BusinessRuleValidationMixin, Entity):
 @dataclass(kw_only=True)
 class EventSourced(AggregateRoot, ABC):
     _version: int = field(default=0)
-    _events: list[DomainEvent] = field(default_factory=list)
+    _events: list["DomainEvent"] = field(default_factory=list)
 
     @override
-    def register_event(self, event: DomainEvent):
+    def register_event(self, event: "DomainEvent"):
         self._events.append(event)
 
     @override
-    def collect_events(self) -> list[DomainEvent]:
+    def collect_events(self) -> list["DomainEvent"]:
         events = self._events[:]
         self._events.clear()
         return events
 
     @classmethod
-    def rebuild(cls, events: list[DomainEvent]) -> Self:
+    def rebuild(cls, events: list["DomainEvent"]) -> Self:
         self = object.__new__(cls)
         cls.__init__(self)
         self.load(events)
         return self
 
-    def load(self, events: list[DomainEvent]):
+    def load(self, events: list["DomainEvent"]):
         for event in events:
             self.apply(event)
             self._version += 1
 
     @abstractmethod
-    def apply(self, event: DomainEvent):
+    def apply(self, event: "DomainEvent"):
         pass

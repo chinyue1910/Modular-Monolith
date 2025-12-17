@@ -61,7 +61,9 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
         stmt = select(NodeModel).where(NodeModel.id == entity.id)
         model = self._session.scalar(stmt)
         if model is None:
-            raise EntityNotFoundException(repository=self, entity_id=entity.id)
+            raise EntityNotFoundException(
+                repository_name=self.__class__.__name__, entity_id=entity.id
+            )
         return model
 
     @override

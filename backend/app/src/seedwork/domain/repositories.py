@@ -1,9 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar, overload
+from typing import TYPE_CHECKING, Generic, TypeVar, overload
 
 from .entities import Entity as DomainEntity
 from .value_objects import GenericUUID
-from .events import DomainEvent
+
+if TYPE_CHECKING:
+    from .events import DomainEvent
 
 TEntity = TypeVar("TEntity", bound=DomainEntity)
 
@@ -40,7 +42,7 @@ class GenericRepository(Generic[TEntity], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
+    async def get_event_history(self, entity_id: GenericUUID) -> list["DomainEvent"]:
         raise NotImplementedError()
 
     @abstractmethod
@@ -56,7 +58,7 @@ class GenericRepository(Generic[TEntity], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def collect_events(self) -> list[DomainEvent]:
+    async def collect_events(self) -> list["DomainEvent"]:
         raise NotImplementedError()
 
     @abstractmethod

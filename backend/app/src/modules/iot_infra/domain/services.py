@@ -45,7 +45,9 @@ class AccessPolicyService(DomainService):
 
         plant = next((plant for plant in plants if plant.id == plant_id), None)
         if not plant:
-            raise EntityNotFoundException(self._plant_repository, entity_id=plant_id)
+            raise EntityNotFoundException(
+                self._plant_repository.__class__.__name__, entity_id=plant_id
+            )
 
         return plant
 
@@ -62,7 +64,9 @@ class AccessPolicyService(DomainService):
 
         gateway = next((gateway for gateway in gateways if gateway.id == gateway_id), None)
         if not gateway:
-            raise EntityNotFoundException(self._gateway_repository, entity_id=gateway_id)
+            raise EntityNotFoundException(
+                self._gateway_repository.__class__.__name__, entity_id=gateway_id
+            )
 
         return gateway
 
@@ -81,7 +85,9 @@ class AccessPolicyService(DomainService):
             (sensor_tag for sensor_tag in sensor_tags if sensor_tag.id == sensor_tag_id), None
         )
         if not sensor_tag:
-            raise EntityNotFoundException(self._sensor_tag_repository, entity_id=sensor_tag_id)
+            raise EntityNotFoundException(
+                self._sensor_tag_repository.__class__.__name__, entity_id=sensor_tag_id
+            )
 
         return sensor_tag
 
@@ -96,7 +102,9 @@ class AccessPolicyService(DomainService):
 
         scada = next((scada for scada in scadas if scada.id == scada_id), None)
         if not scada:
-            raise EntityNotFoundException(self._scada_repository, entity_id=scada_id)
+            raise EntityNotFoundException(
+                self._scada_repository.__class__.__name__, entity_id=scada_id
+            )
 
         return scada
 
@@ -111,6 +119,8 @@ class AccessPolicyService(DomainService):
 
         node = next((node for node in nodes if node.id == node_id), None)
         if not node:
-            raise EntityNotFoundException(self._node_repository, entity_id=node_id)
+            raise EntityNotFoundException(
+                self._node_repository.__class__.__name__, entity_id=node_id
+            )
 
         return node

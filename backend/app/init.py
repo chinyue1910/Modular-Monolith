@@ -492,8 +492,9 @@ async def init_plants(role: Role, session: Session):
                 Gateway(
                     id=GenericUUID.next_id(),
                     name=fake.company(),
+                    vendor=fake.company(),
                     client_id=fake.uuid4(),
-                    ip=fake.ipv4_public(),
+                    connection_status_updated_at=fake.date_time(),
                 )
             ],
         )
@@ -566,7 +567,7 @@ async def init_time_series(session: Session):
                     for i in range(60 * 24 - 1)
                 ]
             )
-            session.execute(stmt)
+            _ = session.execute(stmt)
             session.commit()
 
 
@@ -576,8 +577,8 @@ async def main():
         return
 
     with engine.begin() as conn:
-        conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
-        conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
+        _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
+        _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
         Base.metadata.create_all(conn)
 
     redis_provider.flushall()

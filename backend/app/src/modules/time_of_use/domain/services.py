@@ -33,7 +33,9 @@ class AccessPolicyService(DomainService):
 
         plant = next((plant for plant in plants if plant.id == plant_id), None)
         if not plant:
-            raise EntityNotFoundException(self._plant_repository, entity_id=plant_id)
+            raise EntityNotFoundException(
+                self._plant_repository.__class__.__name__, entity_id=plant_id
+            )
 
         return plant
 
