@@ -120,10 +120,6 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
 
 class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
     @abstractmethod
-    async def get_by_work_order_id(self, work_order_id: GenericUUID) -> MaintainRule | None:
-        raise NotImplementedError()
-
-    @abstractmethod
     async def get_by_user_id(self, user_id: GenericUUID) -> list[MaintainRule]:
         raise NotImplementedError()
 

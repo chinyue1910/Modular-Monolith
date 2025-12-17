@@ -113,6 +113,7 @@ class MaintainRuleCancelEvent(DomainEvent):
 
 @dataclass(kw_only=True)
 class WorkOrderCreatedEvent(DomainEvent):
+    maintain_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
     work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     info: str = field(metadata={"description": "工單標題"})

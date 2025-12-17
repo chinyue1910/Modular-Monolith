@@ -37,6 +37,7 @@ class WorkOrder(EventSourced):
     info: WorkOrderInfo = field(metadata={"description": "工單資訊"})
     process_life_cycle: ProcessLifeCycle = field(metadata={"description": "工單進度"})
     assignee: str | None = field(default=None, metadata={"description": "受派人"})
+    maintain_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
     creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
@@ -57,6 +58,7 @@ class WorkOrder(EventSourced):
 
     @staticmethod
     def create(
+        maintain_rule_id: GenericUUID,
         work_order_type: WorkOrderType,
         device_id: GenericUUID,
         info: str,
@@ -72,6 +74,7 @@ class WorkOrder(EventSourced):
             device=Device(id=device_id),
             info=WorkOrderInfo(info=info, remark=remark),
             process_life_cycle=ProcessLifeCycle(dispatch_at=dispatch_at),
+            maintain_rule_id=maintain_rule_id,
         )
 
         event = WorkOrderCreatedEvent(
@@ -84,6 +87,7 @@ class WorkOrder(EventSourced):
             info=info,
             remark=remark,
             dispatch_at=dispatch_at,
+            maintain_rule_id=maintain_rule_id,
         )
         work_order.register_event(event)
         work_order.apply(event)
@@ -175,6 +179,7 @@ class WorkOrder(EventSourced):
                         info=event.payload["info"],
                         remark=event.payload["remark"],
                         dispatch_at=event.payload["dispatch_at"],
+                        maintain_rule_id=event.payload["maintain_rule_id"],
                     )
                 )
             case WorkOrderAssignedEvent.__name__:
@@ -224,6 +229,7 @@ class WorkOrder(EventSourced):
         )
         self.info = WorkOrderInfo(info=event.info, remark=event.remark)
         self.process_life_cycle = ProcessLifeCycle(dispatch_at=event.dispatch_at)
+        self.maintain_rule_id = event.maintain_rule_id
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee

@@ -11,7 +11,7 @@ class WorkOrderAssembler:
         self._plant_repository: PlantRepository = plant_repository
 
     async def to_dto(self, work_order: WorkOrder) -> WorkOrderDto:
-        maintain_rule = await self._maintain_rule_repository.get_by_work_order_id(work_order.id)
+        maintain_rule = await self._maintain_rule_repository.get_by_id(work_order.maintain_rule_id)
 
         plant = await self._plant_repository.get_by_device_id(work_order.device.id)
 

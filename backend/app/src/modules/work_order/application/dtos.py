@@ -12,6 +12,7 @@ class WorkOrderDto:
     type: WorkOrderType
     status: WorkOrderStatus
     info: str
+    maintain_rule_id: GenericUUID
     device_name: str | None = None
     plant_name: str | None = None
     assignee_name: str | None = None
