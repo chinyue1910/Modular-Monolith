@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
-from datetime import datetime
 from .value_objects import WorkOrderStatus, MaintainRuleStatus
 from typing import TYPE_CHECKING, override
 
@@ -71,31 +70,50 @@ class WorkOrderMustBeAccessibleByCurrentUserRule(BusinessRule):
 
 
 @dataclass(kw_only=True)
-class UndispatchedWorkOrderCannotBeModifiedRule(BusinessRule):
-    _message: str = "未派工的工單不能被修改"
+class OnlyPendingWorkOrderCanBeModifiedRule(BusinessRule):
+    _message: str = "僅有等待執行的工單能被修改"
 
     work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
 
     @override
     def is_broken(self) -> bool:
-        return (
-            self.work_order.process_life_cycle.dispatch_at > datetime.now()
-            and self.work_order.status != WorkOrderStatus.pending
-        )
+        return self.work_order.status != WorkOrderStatus.pending
+
+
+@dataclass(kw_only=True)
+class OnlyDispatchedWorkOrderCanBeUploadedImageRule(BusinessRule):
+    _message: str = "僅有已派遣的工單能上傳圖片"
+
+    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+
+    @override
+    def is_broken(self) -> bool:
+        return self.work_order.status == WorkOrderStatus.scheduled
+
+
+@dataclass(kw_only=True)
+class OnlyPendingWorkOrderCanBeStartedRule(BusinessRule):
+    _message: str = "僅有等待執行的工單能被開始"
+
+    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+
+    @override
+    def is_broken(self) -> bool:
+        return self.work_order.status != WorkOrderStatus.pending
 
 
 @dataclass(kw_only=True)
 class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRule):
     _message: str = "預計完成時間以及受派人必須在工單開始進行前設定"
 
-    assignee: str | None = field(metadata={"description": "The assignee of the work order"})
-    expect_completed_at: datetime | None = field(
-        metadata={"description": "The expected completed time of the work order"}
-    )
+    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
 
     @override
     def is_broken(self) -> bool:
-        return self.assignee is None or self.expect_completed_at is None
+        return (
+            self.work_order.assignee is None
+            or self.work_order.process_life_cycle.expect_completed_at is None
+        )
 
 
 @dataclass(kw_only=True)
@@ -259,3 +277,29 @@ class OnlyUnderReviewMaintainRuleCanBeApprovedRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return self.maintain_rule.status != MaintainRuleStatus.under_review
+
+
+@dataclass(kw_only=True)
+class OnlyUnderReviewMaintainRuleCanBeRejectedRule(BusinessRule):
+    _message: str = "僅有審核中狀態的維護規則能被拒絕"
+
+    maintain_rule: MaintainRule = field(
+        metadata={"description": "The status of the maintain rule to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.maintain_rule.status != MaintainRuleStatus.under_review
+
+
+@dataclass(kw_only=True)
+class OnlyRejectedMaintainRuleCanAddRejectMessageRule(BusinessRule):
+    _message: str = "僅有拒絕狀態的維護規則能被添加拒絕原因"
+
+    maintain_rule: MaintainRule = field(
+        metadata={"description": "The status of the maintain rule to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.maintain_rule.status != MaintainRuleStatus.rejected

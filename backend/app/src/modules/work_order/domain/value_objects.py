@@ -70,6 +70,7 @@ class ProcessLifeCycle(ValueObject):
     )
     completed_at: datetime | None = field(default=None, metadata={"description": "完成時間"})
     cancelled_at: datetime | None = field(default=None, metadata={"description": "取消時間"})
+    cancelled_message: str | None = field(default=None, metadata={"description": "取消原因"})
 
 
 @dataclass(kw_only=True, frozen=True)

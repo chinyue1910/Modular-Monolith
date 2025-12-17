@@ -15,6 +15,8 @@ from ..events import (
     MaintainRuleResubmittedEvent,
     MaintainRuleRevokedEvent,
     MaintainRuleUpdatedEvent,
+    MaintainRuleRejectedEvent,
+    MaintainRuleAddRejectMessageEvent,
 )
 from ..rules import (
     MaintainRuleCanOnlyBeDeletedByCreatorRule,
@@ -26,6 +28,8 @@ from ..rules import (
     OnlyDraftOrRejectedMaintainRuleCanBeUpdatedRule,
     OnlyUnderReviewMaintainRuleCanBeRevokedRule,
     OnlyUnderReviewMaintainRuleCanBeApprovedRule,
+    OnlyUnderReviewMaintainRuleCanBeRejectedRule,
+    OnlyRejectedMaintainRuleCanAddRejectMessageRule,
 )
 from ..value_objects import (
     EndRule,
@@ -308,6 +312,32 @@ class MaintainRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
+    def reject(self, message: str, current_user_id: GenericUUID):
+        self.check_rule(OnlyUnderReviewMaintainRuleCanBeRejectedRule(maintain_rule=self))
+        event = MaintainRuleRejectedEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleRejectedEvent.__name__,
+            version=self._version + 1,
+            message=message,
+            rejected_by_id=current_user_id,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def add_reject_message(self, message: str, current_user_id: GenericUUID):
+        self.check_rule(OnlyRejectedMaintainRuleCanAddRejectMessageRule(maintain_rule=self))
+        event = MaintainRuleAddRejectMessageEvent(
+            aggregate_id=self.id,
+            aggregate_type=MaintainRule.__name__,
+            event_type=MaintainRuleAddRejectMessageEvent.__name__,
+            version=self._version + 1,
+            message=message,
+            created_by_id=current_user_id,
+        )
+        self.register_event(event)
+        self.apply(event)
+
     @override
     def apply(self, event: DomainEvent):
         match event.event_type:
@@ -388,6 +418,32 @@ class MaintainRule(EventSourced):
                         version=event.version,
                         occurred_on=event.occurred_on,
                         approved_by_id=event.payload["approved_by_id"],
+                    )
+                )
+            case MaintainRuleRejectedEvent.__name__:
+                self._when_maintain_rule_rejected(
+                    MaintainRuleRejectedEvent(
+                        id=event.id,
+                        aggregate_id=event.aggregate_id,
+                        aggregate_type=event.aggregate_type,
+                        event_type=event.event_type,
+                        version=event.version,
+                        occurred_on=event.occurred_on,
+                        message=event.payload["message"],
+                        rejected_by_id=event.payload["rejected_by_id"],
+                    )
+                )
+            case MaintainRuleAddRejectMessageEvent.__name__:
+                self._when_maintain_rule_add_reject_message(
+                    MaintainRuleAddRejectMessageEvent(
+                        id=event.id,
+                        aggregate_id=event.aggregate_id,
+                        aggregate_type=event.aggregate_type,
+                        event_type=event.event_type,
+                        version=event.version,
+                        occurred_on=event.occurred_on,
+                        message=event.payload["message"],
+                        created_by_id=event.payload["created_by_id"],
                     )
                 )
             case _:
@@ -491,6 +547,25 @@ class MaintainRule(EventSourced):
             approved_at=event.occurred_on,
             rejected_at=self.review_life_cycle.rejected_at,
             rejected_message=self.review_life_cycle.rejected_message,
+            cancelled_at=self.review_life_cycle.cancelled_at,
+            cancelled_message=self.review_life_cycle.cancelled_message,
+        )
+
+    def _when_maintain_rule_rejected(self, event: MaintainRuleRejectedEvent):
+        self.status = MaintainRuleStatus.rejected
+        self.review_life_cycle = ReviewLifeCycle(
+            approved_at=self.review_life_cycle.approved_at,
+            rejected_at=event.occurred_on,
+            rejected_message=event.message,
+            cancelled_at=self.review_life_cycle.cancelled_at,
+            cancelled_message=self.review_life_cycle.cancelled_message,
+        )
+
+    def _when_maintain_rule_add_reject_message(self, event: MaintainRuleAddRejectMessageEvent):
+        self.review_life_cycle = ReviewLifeCycle(
+            approved_at=self.review_life_cycle.approved_at,
+            rejected_at=self.review_life_cycle.rejected_at,
+            rejected_message=event.message,
             cancelled_at=self.review_life_cycle.cancelled_at,
             cancelled_message=self.review_life_cycle.cancelled_message,
         )

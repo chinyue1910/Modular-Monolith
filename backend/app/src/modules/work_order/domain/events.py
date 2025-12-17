@@ -95,6 +95,23 @@ class MaintainRuleApprovedEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
+class MaintainRuleRejectedEvent(DomainEvent):
+    message: str = field(metadata={"description": "拒絕原因"})
+    rejected_by_id: GenericUUID = field(metadata={"description": "拒絕者 ID"})
+
+
+@dataclass(kw_only=True)
+class MaintainRuleAddRejectMessageEvent(DomainEvent):
+    message: str = field(metadata={"description": "拒絕原因"})
+    created_by_id: GenericUUID = field(metadata={"description": "建立者 ID"})
+
+
+@dataclass(kw_only=True)
+class MaintainRuleCancelEvent(DomainEvent):
+    cancelled_by_id: GenericUUID = field(metadata={"description": "撤銷者 ID"})
+
+
+@dataclass(kw_only=True)
 class WorkOrderCreatedEvent(DomainEvent):
     work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
@@ -132,5 +149,5 @@ class WorkOrderCompletedEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
-class WorkOrderClosedEvent(DomainEvent):
-    remark: str | None = field(default=None, metadata={"description": "備註"})
+class WorkOrderCancelledEvent(DomainEvent):
+    message: str | None = field(default=None, metadata={"description": "備註"})

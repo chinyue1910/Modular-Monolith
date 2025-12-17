@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import datetime
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
@@ -22,8 +22,8 @@ class GetPlantCancelledMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     created_by_ids: list[GenericUUID] | None = field(
         default=None, metadata={"description": "建立者 ID 列表"}
     )
-    start_date: date | None = field(default=None, metadata={"description": "開始日期"})
-    end_date: date | None = field(default=None, metadata={"description": "結束日期"})
+    start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
+    end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
     recurrence_type: Literal["single", "recurring", None] = field(
         default=None, metadata={"description": "重複規則類型"}
     )
@@ -35,13 +35,10 @@ class GetPlantCancelledMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     )
 
     def __post_init__(self):
-        if (self.start_date is not None and self.end_date is not None) and (
-            self.start_date > self.end_date
+        if (self.start_datetime is not None and self.end_datetime is not None) and (
+            self.start_datetime > self.end_datetime
         ):
-            raise ValueError("start_date cannot be later than end_date")
-
-        if (self.start_date is None) != (self.end_date is None):
-            raise ValueError("start_date and end_date should be both provided or both None")
+            raise ValueError("start_datetime cannot be later than end_datetime")
 
 
 @work_order_module.add_query_handler(GetPlantCancelledMaintainRulesQuery)
@@ -65,8 +62,8 @@ async def get_plant_cancelled_maintain_rules(
                 plant_id=query.plant_id,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
-                start_date=query.start_date,
-                end_date=query.end_date,
+                start_datetime=query.start_datetime,
+                end_datetime=query.end_datetime,
                 recurrence_type=query.recurrence_type,
                 remain_status=query.remain_status,
                 cancelled_work_orders=query.cancelled_work_orders,
@@ -76,8 +73,8 @@ async def get_plant_cancelled_maintain_rules(
                 user_id=current_user.id,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
-                start_date=query.start_date,
-                end_date=query.end_date,
+                start_datetime=query.start_datetime,
+                end_datetime=query.end_datetime,
                 recurrence_type=query.recurrence_type,
                 remain_status=query.remain_status,
                 cancelled_work_orders=query.cancelled_work_orders,
@@ -92,8 +89,8 @@ async def get_plant_cancelled_maintain_rules(
             plant_id=query.plant_id,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
-            start_date=query.start_date,
-            end_date=query.end_date,
+            start_datetime=query.start_datetime,
+            end_datetime=query.end_datetime,
             recurrence_type=query.recurrence_type,
             remain_status=query.remain_status,
             cancelled_work_orders=query.cancelled_work_orders,
@@ -105,8 +102,8 @@ async def get_plant_cancelled_maintain_rules(
             user_id=current_user.id,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
-            start_date=query.start_date,
-            end_date=query.end_date,
+            start_datetime=query.start_datetime,
+            end_datetime=query.end_datetime,
             recurrence_type=query.recurrence_type,
             remain_status=query.remain_status,
             cancelled_work_orders=query.cancelled_work_orders,

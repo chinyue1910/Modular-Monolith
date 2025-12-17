@@ -8,7 +8,7 @@ from ..domain.value_objects import WorkOrderType, WorkOrderStatus
 
 @dataclass(kw_only=True)
 class WorkOrderDto:
-    id: GenericUUID
+    id: GenericUUID | None = None
     type: WorkOrderType
     status: WorkOrderStatus
     info: str
@@ -40,26 +40,6 @@ class MaintainRuleDto:
     cancelled_work_orders: list[WorkOrderDto]
     remain_status: Literal["ongoing", "terminated", None]
     created_by_id: GenericUUID | None = None
-    creator: str | None = None
-    is_overdue: bool = False
-    remark: str | None = None
-
-
-@dataclass(kw_only=True)
-class WorkOrderInstantCacheDto:
-    type: WorkOrderType = WorkOrderType.maintenance
-    status: WorkOrderStatus = WorkOrderStatus.scheduled
-    info: str
-    device_name: str | None = None
-    plant_name: str | None = None
-    assignee_name: str | None = None
-    dispatch_at: datetime
-    expect_completed_at: datetime | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
-    approved_at: datetime | None = None
-    completed_at: datetime | None = None
-    cancelled_at: datetime | None = None
     creator: str | None = None
     is_overdue: bool = False
     remark: str | None = None

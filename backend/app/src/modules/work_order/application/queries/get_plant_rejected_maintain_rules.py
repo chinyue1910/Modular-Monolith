@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import datetime
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
@@ -25,25 +25,22 @@ class GetPlantRejectedMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     date_filter_type: Literal["created_at", "reviewed_at", None] = field(
         default=None, metadata={"description": "日期過濾類型"}
     )
-    start_date: date | None = field(default=None, metadata={"description": "開始日期"})
-    end_date: date | None = field(default=None, metadata={"description": "結束日期"})
+    start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
+    end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
     recurrence_type: Literal["single", "recurring", None] = field(
         default=None, metadata={"description": "重複規則類型"}
     )
 
     def __post_init__(self):
-        if self.date_filter_type and (self.start_date is None or self.end_date is None):
+        if self.date_filter_type and (self.start_datetime is None or self.end_datetime is None):
             raise ValueError(
-                "When date_filter_type is provided, both start_date and end_date must be provided"
+                "When date_filter_type is provided, both start_datetime and end_datetime must be provided"
             )
 
-        if (self.start_date is not None and self.end_date is not None) and (
-            self.start_date > self.end_date
+        if (self.start_datetime is not None and self.end_datetime is not None) and (
+            self.start_datetime > self.end_datetime
         ):
-            raise ValueError("start_date cannot be later than end_date")
-
-        if (self.start_date is None) != (self.end_date is None):
-            raise ValueError("start_date and end_date should be both provided or both None")
+            raise ValueError("start_datetime cannot be later than end_datetime")
 
 
 @work_order_module.add_query_handler(GetPlantRejectedMaintainRulesQuery)
@@ -68,8 +65,8 @@ async def get_plant_rejected_maintain_rules(
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
                 date_filter_type=query.date_filter_type,
-                start_date=query.start_date,
-                end_date=query.end_date,
+                start_datetime=query.start_datetime,
+                end_datetime=query.end_datetime,
                 recurrence_type=query.recurrence_type,
             )
             if query.plant_id
@@ -78,8 +75,8 @@ async def get_plant_rejected_maintain_rules(
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
                 date_filter_type=query.date_filter_type,
-                start_date=query.start_date,
-                end_date=query.end_date,
+                start_datetime=query.start_datetime,
+                end_datetime=query.end_datetime,
                 recurrence_type=query.recurrence_type,
             )
         )
@@ -93,8 +90,8 @@ async def get_plant_rejected_maintain_rules(
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
             date_filter_type=query.date_filter_type,
-            start_date=query.start_date,
-            end_date=query.end_date,
+            start_datetime=query.start_datetime,
+            end_datetime=query.end_datetime,
             recurrence_type=query.recurrence_type,
             page=pagination.page,
             size=pagination.size,
@@ -105,8 +102,8 @@ async def get_plant_rejected_maintain_rules(
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
             date_filter_type=query.date_filter_type,
-            start_date=query.start_date,
-            end_date=query.end_date,
+            start_datetime=query.start_datetime,
+            end_datetime=query.end_datetime,
             recurrence_type=query.recurrence_type,
             page=pagination.page,
             size=pagination.size,
