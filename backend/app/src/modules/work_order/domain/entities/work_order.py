@@ -16,7 +16,7 @@ from ..events import (
     WorkOrderStartedEvent,
 )
 from ..rules import (
-    OnlyInProgresWorkOrderCanBeCancelledRule,
+    OnlyPendingAndInProgresWorkOrderCanBeCancelledRule,
     OnlyInProgresWorkOrderCanBeCompletedRule,
     OnlyPendingWorkOrderCanBeModifiedRule,
     OnlyDispatchedWorkOrderCanBeUploadedImageRule,
@@ -151,7 +151,7 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def cancel(self, message: str | None = None):
-        self.check_rule(OnlyInProgresWorkOrderCanBeCancelledRule(work_order=self))
+        self.check_rule(OnlyPendingAndInProgresWorkOrderCanBeCancelledRule(work_order=self))
 
         event = WorkOrderCancelledEvent(
             aggregate_id=self.id,

@@ -128,14 +128,14 @@ class OnlyInProgresWorkOrderCanBeCompletedRule(BusinessRule):
 
 
 @dataclass(kw_only=True)
-class OnlyInProgresWorkOrderCanBeCancelledRule(BusinessRule):
-    _message: str = "僅有進行中狀態的工單能被取消"
+class OnlyPendingAndInProgresWorkOrderCanBeCancelledRule(BusinessRule):
+    _message: str = "僅有等待執行或進行中的工單能被取消"
 
     work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
 
     @override
     def is_broken(self) -> bool:
-        return self.work_order.status != WorkOrderStatus.in_progress
+        return self.work_order.status not in [WorkOrderStatus.pending, WorkOrderStatus.in_progress]
 
 
 @dataclass(kw_only=True)
