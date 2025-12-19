@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
@@ -8,7 +8,7 @@ from ..domain.value_objects import WorkOrderType, WorkOrderStatus
 
 @dataclass(kw_only=True)
 class WorkOrderDto:
-    id: GenericUUID | None = None
+    id: GenericUUID
     type: WorkOrderType
     status: WorkOrderStatus
     info: str
@@ -16,9 +16,9 @@ class WorkOrderDto:
     device_name: str | None = None
     plant_name: str | None = None
     assignee_name: str | None = None
-    dispatch_at: datetime
+    dispatched_at: datetime
     expect_completed_at: datetime | None = None
-    pictures: list[GenericUUID]
+    pictures: list[GenericUUID] = field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     approved_at: datetime | None = None

@@ -2,8 +2,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey
+from sqlalchemy import Enum, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import TSVECTOR
 
 from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
@@ -23,13 +24,14 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
     status: Mapped[WorkOrderStatus] = mapped_column(Enum(WorkOrderStatus), nullable=False)
     info: Mapped[str] = mapped_column(nullable=False)
     remark: Mapped[str | None] = mapped_column(nullable=True)
-    dispatch_at: Mapped[datetime] = mapped_column(nullable=False)
-    start_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    dispatched_at: Mapped[datetime] = mapped_column(nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(nullable=True)
     expect_completed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(nullable=True)
     cancelled_message: Mapped[str | None] = mapped_column(nullable=True)
     assignee: Mapped[str | None] = mapped_column(nullable=True)
+    search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"), nullable=False)
     device: Mapped["Node"] = relationship(back_populates="work_orders")
@@ -40,3 +42,12 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
     pictures: Mapped[list["WorkOrderPicture"]] = relationship()
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="WorkOrder.created_by_id")
+
+    __table_args__: tuple[Index] = (
+        Index(
+            "idx_work_order_search_vector",
+            "search_vector",
+            postgresql_using="gin",
+            postgresql_ops={"search_vector": "gin_trgm_ops"},
+        ),
+    )

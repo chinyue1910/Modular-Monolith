@@ -19,7 +19,6 @@ from ..rules import (
     OnlyPendingAndInProgresWorkOrderCanBeCancelledRule,
     OnlyInProgresWorkOrderCanBeCompletedRule,
     OnlyPendingWorkOrderCanBeModifiedRule,
-    OnlyDispatchedWorkOrderCanBeUploadedImageRule,
     OnlyPendingWorkOrderCanBeStartedRule,
     WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule,
 )
@@ -33,7 +32,9 @@ from .device import Device
 class WorkOrder(EventSourced):
     type: WorkOrderType = field(metadata={"description": "工單類型"})
     device: Device = field(metadata={"description": "相關設備"})
-    status: WorkOrderStatus = field(metadata={"description": "工單狀態"})
+    status: WorkOrderStatus = field(
+        default=WorkOrderStatus.pending, metadata={"description": "工單狀態"}
+    )
     info: WorkOrderInfo = field(metadata={"description": "工單資訊"})
     process_life_cycle: ProcessLifeCycle = field(metadata={"description": "工單進度"})
     assignee: str | None = field(default=None, metadata={"description": "受派人"})
@@ -68,12 +69,9 @@ class WorkOrder(EventSourced):
         work_order = WorkOrder(
             id=GenericUUID.next_id(),
             type=work_order_type,
-            status=WorkOrderStatus.scheduled
-            if dispatch_at > datetime.now()
-            else WorkOrderStatus.pending,
             device=Device(id=device_id),
             info=WorkOrderInfo(info=info, remark=remark),
-            process_life_cycle=ProcessLifeCycle(dispatch_at=dispatch_at),
+            process_life_cycle=ProcessLifeCycle(dispatched_at=dispatch_at),
             maintain_rule_id=maintain_rule_id,
         )
 
@@ -114,7 +112,6 @@ class WorkOrder(EventSourced):
         self.apply(event)
 
     def upload_image(self, image_id: GenericUUID) -> None:
-        self.check_rule(OnlyDispatchedWorkOrderCanBeUploadedImageRule(work_order=self))
         event = WorkOrderImageUploadedEvent(
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
@@ -222,20 +219,15 @@ class WorkOrder(EventSourced):
     def _when_work_order_created(self, event: WorkOrderCreatedEvent):
         self.type = event.work_order_type
         self.device = Device(id=event.device_id)
-        self.status = (
-            WorkOrderStatus.scheduled
-            if event.dispatch_at > datetime.now()
-            else WorkOrderStatus.pending
-        )
         self.info = WorkOrderInfo(info=event.info, remark=event.remark)
-        self.process_life_cycle = ProcessLifeCycle(dispatch_at=event.dispatch_at)
+        self.process_life_cycle = ProcessLifeCycle(dispatched_at=event.dispatch_at)
         self.maintain_rule_id = event.maintain_rule_id
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee
         self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
         self.process_life_cycle = ProcessLifeCycle(
-            dispatch_at=self.process_life_cycle.dispatch_at,
+            dispatched_at=self.process_life_cycle.dispatched_at,
             expect_completed_at=event.expect_completed_at,
         )
 
@@ -245,7 +237,7 @@ class WorkOrder(EventSourced):
     def _when_work_order_started(self, event: WorkOrderStartedEvent):
         self.status = WorkOrderStatus.in_progress
         self.process_life_cycle = ProcessLifeCycle(
-            dispatch_at=self.process_life_cycle.dispatch_at,
+            dispatched_at=self.process_life_cycle.dispatched_at,
             started_at=event.occurred_on,
             expect_completed_at=self.process_life_cycle.expect_completed_at,
         )
@@ -254,7 +246,7 @@ class WorkOrder(EventSourced):
     def _when_work_order_completed(self, event: WorkOrderCompletedEvent):
         self.status = WorkOrderStatus.completed
         self.process_life_cycle = ProcessLifeCycle(
-            dispatch_at=self.process_life_cycle.dispatch_at,
+            dispatched_at=self.process_life_cycle.dispatched_at,
             started_at=self.process_life_cycle.started_at,
             expect_completed_at=self.process_life_cycle.expect_completed_at,
             completed_at=event.occurred_on,
@@ -264,7 +256,7 @@ class WorkOrder(EventSourced):
     def _when_work_order_cancelled(self, event: WorkOrderCancelledEvent):
         self.status = WorkOrderStatus.cancelled
         self.process_life_cycle = ProcessLifeCycle(
-            dispatch_at=self.process_life_cycle.dispatch_at,
+            dispatched_at=self.process_life_cycle.dispatched_at,
             started_at=self.process_life_cycle.started_at,
             expect_completed_at=self.process_life_cycle.expect_completed_at,
             completed_at=self.process_life_cycle.completed_at,

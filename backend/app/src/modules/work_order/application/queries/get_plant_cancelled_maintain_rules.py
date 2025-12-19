@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Literal
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
@@ -8,9 +9,9 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import MaintainRuleRepository
 from ...domain.services import AccessPolicyService
+from ...domain.value_objects import MaintainRuleStatus
 from ..assemblers import MaintainRuleAssembler
 from ..dtos import MaintainRuleDto
-from typing import Literal
 
 
 @dataclass(kw_only=True)
@@ -30,9 +31,13 @@ class GetPlantCancelledMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     remain_status: Literal["ongoing", "terminated", None] = field(
         default=None, metadata={"description": "剩餘狀態"}
     )
+    cancelled_work_orders_operator: Literal["gt", "ge", "eq", "le", "lt", None] = field(
+        default=None, metadata={"description": "關聯工單數量比較運算子"}
+    )
     cancelled_work_orders: int | None = field(
         default=None, metadata={"description": "關聯工單數量"}
     )
+    search: str | None = field(default=None, metadata={"description": "搜索"})
 
     def __post_init__(self):
         if (self.start_datetime is not None and self.end_datetime is not None) and (
@@ -58,26 +63,34 @@ async def get_plant_cancelled_maintain_rules(
 
     if pagination is None:
         maintain_rules = (
-            await maintain_rule_repository.get_cancelled_by_plant_id(
+            await maintain_rule_repository.get_by_plant_id(
                 plant_id=query.plant_id,
+                status=MaintainRuleStatus.cancelled,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
+                date_filter_type="cancelled_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 recurrence_type=query.recurrence_type,
                 remain_status=query.remain_status,
+                cancelled_work_orders_operator=query.cancelled_work_orders_operator,
                 cancelled_work_orders=query.cancelled_work_orders,
+                search=query.search,
             )
             if query.plant_id
-            else await maintain_rule_repository.get_cancelled_by_user_id(
+            else await maintain_rule_repository.get_by_user_id(
                 user_id=current_user.id,
+                status=MaintainRuleStatus.cancelled,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
+                date_filter_type="cancelled_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 recurrence_type=query.recurrence_type,
                 remain_status=query.remain_status,
+                cancelled_work_orders_operator=query.cancelled_work_orders_operator,
                 cancelled_work_orders=query.cancelled_work_orders,
+                search=query.search,
             )
         )
         return [
@@ -85,28 +98,36 @@ async def get_plant_cancelled_maintain_rules(
         ]
 
     total, maintain_rules = (
-        await maintain_rule_repository.get_cancelled_by_plant_id(
+        await maintain_rule_repository.get_by_plant_id(
             plant_id=query.plant_id,
+            status=MaintainRuleStatus.cancelled,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
+            date_filter_type="cancelled_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             recurrence_type=query.recurrence_type,
             remain_status=query.remain_status,
+            cancelled_work_orders_operator=query.cancelled_work_orders_operator,
             cancelled_work_orders=query.cancelled_work_orders,
+            search=query.search,
             page=pagination.page,
             size=pagination.size,
         )
         if query.plant_id
-        else await maintain_rule_repository.get_cancelled_by_user_id(
+        else await maintain_rule_repository.get_by_user_id(
             user_id=current_user.id,
+            status=MaintainRuleStatus.cancelled,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
+            date_filter_type="cancelled_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             recurrence_type=query.recurrence_type,
             remain_status=query.remain_status,
+            cancelled_work_orders_operator=query.cancelled_work_orders_operator,
             cancelled_work_orders=query.cancelled_work_orders,
+            search=query.search,
             page=pagination.page,
             size=pagination.size,
         )

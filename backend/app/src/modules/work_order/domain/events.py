@@ -56,6 +56,7 @@ class MaintainRuleExceptionCreatedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     dispatch_at: datetime = field(metadata={"description": "派工時間"})
+    is_cancelled: bool = field(metadata={"description": "是否取消該次任務"})
 
 
 @dataclass(kw_only=True)

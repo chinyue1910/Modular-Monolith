@@ -8,7 +8,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 from ..utils import day_type_for, expand_ranges, now_taipei
 from .entities import Plant, Tariff, TimeOfUse
 from .repositories import PlantRepository
-from .rules import PlantMustBeAccessibleByCurrentUserRule
 from .value_objects import (
     DayTypeConfig,
     EnergyRateDayType,
@@ -24,12 +23,6 @@ class AccessPolicyService(DomainService):
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
-        self.check_rule(
-            PlantMustBeAccessibleByCurrentUserRule(
-                plant_id=plant_id,
-                plant_ids=[plant.id for plant in plants],
-            )
-        )
 
         plant = next((plant for plant in plants if plant.id == plant_id), None)
         if not plant:

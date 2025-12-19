@@ -61,7 +61,7 @@ class WorkOrderInfo(ValueObject):
 
 @dataclass(kw_only=True, frozen=True)
 class ProcessLifeCycle(ValueObject):
-    dispatch_at: datetime = field(
+    dispatched_at: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
     started_at: datetime | None = field(default=None, metadata={"description": "開始時間"})
@@ -105,15 +105,6 @@ class TriggerLifeCycle(ValueObject):
 class RecurrenceRule(ValueObject, ABC):
     type: RecurrenceType = field(metadata={"description": "重複類型"})
 
-    @abstractmethod
-    def should_trigger(
-        self,
-        last_triggered: datetime,
-        current_time: datetime,
-        running_accumulated_hours: float | None = None,
-    ) -> bool:
-        raise NotImplementedError()
-
 
 @dataclass(kw_only=True, frozen=True)
 class IntervalDaysRule(RecurrenceRule):
@@ -139,16 +130,6 @@ class IntervalDaysRule(RecurrenceRule):
             case IntervalUnit.years:
                 return relativedelta(years=self.period)
 
-    @override
-    def should_trigger(
-        self,
-        last_triggered: datetime,
-        current_time: datetime,
-        running_accumulated_hours: float | None = None,
-    ) -> bool:
-        next_triggered = last_triggered + self.delta
-        return current_time >= next_triggered
-
 
 @dataclass(kw_only=True, frozen=True)
 class RunningHoursRule(RecurrenceRule):
@@ -158,13 +139,7 @@ class RunningHoursRule(RecurrenceRule):
         super().__init__(type=RecurrenceType.running_hours)
         object.__setattr__(self, "hours", hours)
 
-    @override
-    def should_trigger(
-        self,
-        last_triggered: datetime,
-        current_time: datetime,
-        running_accumulated_hours: float | None = None,
-    ) -> bool:
+    def should_trigger(self, running_accumulated_hours: float | None = None) -> bool:
         if running_accumulated_hours is None:
             running_accumulated_hours = 0
         return running_accumulated_hours >= self.hours

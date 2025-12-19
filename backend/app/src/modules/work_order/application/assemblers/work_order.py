@@ -21,7 +21,7 @@ class WorkOrderAssembler:
             device_name=work_order.device.name,
             plant_name=plant.name if plant else None,
             assignee_name=work_order.assignee,
-            dispatch_at=work_order.process_life_cycle.dispatch_at,
+            dispatched_at=work_order.process_life_cycle.dispatched_at,
             approved_at=maintain_rule.review_life_cycle.approved_at if maintain_rule else None,
             expect_completed_at=work_order.process_life_cycle.expect_completed_at,
             created_at=work_order.timestamp.created_at,

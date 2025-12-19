@@ -1,10 +1,12 @@
 import os
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from time import time
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from src.config.container import Container
 from src.modules.identity.infrastructure.models import *  # noqa: F403
@@ -12,13 +14,13 @@ from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
 from src.modules.shared.dependencies import ConnectionProviderDep, NotifyProviderDep
 from src.modules.third_party.infrastructure.models import *  # noqa: F403
 from src.modules.time_of_use.infrastructure.models import *  # noqa: F403
+from src.modules.work_order.infrastructure.models import *  # noqa: F403
 from src.seedwork.domain.exceptions import (
     BusinessRuleValidationException,
     DomainException,
     EntityNotFoundException,
 )
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
-from collections.abc import Callable, Awaitable
 
 from .routers import (
     authentication_router,
@@ -47,6 +49,8 @@ def get_application() -> FastAPI:
     app = FastAPI(swagger_ui_parameters={"docExpansion": "none"}, lifespan=lifespan)
 
     app.mount("/static", StaticFiles(directory=f"{os.getcwd()}/app/src/static"), name="static")
+
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=["*"])  # pyright: ignore[reportArgumentType]
 
     app.include_router(authentication_router)
     app.include_router(user_manage_router)

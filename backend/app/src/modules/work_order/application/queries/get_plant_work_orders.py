@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, cast
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
@@ -20,6 +20,7 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區 ID"})
     status: list[WorkOrderStatus] | None = field(
         default=[
+            WorkOrderStatus.scheduled,
             WorkOrderStatus.pending,
             WorkOrderStatus.in_progress,
             WorkOrderStatus.completed,
@@ -74,6 +75,14 @@ async def get_plant_work_orders(
             plant_id=query.plant_id, current_user_id=current_user.id
         )
 
+    cache_status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None
+
+    if query.status is not None:
+        cache_status = cast(
+            list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]],
+            list(set(query.status) & {WorkOrderStatus.scheduled, WorkOrderStatus.pending}),
+        )
+
     if pagination is None:
         instant_work_orders = (
             await work_order_repository.get_by_plant_id(
@@ -95,10 +104,16 @@ async def get_plant_work_orders(
             )
         )
 
+        if query.date_filter_type and query.date_filter_type == "expect_completed_at":
+            return [
+                await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders
+            ]
+
         cache_work_orders = (
             await instant_cache_service.get_by_plant_id(
                 plant_id=query.plant_id,
-                status=query.status,
+                status=cache_status,
+                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
@@ -106,7 +121,8 @@ async def get_plant_work_orders(
             if query.plant_id
             else await instant_cache_service.get_by_user_id(
                 user_id=current_user.id,
-                status=query.status,
+                status=cache_status,
+                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
@@ -141,10 +157,44 @@ async def get_plant_work_orders(
         )
     )
 
+    if query.date_filter_type and query.date_filter_type == "expect_completed_at":
+        return (
+            total,
+            [await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders],
+        )
+
+    if total == 0:
+        cache_total, cache_work_orders = (
+            await instant_cache_service.get_by_plant_id(
+                plant_id=query.plant_id,
+                status=cache_status,
+                date_filter_type=query.date_filter_type,
+                start_datetime=query.start_datetime,
+                end_datetime=query.end_datetime,
+                search=query.search,
+                page=pagination.page,
+                size=pagination.size,
+            )
+            if query.plant_id
+            else await instant_cache_service.get_by_user_id(
+                user_id=current_user.id,
+                status=cache_status,
+                date_filter_type=query.date_filter_type,
+                start_datetime=query.start_datetime,
+                end_datetime=query.end_datetime,
+                search=query.search,
+                page=pagination.page,
+                size=pagination.size,
+            )
+        )
+
+        return cache_total, cache_work_orders
+
     cache_work_orders = (
         await instant_cache_service.get_by_plant_id(
             plant_id=query.plant_id,
-            status=query.status,
+            status=cache_status,
+            date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             search=query.search,
@@ -152,7 +202,8 @@ async def get_plant_work_orders(
         if query.plant_id
         else await instant_cache_service.get_by_user_id(
             user_id=current_user.id,
-            status=query.status,
+            status=cache_status,
+            date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             search=query.search,

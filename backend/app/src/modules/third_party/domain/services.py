@@ -4,7 +4,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from .entities import LineBot
 from .repositories import LineBotRepository
-from .rules import LineBotMustBeAccessibleByCurrentUserRule
 
 
 class AccessPolicyService(DomainService):
@@ -15,12 +14,6 @@ class AccessPolicyService(DomainService):
         self, line_bot_id: GenericUUID, current_user_id: GenericUUID
     ) -> LineBot:
         line_bots = await self._line_bot_repository.get_by_user_id(current_user_id)
-        self.check_rule(
-            LineBotMustBeAccessibleByCurrentUserRule(
-                line_bot_id=line_bot_id,
-                line_bot_ids=[line_bot.id for line_bot in line_bots],
-            )
-        )
 
         line_bot = next((line_bot for line_bot in line_bots if line_bot.id == line_bot_id), None)
         if not line_bot:

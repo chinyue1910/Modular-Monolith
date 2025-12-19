@@ -1,72 +1,13 @@
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, override
 
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
-from .value_objects import WorkOrderStatus, MaintainRuleStatus
-from typing import TYPE_CHECKING, override
+
+from .value_objects import MaintainRuleStatus, WorkOrderStatus
 
 if TYPE_CHECKING:
     from .entities import MaintainRule, WorkOrder
-
-
-@dataclass(kw_only=True)
-class PlantMustBeAccessibleByCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該案場"
-
-    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to check"})
-    plant_ids: list[GenericUUID] = field(
-        metadata={"description": "List of plant IDs accessible by the current user"}
-    )
-
-    @override
-    def is_broken(self) -> bool:
-        return self.plant_id not in self.plant_ids
-
-
-@dataclass(kw_only=True)
-class DeviceMustBeAccessibleByCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該設備"
-
-    device_id: GenericUUID = field(metadata={"description": "The ID of the device to check"})
-    device_ids: list[GenericUUID] = field(
-        metadata={"description": "List of device IDs accessible by the current user"}
-    )
-
-    @override
-    def is_broken(self) -> bool:
-        return self.device_id not in self.device_ids
-
-
-@dataclass(kw_only=True)
-class MaintainRuleMustBeAccessibleByCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該維護規則"
-
-    maintain_rule_id: GenericUUID = field(
-        metadata={"description": "The ID of the maintain rule to check"}
-    )
-    maintain_rule_ids: list[GenericUUID] = field(
-        metadata={"description": "List of maintain rule IDs accessible by the current user"}
-    )
-
-    @override
-    def is_broken(self) -> bool:
-        return self.maintain_rule_id not in self.maintain_rule_ids
-
-
-@dataclass(kw_only=True)
-class WorkOrderMustBeAccessibleByCurrentUserRule(BusinessRule):
-    _message: str = "無權限查看該工單"
-
-    work_order_id: GenericUUID = field(
-        metadata={"description": "The ID of the work order to check"}
-    )
-    work_order_ids: list[GenericUUID] = field(
-        metadata={"description": "List of work order IDs accessible by the current user"}
-    )
-
-    @override
-    def is_broken(self) -> bool:
-        return self.work_order_id not in self.work_order_ids
 
 
 @dataclass(kw_only=True)
@@ -78,17 +19,6 @@ class OnlyPendingWorkOrderCanBeModifiedRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return self.work_order.status != WorkOrderStatus.pending
-
-
-@dataclass(kw_only=True)
-class OnlyDispatchedWorkOrderCanBeUploadedImageRule(BusinessRule):
-    _message: str = "僅有已派遣的工單能上傳圖片"
-
-    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
-
-    @override
-    def is_broken(self) -> bool:
-        return self.work_order.status == WorkOrderStatus.scheduled
 
 
 @dataclass(kw_only=True)

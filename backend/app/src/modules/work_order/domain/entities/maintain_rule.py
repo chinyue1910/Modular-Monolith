@@ -45,7 +45,6 @@ from ..value_objects import (
     TimesEndRule,
     TriggerLifeCycle,
     UntilEndRule,
-    WorkOrderInfo,
     WorkOrderType,
 )
 from .creator import Creator
@@ -122,7 +121,6 @@ class MaintainRule(EventSourced):
         end_rule_value: int | datetime | None = None,
     ) -> "MaintainRule":
         maintain_rule = MaintainRule(
-            id=GenericUUID.next_id(),
             work_order_type=work_order_type,
             device=Device(id=device_id),
             info=MaintainRuleInfo(title=title, info=info, remark=remark),
@@ -172,12 +170,13 @@ class MaintainRule(EventSourced):
 
         return maintain_rule
 
-    def add_exception(
+    def add_exception_onduplicate_key_update(
         self,
         recurrence_at: datetime,
         info: str,
         device_id: GenericUUID,
         dispatch_at: datetime,
+        is_cancelled: bool,
         remark: str | None = None,
     ):
         event = MaintainRuleExceptionCreatedEvent(
@@ -190,6 +189,7 @@ class MaintainRule(EventSourced):
             remark=remark,
             device_id=device_id,
             dispatch_at=dispatch_at,
+            is_cancelled=is_cancelled,
         )
         self.register_event(event)
         self.apply(event)
@@ -379,6 +379,7 @@ class MaintainRule(EventSourced):
                         device_id=event.payload["device_id"],
                         dispatch_at=event.payload["dispatch_at"],
                         remark=event.payload["remark"],
+                        is_cancelled=event.payload["is_cancelled"],
                     )
                 )
             case MaintainRuleRevokedEvent.__name__:
@@ -488,21 +489,45 @@ class MaintainRule(EventSourced):
                 pass
 
     def _when_maintain_rule_exception_created(self, event: MaintainRuleExceptionCreatedEvent):
-        self.maintain_rule_exceptions.append(
-            MaintainRuleException(
-                id=event.id,
-                recurrence_at=event.recurrence_at,
-                info=WorkOrderInfo(info=event.info, remark=event.remark),
-                device=Device(id=event.device_id),
-                dispatch_at=event.dispatch_at,
-            )
+        exception = next(
+            (
+                exception
+                for exception in self.maintain_rule_exceptions
+                if exception.recurrence_at == event.recurrence_at
+            ),
+            None,
         )
+        if exception is not None:
+            exception.update(
+                info=event.info,
+                device_id=event.device_id,
+                dispatch_at=event.dispatch_at,
+                is_cancelled=event.is_cancelled,
+                remark=event.remark,
+            )
+        else:
+            maintain_rule_exception = MaintainRuleException.create(
+                recurrence_at=event.recurrence_at,
+                info=event.info,
+                device_id=event.device_id,
+                dispatch_at=event.dispatch_at,
+                is_cancelled=event.is_cancelled,
+                remark=event.remark,
+            )
+            self.maintain_rule_exceptions.append(maintain_rule_exception)
 
     def _when_maintain_rule_revoked(self):
         self.status = MaintainRuleStatus.draft
 
     def _when_maintain_rule_resubmitted(self):
         self.status = MaintainRuleStatus.under_review
+        self.review_life_cycle = ReviewLifeCycle(
+            approved_at=None,
+            rejected_at=None,
+            rejected_message=None,
+            cancelled_at=None,
+            cancelled_message=None,
+        )
 
     def _when_maintain_rule_updated(self, event: MaintainRuleUpdatedEvent):
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)

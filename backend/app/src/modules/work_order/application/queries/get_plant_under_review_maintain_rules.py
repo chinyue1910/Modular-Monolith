@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Literal
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
@@ -8,9 +9,9 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import MaintainRuleRepository
 from ...domain.services import AccessPolicyService
+from ...domain.value_objects import MaintainRuleStatus
 from ..assemblers import MaintainRuleAssembler
 from ..dtos import MaintainRuleDto
-from typing import Literal
 
 
 @dataclass(kw_only=True)
@@ -30,6 +31,7 @@ class GetPlantUnderReviewMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     recurrence_type: Literal["single", "recurring", None] = field(
         default=None, metadata={"description": "重複規則類型"}
     )
+    search: str | None = field(default=None, metadata={"description": "搜索"})
 
     def __post_init__(self):
         if (self.start_datetime is not None and self.end_datetime is not None) and (
@@ -55,24 +57,30 @@ async def get_plant_under_review_maintain_rules(
 
     if pagination is None:
         maintain_rules = (
-            await maintain_rule_repository.get_under_review_by_plant_id(
+            await maintain_rule_repository.get_by_plant_id(
                 plant_id=query.plant_id,
+                status=MaintainRuleStatus.under_review,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
+                date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
+                search=query.search,
             )
             if query.plant_id
-            else await maintain_rule_repository.get_under_review_by_user_id(
+            else await maintain_rule_repository.get_by_user_id(
                 user_id=current_user.id,
+                status=MaintainRuleStatus.under_review,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
+                date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
+                search=query.search,
             )
         )
         return [
@@ -80,26 +88,32 @@ async def get_plant_under_review_maintain_rules(
         ]
 
     total, maintain_rules = (
-        await maintain_rule_repository.get_under_review_by_plant_id(
+        await maintain_rule_repository.get_by_plant_id(
             plant_id=query.plant_id,
+            status=MaintainRuleStatus.under_review,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
+            date_filter_type="created_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
+            search=query.search,
             page=pagination.page,
             size=pagination.size,
         )
         if query.plant_id
-        else await maintain_rule_repository.get_under_review_by_user_id(
+        else await maintain_rule_repository.get_by_user_id(
             user_id=current_user.id,
+            status=MaintainRuleStatus.under_review,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
+            date_filter_type="created_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
+            search=query.search,
             page=pagination.page,
             size=pagination.size,
         )

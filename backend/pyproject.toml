@@ -29,6 +29,7 @@ dependencies = [
     "requests>=2.32.3",
     "rich>=13.9.4",
     "sqlalchemy>=2.0.38",
+    "jieba>=0.42.1",
 ]
 
 [tool.uv]
