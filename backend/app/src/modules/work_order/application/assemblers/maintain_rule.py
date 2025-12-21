@@ -46,6 +46,9 @@ class MaintainRuleAssembler:
             rejected_message=maintain_rule.review_life_cycle.rejected_message,
             created_at=maintain_rule.timestamp.created_at,
             reviewed_at=maintain_rule.review_life_cycle.reviewed_at,
+            recurrence_type=maintain_rule.recurrence_rule.type
+            if maintain_rule.recurrence_rule
+            else None,
             cancelled_work_orders=[
                 await self._work_order_assembler.to_dto(work_order)
                 for work_order in cancelled_work_orders

@@ -59,3 +59,4 @@ class DomainEventDefaultDict(ValueObject):
     event_type: str = field(metadata={"description": "事件類型"})
     occurred_on: datetime = field(metadata={"description": "事件發生時間"})
     version: int = field(metadata={"description": "事件版本"})
+    trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})

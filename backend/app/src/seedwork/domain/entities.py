@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
-from typing import Self, override, TYPE_CHECKING
+from typing import Self, TYPE_CHECKING
 
 from .mixins import BusinessRuleValidationMixin
 from .value_objects import GenericUUID
@@ -42,17 +42,6 @@ class AggregateRoot(BusinessRuleValidationMixin, Entity):
 @dataclass(kw_only=True)
 class EventSourced(AggregateRoot, ABC):
     _version: int = field(default=0)
-    _events: list["DomainEvent"] = field(default_factory=list)
-
-    @override
-    def register_event(self, event: "DomainEvent"):
-        self._events.append(event)
-
-    @override
-    def collect_events(self) -> list["DomainEvent"]:
-        events = self._events[:]
-        self._events.clear()
-        return events
 
     @classmethod
     def rebuild(cls, events: list["DomainEvent"]) -> Self:

@@ -17,7 +17,8 @@ class DomainEvent:
         default_factory=datetime.now, metadata={"description": "事件發生時間"}
     )
     version: int = field(default=0, metadata={"description": "事件版本"})
-    payload: dict[str, Any] = field(init=False, metadata={"description": "事件有效負載"})
+    trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
+    payload: dict[str, Any] = field(default_factory=dict, metadata={"description": "事件有效負載"})
 
     def __post_init__(self):
         self.payload = {
@@ -35,4 +36,5 @@ class DomainEvent:
             event_type=self.event_type,
             occurred_on=self.occurred_on,
             version=self.version,
+            trigger_by_id=self.trigger_by_id,
         )

@@ -16,6 +16,7 @@ from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.infrastructure.logging import logger
+from src.seedwork.infrastructure.models import DomainEvent as DomainEventModel
 
 from .annotation_provider import AnnotationProvider
 from .dependency_provider import DependencyProvider
@@ -142,17 +143,7 @@ class Application(ApplicationModule, EventBus):
 
         parameters = await self._resolve_parameters(handler, message, pagination)
 
-        repository_dependencies: list[GenericRepository[Any]] = [
-            dependency
-            for dependency in parameters.values()
-            if isinstance(dependency, GenericRepository)
-        ]
-
         result = await handler(**parameters)
-
-        for repository_dependency in repository_dependencies:
-            for domain_event in await repository_dependency.collect_events():
-                await self.publish_event(domain_event)
 
         self._session.commit()
 
@@ -177,6 +168,17 @@ class Application(ApplicationModule, EventBus):
 
         for repository_dependency in repository_dependencies:
             for domain_event in await repository_dependency.collect_events():
+                self._session.add(
+                    DomainEventModel(
+                        id=domain_event.id,
+                        aggregate_id=domain_event.aggregate_id,
+                        aggregate_type=domain_event.aggregate_type,
+                        event_type=domain_event.event_type,
+                        occurred_on=domain_event.occurred_on,
+                        version=domain_event.version,
+                        payload=domain_event.payload,
+                    )
+                )
                 await self.publish_event(domain_event)
 
         self._session.commit()
@@ -204,6 +206,17 @@ class Application(ApplicationModule, EventBus):
 
         for repository_dependency in repository_dependencies:
             for domain_event in await repository_dependency.collect_events():
+                self._session.add(
+                    DomainEventModel(
+                        id=domain_event.id,
+                        aggregate_id=domain_event.aggregate_id,
+                        aggregate_type=domain_event.aggregate_type,
+                        event_type=domain_event.event_type,
+                        occurred_on=domain_event.occurred_on,
+                        version=domain_event.version,
+                        payload=domain_event.payload,
+                    )
+                )
                 await self.publish_event(domain_event)
 
         self._session.commit()

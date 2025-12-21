@@ -12,6 +12,7 @@ from ...domain.events import DomainEvent
 from ...domain.exceptions import EntityNotFoundException, SoftDeleteException
 from ...domain.repositories import GenericRepository
 from ...domain.value_objects import GenericUUID
+from ...infrastructure.models import DomainEvent as DomainEventModel
 from ..database import Base
 
 TEntity = TypeVar("TEntity", bound=AggregateRoot)
@@ -100,8 +101,23 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
     @override
     async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
-        # TODO: implement get_event_history
-        return []
+        stmt = select(DomainEventModel).where(DomainEventModel.aggregate_id == entity_id)
+        instances = self._session.scalars(stmt).all()
+        return [
+            DomainEvent(
+                id=GenericUUID(instance.id.hex),
+                aggregate_id=GenericUUID(instance.aggregate_id.hex),
+                aggregate_type=instance.aggregate_type,
+                event_type=instance.event_type,
+                occurred_on=instance.occurred_on,
+                version=instance.version,
+                trigger_by_id=GenericUUID(instance.created_by_id.hex)
+                if instance.created_by_id
+                else None,
+                payload=instance.payload,
+            )
+            for instance in instances
+        ]
 
     @override
     async def add(self, entity: TEntity):

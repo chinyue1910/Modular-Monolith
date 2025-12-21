@@ -23,7 +23,6 @@ class MaintainRuleCreatedEvent(DomainEvent):
     end_rule_value: int | datetime | None = field(
         default=None, metadata={"description": "結束規則值"}
     )
-    created_by_id: GenericUUID = field(metadata={"description": "建立者 ID"})
 
     def __post_init__(self):
         match self.recurrence_type:
@@ -61,6 +60,7 @@ class MaintainRuleExceptionCreatedEvent(DomainEvent):
 
 @dataclass(kw_only=True)
 class MaintainRuleUpdatedEvent(DomainEvent):
+    device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
     info: str = field(metadata={"description": "工單內容"})
     start_at: datetime = field(metadata={"description": "開始時間"})
@@ -72,44 +72,36 @@ class MaintainRuleUpdatedEvent(DomainEvent):
     end_rule_value: int | datetime | None = field(
         default=None, metadata={"description": "結束規則值"}
     )
-    updated_by_id: GenericUUID = field(metadata={"description": "更新者 ID"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleRevokedEvent(DomainEvent):
-    revoked_by_id: GenericUUID = field(metadata={"description": "撤銷者 ID"})
+class MaintainRuleRevokedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleResubmittedEvent(DomainEvent):
-    resubmitted_by_id: GenericUUID = field(metadata={"description": "重新提交者 ID"})
+class MaintainRuleResubmittedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleDeletedEvent(DomainEvent):
-    deleted_by_id: GenericUUID = field(metadata={"description": "刪除者 ID"})
+class MaintainRuleDeletedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleApprovedEvent(DomainEvent):
-    approved_by_id: GenericUUID = field(metadata={"description": "審核者 ID"})
+class MaintainRuleApprovedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
 class MaintainRuleRejectedEvent(DomainEvent):
     message: str = field(metadata={"description": "拒絕原因"})
-    rejected_by_id: GenericUUID = field(metadata={"description": "拒絕者 ID"})
 
 
 @dataclass(kw_only=True)
 class MaintainRuleAddRejectMessageEvent(DomainEvent):
     message: str = field(metadata={"description": "拒絕原因"})
-    created_by_id: GenericUUID = field(metadata={"description": "建立者 ID"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCancelEvent(DomainEvent):
-    cancelled_by_id: GenericUUID = field(metadata={"description": "撤銷者 ID"})
+class MaintainRuleCancelEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)

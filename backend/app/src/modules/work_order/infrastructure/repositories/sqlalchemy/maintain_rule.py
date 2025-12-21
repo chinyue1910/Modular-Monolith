@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Literal, overload, override
+from uuid import UUID
 
 import jieba  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import func, select
@@ -13,6 +14,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Creator as CreatorEntity
+from ....domain.entities import AuditLog as AuditLogEntity
 from ....domain.entities import Device as DeviceEntity
 from ....domain.entities import MaintainRuleException as MaintainRuleExceptionEntity
 from ....domain.entities import MaintainRule as MaintainRuleEntity
@@ -395,10 +397,17 @@ class SqlAlchemyMaintainRuleRepository(
                 )
                 for exception in entity.maintain_rule_exceptions
             ],
+            deleted_at=datetime.now() if entity.is_deleted else None,
         )
 
     @override
     async def _model_to_entity(self, model: MaintainRuleModel) -> MaintainRuleEntity:
+        audit_logs = await self.get_event_history(GenericUUID(model.id.hex))
+        created_by_ids = [getattr(log, "created_by_id", None) for log in audit_logs]
+        stmt = select(UserModel).where(UserModel.id.in_(created_by_ids))
+        users = self._session.scalars(stmt).all()
+        user_map: dict[UUID, str] = {user.id: user.name for user in users}
+
         return MaintainRuleEntity(
             id=GenericUUID(model.id.hex),
             work_order_type=model.work_order_type,
@@ -455,4 +464,16 @@ class SqlAlchemyMaintainRuleRepository(
             )
             if model.created_by
             else None,
+            audit_logs=[
+                AuditLogEntity(
+                    id=audit_log.id,
+                    event_type=audit_log.event_type,
+                    occurred_on=audit_log.occurred_on,
+                    name=user_map.get(audit_log.trigger_by_id, "未知使用者")
+                    if audit_log.trigger_by_id is not None
+                    else "系統",
+                    message=getattr(audit_log, "message", None),
+                )
+                for audit_log in audit_logs
+            ],
         )

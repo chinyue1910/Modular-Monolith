@@ -25,7 +25,9 @@ async def start_work_order(
     access_policy_service: AccessPolicyService,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
-    if await instant_cache_service.is_cached(work_order_id=command.work_order_id):
+    if await instant_cache_service.is_cached(
+        work_order_id=command.work_order_id, current_user_id=current_user.id
+    ):
         work_order = await instant_cache_service.materialized(command.work_order_id)
         command.work_order_id = work_order.id
 

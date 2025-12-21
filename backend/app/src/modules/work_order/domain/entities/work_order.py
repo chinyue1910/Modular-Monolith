@@ -222,6 +222,7 @@ class WorkOrder(EventSourced):
         self.info = WorkOrderInfo(info=event.info, remark=event.remark)
         self.process_life_cycle = ProcessLifeCycle(dispatched_at=event.dispatch_at)
         self.maintain_rule_id = event.maintain_rule_id
+        self.creator = Creator(id=event.trigger_by_id) if event.trigger_by_id else None
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee

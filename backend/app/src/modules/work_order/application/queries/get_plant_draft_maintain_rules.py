@@ -20,9 +20,6 @@ class GetPlantDraftMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     device_ids: list[GenericUUID] | None = field(
         default=None, metadata={"description": "設備 ID 列表"}
     )
-    created_by_ids: list[GenericUUID] | None = field(
-        default=None, metadata={"description": "建立者 ID 列表"}
-    )
     start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
     end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
     review_filter_type: Literal["overdue", "normal", None] = field(
@@ -61,7 +58,6 @@ async def get_plant_draft_maintain_rules(
                 plant_id=query.plant_id,
                 status=MaintainRuleStatus.draft,
                 device_ids=query.device_ids,
-                created_by_ids=query.created_by_ids,
                 date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
@@ -74,7 +70,6 @@ async def get_plant_draft_maintain_rules(
                 user_id=current_user.id,
                 status=MaintainRuleStatus.draft,
                 device_ids=query.device_ids,
-                created_by_ids=query.created_by_ids,
                 date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,

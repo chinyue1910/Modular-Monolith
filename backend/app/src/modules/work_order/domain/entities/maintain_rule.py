@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, time
 from typing import final, override
 
@@ -8,15 +8,15 @@ from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..events import (
+    MaintainRuleAddRejectMessageEvent,
     MaintainRuleApprovedEvent,
     MaintainRuleCreatedEvent,
     MaintainRuleDeletedEvent,
     MaintainRuleExceptionCreatedEvent,
+    MaintainRuleRejectedEvent,
     MaintainRuleResubmittedEvent,
     MaintainRuleRevokedEvent,
     MaintainRuleUpdatedEvent,
-    MaintainRuleRejectedEvent,
-    MaintainRuleAddRejectMessageEvent,
 )
 from ..rules import (
     MaintainRuleCanOnlyBeDeletedByCreatorRule,
@@ -26,10 +26,10 @@ from ..rules import (
     OnlyDraftMaintainRuleCanBeDeletedRule,
     OnlyDraftMaintainRuleCanBeResubmittedRule,
     OnlyDraftOrRejectedMaintainRuleCanBeUpdatedRule,
-    OnlyUnderReviewMaintainRuleCanBeRevokedRule,
+    OnlyRejectedMaintainRuleCanAddRejectMessageRule,
     OnlyUnderReviewMaintainRuleCanBeApprovedRule,
     OnlyUnderReviewMaintainRuleCanBeRejectedRule,
-    OnlyRejectedMaintainRuleCanAddRejectMessageRule,
+    OnlyUnderReviewMaintainRuleCanBeRevokedRule,
 )
 from ..value_objects import (
     EndRule,
@@ -47,6 +47,7 @@ from ..value_objects import (
     UntilEndRule,
     WorkOrderType,
 )
+from .audit_log import AuditLog
 from .creator import Creator
 from .device import Device
 from .maintain_rule_exception import MaintainRuleException
@@ -78,6 +79,9 @@ class MaintainRule(EventSourced):
     creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
+    )
+    audit_logs: list[AuditLog] = field(
+        default_factory=list, metadata={"description": "審核日誌列表"}
     )
 
     @property
@@ -112,7 +116,6 @@ class MaintainRule(EventSourced):
         info: str,
         start_at: datetime,
         dispatch_at: time,
-        current_user_id: GenericUUID,
         remark: str | None = None,
         recurrence_type: RecurrenceType | None = None,
         recurrence_period: int | None = None,
@@ -163,7 +166,6 @@ class MaintainRule(EventSourced):
             recurrence_unit=recurrence_unit,
             end_rule_type=end_rule_type,
             end_rule_value=end_rule_value,
-            created_by_id=current_user_id,
         )
         maintain_rule.register_event(event)
         maintain_rule.apply(event)
@@ -206,7 +208,6 @@ class MaintainRule(EventSourced):
             aggregate_type=MaintainRule.__name__,
             event_type=MaintainRuleRevokedEvent.__name__,
             version=self._version + 1,
-            revoked_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
@@ -223,13 +224,13 @@ class MaintainRule(EventSourced):
             aggregate_type=MaintainRule.__name__,
             event_type=MaintainRuleResubmittedEvent.__name__,
             version=self._version + 1,
-            resubmitted_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
 
     def update(
         self,
+        device_id: GenericUUID,
         title: str,
         info: str,
         start_at: datetime,
@@ -269,6 +270,7 @@ class MaintainRule(EventSourced):
             aggregate_type=MaintainRule.__name__,
             event_type=MaintainRuleUpdatedEvent.__name__,
             version=self._version + 1,
+            device_id=device_id,
             title=title,
             info=info,
             start_at=start_at,
@@ -278,7 +280,6 @@ class MaintainRule(EventSourced):
             recurrence_unit=recurrence_unit,
             end_rule_type=end_rule_type,
             end_rule_value=end_rule_value,
-            updated_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
@@ -295,24 +296,22 @@ class MaintainRule(EventSourced):
             aggregate_type=MaintainRule.__name__,
             event_type=MaintainRuleDeletedEvent.__name__,
             version=self._version + 1,
-            deleted_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
 
-    def approve(self, current_user_id: GenericUUID):
+    def approve(self):
         self.check_rule(OnlyUnderReviewMaintainRuleCanBeApprovedRule(maintain_rule=self))
         event = MaintainRuleApprovedEvent(
             aggregate_id=self.id,
             aggregate_type=MaintainRule.__name__,
             event_type=MaintainRuleApprovedEvent.__name__,
             version=self._version + 1,
-            approved_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
 
-    def reject(self, message: str, current_user_id: GenericUUID):
+    def reject(self, message: str):
         self.check_rule(OnlyUnderReviewMaintainRuleCanBeRejectedRule(maintain_rule=self))
         event = MaintainRuleRejectedEvent(
             aggregate_id=self.id,
@@ -320,12 +319,11 @@ class MaintainRule(EventSourced):
             event_type=MaintainRuleRejectedEvent.__name__,
             version=self._version + 1,
             message=message,
-            rejected_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
 
-    def add_reject_message(self, message: str, current_user_id: GenericUUID):
+    def add_reject_message(self, message: str):
         self.check_rule(OnlyRejectedMaintainRuleCanAddRejectMessageRule(maintain_rule=self))
         event = MaintainRuleAddRejectMessageEvent(
             aggregate_id=self.id,
@@ -333,7 +331,6 @@ class MaintainRule(EventSourced):
             event_type=MaintainRuleAddRejectMessageEvent.__name__,
             version=self._version + 1,
             message=message,
-            created_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
@@ -344,12 +341,7 @@ class MaintainRule(EventSourced):
             case MaintainRuleCreatedEvent.__name__:
                 self._when_maintain_rule_created(
                     MaintainRuleCreatedEvent(
-                        id=event.id,
-                        aggregate_id=event.aggregate_id,
-                        aggregate_type=event.aggregate_type,
-                        event_type=event.event_type,
-                        version=event.version,
-                        occurred_on=event.occurred_on,
+                        **asdict(event.default_dict),
                         work_order_type=event.payload["work_order_type"],
                         device_id=event.payload["device_id"],
                         title=event.payload["title"],
@@ -362,18 +354,12 @@ class MaintainRule(EventSourced):
                         recurrence_unit=event.payload["recurrence_unit"],
                         end_rule_type=event.payload["end_rule_type"],
                         end_rule_value=event.payload["end_rule_value"],
-                        created_by_id=event.payload["created_by_id"],
                     )
                 )
             case MaintainRuleExceptionCreatedEvent.__name__:
                 self._when_maintain_rule_exception_created(
                     MaintainRuleExceptionCreatedEvent(
-                        id=event.id,
-                        aggregate_id=event.aggregate_id,
-                        aggregate_type=event.aggregate_type,
-                        event_type=event.event_type,
-                        version=event.version,
-                        occurred_on=event.occurred_on,
+                        **asdict(event.default_dict),
                         recurrence_at=event.payload["recurrence_at"],
                         info=event.payload["info"],
                         device_id=event.payload["device_id"],
@@ -389,12 +375,11 @@ class MaintainRule(EventSourced):
             case MaintainRuleUpdatedEvent.__name__:
                 self._when_maintain_rule_updated(
                     MaintainRuleUpdatedEvent(
-                        id=event.id,
-                        aggregate_id=event.aggregate_id,
-                        aggregate_type=event.aggregate_type,
+                        **asdict(event.default_dict),
                         event_type=event.event_type,
                         version=event.version,
                         occurred_on=event.occurred_on,
+                        device_id=event.payload["device_id"],
                         title=event.payload["title"],
                         info=event.payload["info"],
                         start_at=event.payload["start_at"],
@@ -404,47 +389,24 @@ class MaintainRule(EventSourced):
                         recurrence_unit=event.payload["recurrence_unit"],
                         end_rule_type=event.payload["end_rule_type"],
                         end_rule_value=event.payload["end_rule_value"],
-                        updated_by_id=event.payload["updated_by_id"],
                     )
                 )
             case MaintainRuleDeletedEvent.__name__:
                 self._when_maintain_rule_deleted()
             case MaintainRuleApprovedEvent.__name__:
                 self._when_maintain_rule_approved(
-                    MaintainRuleApprovedEvent(
-                        id=event.id,
-                        aggregate_id=event.aggregate_id,
-                        aggregate_type=event.aggregate_type,
-                        event_type=event.event_type,
-                        version=event.version,
-                        occurred_on=event.occurred_on,
-                        approved_by_id=event.payload["approved_by_id"],
-                    )
+                    MaintainRuleApprovedEvent(**asdict(event.default_dict))
                 )
             case MaintainRuleRejectedEvent.__name__:
                 self._when_maintain_rule_rejected(
                     MaintainRuleRejectedEvent(
-                        id=event.id,
-                        aggregate_id=event.aggregate_id,
-                        aggregate_type=event.aggregate_type,
-                        event_type=event.event_type,
-                        version=event.version,
-                        occurred_on=event.occurred_on,
-                        message=event.payload["message"],
-                        rejected_by_id=event.payload["rejected_by_id"],
+                        **asdict(event.default_dict), message=event.payload["message"]
                     )
                 )
             case MaintainRuleAddRejectMessageEvent.__name__:
                 self._when_maintain_rule_add_reject_message(
                     MaintainRuleAddRejectMessageEvent(
-                        id=event.id,
-                        aggregate_id=event.aggregate_id,
-                        aggregate_type=event.aggregate_type,
-                        event_type=event.event_type,
-                        version=event.version,
-                        occurred_on=event.occurred_on,
-                        message=event.payload["message"],
-                        created_by_id=event.payload["created_by_id"],
+                        **asdict(event.default_dict), message=event.payload["message"]
                     )
                 )
             case _:
@@ -458,7 +420,7 @@ class MaintainRule(EventSourced):
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
         self.start_at = event.start_at
         self.dispatch_at = event.dispatch_at
-        self.creator = Creator(id=event.created_by_id)
+        self.creator = Creator(id=event.trigger_by_id) if event.trigger_by_id else None
         match event.recurrence_type:
             case RecurrenceType.interval_days:
                 if not event.recurrence_period or not event.recurrence_unit:
@@ -530,6 +492,7 @@ class MaintainRule(EventSourced):
         )
 
     def _when_maintain_rule_updated(self, event: MaintainRuleUpdatedEvent):
+        self.device = Device(id=event.device_id)
         self.info = MaintainRuleInfo(title=event.title, info=event.info, remark=event.remark)
         self.start_at = event.start_at
         self.dispatch_at = event.dispatch_at
