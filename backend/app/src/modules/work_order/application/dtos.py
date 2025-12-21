@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 
 from src.seedwork.domain.value_objects import GenericUUID
-from ..domain.value_objects import WorkOrderType, WorkOrderStatus, RecurrenceType
+from ..domain.value_objects import WorkOrderType, WorkOrderStatus
 
 
 @dataclass(kw_only=True)
@@ -39,8 +39,7 @@ class MaintainRuleDto:
     rejected_message: str | None = None
     created_at: datetime
     reviewed_at: datetime | None = None
-    recurrence_type: RecurrenceType | None = None
-    cancelled_work_orders: list[WorkOrderDto]
+    cancelled_work_orders: int
     remain_status: Literal["ongoing", "terminated", None]
     created_by_id: GenericUUID | None = None
     creator: str | None = None
