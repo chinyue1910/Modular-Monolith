@@ -34,6 +34,7 @@ from src.modules.third_party.infrastructure.models import (
     PlantLineBot,
     RichMenu,
 )
+from src.seedwork.infrastructure.models import DomainEvent
 from src.modules.time_of_use.infrastructure.models import TimeOfUse
 from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
 from src.seedwork.domain.value_objects import GenericUUID

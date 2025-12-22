@@ -45,16 +45,20 @@ class MinioStorageProvider(StorageProvider):
         if not self._client.bucket_exists(bucket_name=bucket):
             self._client.make_bucket(bucket_name=bucket)
 
-    def __check_file_exists(self, bucket: str, file_path: str) -> None:
+    @override
+    def check_file_exists(self, bucket: str, file_path: str) -> bool:
         self.__check_bucket_exists(bucket=bucket)
         try:
             _ = self._client.stat_object(bucket_name=bucket, object_name=file_path)
+            return True
         except Exception:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+            return False
 
     @override
     def get_file(self, bucket: str, file_path: str) -> FileObject:
-        self.__check_file_exists(bucket=bucket, file_path=file_path)
+        if not self.check_file_exists(bucket=bucket, file_path=file_path):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+
         response = self._client.get_object(bucket_name=bucket, object_name=file_path)
         content = response.read()  # 小檔案可直接一次讀
         response.close()

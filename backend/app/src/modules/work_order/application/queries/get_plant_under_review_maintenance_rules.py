@@ -7,15 +7,15 @@ from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import MaintainRuleRepository
+from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
-from ...domain.value_objects import MaintainRuleStatus
-from ..assemblers import MaintainRuleAssembler
-from ..dtos import MaintainRuleDto
+from ...domain.value_objects import MaintenanceRuleStatus
+from ..assemblers import MaintenanceRuleAssembler
+from ..dtos import MaintenanceRuleDto
 
 
 @dataclass(kw_only=True)
-class GetPlantApprovedMaintainRulesQuery(Query[list[MaintainRuleDto]]):
+class GetPlantUnderReviewMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區 ID"})
     device_ids: list[GenericUUID] | None = field(
         default=None, metadata={"description": "設備 ID 列表"}
@@ -23,37 +23,32 @@ class GetPlantApprovedMaintainRulesQuery(Query[list[MaintainRuleDto]]):
     created_by_ids: list[GenericUUID] | None = field(
         default=None, metadata={"description": "建立者 ID 列表"}
     )
-    date_filter_type: Literal["created_at", "reviewed_at", None] = field(
-        default=None, metadata={"description": "日期過濾類型"}
-    )
     start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
     end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
+    review_filter_type: Literal["overdue", "normal", None] = field(
+        default=None, metadata={"description": "審核過濾類型"}
+    )
     recurrence_type: Literal["single", "recurring", None] = field(
         default=None, metadata={"description": "重複規則類型"}
     )
     search: str | None = field(default=None, metadata={"description": "搜索"})
 
     def __post_init__(self):
-        if self.date_filter_type and (self.start_datetime is None or self.end_datetime is None):
-            raise ValueError(
-                "When date_filter_type is provided, both start_datetime and end_datetime must be provided"
-            )
-
         if (self.start_datetime is not None and self.end_datetime is not None) and (
             self.start_datetime > self.end_datetime
         ):
             raise ValueError("start_datetime cannot be later than end_datetime")
 
 
-@work_order_module.add_query_handler(GetPlantApprovedMaintainRulesQuery)
-async def get_plant_approved_maintain_rules(
-    query: GetPlantApprovedMaintainRulesQuery,
+@work_order_module.add_query_handler(GetPlantUnderReviewMaintenanceRulesQuery)
+async def get_plant_under_review_maintenance_rules(
+    query: GetPlantUnderReviewMaintenanceRulesQuery,
     pagination: PaginationQuery | None,
     oauth2_provider: OAuth2Provider,
-    maintain_rule_repository: MaintainRuleRepository,
+    maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
-    maintain_rule_assembler: MaintainRuleAssembler,
-) -> list[MaintainRuleDto] | tuple[int, list[MaintainRuleDto]]:
+    maintenance_rule_assembler: MaintenanceRuleAssembler,
+) -> list[MaintenanceRuleDto] | tuple[int, list[MaintenanceRuleDto]]:
     current_user = await oauth2_provider.get_current_user()
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
@@ -61,58 +56,63 @@ async def get_plant_approved_maintain_rules(
         )
 
     if pagination is None:
-        maintain_rules = (
-            await maintain_rule_repository.get_by_plant_id(
+        maintenance_rules = (
+            await maintenance_rule_repository.get_by_plant_id(
                 plant_id=query.plant_id,
-                status=MaintainRuleStatus.approved,
+                status=MaintenanceRuleStatus.under_review,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
-                date_filter_type=query.date_filter_type,
+                date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
+                review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
             )
             if query.plant_id
-            else await maintain_rule_repository.get_by_user_id(
+            else await maintenance_rule_repository.get_by_user_id(
                 user_id=current_user.id,
-                status=MaintainRuleStatus.approved,
+                status=MaintenanceRuleStatus.under_review,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
-                date_filter_type=query.date_filter_type,
+                date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
+                review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
             )
         )
         return [
-            await maintain_rule_assembler.to_dto(maintain_rule) for maintain_rule in maintain_rules
+            await maintenance_rule_assembler.to_dto(maintenance_rule)
+            for maintenance_rule in maintenance_rules
         ]
 
-    total, maintain_rules = (
-        await maintain_rule_repository.get_by_plant_id(
+    total, maintenance_rules = (
+        await maintenance_rule_repository.get_by_plant_id(
             plant_id=query.plant_id,
-            status=MaintainRuleStatus.approved,
+            status=MaintenanceRuleStatus.under_review,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
-            date_filter_type=query.date_filter_type,
+            date_filter_type="created_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
+            review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
             search=query.search,
             page=pagination.page,
             size=pagination.size,
         )
         if query.plant_id
-        else await maintain_rule_repository.get_by_user_id(
+        else await maintenance_rule_repository.get_by_user_id(
             user_id=current_user.id,
-            status=MaintainRuleStatus.approved,
+            status=MaintenanceRuleStatus.under_review,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
-            date_filter_type=query.date_filter_type,
+            date_filter_type="created_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
+            review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
             search=query.search,
             page=pagination.page,
@@ -121,5 +121,8 @@ async def get_plant_approved_maintain_rules(
     )
     return (
         total,
-        [await maintain_rule_assembler.to_dto(maintain_rule) for maintain_rule in maintain_rules],
+        [
+            await maintenance_rule_assembler.to_dto(maintenance_rule)
+            for maintenance_rule in maintenance_rules
+        ],
     )

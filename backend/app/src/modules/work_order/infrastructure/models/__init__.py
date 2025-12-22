@@ -1,14 +1,14 @@
 from .sqlalchemy import (
-    MaintainRule,
-    MaintainRuleException,
+    MaintenanceRule,
+    MaintenanceRuleException,
     WorkOrder,
     WorkOrderInstantCache,
     WorkOrderPicture,
 )
 
 __all__ = [
-    "MaintainRule",
-    "MaintainRuleException",
+    "MaintenanceRule",
+    "MaintenanceRuleException",
     "WorkOrder",
     "WorkOrderInstantCache",
     "WorkOrderPicture",

@@ -5,8 +5,8 @@ from datetime import datetime
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import WorkOrder, Plant, MaintainRule
-from .value_objects import MaintainRuleStatus, WorkOrderStatus
+from .entities import WorkOrder, Plant, MaintenanceRule
+from .value_objects import MaintenanceRuleStatus, WorkOrderStatus, WorkOrderType
 
 
 class PlantRepository(GenericRepository[Plant], ABC):
@@ -24,8 +24,9 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -37,8 +38,9 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -50,8 +52,9 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -64,8 +67,9 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -77,8 +81,9 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -90,8 +95,9 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -101,16 +107,16 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_by_maintain_rule_id(self, maintain_rule_id: GenericUUID) -> list[WorkOrder]:
+    async def get_by_maintenance_rule_id(self, maintenance_rule_id: GenericUUID) -> list[WorkOrder]:
         raise NotImplementedError()
 
 
-class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
+class MaintenanceRuleRepository(GenericRepository["MaintenanceRule"], ABC):
     @overload
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        status: MaintainRuleStatus | None = None,
+        status: MaintenanceRuleStatus | None = None,
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at", None] = None,
@@ -124,13 +130,13 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
         search: str | None = None,
         page: None = None,
         size: None = None,
-    ) -> list[MaintainRule]: ...
+    ) -> list[MaintenanceRule]: ...
 
     @overload
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        status: MaintainRuleStatus | None = None,
+        status: MaintenanceRuleStatus | None = None,
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at", None] = None,
@@ -144,13 +150,13 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
         search: str | None = None,
         page: int = 1,
         size: int = 10,
-    ) -> tuple[int, list[MaintainRule]]: ...
+    ) -> tuple[int, list[MaintenanceRule]]: ...
 
     @abstractmethod
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        status: MaintainRuleStatus | None = None,
+        status: MaintenanceRuleStatus | None = None,
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at", None] = None,
@@ -164,14 +170,14 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
-    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+    ) -> list[MaintenanceRule] | tuple[int, list[MaintenanceRule]]:
         raise NotImplementedError()
 
     @overload
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        status: MaintainRuleStatus | None = None,
+        status: MaintenanceRuleStatus | None = None,
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at", None] = None,
@@ -185,13 +191,13 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
         search: str | None = None,
         page: None = None,
         size: None = None,
-    ) -> list[MaintainRule]: ...
+    ) -> list[MaintenanceRule]: ...
 
     @overload
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        status: MaintainRuleStatus | None = None,
+        status: MaintenanceRuleStatus | None = None,
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at", None] = None,
@@ -205,13 +211,13 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
         search: str | None = None,
         page: int = 1,
         size: int = 10,
-    ) -> tuple[int, list[MaintainRule]]: ...
+    ) -> tuple[int, list[MaintenanceRule]]: ...
 
     @abstractmethod
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        status: MaintainRuleStatus | None = None,
+        status: MaintenanceRuleStatus | None = None,
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at", None] = None,
@@ -225,5 +231,5 @@ class MaintainRuleRepository(GenericRepository["MaintainRule"], ABC):
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
-    ) -> list[MaintainRule] | tuple[int, list[MaintainRule]]:
+    ) -> list[MaintenanceRule] | tuple[int, list[MaintenanceRule]]:
         raise NotImplementedError()

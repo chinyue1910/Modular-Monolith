@@ -7,7 +7,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import WorkOrder
 from ...domain.repositories import WorkOrderRepository
-from ...domain.value_objects import WorkOrderStatus
+from ...domain.value_objects import WorkOrderStatus, WorkOrderType
 from ..dtos import WorkOrderDto
 
 
@@ -25,8 +25,9 @@ class InstantCacheService(ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -38,8 +39,9 @@ class InstantCacheService(ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -51,8 +53,9 @@ class InstantCacheService(ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -65,8 +68,9 @@ class InstantCacheService(ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -78,8 +82,9 @@ class InstantCacheService(ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -91,8 +96,9 @@ class InstantCacheService(ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -104,9 +110,21 @@ class InstantCacheService(ABC):
     @abstractmethod
     async def add(
         self,
-        maintain_rule_id: GenericUUID,
+        maintenance_rule_id: GenericUUID,
         recurrence_at: datetime,
-        dispatch_at: datetime,
+        dispatched_at: datetime,
+        device_id: GenericUUID,
+        info: str,
+        remark: str | None = None,
+    ) -> None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def update(
+        self,
+        maintenance_rule_id: GenericUUID,
+        recurrence_at: datetime,
+        dispatched_at: datetime,
         device_id: GenericUUID,
         info: str,
         remark: str | None = None,
@@ -126,5 +144,7 @@ class InstantCacheService(ABC):
         raise ApplicationException("Work order not found", 404)
 
     @abstractmethod
-    async def materialized(self, cache_work_order_id: GenericUUID) -> WorkOrder:
+    async def materialized(
+        self, cache_work_order_id: GenericUUID, current_user_id: GenericUUID
+    ) -> WorkOrder:
         raise NotImplementedError()

@@ -17,7 +17,7 @@ class Action(StrEnum):
     ToggleRichMenu = "/切換選單"
     Introduction = "使用說明"
     MemberBinding = "會員綁定"
-    MaintainOverview = "我要查看維護總覽"
+    MaintenanceOverview = "我要查看維護總覽"
     WorkOrderList = "我要查看今日工單"
     AlarmList = "我要查看今日告警"
     PowerConsumption = "我要查看今日用電"

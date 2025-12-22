@@ -9,6 +9,10 @@ class StorageProvider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
+    def check_file_exists(self, bucket: str, file_path: str) -> bool:
+        raise NotImplementedError()
+
+    @abstractmethod
     def get_file(self, bucket: str, file_path: str) -> FileObject:
         raise NotImplementedError()
 

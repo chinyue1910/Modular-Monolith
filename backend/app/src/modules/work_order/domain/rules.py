@@ -4,10 +4,10 @@ from typing import TYPE_CHECKING, override
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_objects import MaintainRuleStatus, WorkOrderStatus
+from .value_objects import MaintenanceRuleStatus, WorkOrderStatus
 
 if TYPE_CHECKING:
-    from .entities import MaintainRule, WorkOrder
+    from .entities import MaintenanceRule, WorkOrder
 
 
 @dataclass(kw_only=True)
@@ -69,167 +69,188 @@ class OnlyPendingAndInProgresWorkOrderCanBeCancelledRule(BusinessRule):
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCanOnlyBeRevokedByCreatorRule(BusinessRule):
+class MaintenanceRuleCanOnlyBeRevokedByCreatorRule(BusinessRule):
     _message: str = "使用者僅能撤銷自己建立的維護規則"
 
-    maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
+    maintenance_rule: "MaintenanceRule" = field(
+        metadata={"description": "The maintenance rule to check"}
+    )
     current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
 
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintain_rule.creator is None
-            or self.maintain_rule.creator.id != self.current_user_id
+            self.maintenance_rule.creator is None
+            or self.maintenance_rule.creator.id != self.current_user_id
         )
 
 
 @dataclass(kw_only=True)
-class OnlyUnderReviewMaintainRuleCanBeRevokedRule(BusinessRule):
+class OnlyUnderReviewMaintenanceRuleCanBeRevokedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被撤銷"
 
-    maintain_rule: MaintainRule = field(
+    maintenance_rule: MaintenanceRule = field(
         metadata={"description": "The status of the work order to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.status != MaintainRuleStatus.under_review
+        return self.maintenance_rule.status != MaintenanceRuleStatus.under_review
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCanOnlyBeResubmittedByCreatorRule(BusinessRule):
+class MaintenanceRuleCanOnlyBeResubmittedByCreatorRule(BusinessRule):
     _message: str = "使用者僅能重新送出自己建立的維護規則"
 
-    maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
+    maintenance_rule: "MaintenanceRule" = field(
+        metadata={"description": "The maintenance rule to check"}
+    )
     current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
 
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintain_rule.creator is None
-            or self.maintain_rule.creator.id != self.current_user_id
+            self.maintenance_rule.creator is None
+            or self.maintenance_rule.creator.id != self.current_user_id
         )
 
 
 @dataclass(kw_only=True)
-class OnlyDraftMaintainRuleCanBeResubmittedRule(BusinessRule):
+class OnlyDraftMaintenanceRuleCanBeResubmittedRule(BusinessRule):
     _message: str = "維護規則非草稿狀態不能被重新送出"
 
-    maintain_rule: MaintainRule = field(
+    maintenance_rule: MaintenanceRule = field(
         metadata={"description": "The status of the work order to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.status != MaintainRuleStatus.draft
+        return self.maintenance_rule.status != MaintenanceRuleStatus.draft
 
 
 @dataclass(kw_only=True)
-class OverdueMaintainRuleCannotBeResubmittedRule(BusinessRule):
+class OverdueMaintenanceRuleCannotBeResubmittedRule(BusinessRule):
     _message: str = "逾期的維護規則不能被重新送出"
 
-    maintain_rule: MaintainRule = field(
+    maintenance_rule: MaintenanceRule = field(
         metadata={"description": "The status of the work order to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.is_overdue
+        return self.maintenance_rule.is_overdue
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCanOnlyBeUpdatedByCreatorRule(BusinessRule):
+class MaintenanceRuleCanOnlyBeUpdatedByCreatorRule(BusinessRule):
     _message: str = "使用者僅能更新自己建立的維護規則"
 
-    maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
+    maintenance_rule: "MaintenanceRule" = field(
+        metadata={"description": "The maintenance rule to check"}
+    )
     current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
 
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintain_rule.creator is None
-            or self.maintain_rule.creator.id != self.current_user_id
+            self.maintenance_rule.creator is None
+            or self.maintenance_rule.creator.id != self.current_user_id
         )
 
 
 @dataclass(kw_only=True)
-class OnlyDraftOrRejectedMaintainRuleCanBeUpdatedRule(BusinessRule):
+class OnlyDraftOrRejectedMaintenanceRuleCanBeUpdatedRule(BusinessRule):
     _message: str = "僅有草稿或拒絕狀態的維護規則能被更新"
 
-    maintain_rule: MaintainRule = field(
+    maintenance_rule: MaintenanceRule = field(
         metadata={"description": "The status of the work order to check"}
     )
 
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintain_rule.status != MaintainRuleStatus.draft
-            and self.maintain_rule.status != MaintainRuleStatus.rejected
+            self.maintenance_rule.status != MaintenanceRuleStatus.draft
+            and self.maintenance_rule.status != MaintenanceRuleStatus.rejected
         )
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCanOnlyBeDeletedByCreatorRule(BusinessRule):
+class MaintenanceRuleCanOnlyBeDeletedByCreatorRule(BusinessRule):
     _message: str = "使用者僅能刪除自己建立的維護規則"
 
-    maintain_rule: "MaintainRule" = field(metadata={"description": "The maintain rule to check"})
+    maintenance_rule: "MaintenanceRule" = field(
+        metadata={"description": "The maintenance rule to check"}
+    )
     current_user_id: GenericUUID = field(metadata={"description": "The ID of the current user"})
 
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintain_rule.creator is None
-            or self.maintain_rule.creator.id != self.current_user_id
+            self.maintenance_rule.creator is None
+            or self.maintenance_rule.creator.id != self.current_user_id
         )
 
 
 @dataclass(kw_only=True)
-class OnlyDraftMaintainRuleCanBeDeletedRule(BusinessRule):
+class OnlyDraftMaintenanceRuleCanBeDeletedRule(BusinessRule):
     _message: str = "僅有草稿狀態的維護規則能被刪除"
 
-    maintain_rule: MaintainRule = field(
-        metadata={"description": "The status of the maintain rule to check"}
+    maintenance_rule: MaintenanceRule = field(
+        metadata={"description": "The status of the maintenance rule to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.status != MaintainRuleStatus.draft
+        return self.maintenance_rule.status != MaintenanceRuleStatus.draft
 
 
 @dataclass(kw_only=True)
-class OnlyUnderReviewMaintainRuleCanBeApprovedRule(BusinessRule):
+class OnlyUnderReviewMaintenanceRuleCanBeApprovedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被批準"
 
-    maintain_rule: MaintainRule = field(
-        metadata={"description": "The status of the maintain rule to check"}
+    maintenance_rule: MaintenanceRule = field(
+        metadata={"description": "The status of the maintenance rule to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.status != MaintainRuleStatus.under_review
+        return self.maintenance_rule.status != MaintenanceRuleStatus.under_review
 
 
 @dataclass(kw_only=True)
-class OnlyUnderReviewMaintainRuleCanBeRejectedRule(BusinessRule):
+class OnlyUnderReviewMaintenanceRuleCanBeRejectedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被拒絕"
 
-    maintain_rule: MaintainRule = field(
-        metadata={"description": "The status of the maintain rule to check"}
+    maintenance_rule: MaintenanceRule = field(
+        metadata={"description": "The status of the maintenance rule to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.status != MaintainRuleStatus.under_review
+        return self.maintenance_rule.status != MaintenanceRuleStatus.under_review
 
 
 @dataclass(kw_only=True)
-class OnlyRejectedMaintainRuleCanAddRejectMessageRule(BusinessRule):
+class OnlyRejectedMaintenanceRuleCanAddRejectMessageRule(BusinessRule):
     _message: str = "僅有拒絕狀態的維護規則能被添加拒絕原因"
 
-    maintain_rule: MaintainRule = field(
-        metadata={"description": "The status of the maintain rule to check"}
+    maintenance_rule: MaintenanceRule = field(
+        metadata={"description": "The status of the maintenance rule to check"}
     )
 
     @override
     def is_broken(self) -> bool:
-        return self.maintain_rule.status != MaintainRuleStatus.rejected
+        return self.maintenance_rule.status != MaintenanceRuleStatus.rejected
+
+
+@dataclass(kw_only=True)
+class OnlyApprovedMaintenanceRuleCanBeCancelledRule(BusinessRule):
+    _message: str = "僅有批準狀態的維護規則能被撤銷"
+
+    maintenance_rule: MaintenanceRule = field(
+        metadata={"description": "The status of the maintenance rule to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.maintenance_rule.status != MaintenanceRuleStatus.approved

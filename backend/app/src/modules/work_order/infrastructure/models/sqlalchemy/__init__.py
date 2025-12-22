@@ -1,12 +1,12 @@
-from .maintain_rule import MaintainRule
-from .maintain_rule_exception import MaintainRuleException
+from .maintenance_rule import MaintenanceRule
+from .maintenance_rule_exception import MaintenanceRuleException
 from .work_order import WorkOrder
 from .work_order_instant_cache import WorkOrderInstantCache
 from .work_order_picture import WorkOrderPicture
 
 __all__ = [
-    "MaintainRule",
-    "MaintainRuleException",
+    "MaintenanceRule",
+    "MaintenanceRuleException",
     "WorkOrder",
     "WorkOrderInstantCache",
     "WorkOrderPicture",

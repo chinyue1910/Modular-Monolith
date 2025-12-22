@@ -21,7 +21,7 @@ class WorkOrderStatus(StrEnum):
     cancelled = "cancelled"
 
 
-class MaintainRuleStatus(StrEnum):
+class MaintenanceRuleStatus(StrEnum):
     under_review = "under_review"
     rejected = "rejected"
     draft = "draft"
@@ -74,7 +74,7 @@ class ProcessLifeCycle(ValueObject):
 
 
 @dataclass(kw_only=True, frozen=True)
-class MaintainRuleInfo(ValueObject):
+class MaintenanceRuleInfo(ValueObject):
     title: str = field(metadata={"description": "維護規則名稱"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})

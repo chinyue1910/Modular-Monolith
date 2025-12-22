@@ -1,0 +1,225 @@
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query
+
+from src.modules.authentication.dependencies import OAuth2ProviderDep
+from src.modules.iot_infra.application.queries import GetPlantDevicesQuery
+from src.modules.work_order.application.queries import (
+    GetPlantUnderReviewMaintenanceRulesQuery,
+    GetPlantRejectedMaintenanceRulesQuery,
+    GetPlantDraftMaintenanceRulesQuery,
+    GetPlantApprovedMaintenanceRulesQuery,
+    GetPlantCancelledMaintenanceRulesQuery,
+)
+from src.seedwork.domain.value_objects import GenericUUID
+
+from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
+from ..schemas.approval_tracking import (
+    ApprovedMaintenanceRuleInfo,
+    CancelledMaintenanceRuleInfo,
+    DeviceInfo,
+    UnderReviewMaintenanceRuleInfo,
+    RejectedMaintenanceRuleInfo,
+    DraftMaintenanceRuleInfo,
+)
+from ..schemas.paginate import PaginationResponse
+
+module_item = Path(__file__).stem
+
+router = APIRouter(
+    prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
+)
+
+
+@router.get(
+    "/devices",
+    summary="取得設備列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DeviceInfo],
+)
+async def get_devices(application: ApplicationDep, plant_id: GenericUUID | None = None):
+    query = GetPlantDevicesQuery(plant_id=plant_id)
+    devices = await application.execute_query(query)
+    return [DeviceInfo(**asdict(device)) for device in devices]
+
+
+@router.get(
+    "/maintenance_rules/under_review",
+    summary="取得待審核的維護規則列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[UnderReviewMaintenanceRuleInfo],
+)
+async def get_under_review_maintenance_rules(
+    application: ApplicationDep,
+    pagination: PaginationQueryDep,
+    oauth2_provider: OAuth2ProviderDep,
+    device_ids: Annotated[list[GenericUUID], Query()],
+    start: datetime,
+    end: datetime,
+    plant_id: GenericUUID | None = None,
+    review_filter_type: Literal["overdue", "normal", None] = None,
+    recurrence_type: Literal["single", "recurring", None] = None,
+    search: str | None = None,
+):
+    current_user = await oauth2_provider.get_current_user()
+    query = GetPlantUnderReviewMaintenanceRulesQuery(
+        plant_id=plant_id,
+        device_ids=device_ids,
+        created_by_ids=[current_user.id],
+        start_datetime=start,
+        end_datetime=end,
+        review_filter_type=review_filter_type,
+        recurrence_type=recurrence_type,
+        search=search,
+    )
+    total, maintenance_rules = await application.execute_query(query, pagination)
+    return PaginationResponse[UnderReviewMaintenanceRuleInfo](
+        **asdict(pagination),
+        total=total,
+        items=[UnderReviewMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+    )
+
+
+@router.get(
+    "/maintenance_rules/rejected",
+    summary="取得已拒絕的維護規則列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[RejectedMaintenanceRuleInfo],
+)
+async def get_rejected_maintenance_rules(
+    application: ApplicationDep,
+    pagination: PaginationQueryDep,
+    oauth2_provider: OAuth2ProviderDep,
+    device_ids: Annotated[list[GenericUUID], Query()],
+    start: datetime,
+    end: datetime,
+    plant_id: GenericUUID | None = None,
+    date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+    search: str | None = None,
+):
+    current_user = await oauth2_provider.get_current_user()
+    query = GetPlantRejectedMaintenanceRulesQuery(
+        plant_id=plant_id,
+        device_ids=device_ids,
+        created_by_ids=[current_user.id],
+        date_filter_type=date_filter_type,
+        start_datetime=start,
+        end_datetime=end,
+        recurrence_type="recurring",
+        search=search,
+    )
+    total, maintenance_rules = await application.execute_query(query, pagination)
+    return PaginationResponse[RejectedMaintenanceRuleInfo](
+        **asdict(pagination),
+        total=total,
+        items=[RejectedMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+    )
+
+
+@router.get(
+    "/maintenance_rules/draft",
+    summary="取得草稿的維護規則列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DraftMaintenanceRuleInfo],
+)
+async def get_draft_maintenance_rules(
+    application: ApplicationDep,
+    pagination: PaginationQueryDep,
+    device_ids: Annotated[list[GenericUUID], Query()],
+    start: datetime,
+    end: datetime,
+    plant_id: GenericUUID | None = None,
+    review_filter_type: Literal["overdue", "normal", None] = None,
+    recurrence_type: Literal["single", "recurring", None] = None,
+    search: str | None = None,
+):
+    query = GetPlantDraftMaintenanceRulesQuery(
+        plant_id=plant_id,
+        device_ids=device_ids,
+        start_datetime=start,
+        end_datetime=end,
+        review_filter_type=review_filter_type,
+        recurrence_type=recurrence_type,
+        search=search,
+    )
+    total, maintenance_rules = await application.execute_query(query, pagination)
+    return PaginationResponse[DraftMaintenanceRuleInfo](
+        **asdict(pagination),
+        total=total,
+        items=[DraftMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+    )
+
+
+@router.get(
+    "/maintenance_rules/approved",
+    summary="取得已通過的維護規則列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[ApprovedMaintenanceRuleInfo],
+)
+async def get_approved_maintenance_rules(
+    application: ApplicationDep,
+    pagination: PaginationQueryDep,
+    device_ids: Annotated[list[GenericUUID], Query()],
+    start: datetime,
+    end: datetime,
+    plant_id: GenericUUID | None = None,
+    date_filter_type: Literal["created_at", "reviewed_at", None] = None,
+    recurrence_type: Literal["single", "recurring", None] = None,
+    search: str | None = None,
+):
+    query = GetPlantApprovedMaintenanceRulesQuery(
+        plant_id=plant_id,
+        device_ids=device_ids,
+        date_filter_type=date_filter_type,
+        start_datetime=start,
+        end_datetime=end,
+        recurrence_type=recurrence_type,
+        search=search,
+    )
+    total, maintenance_rules = await application.execute_query(query, pagination)
+    return PaginationResponse[ApprovedMaintenanceRuleInfo](
+        **asdict(pagination),
+        total=total,
+        items=[ApprovedMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+    )
+
+
+@router.get(
+    "/maintenance_rules/cancelled",
+    summary="取得已關閉的維護規則列表",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[CancelledMaintenanceRuleInfo],
+)
+async def get_cancelled_maintenance_rules(
+    application: ApplicationDep,
+    pagination: PaginationQueryDep,
+    device_ids: Annotated[list[GenericUUID], Query()],
+    start: datetime,
+    end: datetime,
+    plant_id: GenericUUID | None = None,
+    recurrence_type: Literal["single", "recurring", None] = None,
+    remain_status: Literal["ongoing", "terminated", None] = None,
+    cancelled_work_orders_operator: Literal["gt", "ge", "eq", "le", "lt", None] = None,
+    cancelled_work_orders: int | None = None,
+    search: str | None = None,
+):
+    query = GetPlantCancelledMaintenanceRulesQuery(
+        plant_id=plant_id,
+        device_ids=device_ids,
+        recurrence_type=recurrence_type,
+        remain_status=remain_status,
+        cancelled_work_orders_operator=cancelled_work_orders_operator,
+        cancelled_work_orders=cancelled_work_orders,
+        start_datetime=start,
+        end_datetime=end,
+        search=search,
+    )
+    total, maintenance_rules = await application.execute_query(query, pagination)
+    return PaginationResponse[CancelledMaintenanceRuleInfo](
+        **asdict(pagination),
+        total=total,
+        items=[CancelledMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+    )

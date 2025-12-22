@@ -230,9 +230,9 @@ async def create_line_bot_rich_menu(
                             RichMenuArea(
                                 bounds=RichMenuBounds(x=72, y=174, width=699, height=686),
                                 action=PostbackAction(
-                                    label=Action.MaintainOverview.value,
+                                    label=Action.MaintenanceOverview.value,
                                     data=PostBackData(
-                                        action=Action.MaintainOverview
+                                        action=Action.MaintenanceOverview
                                     ).model_dump_json(),
                                     displayText="維護總覽",
                                     inputOption=None,

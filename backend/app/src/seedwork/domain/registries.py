@@ -197,23 +197,33 @@ class PermissionRegistry:
             zh_name="用電趨勢",
             module=_modules["ems"],
         ),
-        "maintain_overview": ModuleItem(
-            en_name="maintain_overview",
+        "maintenance_overview": ModuleItem(
+            en_name="maintenance_overview",
             zh_name="維運總覽",
             module=_modules["work_order"],
         ),
-        "maintain_rule_check": ModuleItem(
-            en_name="maintain_rule_check",
-            zh_name="維運規則檢核",
+        "routine_maintenance": ModuleItem(
+            en_name="routine_maintenance",
+            zh_name="例行保養",
             module=_modules["work_order"],
         ),
-        "work_order_list": ModuleItem(
-            en_name="work_order_list",
-            zh_name="工單清單",
+        "approval_tracking": ModuleItem(
+            en_name="approval_tracking",
+            zh_name="審核進度",
             module=_modules["work_order"],
         ),
-        "maintain_record": ModuleItem(
-            en_name="maintain_record",
+        "work_order_review": ModuleItem(
+            en_name="work_order_review",
+            zh_name="工單審核",
+            module=_modules["work_order"],
+        ),
+        "incident_management": ModuleItem(
+            en_name="incident_management",
+            zh_name="事故管理",
+            module=_modules["work_order"],
+        ),
+        "maintenance_history": ModuleItem(
+            en_name="maintenance_history",
             zh_name="維護紀錄",
             module=_modules["work_order"],
         ),
@@ -550,25 +560,45 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["electricity_band_comparison"],
         ),
-        "work_order_list:view_page": Permission(
+        "maintenance_overview:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["work_order_list"],
+            module_item=_module_items["maintenance_overview"],
         ),
-        "work_order_list:update_work_order": Permission(
+        "routine_maintenance:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["routine_maintenance"],
+        ),
+        "routine_maintenance:update_work_order": Permission(
             en_name="update_work_order",
             zh_name="更新工單",
-            module_item=_module_items["work_order_list"],
+            module_item=_module_items["routine_maintenance"],
         ),
-        "work_order_list:delete_work_order": Permission(
+        "routine_maintenance:delete_work_order": Permission(
             en_name="delete_work_order",
             zh_name="刪除工單",
-            module_item=_module_items["work_order_list"],
+            module_item=_module_items["routine_maintenance"],
         ),
-        "maintain_rule_check:view_page": Permission(
+        "approval_tracking:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["maintain_rule_check"],
+            module_item=_module_items["approval_tracking"],
+        ),
+        "approval_tracking:create_maintenance_rule": Permission(
+            en_name="create_maintenance_rule",
+            zh_name="建立維護規則",
+            module_item=_module_items["approval_tracking"],
+        ),
+        "approval_tracking:update_maintenance_rule": Permission(
+            en_name="update_maintenance_rule",
+            zh_name="更新維護規則",
+            module_item=_module_items["approval_tracking"],
+        ),
+        "approval_tracking:delete_maintenance_rule": Permission(
+            en_name="delete_maintenance_rule",
+            zh_name="刪除維護規則",
+            module_item=_module_items["approval_tracking"],
         ),
     }
 

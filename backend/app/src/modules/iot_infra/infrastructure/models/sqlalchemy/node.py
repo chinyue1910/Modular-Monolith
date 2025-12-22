@@ -9,9 +9,9 @@ from src.seedwork.infrastructure.database import Base, OperationMixin, Timestamp
 if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
     from src.modules.work_order.infrastructure.models.sqlalchemy import (
-        MaintainRule,
+        MaintenanceRule,
         WorkOrder,
-        MaintainRuleException,
+        MaintenanceRuleException,
         WorkOrderInstantCache,
     )
 
@@ -32,9 +32,9 @@ class Node(Base, TimestampMixin, OperationMixin):
     children: Mapped[list["Node"]] = relationship(back_populates="parent")
 
     sensor_tags: Mapped[list["SensorTag"]] = relationship(back_populates="device")
-    maintain_rules: Mapped[list["MaintainRule"]] = relationship(back_populates="device")
+    maintenance_rules: Mapped[list["MaintenanceRule"]] = relationship(back_populates="device")
     work_orders: Mapped[list["WorkOrder"]] = relationship(back_populates="device")
-    maintain_rule_exceptions: Mapped[list["MaintainRuleException"]] = relationship(
+    maintenance_rule_exceptions: Mapped[list["MaintenanceRuleException"]] = relationship(
         back_populates="device"
     )
     instant_caches: Mapped[list["WorkOrderInstantCache"]] = relationship(back_populates="device")

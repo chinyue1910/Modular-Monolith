@@ -1,17 +1,17 @@
 from .audit_log import AuditLog
 from .creator import Creator
 from .device import Device
-from .maintain_rule import MaintainRule
+from .maintenance_rule import MaintenanceRule
 from .plant import Plant
 from .work_order import WorkOrder
-from .maintain_rule_exception import MaintainRuleException
+from .maintenance_rule_exception import MaintenanceRuleException
 
 __all__ = [
     "AuditLog",
     "Creator",
     "Device",
-    "MaintainRule",
+    "MaintenanceRule",
     "Plant",
     "WorkOrder",
-    "MaintainRuleException",
+    "MaintenanceRuleException",
 ]

@@ -1,8 +1,12 @@
 from typing import Annotated
 
 from fastapi import Depends
-
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.orm import Session
+
+from src.seedwork.dependencies import CoreContainer
+from src.seedwork.infrastructure.database import get_session
+
 from .application.assemblers import PermissionAssembler
 from .application.providers import OAuth2Provider, OtpProvider, PasswordProvider, TokenProvider
 from .domain.repositories import UserRepository
@@ -13,8 +17,6 @@ from .infrastructure.providers import (
     TotpProvider,
 )
 from .infrastructure.repositories import SqlAlchemyUserRepository
-from src.seedwork.infrastructure.database import get_session
-from sqlalchemy.orm import Session
 
 
 async def get_permission_assembler() -> PermissionAssembler:
@@ -55,16 +57,16 @@ async def get_current_user_provider(
 OAuth2ProviderDep = Annotated[OAuth2Provider, Depends(get_current_user_provider)]
 
 
-class Container:
+class Container(CoreContainer):
     def __init__(self):
-        self._annotation: dict[type, object] = {
-            UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
-            PermissionAssembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
-            PasswordProvider: Annotated[PasswordProvider, Depends(get_password_provider)],
-            OtpProvider: Annotated[OtpProvider, Depends(get_otp_provider)],
-            TokenProvider: Annotated[TokenProvider, Depends(get_token_provider)],
-        }
-
-    @property
-    def annotations(self):
-        return self._annotation
+        super().__init__(
+            {
+                UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
+                PermissionAssembler: Annotated[
+                    PermissionAssembler, Depends(get_permission_assembler)
+                ],
+                PasswordProvider: Annotated[PasswordProvider, Depends(get_password_provider)],
+                OtpProvider: Annotated[OtpProvider, Depends(get_otp_provider)],
+                TokenProvider: Annotated[TokenProvider, Depends(get_token_provider)],
+            }
+        )

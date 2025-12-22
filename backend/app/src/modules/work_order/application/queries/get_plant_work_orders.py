@@ -13,11 +13,15 @@ from ...domain.value_objects import WorkOrderStatus
 from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
 from ..services import InstantCacheService
+from ...domain.value_objects import WorkOrderType
 
 
 @dataclass(kw_only=True)
 class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區 ID"})
+    work_order_type: WorkOrderType | None = field(
+        default=None, metadata={"description": "工單類型"}
+    )
     status: list[WorkOrderStatus] | None = field(
         default=[
             WorkOrderStatus.scheduled,
@@ -28,8 +32,8 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
         ],
         metadata={"description": "工單狀態"},
     )
-    date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = field(
-        default="dispatch_at", metadata={"description": "日期過濾類型"}
+    date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = field(
+        default="dispatched_at", metadata={"description": "日期過濾類型"}
     )
     start_date: date | None = field(default=None, metadata={"description": "開始日期"})
     end_date: date | None = field(default=None, metadata={"description": "結束日期"})
@@ -87,6 +91,7 @@ async def get_plant_work_orders(
         instant_work_orders = (
             await work_order_repository.get_by_plant_id(
                 plant_id=query.plant_id,
+                work_order_type=query.work_order_type,
                 status=query.status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
@@ -96,6 +101,7 @@ async def get_plant_work_orders(
             if query.plant_id
             else await work_order_repository.get_by_user_id(
                 user_id=current_user.id,
+                work_order_type=query.work_order_type,
                 status=query.status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
@@ -112,6 +118,7 @@ async def get_plant_work_orders(
         cache_work_orders = (
             await instant_cache_service.get_by_plant_id(
                 plant_id=query.plant_id,
+                work_order_type=query.work_order_type,
                 status=cache_status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
@@ -121,6 +128,7 @@ async def get_plant_work_orders(
             if query.plant_id
             else await instant_cache_service.get_by_user_id(
                 user_id=current_user.id,
+                work_order_type=query.work_order_type,
                 status=cache_status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
@@ -136,6 +144,7 @@ async def get_plant_work_orders(
     total, instant_work_orders = (
         await work_order_repository.get_by_plant_id(
             plant_id=query.plant_id,
+            work_order_type=query.work_order_type,
             status=query.status,
             date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
@@ -147,6 +156,7 @@ async def get_plant_work_orders(
         if query.plant_id
         else await work_order_repository.get_by_user_id(
             user_id=current_user.id,
+            work_order_type=query.work_order_type,
             status=query.status,
             date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
@@ -167,6 +177,7 @@ async def get_plant_work_orders(
         cache_total, cache_work_orders = (
             await instant_cache_service.get_by_plant_id(
                 plant_id=query.plant_id,
+                work_order_type=query.work_order_type,
                 status=cache_status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
@@ -178,6 +189,7 @@ async def get_plant_work_orders(
             if query.plant_id
             else await instant_cache_service.get_by_user_id(
                 user_id=current_user.id,
+                work_order_type=query.work_order_type,
                 status=cache_status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,

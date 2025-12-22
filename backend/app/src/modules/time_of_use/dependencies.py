@@ -1,18 +1,20 @@
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.orm import Session
 
-from .domain.repositories import TimeOfUseRepository, PlantRepository, AreaRepository
-from .domain.services import AccessPolicyService
+from src.seedwork.dependencies import CoreContainer
+from src.seedwork.infrastructure.database import get_session
+
 from .application.services import ConsumptionDataProcessor
+from .domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
+from .domain.services import AccessPolicyService
 from .infrastructure.repositories import (
-    SqlAlchemyTimeOfUseRepository,
-    SqlAlchemyPlantRepository,
     SqlAlchemyAreaRepository,
+    SqlAlchemyPlantRepository,
+    SqlAlchemyTimeOfUseRepository,
 )
 from .infrastructure.services import PandasDataProcessor
-from src.seedwork.infrastructure.database import get_session
-from sqlalchemy.orm import Session
 
 
 async def get_time_of_use_repository(
@@ -39,18 +41,18 @@ async def get_access_policy_service(
     return AccessPolicyService(plant_repository=plant_repository)
 
 
-class Container:
+class Container(CoreContainer):
     def __init__(self):
-        self._annotation: dict[type, object] = {
-            AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
-            TimeOfUseRepository: Annotated[
-                TimeOfUseRepository, Depends(get_time_of_use_repository)
-            ],
-            PlantRepository: Annotated[PlantRepository, Depends(get_plant_repository)],
-            AreaRepository: Annotated[AreaRepository, Depends(get_area_repository)],
-            ConsumptionDataProcessor: Annotated[ConsumptionDataProcessor, PandasDataProcessor],
-        }
-
-    @property
-    def annotations(self):
-        return self._annotation
+        super().__init__(
+            {
+                AccessPolicyService: Annotated[
+                    AccessPolicyService, Depends(get_access_policy_service)
+                ],
+                TimeOfUseRepository: Annotated[
+                    TimeOfUseRepository, Depends(get_time_of_use_repository)
+                ],
+                PlantRepository: Annotated[PlantRepository, Depends(get_plant_repository)],
+                AreaRepository: Annotated[AreaRepository, Depends(get_area_repository)],
+                ConsumptionDataProcessor: Annotated[ConsumptionDataProcessor, PandasDataProcessor],
+            }
+        )

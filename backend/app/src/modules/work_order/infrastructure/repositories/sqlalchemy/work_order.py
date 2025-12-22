@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Literal, overload, override
+from uuid import UUID
 
 import jieba  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import func, select
@@ -12,6 +13,7 @@ from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
+from ....domain.entities import AuditLog as AuditLogEntity
 from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Device as DeviceEntity
 from ....domain.entities import WorkOrder as WorkOrderEntity
@@ -19,6 +21,7 @@ from ....domain.repositories import WorkOrderRepository
 from ....domain.value_objects import ProcessLifeCycle, WorkOrderInfo, WorkOrderStatus, WorkOrderType
 from ...models import WorkOrder as WorkOrderModel
 from ...models import WorkOrderPicture as WorkOrderPictureModel
+from ...models import MaintenanceRule as MaintenanceRuleModel
 
 
 class SqlAlchemyWorkOrderRepository(
@@ -30,8 +33,9 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -43,8 +47,9 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -56,8 +61,9 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -68,11 +74,18 @@ class SqlAlchemyWorkOrderRepository(
             WorkOrderModel.device.has(DeviceModel.plant_id == plant_id.hex)
         )
 
+        if work_order_type is not None:
+            stmt = stmt.where(
+                WorkOrderModel.maintenance_rule.has(
+                    MaintenanceRuleModel.work_order_type == work_order_type
+                )
+            )
+
         if status is not None:
             stmt = stmt.where(WorkOrderModel.status.in_(status))
 
         if date_filter_type is not None:
-            if date_filter_type == "dispatch_at":
+            if date_filter_type == "dispatched_at":
                 if start_datetime is not None:
                     stmt = stmt.where(WorkOrderModel.dispatched_at >= start_datetime)
                 if end_datetime is not None:
@@ -99,8 +112,9 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -112,8 +126,9 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -125,8 +140,9 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatch_at", "expect_completed_at", None] = None,
+        date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -144,11 +160,18 @@ class SqlAlchemyWorkOrderRepository(
             )
         )
 
+        if work_order_type is not None:
+            stmt = stmt.where(
+                WorkOrderModel.maintenance_rule.has(
+                    MaintenanceRuleModel.work_order_type == work_order_type
+                )
+            )
+
         if status is not None:
             stmt = stmt.where(WorkOrderModel.status.in_(status))
 
         if date_filter_type is not None:
-            if date_filter_type == "dispatch_at":
+            if date_filter_type == "dispatched_at":
                 if start_datetime is not None:
                     stmt = stmt.where(WorkOrderModel.dispatched_at >= start_datetime)
                 if end_datetime is not None:
@@ -172,8 +195,12 @@ class SqlAlchemyWorkOrderRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     @override
-    async def get_by_maintain_rule_id(self, maintain_rule_id: GenericUUID) -> list[WorkOrderEntity]:
-        stmt = select(WorkOrderModel).where(WorkOrderModel.maintain_rule_id == maintain_rule_id.hex)
+    async def get_by_maintenance_rule_id(
+        self, maintenance_rule_id: GenericUUID
+    ) -> list[WorkOrderEntity]:
+        stmt = select(WorkOrderModel).where(
+            WorkOrderModel.maintenance_rule_id == maintenance_rule_id.hex
+        )
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
@@ -182,7 +209,7 @@ class SqlAlchemyWorkOrderRepository(
         content_to_cut = f"{entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.creator.name if entity.creator else ''}"
         segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
         return WorkOrderModel(
-            **entity.to_dict(include={"id", "type", "status", "assignee", "maintain_rule_id"}),
+            **entity.to_dict(include={"id", "type", "status", "assignee", "maintenance_rule_id"}),
             device_id=entity.device.id,
             info=entity.info.info,
             remark=entity.info.remark,
@@ -193,13 +220,19 @@ class SqlAlchemyWorkOrderRepository(
             cancelled_at=entity.process_life_cycle.cancelled_at,
             cancelled_message=entity.process_life_cycle.cancelled_message,
             search_vector=to_tsvector(
-                "simple", f"{segmented_content} {entity.id} {entity.maintain_rule_id}"
+                "simple", f"{segmented_content} {entity.id} {entity.maintenance_rule_id}"
             ),
-            pictures=[WorkOrderPictureModel(id=picture_id) for picture_id in entity.pictures],
+            pictures=[WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids],
         )
 
     @override
     async def _model_to_entity(self, model: WorkOrderModel) -> WorkOrderEntity:
+        audit_logs = await self.get_event_history(GenericUUID(model.id.hex))
+        created_by_ids = [getattr(log, "created_by_id", None) for log in audit_logs]
+        stmt = select(UserModel).where(UserModel.id.in_(created_by_ids))
+        users = self._session.scalars(stmt).all()
+        user_map: dict[UUID, str] = {user.id: user.name for user in users}
+
         return WorkOrderEntity(
             id=GenericUUID(model.id.hex),
             type=WorkOrderType(model.type),
@@ -215,11 +248,23 @@ class SqlAlchemyWorkOrderRepository(
                 cancelled_message=model.cancelled_message,
             ),
             assignee=model.assignee,
-            maintain_rule_id=GenericUUID(model.maintain_rule_id.hex),
+            maintenance_rule_id=GenericUUID(model.maintenance_rule_id.hex),
             creator=CreatorEntity(
                 id=GenericUUID(model.created_by.id.hex), name=model.created_by.name
             )
             if model.created_by
             else None,
-            pictures=[GenericUUID(picture.id.hex) for picture in model.pictures],
+            picture_ids=[GenericUUID(picture.id.hex) for picture in model.pictures],
+            audit_logs=[
+                AuditLogEntity(
+                    id=audit_log.id,
+                    event_type=audit_log.event_type,
+                    occurred_on=audit_log.occurred_on,
+                    name=user_map.get(audit_log.trigger_by_id, "未知使用者")
+                    if audit_log.trigger_by_id is not None
+                    else "系統",
+                    message=getattr(audit_log, "message", None),
+                )
+                for audit_log in audit_logs
+            ],
         )

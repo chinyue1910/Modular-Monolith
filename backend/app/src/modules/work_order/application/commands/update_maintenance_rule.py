@@ -6,17 +6,17 @@ from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 from ...domain.value_objects import EndRuleType, IntervalUnit
-from ...domain.repositories import MaintainRuleRepository
+from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
 
 
 @dataclass(kw_only=True)
-class UpdateMaintainRuleCommand(Command):
-    maintain_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
+class UpdateMaintenanceRuleCommand(Command):
+    maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
     title: str = field(metadata={"description": "維護規則名稱"})
     info: str = field(metadata={"description": "工單內容"})
     start_at: datetime = field(metadata={"description": "開始時間"})
-    dispatch_at: time = field(metadata={"description": "派工時間"})
+    dispatched_at: time = field(metadata={"description": "派工時間"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     remark: str | None = field(metadata={"description": "備註"})
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
@@ -27,25 +27,25 @@ class UpdateMaintainRuleCommand(Command):
     )
 
 
-@work_order_module.add_command_handler(UpdateMaintainRuleCommand)
-async def update_maintain_rule(
-    command: UpdateMaintainRuleCommand,
+@work_order_module.add_command_handler(UpdateMaintenanceRuleCommand)
+async def update_maintenance_rule(
+    command: UpdateMaintenanceRuleCommand,
     oauth2_provider: OAuth2Provider,
-    maintain_rule_repository: MaintainRuleRepository,
+    maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
 ) -> None:
     current_user = await oauth2_provider.get_current_user()
     _ = await access_policy_service.can_access_device(
         device_id=command.device_id, current_user_id=current_user.id
     )
-    maintain_rule = await access_policy_service.can_access_maintain_rule(
-        maintain_rule_id=command.maintain_rule_id, current_user_id=current_user.id
+    maintenance_rule = await access_policy_service.can_access_maintenance_rule(
+        maintenance_rule_id=command.maintenance_rule_id, current_user_id=current_user.id
     )
-    maintain_rule.update(
+    maintenance_rule.update(
         title=command.title,
         info=command.info,
         start_at=command.start_at,
-        dispatch_at=command.dispatch_at,
+        dispatched_at=command.dispatched_at,
         remark=command.remark,
         device_id=command.device_id,
         recurrence_period=command.recurrence_period,
@@ -54,4 +54,4 @@ async def update_maintain_rule(
         end_rule_value=command.end_rule_value,
         current_user_id=current_user.id,
     )
-    await maintain_rule_repository.persist(maintain_rule)
+    await maintenance_rule_repository.persist(maintenance_rule)

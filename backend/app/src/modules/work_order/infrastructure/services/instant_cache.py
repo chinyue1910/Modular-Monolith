@@ -18,8 +18,8 @@ from ...application.dtos import WorkOrderDto
 from ...application.services import InstantCacheService
 from ...domain.entities import WorkOrder as WorkOrderEntity
 from ...domain.repositories import WorkOrderRepository
-from ...domain.value_objects import WorkOrderStatus
-from ..models import MaintainRule as MaintainRuleModel
+from ...domain.value_objects import WorkOrderStatus, WorkOrderType
+from ..models import MaintenanceRule as MaintenanceRuleModel
 from ..models import WorkOrderInstantCache
 
 
@@ -65,8 +65,9 @@ class InstantCache(InstantCacheService):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -78,8 +79,9 @@ class InstantCache(InstantCacheService):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -91,8 +93,9 @@ class InstantCache(InstantCacheService):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -103,19 +106,26 @@ class InstantCache(InstantCacheService):
             WorkOrderInstantCache.device.has(DeviceModel.plant_id == plant_id.hex)
         )
 
+        if work_order_type is not None:
+            stmt = stmt.where(
+                WorkOrderInstantCache.maintenance_rule.has(
+                    MaintenanceRuleModel.work_order_type == work_order_type
+                )
+            )
+
         if status is not None:
             for cache_status in status:
                 match cache_status:
                     case WorkOrderStatus.scheduled:
-                        stmt = stmt.where(WorkOrderInstantCache.dispatch_at > datetime.now())
+                        stmt = stmt.where(WorkOrderInstantCache.dispatched_at > datetime.now())
                     case WorkOrderStatus.pending:
-                        stmt = stmt.where(WorkOrderInstantCache.dispatch_at <= datetime.now())
+                        stmt = stmt.where(WorkOrderInstantCache.dispatched_at <= datetime.now())
 
         if date_filter_type is not None:
             if start_datetime is not None:
-                stmt = stmt.where(WorkOrderInstantCache.dispatch_at >= start_datetime)
+                stmt = stmt.where(WorkOrderInstantCache.dispatched_at >= start_datetime)
             if end_datetime is not None:
-                stmt = stmt.where(WorkOrderInstantCache.dispatch_at <= end_datetime)
+                stmt = stmt.where(WorkOrderInstantCache.dispatched_at <= end_datetime)
 
         if search is not None:
             stmt = stmt.where(
@@ -133,8 +143,9 @@ class InstantCache(InstantCacheService):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -146,8 +157,9 @@ class InstantCache(InstantCacheService):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -159,8 +171,9 @@ class InstantCache(InstantCacheService):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
         status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None,
-        date_filter_type: Literal["dispatch_at", None] = None,
+        date_filter_type: Literal["dispatched_at", None] = None,
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
@@ -175,19 +188,26 @@ class InstantCache(InstantCacheService):
             .where(RoleModel.users.any(UserModel.id == user_id.hex), RoleModel.active.is_(True))
         )
 
+        if work_order_type is not None:
+            stmt = stmt.where(
+                WorkOrderInstantCache.maintenance_rule.has(
+                    MaintenanceRuleModel.work_order_type == work_order_type
+                )
+            )
+
         if status is not None:
             for cache_status in status:
                 match cache_status:
                     case WorkOrderStatus.scheduled:
-                        stmt = stmt.where(WorkOrderInstantCache.dispatch_at > datetime.now())
+                        stmt = stmt.where(WorkOrderInstantCache.dispatched_at > datetime.now())
                     case WorkOrderStatus.pending:
-                        stmt = stmt.where(WorkOrderInstantCache.dispatch_at <= datetime.now())
+                        stmt = stmt.where(WorkOrderInstantCache.dispatched_at <= datetime.now())
 
         if date_filter_type is not None:
             if start_datetime is not None:
-                stmt = stmt.where(WorkOrderInstantCache.dispatch_at >= start_datetime)
+                stmt = stmt.where(WorkOrderInstantCache.dispatched_at >= start_datetime)
             if end_datetime is not None:
-                stmt = stmt.where(WorkOrderInstantCache.dispatch_at <= end_datetime)
+                stmt = stmt.where(WorkOrderInstantCache.dispatched_at <= end_datetime)
 
         if search is not None:
             stmt = stmt.where(
@@ -204,40 +224,69 @@ class InstantCache(InstantCacheService):
     @override
     async def add(
         self,
-        maintain_rule_id: GenericUUID,
+        maintenance_rule_id: GenericUUID,
         recurrence_at: datetime,
-        dispatch_at: datetime,
+        dispatched_at: datetime,
         device_id: GenericUUID,
         info: str,
         remark: str | None = None,
     ) -> None:
         device = self._session.scalar(select(DeviceModel).where(DeviceModel.id == device_id))
-        maintain_rule = self._session.scalar(
-            select(MaintainRuleModel).where(MaintainRuleModel.id == maintain_rule_id)
+        maintenance_rule = self._session.scalar(
+            select(MaintenanceRuleModel).where(MaintenanceRuleModel.id == maintenance_rule_id)
         )
-        if maintain_rule is None:
-            raise ApplicationException("Maintain rule not found", 404)
+        if maintenance_rule is None:
+            raise ApplicationException("Maintenance rule not found", 404)
 
-        content_to_cut = f"{device.name if device else ''} {info or ''} {remark or ''} {maintain_rule.created_by.name if maintain_rule.created_by else ''}"
+        content_to_cut = f"{device.name if device else ''} {info or ''} {remark or ''} {maintenance_rule.created_by.name if maintenance_rule.created_by else ''}"
         segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
         work_order_instant_cache_id = GenericUUID.next_id()
         instance = WorkOrderInstantCache(
             id=work_order_instant_cache_id,
             recurrence_at=recurrence_at,
-            dispatch_at=dispatch_at,
+            dispatched_at=dispatched_at,
             info=info,
             remark=remark,
             device_id=device_id,
-            maintain_rule_id=maintain_rule_id,
+            maintenance_rule_id=maintenance_rule_id,
             search_vector=to_tsvector(
-                "simple", f"{segmented_content} {work_order_instant_cache_id} {maintain_rule_id}"
+                "simple", f"{segmented_content} {work_order_instant_cache_id} {maintenance_rule_id}"
             ),
         )
         self._session.add(instance)
 
     @override
-    async def materialized(self, cache_work_order_id: GenericUUID) -> WorkOrderEntity:
-        if not await self.is_cached(cache_work_order_id):
+    async def update(
+        self,
+        maintenance_rule_id: GenericUUID,
+        recurrence_at: datetime,
+        dispatched_at: datetime,
+        device_id: GenericUUID,
+        info: str,
+        remark: str | None = None,
+    ) -> None:
+        instance = self._session.scalar(
+            select(WorkOrderInstantCache).where(
+                WorkOrderInstantCache.maintenance_rule_id == maintenance_rule_id,
+                WorkOrderInstantCache.recurrence_at == recurrence_at,
+                WorkOrderInstantCache.dispatched_at == dispatched_at,
+                WorkOrderInstantCache.device_id == device_id,
+            )
+        )
+        if instance is None:
+            raise ApplicationException("Maintenance rule not found", 404)
+
+        instance.dispatched_at = dispatched_at
+        instance.device_id = device_id
+        instance.info = info
+        instance.remark = remark
+        instance = self._session.merge(instance)
+
+    @override
+    async def materialized(
+        self, cache_work_order_id: GenericUUID, current_user_id: GenericUUID
+    ) -> WorkOrderEntity:
+        if not await self.is_cached(cache_work_order_id, current_user_id):
             raise ApplicationException("cache work order already been materialized", 404)
 
         instance = self._session.scalar(
@@ -246,18 +295,20 @@ class InstantCache(InstantCacheService):
         if instance is None:
             raise ApplicationException("cache work order not found", 404)
 
-        maintain_rule = self._session.scalar(
-            select(MaintainRuleModel).where(MaintainRuleModel.id == instance.maintain_rule_id)
+        maintenance_rule = self._session.scalar(
+            select(MaintenanceRuleModel).where(
+                MaintenanceRuleModel.id == instance.maintenance_rule_id
+            )
         )
-        if maintain_rule is None:
-            raise ApplicationException("Maintain rule not found", 404)
+        if maintenance_rule is None:
+            raise ApplicationException("Maintenance rule not found", 404)
 
         work_order = WorkOrderEntity.create(
-            maintain_rule_id=GenericUUID(instance.maintain_rule_id.hex),
-            work_order_type=maintain_rule.work_order_type,
+            maintenance_rule_id=GenericUUID(instance.maintenance_rule_id.hex),
+            work_order_type=maintenance_rule.work_order_type,
             device_id=GenericUUID(instance.device_id.hex),
             info=instance.info,
-            dispatch_at=instance.dispatch_at,
+            dispatched_at=instance.dispatched_at,
             remark=instance.remark,
         )
 
@@ -268,20 +319,20 @@ class InstantCache(InstantCacheService):
     async def _get_dto(self, instance: WorkOrderInstantCache) -> WorkOrderDto:
         return WorkOrderDto(
             id=GenericUUID(instance.id.hex),
-            type=instance.maintain_rule.work_order_type,
+            type=instance.maintenance_rule.work_order_type,
             status=WorkOrderStatus.scheduled
-            if instance.dispatch_at > datetime.now()
+            if instance.dispatched_at > datetime.now()
             else WorkOrderStatus.pending,
             info=instance.info,
-            maintain_rule_id=GenericUUID(instance.maintain_rule_id.hex),
+            maintenance_rule_id=GenericUUID(instance.maintenance_rule_id.hex),
             device_name=instance.device.name,
             plant_name=instance.device.plant.name,
-            dispatched_at=instance.dispatch_at,
+            dispatched_at=instance.dispatched_at,
             created_at=instance.created_at,
             updated_at=instance.updated_at,
-            creator=instance.maintain_rule.created_by.name
-            if instance.maintain_rule.created_by
+            creator=instance.maintenance_rule.created_by.name
+            if instance.maintenance_rule.created_by
             else None,
-            is_overdue=datetime.now() > instance.dispatch_at,
+            is_overdue=datetime.now() > instance.dispatched_at,
             remark=instance.remark,
         )

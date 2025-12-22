@@ -4,22 +4,21 @@ from src.modules.iot_infra.dependencies import Container as IotInfraContainer
 from src.modules.shared.dependencies import Container as SharedContainer
 from src.modules.third_party.dependencies import Container as ThirdPartyContainer
 from src.modules.time_of_use.dependencies import Container as TimeOfUseContainer
+from src.seedwork.dependencies import CoreContainer
 
 
-class AnnotationProvider:
+class AnnotationProvider(CoreContainer):
     def __init__(self):
-        self._annotations: dict[type, object] = {
-            **AuthenticationContainer().annotations,
-            **IdentityContainer().annotations,
-            **IotInfraContainer().annotations,
-            **ThirdPartyContainer().annotations,
-            **TimeOfUseContainer().annotations,
-            **SharedContainer().annotations,
-        }
-
-    @property
-    def annotations(self):
-        return self._annotations
+        super().__init__(
+            {
+                **AuthenticationContainer().annotations,
+                **IdentityContainer().annotations,
+                **IotInfraContainer().annotations,
+                **ThirdPartyContainer().annotations,
+                **TimeOfUseContainer().annotations,
+                **SharedContainer().annotations,
+            }
+        )
 
     def add_annotation(self, annotation: type, value: object) -> None:
         self._annotations[annotation] = value

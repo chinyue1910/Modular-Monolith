@@ -8,12 +8,12 @@ from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleT
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCreatedEvent(DomainEvent):
+class MaintenanceRuleCreatedEvent(DomainEvent):
     work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
     start_at: datetime = field(metadata={"description": "開始時間"})
-    dispatch_at: time = field(metadata={"description": "派工時間"})
+    dispatched_at: time = field(metadata={"description": "派工時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
@@ -49,22 +49,22 @@ class MaintainRuleCreatedEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
-class MaintainRuleExceptionCreatedEvent(DomainEvent):
+class MaintenanceRuleExceptionCreatedEvent(DomainEvent):
     recurrence_at: datetime = field(metadata={"description": "重複規則時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
-    dispatch_at: datetime = field(metadata={"description": "派工時間"})
+    dispatched_at: datetime = field(metadata={"description": "派工時間"})
     is_cancelled: bool = field(metadata={"description": "是否取消該次任務"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleUpdatedEvent(DomainEvent):
+class MaintenanceRuleUpdatedEvent(DomainEvent):
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
     info: str = field(metadata={"description": "工單內容"})
     start_at: datetime = field(metadata={"description": "開始時間"})
-    dispatch_at: time = field(metadata={"description": "派工時間"})
+    dispatched_at: time = field(metadata={"description": "派工時間"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
     recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
@@ -75,43 +75,44 @@ class MaintainRuleUpdatedEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
-class MaintainRuleRevokedEvent(DomainEvent): ...
+class MaintenanceRuleRevokedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleResubmittedEvent(DomainEvent): ...
+class MaintenanceRuleResubmittedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleDeletedEvent(DomainEvent): ...
+class MaintenanceRuleDeletedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleApprovedEvent(DomainEvent): ...
+class MaintenanceRuleApprovedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class MaintainRuleRejectedEvent(DomainEvent):
+class MaintenanceRuleRejectedEvent(DomainEvent):
     message: str = field(metadata={"description": "拒絕原因"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleAddRejectMessageEvent(DomainEvent):
+class MaintenanceRuleAddRejectMessageEvent(DomainEvent):
     message: str = field(metadata={"description": "拒絕原因"})
 
 
 @dataclass(kw_only=True)
-class MaintainRuleCancelEvent(DomainEvent): ...
+class MaintenanceRuleCancelledEvent(DomainEvent):
+    message: str = field(metadata={"description": "撤銷原因"})
 
 
 @dataclass(kw_only=True)
 class WorkOrderCreatedEvent(DomainEvent):
-    maintain_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
+    maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
     work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     info: str = field(metadata={"description": "工單標題"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
-    dispatch_at: datetime = field(
+    dispatched_at: datetime = field(
         default_factory=datetime.now, metadata={"description": "派工時間"}
     )
 
@@ -121,6 +122,7 @@ class WorkOrderAssignedEvent(DomainEvent):
     assignee: str | None = field(metadata={"description": "受派人"})
     expect_completed_at: datetime | None = field(metadata={"description": "預計完成時間"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
+    picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
 
     def __post_init__(self):
         if self.expect_completed_at and self.expect_completed_at < datetime.now():
@@ -135,11 +137,13 @@ class WorkOrderImageUploadedEvent(DomainEvent):
 @dataclass(kw_only=True)
 class WorkOrderStartedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})
+    picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
 
 
 @dataclass(kw_only=True)
 class WorkOrderCompletedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})
+    picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
 
 
 @dataclass(kw_only=True)

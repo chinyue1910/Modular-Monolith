@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks, Depends
 
 from src.config import email_settings, minio_settings, redis_settings
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
-
+from src.seedwork.dependencies import CoreContainer
 from .application.providers import (
     CacheProvider,
     ConnectionProvider,
@@ -66,15 +66,13 @@ StorageProviderDep = Annotated[StorageProvider, Depends(get_storage_provider)]
 ConnectionProviderDep = Annotated[ConnectionProvider, Depends(WebSocketConnectionProvider)]
 
 
-class Container:
+class Container(CoreContainer):
     def __init__(self):
-        self._annotation: dict[type, object] = {
-            CacheProvider: CacheProviderDep,
-            EmailProvider: EmailProviderDep,
-            NotifyProvider: NotifyProviderDep,
-            StorageProvider: StorageProviderDep,
-        }
-
-    @property
-    def annotations(self):
-        return self._annotation
+        super().__init__(
+            {
+                CacheProvider: CacheProviderDep,
+                EmailProvider: EmailProviderDep,
+                NotifyProvider: NotifyProviderDep,
+                StorageProvider: StorageProviderDep,
+            }
+        )

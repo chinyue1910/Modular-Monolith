@@ -1,11 +1,11 @@
 from .sqlalchemy import (
     SqlAlchemyPlantRepository,
     SqlAlchemyWorkOrderRepository,
-    SqlAlchemyMaintainRuleRepository,
+    SqlAlchemyMaintenanceRuleRepository,
 )
 
 __all__ = [
     "SqlAlchemyPlantRepository",
     "SqlAlchemyWorkOrderRepository",
-    "SqlAlchemyMaintainRuleRepository",
+    "SqlAlchemyMaintenanceRuleRepository",
 ]

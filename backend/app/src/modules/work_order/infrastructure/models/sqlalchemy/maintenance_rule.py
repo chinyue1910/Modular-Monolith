@@ -17,7 +17,7 @@ from src.seedwork.infrastructure.database import (
 from ....domain.value_objects import (
     EndRuleType,
     IntervalUnit,
-    MaintainRuleStatus,
+    MaintenanceRuleStatus,
     RecurrenceType,
     WorkOrderType,
 )
@@ -26,20 +26,22 @@ if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
     from src.modules.iot_infra.infrastructure.models import Node
 
-    from .maintain_rule_exception import MaintainRuleException
+    from .maintenance_rule_exception import MaintenanceRuleException
     from .work_order import WorkOrder
     from .work_order_instant_cache import WorkOrderInstantCache
 
 
-class MaintainRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
+class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     work_order_type: Mapped[WorkOrderType] = mapped_column(Enum(WorkOrderType), nullable=False)
-    status: Mapped[MaintainRuleStatus] = mapped_column(Enum(MaintainRuleStatus), nullable=False)
+    status: Mapped[MaintenanceRuleStatus] = mapped_column(
+        Enum(MaintenanceRuleStatus), nullable=False
+    )
     title: Mapped[str] = mapped_column(nullable=False)
     info: Mapped[str] = mapped_column(nullable=False)
     remark: Mapped[str | None] = mapped_column(nullable=True)
     start_at: Mapped[datetime] = mapped_column(nullable=False)
-    dispatch_at: Mapped[time] = mapped_column(nullable=False)
+    dispatched_at: Mapped[time] = mapped_column(nullable=False)
     approved_at: Mapped[datetime | None] = mapped_column(nullable=True)
     rejected_at: Mapped[datetime | None] = mapped_column(nullable=True)
     rejected_message: Mapped[str | None] = mapped_column(nullable=True)
@@ -57,30 +59,30 @@ class MaintainRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
-    device: Mapped["Node"] = relationship(back_populates="maintain_rules")
+    device: Mapped["Node"] = relationship(back_populates="maintenance_rules")
 
-    created_by: Mapped["User | None"] = relationship(foreign_keys="MaintainRule.created_by_id")
+    created_by: Mapped["User | None"] = relationship(foreign_keys="MaintenanceRule.created_by_id")
 
-    maintain_rule_exceptions: Mapped[list["MaintainRuleException"]] = relationship(
-        back_populates="maintain_rule"
+    maintenance_rule_exceptions: Mapped[list["MaintenanceRuleException"]] = relationship(
+        back_populates="maintenance_rule"
     )
 
     instant_caches: Mapped[list["WorkOrderInstantCache"]] = relationship(
-        back_populates="maintain_rule", cascade="all, delete-orphan"
+        back_populates="maintenance_rule", cascade="all, delete-orphan"
     )
 
     work_orders: Mapped[list["WorkOrder"]] = relationship(
-        back_populates="maintain_rule", cascade="all, delete-orphan"
+        back_populates="maintenance_rule", cascade="all, delete-orphan"
     )
 
     __table_args__: tuple[Index, Index] = (
         Index(
-            "idx_maintain_rule_search_vector",
+            "idx_maintenance_rule_search_vector",
             "search_vector",
             postgresql_using="gin",
             postgresql_ops={"search_vector": "gin_trgm_ops"},
         ),
-        Index("idx_maintain_rule_reviewed_at", func.coalesce("approved_at", "rejected_at")),
+        Index("idx_maintenance_rule_reviewed_at", func.coalesce("approved_at", "rejected_at")),
     )
 
     @hybrid_property

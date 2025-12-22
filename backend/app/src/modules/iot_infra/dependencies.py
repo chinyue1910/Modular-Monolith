@@ -1,14 +1,17 @@
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from src.seedwork.infrastructure.database import get_session
 
 from .application.assemblers import (
-    SensorTagAssembler,
-    NodeAssembler,
+    DeviceAssembler,
     GatewayAssembler,
+    NodeAssembler,
     PlantAssembler,
     ScadaAssembler,
-    DeviceAssembler,
+    SensorTagAssembler,
 )
 from .domain.repositories import (
     GatewayRepository,
@@ -27,8 +30,7 @@ from .infrastructure.repositories import (
     SqlAlchemyScadaRepository,
     SqlAlchemySensorTagRepository,
 )
-from src.seedwork.infrastructure.database import get_session
-from sqlalchemy.orm import Session
+from src.seedwork.dependencies import CoreContainer
 
 
 async def get_gateway_repository(
@@ -129,26 +131,30 @@ async def get_node_assembler(
     return NodeAssembler(node_repository=node_repository, plant_repository=plant_repository)
 
 
-class Container:
+class Container(CoreContainer):
     def __init__(self):
-        self._annotation: dict[type, object] = {
-            AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
-            PlantAssembler: Annotated[PlantAssembler, Depends(get_plant_assembler)],
-            GatewayAssembler: Annotated[GatewayAssembler, Depends(get_gateway_assembler)],
-            SensorTagAssembler: Annotated[SensorTagAssembler, Depends(get_sensor_tag_assembler)],
-            NodeAssembler: Annotated[NodeAssembler, Depends(get_node_assembler)],
-            ScadaAssembler: Annotated[ScadaAssembler, Depends(get_scada_assembler)],
-            DeviceAssembler: Annotated[DeviceAssembler, Depends(get_device_assembler)],
-            GatewayRepository: Annotated[GatewayRepository, Depends(get_gateway_repository)],
-            NodeRepository: Annotated[NodeRepository, Depends(get_node_repository)],
-            PlantRepository: Annotated[PlantRepository, Depends(get_plant_repository)],
-            ScadaRepository: Annotated[ScadaRepository, Depends(get_scada_repository)],
-            ScadaModuleRepository: Annotated[
-                ScadaModuleRepository, Depends(get_scada_module_repository)
-            ],
-            SensorTagRepository: Annotated[SensorTagRepository, Depends(get_sensor_tag_repository)],
-        }
-
-    @property
-    def annotations(self):
-        return self._annotation
+        super().__init__(
+            {
+                AccessPolicyService: Annotated[
+                    AccessPolicyService, Depends(get_access_policy_service)
+                ],
+                PlantAssembler: Annotated[PlantAssembler, Depends(get_plant_assembler)],
+                GatewayAssembler: Annotated[GatewayAssembler, Depends(get_gateway_assembler)],
+                SensorTagAssembler: Annotated[
+                    SensorTagAssembler, Depends(get_sensor_tag_assembler)
+                ],
+                NodeAssembler: Annotated[NodeAssembler, Depends(get_node_assembler)],
+                ScadaAssembler: Annotated[ScadaAssembler, Depends(get_scada_assembler)],
+                DeviceAssembler: Annotated[DeviceAssembler, Depends(get_device_assembler)],
+                GatewayRepository: Annotated[GatewayRepository, Depends(get_gateway_repository)],
+                NodeRepository: Annotated[NodeRepository, Depends(get_node_repository)],
+                PlantRepository: Annotated[PlantRepository, Depends(get_plant_repository)],
+                ScadaRepository: Annotated[ScadaRepository, Depends(get_scada_repository)],
+                ScadaModuleRepository: Annotated[
+                    ScadaModuleRepository, Depends(get_scada_module_repository)
+                ],
+                SensorTagRepository: Annotated[
+                    SensorTagRepository, Depends(get_sensor_tag_repository)
+                ],
+            }
+        )

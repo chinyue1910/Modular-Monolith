@@ -25,6 +25,7 @@ from ..rules import (
 from ..value_objects import WorkOrderInfo, ProcessLifeCycle, WorkOrderStatus, WorkOrderType
 from .creator import Creator
 from .device import Device
+from .audit_log import AuditLog
 
 
 @final
@@ -38,13 +39,16 @@ class WorkOrder(EventSourced):
     info: WorkOrderInfo = field(metadata={"description": "工單資訊"})
     process_life_cycle: ProcessLifeCycle = field(metadata={"description": "工單進度"})
     assignee: str | None = field(default=None, metadata={"description": "受派人"})
-    maintain_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
+    maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
     creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
     )
-    pictures: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "工單相關圖片 ID 列表"}
+    picture_ids: list[GenericUUID] | None = field(
+        default=None, metadata={"description": "工單相關圖片 ID 列表"}
+    )
+    audit_logs: list[AuditLog] = field(
+        default_factory=list, metadata={"description": "操作日誌列表"}
     )
 
     @property
@@ -57,13 +61,25 @@ class WorkOrder(EventSourced):
             and datetime.now() > self.process_life_cycle.expect_completed_at
         )
 
+    @property
+    def canceller(self) -> str | None:
+        cancelled_event = next(
+            (
+                audit_log
+                for audit_log in self.audit_logs
+                if audit_log.event_type == WorkOrderCancelledEvent.__name__
+            ),
+            None,
+        )
+        return cancelled_event.name if cancelled_event else None
+
     @staticmethod
     def create(
-        maintain_rule_id: GenericUUID,
+        maintenance_rule_id: GenericUUID,
         work_order_type: WorkOrderType,
         device_id: GenericUUID,
         info: str,
-        dispatch_at: datetime,
+        dispatched_at: datetime,
         remark: str | None = None,
     ) -> "WorkOrder":
         work_order = WorkOrder(
@@ -71,8 +87,8 @@ class WorkOrder(EventSourced):
             type=work_order_type,
             device=Device(id=device_id),
             info=WorkOrderInfo(info=info, remark=remark),
-            process_life_cycle=ProcessLifeCycle(dispatched_at=dispatch_at),
-            maintain_rule_id=maintain_rule_id,
+            process_life_cycle=ProcessLifeCycle(dispatched_at=dispatched_at),
+            maintenance_rule_id=maintenance_rule_id,
         )
 
         event = WorkOrderCreatedEvent(
@@ -84,8 +100,8 @@ class WorkOrder(EventSourced):
             device_id=device_id,
             info=info,
             remark=remark,
-            dispatch_at=dispatch_at,
-            maintain_rule_id=maintain_rule_id,
+            dispatched_at=dispatched_at,
+            maintenance_rule_id=maintenance_rule_id,
         )
         work_order.register_event(event)
         work_order.apply(event)
@@ -97,6 +113,7 @@ class WorkOrder(EventSourced):
         assignee: str | None,
         expect_completed_at: datetime | None,
         remark: str | None = None,
+        picture_ids: list[GenericUUID] | None = None,
     ):
         self.check_rule(OnlyPendingWorkOrderCanBeModifiedRule(work_order=self))
         event = WorkOrderAssignedEvent(
@@ -107,6 +124,7 @@ class WorkOrder(EventSourced):
             assignee=assignee,
             expect_completed_at=expect_completed_at,
             remark=remark,
+            picture_ids=picture_ids,
         )
         self.register_event(event)
         self.apply(event)
@@ -122,7 +140,7 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def start(self, remark: str | None = None):
+    def start(self, remark: str | None = None, picture_ids: list[GenericUUID] | None = None):
         self.check_rule(OnlyPendingWorkOrderCanBeStartedRule(work_order=self))
         self.check_rule(
             WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(work_order=self)
@@ -134,11 +152,12 @@ class WorkOrder(EventSourced):
             event_type=WorkOrderStartedEvent.__name__,
             version=self._version + 1,
             remark=remark,
+            picture_ids=picture_ids,
         )
         self.register_event(event)
         self.apply(event)
 
-    def complete(self, remark: str | None = None):
+    def complete(self, remark: str | None = None, picture_ids: list[GenericUUID] | None = None):
         self.check_rule(OnlyInProgresWorkOrderCanBeCompletedRule(work_order=self))
 
         event = WorkOrderCompletedEvent(
@@ -147,6 +166,7 @@ class WorkOrder(EventSourced):
             event_type=WorkOrderCompletedEvent.__name__,
             version=self._version + 1,
             remark=remark,
+            picture_ids=picture_ids,
         )
         self.register_event(event)
         self.apply(event)
@@ -175,8 +195,8 @@ class WorkOrder(EventSourced):
                         device_id=event.payload["device_id"],
                         info=event.payload["info"],
                         remark=event.payload["remark"],
-                        dispatch_at=event.payload["dispatch_at"],
-                        maintain_rule_id=event.payload["maintain_rule_id"],
+                        dispatched_at=event.payload["dispatched_at"],
+                        maintenance_rule_id=event.payload["maintenance_rule_id"],
                     )
                 )
             case WorkOrderAssignedEvent.__name__:
@@ -185,24 +205,24 @@ class WorkOrder(EventSourced):
                         **asdict(event.default_dict),
                         assignee=event.payload["assignee"],
                         expect_completed_at=event.payload["expect_completed_at"],
-                    )
-                )
-            case WorkOrderImageUploadedEvent.__name__:
-                self._when_work_order_image_uploaded(
-                    WorkOrderImageUploadedEvent(
-                        **asdict(event.default_dict), image_id=event.payload["image_id"]
+                        remark=event.payload["remark"],
+                        picture_ids=event.payload["picture_ids"],
                     )
                 )
             case WorkOrderStartedEvent.__name__:
                 self._when_work_order_started(
                     WorkOrderStartedEvent(
-                        **asdict(event.default_dict), remark=event.payload["remark"]
+                        **asdict(event.default_dict),
+                        remark=event.payload["remark"],
+                        picture_ids=event.payload["picture_ids"],
                     )
                 )
             case WorkOrderCompletedEvent.__name__:
                 self._when_work_order_completed(
                     WorkOrderCompletedEvent(
-                        **asdict(event.default_dict), remark=event.payload["remark"]
+                        **asdict(event.default_dict),
+                        remark=event.payload["remark"],
+                        picture_ids=event.payload["picture_ids"],
                     )
                 )
             case WorkOrderCancelledEvent.__name__:
@@ -220,20 +240,18 @@ class WorkOrder(EventSourced):
         self.type = event.work_order_type
         self.device = Device(id=event.device_id)
         self.info = WorkOrderInfo(info=event.info, remark=event.remark)
-        self.process_life_cycle = ProcessLifeCycle(dispatched_at=event.dispatch_at)
-        self.maintain_rule_id = event.maintain_rule_id
+        self.process_life_cycle = ProcessLifeCycle(dispatched_at=event.dispatched_at)
+        self.maintenance_rule_id = event.maintenance_rule_id
         self.creator = Creator(id=event.trigger_by_id) if event.trigger_by_id else None
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee
         self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
+        self.picture_ids = event.picture_ids
         self.process_life_cycle = ProcessLifeCycle(
             dispatched_at=self.process_life_cycle.dispatched_at,
             expect_completed_at=event.expect_completed_at,
         )
-
-    def _when_work_order_image_uploaded(self, event: WorkOrderImageUploadedEvent):
-        self.pictures.append(event.image_id)
 
     def _when_work_order_started(self, event: WorkOrderStartedEvent):
         self.status = WorkOrderStatus.in_progress
@@ -243,6 +261,7 @@ class WorkOrder(EventSourced):
             expect_completed_at=self.process_life_cycle.expect_completed_at,
         )
         self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
+        self.picture_ids = event.picture_ids
 
     def _when_work_order_completed(self, event: WorkOrderCompletedEvent):
         self.status = WorkOrderStatus.completed
@@ -253,6 +272,7 @@ class WorkOrder(EventSourced):
             completed_at=event.occurred_on,
         )
         self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
+        self.picture_ids = event.picture_ids
 
     def _when_work_order_cancelled(self, event: WorkOrderCancelledEvent):
         self.status = WorkOrderStatus.cancelled

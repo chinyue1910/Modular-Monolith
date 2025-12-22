@@ -2,7 +2,7 @@ import re
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status, Body
 from fastapi.responses import StreamingResponse
@@ -13,6 +13,7 @@ from src.modules.work_order.application.commands import (
     CompleteWorkOrderCommand,
     StartWorkOrderCommand,
     UploadWorkOrderImageCommand,
+    AddMaintenanceRuleExceptionCommand,
 )
 from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application.queries import (
@@ -21,10 +22,16 @@ from src.modules.work_order.application.queries import (
     GetWorkOrderQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.work_order.domain.value_objects import WorkOrderType
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
-from ..schemas.work_order_list import AssignWorker, WorkOrderInfo, WorkOrderResponse
+from ..schemas.routine_maintenance import (
+    AssignWorker,
+    WorkOrderInfo,
+    WorkOrderResponse,
+    UpdateCacheWorkOrder,
+)
 
 module_item = Path(__file__).stem
 
@@ -43,10 +50,19 @@ async def get_work_orders(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     plant_id: GenericUUID | None = None,
+    date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = "dispatched_at",
     start_date: date | None = None,
     end_date: date | None = None,
+    search: str | None = None,
 ):
-    query = GetPlantWorkOrdersQuery(plant_id=plant_id, start_date=start_date, end_date=end_date)
+    query = GetPlantWorkOrdersQuery(
+        plant_id=plant_id,
+        work_order_type=WorkOrderType.maintenance,
+        date_filter_type=date_filter_type,
+        start_date=start_date,
+        end_date=end_date,
+        search=search,
+    )
     total, work_orders = await application.execute_query(query, pagination)
     return PaginationResponse[WorkOrderInfo](
         **asdict(pagination),
@@ -65,6 +81,23 @@ async def get_work_order(application: ApplicationDep, work_order_id: GenericUUID
     query = GetWorkOrderQuery(work_order_id=work_order_id)
     work_order = await application.execute_query(query)
     return WorkOrderResponse(**asdict(work_order))
+
+
+@router.patch(
+    "/work_orders/{cache_work_order_id}",
+    summary="編輯快取工單",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
+    ],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def update_work_order(
+    cache_work_order_id: GenericUUID, date: UpdateCacheWorkOrder, application: ApplicationDep
+):
+    command = AddMaintenanceRuleExceptionCommand(
+        cache_work_order_id=cache_work_order_id, **date.model_dump()
+    )
+    await application.execute_command(command)
 
 
 @router.get(
@@ -111,9 +144,12 @@ async def assign_worker(
 async def start_work_order(
     work_order_id: GenericUUID,
     remark: Annotated[str | None, Body(default=None)],
+    picture_ids: Annotated[list[GenericUUID] | None, Body(default=None)],
     application: ApplicationDep,
 ):
-    command = StartWorkOrderCommand(work_order_id=work_order_id, remark=remark)
+    command = StartWorkOrderCommand(
+        work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
+    )
     await application.execute_command(command)
 
 
@@ -160,9 +196,12 @@ async def upload_work_order_image(
 async def complete_work_order(
     work_order_id: GenericUUID,
     remark: Annotated[str | None, Body(default=None)],
+    picture_ids: Annotated[list[GenericUUID] | None, Body(default=None)],
     application: ApplicationDep,
 ):
-    command = CompleteWorkOrderCommand(work_order_id=work_order_id, remark=remark)
+    command = CompleteWorkOrderCommand(
+        work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
+    )
     await application.execute_command(command)
 
 
@@ -175,9 +214,7 @@ async def complete_work_order(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def cancel_work_order(
-    work_order_id: GenericUUID,
-    remark: Annotated[str | None, Body(default=None)],
-    application: ApplicationDep,
+    work_order_id: GenericUUID, message: Annotated[str, Body()], application: ApplicationDep
 ):
-    command = CancelWorkOrderCommand(work_order_id=work_order_id, remark=remark)
+    command = CancelWorkOrderCommand(work_order_id=work_order_id, message=message)
     await application.execute_command(command)

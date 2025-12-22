@@ -13,8 +13,8 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UploadWorkOrderImageCommand(Command):
-    image_id: GenericUUID = field(metadata={"description": "The ID of the image"})
     work_order_id: GenericUUID = field(metadata={"description": "The ID of the work order"})
+    image_id: GenericUUID = field(metadata={"description": "The ID of the image"})
     file: FileObject = field(metadata={"description": "The image file to be uploaded"})
 
 
@@ -30,7 +30,9 @@ async def upload_work_order_image(
     if await instant_cache_service.is_cached(
         work_order_id=command.work_order_id, current_user_id=current_user.id
     ):
-        work_order = await instant_cache_service.materialized(command.work_order_id)
+        work_order = await instant_cache_service.materialized(
+            cache_work_order_id=command.work_order_id, current_user_id=current_user.id
+        )
         command.work_order_id = work_order.id
 
     work_order = await access_policy_service.can_access_work_order(

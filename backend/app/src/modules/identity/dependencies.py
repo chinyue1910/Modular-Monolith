@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from src.seedwork.dependencies import CoreContainer
 from src.seedwork.infrastructure.database import get_session
 from sqlalchemy.orm import Session
 
@@ -55,17 +56,19 @@ async def get_permission_assembler() -> PermissionAssembler:
     return PermissionAssembler()
 
 
-class Container:
+class Container(CoreContainer):
     def __init__(self):
-        self._annotation: dict[type, object] = {
-            AccessPolicyService: Annotated[AccessPolicyService, Depends(get_access_policy_service)],
-            UserAssembler: Annotated[UserAssembler, Depends(get_user_assembler)],
-            RoleAssembler: Annotated[RoleAssembler, Depends(get_role_assembler)],
-            PermissionAssembler: Annotated[PermissionAssembler, Depends(get_permission_assembler)],
-            UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
-            RoleRepository: Annotated[RoleRepository, Depends(get_role_repository)],
-        }
-
-    @property
-    def annotations(self):
-        return self._annotation
+        super().__init__(
+            {
+                AccessPolicyService: Annotated[
+                    AccessPolicyService, Depends(get_access_policy_service)
+                ],
+                UserAssembler: Annotated[UserAssembler, Depends(get_user_assembler)],
+                RoleAssembler: Annotated[RoleAssembler, Depends(get_role_assembler)],
+                PermissionAssembler: Annotated[
+                    PermissionAssembler, Depends(get_permission_assembler)
+                ],
+                UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
+                RoleRepository: Annotated[RoleRepository, Depends(get_role_repository)],
+            }
+        )

@@ -40,7 +40,7 @@ class LineBotWebhookProcessor:
             case Action.ToggleRichMenu:
                 command = ToggleRichMenuCommand(channel_id=channel_id, user_id=user_id)
                 await self._application.execute_command(command)
-            case Action.MaintainOverview:
+            case Action.MaintenanceOverview:
                 pass
             case Action.WorkOrderList:
                 pass

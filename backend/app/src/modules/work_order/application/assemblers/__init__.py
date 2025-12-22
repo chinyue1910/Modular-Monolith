@@ -1,4 +1,4 @@
 from .work_order import WorkOrderAssembler
-from .maintain_rule import MaintainRuleAssembler
+from .maintenance_rule import MaintenanceRuleAssembler
 
-__all__ = ["WorkOrderAssembler", "MaintainRuleAssembler"]
+__all__ = ["WorkOrderAssembler", "MaintenanceRuleAssembler"]
