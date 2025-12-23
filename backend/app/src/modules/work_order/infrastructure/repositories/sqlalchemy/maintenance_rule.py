@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, overload, override
 from uuid import UUID
 
@@ -13,7 +13,6 @@ from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import AuditLog as AuditLogEntity
 from ....domain.entities import Device as DeviceEntity
 from ....domain.entities import MaintenanceRuleException as MaintenanceRuleExceptionEntity
@@ -137,9 +136,9 @@ class SqlAlchemyMaintenanceRuleRepository(
         if review_filter_type is not None:
             match review_filter_type:
                 case "overdue":
-                    stmt = stmt.where(MaintenanceRuleModel.start_at < datetime.now())
+                    stmt = stmt.where(MaintenanceRuleModel.start_at < date.today())
                 case "normal":
-                    stmt = stmt.where(MaintenanceRuleModel.start_at >= datetime.now())
+                    stmt = stmt.where(MaintenanceRuleModel.start_at >= date.today())
 
         if recurrence_type is not None:
             match recurrence_type:
@@ -296,9 +295,9 @@ class SqlAlchemyMaintenanceRuleRepository(
         if review_filter_type is not None:
             match review_filter_type:
                 case "overdue":
-                    stmt = stmt.where(MaintenanceRuleModel.start_at < datetime.now())
+                    stmt = stmt.where(MaintenanceRuleModel.start_at < date.today())
                 case "normal":
-                    stmt = stmt.where(MaintenanceRuleModel.start_at >= datetime.now())
+                    stmt = stmt.where(MaintenanceRuleModel.start_at >= date.today())
 
         if recurrence_type is not None:
             match recurrence_type:
@@ -385,7 +384,7 @@ class SqlAlchemyMaintenanceRuleRepository(
             end_rule_type=entity.end_rule.type if entity.end_rule else None,
             end_rule_value=entity.end_rule.times
             if isinstance(entity.end_rule, TimesEndRule)
-            else int(entity.end_rule.end_at.timestamp())
+            else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
             if isinstance(entity.end_rule, UntilEndRule)
             else None,
             search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
@@ -442,7 +441,7 @@ class SqlAlchemyMaintenanceRuleRepository(
             else None,
             end_rule=TimesEndRule(times=model.end_rule_value)
             if model.end_rule_type == EndRuleType.times and model.end_rule_value
-            else UntilEndRule(end_at=datetime.fromtimestamp(model.end_rule_value))
+            else UntilEndRule(end_at=datetime.fromtimestamp(model.end_rule_value).date())
             if model.end_rule_type == EndRuleType.until and model.end_rule_value
             else None,
             is_deleted=model.deleted_at is not None,
@@ -459,20 +458,15 @@ class SqlAlchemyMaintenanceRuleRepository(
                 )
                 for exception in model.maintenance_rule_exceptions
             ],
-            creator=CreatorEntity(
-                id=GenericUUID(model.created_by.id.hex),
-                name=model.created_by.name,
-            )
-            if model.created_by
-            else None,
             audit_logs=[
                 AuditLogEntity(
                     id=audit_log.id,
                     event_type=audit_log.event_type,
                     occurred_on=audit_log.occurred_on,
-                    name=user_map.get(audit_log.trigger_by_id, "未知使用者")
+                    trigger_by_id=audit_log.trigger_by_id,
+                    trigger_name=user_map.get(audit_log.trigger_by_id, None)
                     if audit_log.trigger_by_id is not None
-                    else "系統",
+                    else None,
                     message=getattr(audit_log, "message", None),
                 )
                 for audit_log in audit_logs

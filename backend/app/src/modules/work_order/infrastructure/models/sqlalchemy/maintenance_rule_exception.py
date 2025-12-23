@@ -20,7 +20,7 @@ class MaintenanceRuleException(Base):
     dispatched_at: Mapped[datetime] = mapped_column(nullable=False)
     is_cancelled: Mapped[bool] = mapped_column(nullable=False)
 
-    device_id: Mapped[UUID] = mapped_column(ForeignKey("devices.id"))
+    device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"))
     device: Mapped["Node"] = relationship(back_populates="maintenance_rule_exceptions")
 
     maintenance_rule_id: Mapped[UUID] = mapped_column(ForeignKey("maintenance_rules.id"))

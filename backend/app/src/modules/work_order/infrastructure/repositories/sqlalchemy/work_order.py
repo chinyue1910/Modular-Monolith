@@ -14,14 +14,13 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import AuditLog as AuditLogEntity
-from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Device as DeviceEntity
 from ....domain.entities import WorkOrder as WorkOrderEntity
 from ....domain.repositories import WorkOrderRepository
 from ....domain.value_objects import ProcessLifeCycle, WorkOrderInfo, WorkOrderStatus, WorkOrderType
+from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import WorkOrder as WorkOrderModel
 from ...models import WorkOrderPicture as WorkOrderPictureModel
-from ...models import MaintenanceRule as MaintenanceRuleModel
 
 
 class SqlAlchemyWorkOrderRepository(
@@ -206,7 +205,7 @@ class SqlAlchemyWorkOrderRepository(
 
     @override
     async def _entity_to_model(self, entity: WorkOrderEntity) -> WorkOrderModel:
-        content_to_cut = f"{entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.creator.name if entity.creator else ''}"
+        content_to_cut = f"{entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.created_event.trigger_name if entity.created_event else ''}"
         segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
         return WorkOrderModel(
             **entity.to_dict(include={"id", "type", "status", "assignee", "maintenance_rule_id"}),
@@ -222,7 +221,9 @@ class SqlAlchemyWorkOrderRepository(
             search_vector=to_tsvector(
                 "simple", f"{segmented_content} {entity.id} {entity.maintenance_rule_id}"
             ),
-            pictures=[WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids],
+            pictures=[
+                WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids or []
+            ],
         )
 
     @override
@@ -249,20 +250,15 @@ class SqlAlchemyWorkOrderRepository(
             ),
             assignee=model.assignee,
             maintenance_rule_id=GenericUUID(model.maintenance_rule_id.hex),
-            creator=CreatorEntity(
-                id=GenericUUID(model.created_by.id.hex), name=model.created_by.name
-            )
-            if model.created_by
-            else None,
             picture_ids=[GenericUUID(picture.id.hex) for picture in model.pictures],
             audit_logs=[
                 AuditLogEntity(
                     id=audit_log.id,
                     event_type=audit_log.event_type,
                     occurred_on=audit_log.occurred_on,
-                    name=user_map.get(audit_log.trigger_by_id, "未知使用者")
+                    trigger_name=user_map.get(audit_log.trigger_by_id, None)
                     if audit_log.trigger_by_id is not None
-                    else "系統",
+                    else None,
                     message=getattr(audit_log, "message", None),
                 )
                 for audit_log in audit_logs

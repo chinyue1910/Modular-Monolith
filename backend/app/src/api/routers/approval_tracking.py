@@ -3,27 +3,43 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 
 from src.modules.authentication.dependencies import OAuth2ProviderDep
 from src.modules.iot_infra.application.queries import GetPlantDevicesQuery
+from src.modules.work_order.application.commands import (
+    CreateMaintenanceRuleCommand,
+    DeleteMaintenanceRuleCommand,
+    ResubmitMaintenanceRuleCommand,
+    RevokeMaintenanceRuleCommand,
+    UpdateMaintenanceRuleCommand,
+)
 from src.modules.work_order.application.queries import (
-    GetPlantUnderReviewMaintenanceRulesQuery,
-    GetPlantRejectedMaintenanceRulesQuery,
-    GetPlantDraftMaintenanceRulesQuery,
+    GetMaintenanceRuleAuditLogsQuery,
+    GetMaintenanceRuleCancelledInfoQuery,
+    GetMaintenanceRuleQuery,
     GetPlantApprovedMaintenanceRulesQuery,
     GetPlantCancelledMaintenanceRulesQuery,
+    GetPlantDraftMaintenanceRulesQuery,
+    GetPlantRejectedMaintenanceRulesQuery,
+    GetPlantUnderReviewMaintenanceRulesQuery,
 )
+from src.modules.work_order.domain.value_objects import WorkOrderType
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.approval_tracking import (
     ApprovedMaintenanceRuleInfo,
+    AuditLogResponse,
     CancelledMaintenanceRuleInfo,
+    CancelledMaintenanceRuleResponse,
+    CreateMaintenanceRule,
     DeviceInfo,
-    UnderReviewMaintenanceRuleInfo,
-    RejectedMaintenanceRuleInfo,
     DraftMaintenanceRuleInfo,
+    MaintenanceRuleResponse,
+    RejectedMaintenanceRuleInfo,
+    UnderReviewMaintenanceRuleInfo,
+    UpdateMaintenanceRule,
 )
 from ..schemas.paginate import PaginationResponse
 
@@ -162,6 +178,7 @@ async def get_draft_maintenance_rules(
 async def get_approved_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
+    oauth2_provider: OAuth2ProviderDep,
     device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
@@ -170,9 +187,11 @@ async def get_approved_maintenance_rules(
     recurrence_type: Literal["single", "recurring", None] = None,
     search: str | None = None,
 ):
+    current_user = await oauth2_provider.get_current_user()
     query = GetPlantApprovedMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
+        created_by_ids=[current_user.id],
         date_filter_type=date_filter_type,
         start_datetime=start,
         end_datetime=end,
@@ -196,6 +215,7 @@ async def get_approved_maintenance_rules(
 async def get_cancelled_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
+    oauth2_provider: OAuth2ProviderDep,
     device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
@@ -206,9 +226,11 @@ async def get_cancelled_maintenance_rules(
     cancelled_work_orders: int | None = None,
     search: str | None = None,
 ):
+    current_user = await oauth2_provider.get_current_user()
     query = GetPlantCancelledMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
+        created_by_ids=[current_user.id],
         recurrence_type=recurrence_type,
         remain_status=remain_status,
         cancelled_work_orders_operator=cancelled_work_orders_operator,
@@ -223,3 +245,135 @@ async def get_cancelled_maintenance_rules(
         total=total,
         items=[CancelledMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
     )
+
+
+@router.get(
+    "/maintenance_rules/{maintenance_rule_id}/cancelled_info",
+    summary="取得已關閉的維護規則詳細信息",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=CancelledMaintenanceRuleResponse,
+)
+async def get_cancelled_maintenance_rule_detail(
+    application: ApplicationDep, maintenance_rule_id: GenericUUID
+):
+    query = GetMaintenanceRuleCancelledInfoQuery(maintenance_rule_id=maintenance_rule_id)
+    cancelled_maintenance_rule = await application.execute_query(query)
+    return CancelledMaintenanceRuleResponse(**asdict(cancelled_maintenance_rule))
+
+
+@router.get(
+    "/maintenance_rules/{maintenance_rule_id}",
+    summary="取得維護規則詳細信息",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=MaintenanceRuleResponse,
+)
+async def get_maintenance_rule_detail(
+    application: ApplicationDep, maintenance_rule_id: GenericUUID
+):
+    query = GetMaintenanceRuleQuery(maintenance_rule_id=maintenance_rule_id)
+    maintenance_rule = await application.execute_query(query)
+    return MaintenanceRuleResponse(**asdict(maintenance_rule))
+
+
+@router.get(
+    "/maintenance_rules/{maintenance_rule_id}/audit_logs",
+    summary="取得維護規則審核日誌",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[AuditLogResponse],
+)
+async def get_maintenance_rule_audit_logs(
+    application: ApplicationDep, maintenance_rule_id: GenericUUID
+):
+    query = GetMaintenanceRuleAuditLogsQuery(maintenance_rule_id=maintenance_rule_id)
+    audit_logs = await application.execute_query(query)
+    return [AuditLogResponse(**asdict(log)) for log in audit_logs]
+
+
+@router.post(
+    "/maintenance_rules",
+    summary="新增維護規則",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["create_maintenance_rule"]))
+    ],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_maintenance_rule(
+    application: ApplicationDep, create_maintenance_rule: CreateMaintenanceRule
+):
+    command = CreateMaintenanceRuleCommand(
+        title=create_maintenance_rule.title,
+        info=create_maintenance_rule.info,
+        work_order_type=WorkOrderType.maintenance,
+        start_at=create_maintenance_rule.start_at,
+        dispatched_at=create_maintenance_rule.dispatched_at,
+        device_id=create_maintenance_rule.device_id,
+        remark=create_maintenance_rule.remark,
+        recurrence_type=create_maintenance_rule.recurrence_type,
+        recurrence_period=create_maintenance_rule.recurrence_period,
+        recurrence_unit=create_maintenance_rule.recurrence_unit,
+        end_rule_type=create_maintenance_rule.end_rule_type,
+        end_rule_value=create_maintenance_rule.end_rule_value,
+    )
+    await application.execute_command(command)
+
+
+@router.post(
+    "/maintenance_rules/{maintenance_rule_id}/revoke",
+    summary="撤回維護規則",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_maintenance_rule"]))
+    ],
+)
+async def revoke_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
+    command = RevokeMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
+    await application.execute_command(command)
+
+
+@router.patch(
+    "/maintenance_rules/{maintenance_rule_id}/update",
+    summary="更新維護規則",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_maintenance_rule"]))
+    ],
+)
+async def update_maintenance_rule(
+    application: ApplicationDep, maintenance_rule_id: GenericUUID, data: UpdateMaintenanceRule
+):
+    command = UpdateMaintenanceRuleCommand(
+        maintenance_rule_id=maintenance_rule_id,
+        title=data.title,
+        info=data.info,
+        device_id=data.device_id,
+        remark=data.remark,
+        start_at=data.start_at,
+        dispatched_at=data.dispatched_at,
+        recurrence_period=data.recurrence_period,
+        recurrence_unit=data.recurrence_unit,
+        end_rule_type=data.end_rule_type,
+        end_rule_value=data.end_rule_value,
+    )
+    await application.execute_command(command)
+
+
+@router.post(
+    "/maintenance_rules/{maintenance_rule_id}/resubmit",
+    summary="重新提交維護規則",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_maintenance_rule"]))
+    ],
+)
+async def resubmit_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
+    command = ResubmitMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
+    await application.execute_command(command)
+
+
+@router.delete(
+    "/maintenance_rules/{maintenance_rule_id}",
+    summary="刪除維護規則",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["delete_maintenance_rule"]))
+    ],
+)
+async def delete_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
+    command = DeleteMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
+    await application.execute_command(command)

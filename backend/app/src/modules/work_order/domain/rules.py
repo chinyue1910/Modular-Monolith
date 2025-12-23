@@ -14,7 +14,9 @@ if TYPE_CHECKING:
 class OnlyPendingWorkOrderCanBeModifiedRule(BusinessRule):
     _message: str = "僅有等待執行的工單能被修改"
 
-    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+    work_order: "WorkOrder" = field(
+        metadata={"description": "The status of the work order to check"}
+    )
 
     @override
     def is_broken(self) -> bool:
@@ -25,7 +27,9 @@ class OnlyPendingWorkOrderCanBeModifiedRule(BusinessRule):
 class OnlyPendingWorkOrderCanBeStartedRule(BusinessRule):
     _message: str = "僅有等待執行的工單能被開始"
 
-    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+    work_order: "WorkOrder" = field(
+        metadata={"description": "The status of the work order to check"}
+    )
 
     @override
     def is_broken(self) -> bool:
@@ -36,7 +40,9 @@ class OnlyPendingWorkOrderCanBeStartedRule(BusinessRule):
 class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRule):
     _message: str = "預計完成時間以及受派人必須在工單開始進行前設定"
 
-    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+    work_order: "WorkOrder" = field(
+        metadata={"description": "The status of the work order to check"}
+    )
 
     @override
     def is_broken(self) -> bool:
@@ -50,7 +56,9 @@ class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRul
 class OnlyInProgresWorkOrderCanBeCompletedRule(BusinessRule):
     _message: str = "僅有進行中狀態的工單能被完成"
 
-    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+    work_order: "WorkOrder" = field(
+        metadata={"description": "The status of the work order to check"}
+    )
 
     @override
     def is_broken(self) -> bool:
@@ -61,7 +69,9 @@ class OnlyInProgresWorkOrderCanBeCompletedRule(BusinessRule):
 class OnlyPendingAndInProgresWorkOrderCanBeCancelledRule(BusinessRule):
     _message: str = "僅有等待執行或進行中的工單能被取消"
 
-    work_order: WorkOrder = field(metadata={"description": "The status of the work order to check"})
+    work_order: "WorkOrder" = field(
+        metadata={"description": "The status of the work order to check"}
+    )
 
     @override
     def is_broken(self) -> bool:
@@ -80,8 +90,8 @@ class MaintenanceRuleCanOnlyBeRevokedByCreatorRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintenance_rule.creator is None
-            or self.maintenance_rule.creator.id != self.current_user_id
+            self.maintenance_rule.created_event is None
+            or self.maintenance_rule.created_event.trigger_by_id != self.current_user_id
         )
 
 
@@ -89,7 +99,7 @@ class MaintenanceRuleCanOnlyBeRevokedByCreatorRule(BusinessRule):
 class OnlyUnderReviewMaintenanceRuleCanBeRevokedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被撤銷"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the work order to check"}
     )
 
@@ -110,8 +120,8 @@ class MaintenanceRuleCanOnlyBeResubmittedByCreatorRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintenance_rule.creator is None
-            or self.maintenance_rule.creator.id != self.current_user_id
+            self.maintenance_rule.created_event is None
+            or self.maintenance_rule.created_event.trigger_by_id != self.current_user_id
         )
 
 
@@ -119,7 +129,7 @@ class MaintenanceRuleCanOnlyBeResubmittedByCreatorRule(BusinessRule):
 class OnlyDraftMaintenanceRuleCanBeResubmittedRule(BusinessRule):
     _message: str = "維護規則非草稿狀態不能被重新送出"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the work order to check"}
     )
 
@@ -132,7 +142,7 @@ class OnlyDraftMaintenanceRuleCanBeResubmittedRule(BusinessRule):
 class OverdueMaintenanceRuleCannotBeResubmittedRule(BusinessRule):
     _message: str = "逾期的維護規則不能被重新送出"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the work order to check"}
     )
 
@@ -153,8 +163,8 @@ class MaintenanceRuleCanOnlyBeUpdatedByCreatorRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintenance_rule.creator is None
-            or self.maintenance_rule.creator.id != self.current_user_id
+            self.maintenance_rule.created_event is None
+            or self.maintenance_rule.created_event.trigger_by_id != self.current_user_id
         )
 
 
@@ -162,7 +172,7 @@ class MaintenanceRuleCanOnlyBeUpdatedByCreatorRule(BusinessRule):
 class OnlyDraftOrRejectedMaintenanceRuleCanBeUpdatedRule(BusinessRule):
     _message: str = "僅有草稿或拒絕狀態的維護規則能被更新"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the work order to check"}
     )
 
@@ -186,8 +196,8 @@ class MaintenanceRuleCanOnlyBeDeletedByCreatorRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return (
-            self.maintenance_rule.creator is None
-            or self.maintenance_rule.creator.id != self.current_user_id
+            self.maintenance_rule.created_event is None
+            or self.maintenance_rule.created_event.trigger_by_id != self.current_user_id
         )
 
 
@@ -195,7 +205,7 @@ class MaintenanceRuleCanOnlyBeDeletedByCreatorRule(BusinessRule):
 class OnlyDraftMaintenanceRuleCanBeDeletedRule(BusinessRule):
     _message: str = "僅有草稿狀態的維護規則能被刪除"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the maintenance rule to check"}
     )
 
@@ -208,7 +218,7 @@ class OnlyDraftMaintenanceRuleCanBeDeletedRule(BusinessRule):
 class OnlyUnderReviewMaintenanceRuleCanBeApprovedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被批準"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the maintenance rule to check"}
     )
 
@@ -221,7 +231,7 @@ class OnlyUnderReviewMaintenanceRuleCanBeApprovedRule(BusinessRule):
 class OnlyUnderReviewMaintenanceRuleCanBeRejectedRule(BusinessRule):
     _message: str = "僅有審核中狀態的維護規則能被拒絕"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the maintenance rule to check"}
     )
 
@@ -234,7 +244,7 @@ class OnlyUnderReviewMaintenanceRuleCanBeRejectedRule(BusinessRule):
 class OnlyRejectedMaintenanceRuleCanAddRejectMessageRule(BusinessRule):
     _message: str = "僅有拒絕狀態的維護規則能被添加拒絕原因"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the maintenance rule to check"}
     )
 
@@ -247,7 +257,7 @@ class OnlyRejectedMaintenanceRuleCanAddRejectMessageRule(BusinessRule):
 class OnlyApprovedMaintenanceRuleCanBeCancelledRule(BusinessRule):
     _message: str = "僅有批準狀態的維護規則能被撤銷"
 
-    maintenance_rule: MaintenanceRule = field(
+    maintenance_rule: "MaintenanceRule" = field(
         metadata={"description": "The status of the maintenance rule to check"}
     )
 

@@ -37,6 +37,9 @@ from .routers import (
     scada_setting_router,
     sensor_tag_setting_router,
     user_manage_router,
+    maintenance_review_router,
+    routine_maintenance_router,
+    approval_tracking_router,
 )
 
 
@@ -66,6 +69,9 @@ def get_application() -> FastAPI:
     app.include_router(device_setting_router)
     app.include_router(electricity_usage_analysis_router)
     app.include_router(electricity_band_comparison_router)
+    app.include_router(maintenance_review_router)
+    app.include_router(routine_maintenance_router)
+    app.include_router(approval_tracking_router)
 
     container = Container()
     app.container = container  # pyright: ignore[reportAttributeAccessIssue]

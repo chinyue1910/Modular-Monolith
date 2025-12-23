@@ -1,8 +1,8 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey, Index, func, ColumnElement
+from sqlalchemy import ColumnElement, Enum, ForeignKey, Index, func
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -40,7 +40,7 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     title: Mapped[str] = mapped_column(nullable=False)
     info: Mapped[str] = mapped_column(nullable=False)
     remark: Mapped[str | None] = mapped_column(nullable=True)
-    start_at: Mapped[datetime] = mapped_column(nullable=False)
+    start_at: Mapped[date] = mapped_column(nullable=False)
     dispatched_at: Mapped[time] = mapped_column(nullable=False)
     approved_at: Mapped[datetime | None] = mapped_column(nullable=True)
     rejected_at: Mapped[datetime | None] = mapped_column(nullable=True)

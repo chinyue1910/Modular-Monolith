@@ -143,9 +143,9 @@ async def assign_worker(
 )
 async def start_work_order(
     work_order_id: GenericUUID,
-    remark: Annotated[str | None, Body(default=None)],
-    picture_ids: Annotated[list[GenericUUID] | None, Body(default=None)],
     application: ApplicationDep,
+    remark: Annotated[str | None, Body()] = None,
+    picture_ids: Annotated[list[GenericUUID] | None, Body()] = None,
 ):
     command = StartWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
@@ -159,7 +159,6 @@ async def start_work_order(
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
     ],
-    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def upload_work_order_image(
     work_order_id: GenericUUID, file: UploadFile, application: ApplicationDep
@@ -195,9 +194,9 @@ async def upload_work_order_image(
 )
 async def complete_work_order(
     work_order_id: GenericUUID,
-    remark: Annotated[str | None, Body(default=None)],
-    picture_ids: Annotated[list[GenericUUID] | None, Body(default=None)],
     application: ApplicationDep,
+    remark: Annotated[str | None, Body()] = None,
+    picture_ids: Annotated[list[GenericUUID] | None, Body()] = None,
 ):
     command = CompleteWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids

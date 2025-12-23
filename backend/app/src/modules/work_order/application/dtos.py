@@ -1,9 +1,15 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Literal
 
 from src.seedwork.domain.value_objects import GenericUUID
-from ..domain.value_objects import WorkOrderType, WorkOrderStatus, RecurrenceType
+from ..domain.value_objects import (
+    WorkOrderType,
+    WorkOrderStatus,
+    RecurrenceType,
+    IntervalUnit,
+    EndRuleType,
+)
 
 
 @dataclass(kw_only=True)
@@ -35,16 +41,25 @@ class MaintenanceRuleDto:
     id: GenericUUID
     title: str
     info: str
+    device_id: GenericUUID
     device_name: str | None = None
-    rejected_message: str | None = None
+    plant_name: str | None = None
+    remark: str | None = None
+    recurrence_type: RecurrenceType | None = None
+    recurrence_period: int | None = None
+    recurrence_unit: IntervalUnit | None = None
+    start_at: date
+    end_rule_type: EndRuleType | None = None
+    end_rule_value: int | date | None = None
+    dispatched_at: time
     created_at: datetime
     reviewed_at: datetime | None = None
     cancelled_work_orders: int
     remain_status: Literal["ongoing", "terminated", None]
+    work_orders: list[WorkOrderDto] = field(default_factory=list)
     created_by_id: GenericUUID | None = None
     creator: str | None = None
     is_overdue: bool = False
-    remark: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -76,3 +91,9 @@ class CancelledMaintenanceRuleDto:
     canceller: str | None = None
     cancelled_message: str | None = None
     cancelled_work_orders: list[CancelledWorkOrderDto] = field(default_factory=list)
+
+
+@dataclass(kw_only=True)
+class MaintenanceRuleUserDto:
+    id: GenericUUID
+    name: str | None = None

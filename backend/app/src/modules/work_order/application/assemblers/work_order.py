@@ -35,7 +35,7 @@ class WorkOrderAssembler:
             completed_at=work_order.process_life_cycle.completed_at,
             cancelled_at=work_order.process_life_cycle.cancelled_at,
             cancelled_message=work_order.process_life_cycle.cancelled_message,
-            creator=work_order.creator.name if work_order.creator else None,
+            creator=work_order.created_event.trigger_name if work_order.created_event else None,
             is_overdue=work_order.is_overdue,
             remark=work_order.info.remark,
         )

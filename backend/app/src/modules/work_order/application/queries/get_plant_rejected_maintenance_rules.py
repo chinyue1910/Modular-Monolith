@@ -28,6 +28,9 @@ class GetPlantRejectedMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     )
     start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
     end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
+    review_filter_type: Literal["overdue", "normal", None] = field(
+        default=None, metadata={"description": "審核過濾類型"}
+    )
     recurrence_type: Literal["single", "recurring", None] = field(
         default=None, metadata={"description": "重複規則類型"}
     )
@@ -70,6 +73,7 @@ async def get_plant_rejected_maintenance_rules(
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
+                review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
             )
@@ -82,6 +86,7 @@ async def get_plant_rejected_maintenance_rules(
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
+                review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
             )
@@ -100,6 +105,7 @@ async def get_plant_rejected_maintenance_rules(
             date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
+            review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
             search=query.search,
             page=pagination.page,
@@ -114,6 +120,7 @@ async def get_plant_rejected_maintenance_rules(
             date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
+            review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
             search=query.search,
             page=pagination.page,

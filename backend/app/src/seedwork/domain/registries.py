@@ -212,8 +212,8 @@ class PermissionRegistry:
             zh_name="審核進度",
             module=_modules["work_order"],
         ),
-        "work_order_review": ModuleItem(
-            en_name="work_order_review",
+        "maintenance_review": ModuleItem(
+            en_name="maintenance_review",
             zh_name="工單審核",
             module=_modules["work_order"],
         ),
@@ -599,6 +599,16 @@ class PermissionRegistry:
             en_name="delete_maintenance_rule",
             zh_name="刪除維護規則",
             module_item=_module_items["approval_tracking"],
+        ),
+        "maintenance_review:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["maintenance_review"],
+        ),
+        "maintenance_review:review_work_order": Permission(
+            en_name="review_work_order",
+            zh_name="審核工單",
+            module_item=_module_items["maintenance_review"],
         ),
     }
 

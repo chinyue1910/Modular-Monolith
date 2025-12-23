@@ -28,16 +28,13 @@ async def maintenance_rule_approved(
             case WorkOrderType.maintenance:
                 await instant_cache_service.add(
                     maintenance_rule_id=maintenance_rule.id,
-                    recurrence_at=maintenance_rule.start_at,
+                    recurrence_at=datetime.combine(
+                        maintenance_rule.start_at, maintenance_rule.dispatched_at
+                    ),
                     info=maintenance_rule.info.info,
                     device_id=maintenance_rule.device.id,
                     dispatched_at=datetime.combine(
-                        maintenance_rule.start_at.date(), maintenance_rule.dispatched_at
-                    )
-                    if maintenance_rule.start_at.time() <= maintenance_rule.dispatched_at
-                    else datetime.combine(
-                        maintenance_rule.start_at.date() + timedelta(days=1),
-                        maintenance_rule.dispatched_at,
+                        maintenance_rule.start_at, maintenance_rule.dispatched_at
                     ),
                     remark=maintenance_rule.info.remark,
                 )
@@ -47,7 +44,9 @@ async def maintenance_rule_approved(
                     work_order_type=maintenance_rule.work_order_type,
                     device_id=maintenance_rule.device.id,
                     info=maintenance_rule.info.info,
-                    dispatched_at=maintenance_rule.start_at,
+                    dispatched_at=datetime.combine(
+                        maintenance_rule.start_at, maintenance_rule.dispatched_at
+                    ),
                     remark=maintenance_rule.info.remark,
                 )
                 await work_order_repository.add(work_order)
@@ -59,15 +58,10 @@ async def maintenance_rule_approved(
             while begin_at <= end_at:
                 await instant_cache_service.add(
                     maintenance_rule_id=maintenance_rule.id,
-                    recurrence_at=begin_at,
+                    recurrence_at=datetime.combine(begin_at, maintenance_rule.dispatched_at),
                     info=maintenance_rule.info.info,
                     device_id=maintenance_rule.device.id,
-                    dispatched_at=datetime.combine(begin_at.date(), maintenance_rule.dispatched_at)
-                    if begin_at.time() <= maintenance_rule.dispatched_at
-                    else datetime.combine(
-                        begin_at.date() + timedelta(days=1),
-                        maintenance_rule.dispatched_at,
-                    ),
+                    dispatched_at=datetime.combine(begin_at, maintenance_rule.dispatched_at),
                     remark=maintenance_rule.info.remark,
                 )
                 begin_at += maintenance_rule.recurrence_rule.delta
@@ -78,15 +72,10 @@ async def maintenance_rule_approved(
             while begin_at <= maintenance_rule.end_rule.end_at:
                 await instant_cache_service.add(
                     maintenance_rule_id=maintenance_rule.id,
-                    recurrence_at=begin_at,
+                    recurrence_at=datetime.combine(begin_at, maintenance_rule.dispatched_at),
                     info=maintenance_rule.info.info,
                     device_id=maintenance_rule.device.id,
-                    dispatched_at=datetime.combine(begin_at.date(), maintenance_rule.dispatched_at)
-                    if begin_at.time() <= maintenance_rule.dispatched_at
-                    else datetime.combine(
-                        begin_at.date() + timedelta(days=1),
-                        maintenance_rule.dispatched_at,
-                    ),
+                    dispatched_at=datetime.combine(begin_at, maintenance_rule.dispatched_at),
                     remark=maintenance_rule.info.remark,
                 )
             return
@@ -96,15 +85,10 @@ async def maintenance_rule_approved(
             for _ in range(maintenance_rule.end_rule.times):
                 await instant_cache_service.add(
                     maintenance_rule_id=maintenance_rule.id,
-                    recurrence_at=begin_at,
+                    recurrence_at=datetime.combine(begin_at, maintenance_rule.dispatched_at),
                     info=maintenance_rule.info.info,
                     device_id=maintenance_rule.device.id,
-                    dispatched_at=datetime.combine(begin_at.date(), maintenance_rule.dispatched_at)
-                    if begin_at.time() <= maintenance_rule.dispatched_at
-                    else datetime.combine(
-                        begin_at.date() + timedelta(days=1),
-                        maintenance_rule.dispatched_at,
-                    ),
+                    dispatched_at=datetime.combine(begin_at, maintenance_rule.dispatched_at),
                     remark=maintenance_rule.info.remark,
                 )
                 begin_at += maintenance_rule.recurrence_rule.delta

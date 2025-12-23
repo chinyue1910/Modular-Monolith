@@ -9,11 +9,10 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import WorkOrderRepository
 from ...domain.services import AccessPolicyService
-from ...domain.value_objects import WorkOrderStatus
+from ...domain.value_objects import WorkOrderStatus, WorkOrderType
 from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
 from ..services import InstantCacheService
-from ...domain.value_objects import WorkOrderType
 
 
 @dataclass(kw_only=True)
@@ -23,7 +22,7 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
         default=None, metadata={"description": "工單類型"}
     )
     status: list[WorkOrderStatus] | None = field(
-        default=[
+        default_factory=lambda: [
             WorkOrderStatus.scheduled,
             WorkOrderStatus.pending,
             WorkOrderStatus.in_progress,

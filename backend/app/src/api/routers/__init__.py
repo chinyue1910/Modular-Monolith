@@ -11,6 +11,9 @@ from .role_setting import router as role_setting_router
 from .scada_setting import router as scada_setting_router
 from .sensor_tag_setting import router as sensor_tag_setting_router
 from .user_manage import router as user_manage_router
+from .maintenance_review import router as maintenance_review_router
+from .routine_maintenance import router as routine_maintenance_router
+from .approval_tracking import router as approval_tracking_router
 
 
 __all__ = [
@@ -27,4 +30,7 @@ __all__ = [
     "scada_setting_router",
     "sensor_tag_setting_router",
     "user_manage_router",
+    "maintenance_review_router",
+    "routine_maintenance_router",
+    "approval_tracking_router",
 ]

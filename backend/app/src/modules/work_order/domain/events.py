@@ -1,10 +1,10 @@
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_objects import WorkOrderType, RecurrenceType, IntervalUnit, EndRuleType
+from .value_objects import EndRuleType, IntervalUnit, RecurrenceType, WorkOrderType
 
 
 @dataclass(kw_only=True)
@@ -12,7 +12,7 @@ class MaintenanceRuleCreatedEvent(DomainEvent):
     work_order_type: WorkOrderType = field(metadata={"description": "工單類型"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
-    start_at: datetime = field(metadata={"description": "開始時間"})
+    start_at: date = field(metadata={"description": "開始時間"})
     dispatched_at: time = field(metadata={"description": "派工時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
@@ -20,9 +20,7 @@ class MaintenanceRuleCreatedEvent(DomainEvent):
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
     recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
     end_rule_type: EndRuleType | None = field(metadata={"description": "結束規則類型"})
-    end_rule_value: int | datetime | None = field(
-        default=None, metadata={"description": "結束規則值"}
-    )
+    end_rule_value: int | date | None = field(default=None, metadata={"description": "結束規則值"})
 
     def __post_init__(self):
         match self.recurrence_type:
@@ -42,8 +40,8 @@ class MaintenanceRuleCreatedEvent(DomainEvent):
                 if not isinstance(self.end_rule_value, int):
                     raise ValueError("TimesEndRule requires end_rule_value as times (int)")
             case EndRuleType.until:
-                if not isinstance(self.end_rule_value, datetime):
-                    raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
+                if not isinstance(self.end_rule_value, date):
+                    raise ValueError("UntilEndRule requires end_rule_value as until (date)")
             case _:
                 pass
 
@@ -63,15 +61,13 @@ class MaintenanceRuleUpdatedEvent(DomainEvent):
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     title: str = field(metadata={"description": "維護規則標題"})
     info: str = field(metadata={"description": "工單內容"})
-    start_at: datetime = field(metadata={"description": "開始時間"})
+    start_at: date = field(metadata={"description": "開始時間"})
     dispatched_at: time = field(metadata={"description": "派工時間"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
     recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
     end_rule_type: EndRuleType | None = field(metadata={"description": "結束規則類型"})
-    end_rule_value: int | datetime | None = field(
-        default=None, metadata={"description": "結束規則值"}
-    )
+    end_rule_value: int | date | None = field(default=None, metadata={"description": "結束規則值"})
 
 
 @dataclass(kw_only=True)

@@ -23,7 +23,6 @@ from ..rules import (
     WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule,
 )
 from ..value_objects import WorkOrderInfo, ProcessLifeCycle, WorkOrderStatus, WorkOrderType
-from .creator import Creator
 from .device import Device
 from .audit_log import AuditLog
 
@@ -40,7 +39,6 @@ class WorkOrder(EventSourced):
     process_life_cycle: ProcessLifeCycle = field(metadata={"description": "工單進度"})
     assignee: str | None = field(default=None, metadata={"description": "受派人"})
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
-    creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
     )
@@ -62,7 +60,19 @@ class WorkOrder(EventSourced):
         )
 
     @property
-    def canceller(self) -> str | None:
+    def created_event(self) -> AuditLog | None:
+        created_event = next(
+            (
+                audit_log
+                for audit_log in self.audit_logs
+                if audit_log.event_type == WorkOrderCreatedEvent.__name__
+            ),
+            None,
+        )
+        return created_event
+
+    @property
+    def cancelled_event(self) -> AuditLog | None:
         cancelled_event = next(
             (
                 audit_log
@@ -71,7 +81,7 @@ class WorkOrder(EventSourced):
             ),
             None,
         )
-        return cancelled_event.name if cancelled_event else None
+        return cancelled_event
 
     @staticmethod
     def create(
@@ -242,7 +252,6 @@ class WorkOrder(EventSourced):
         self.info = WorkOrderInfo(info=event.info, remark=event.remark)
         self.process_life_cycle = ProcessLifeCycle(dispatched_at=event.dispatched_at)
         self.maintenance_rule_id = event.maintenance_rule_id
-        self.creator = Creator(id=event.trigger_by_id) if event.trigger_by_id else None
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee

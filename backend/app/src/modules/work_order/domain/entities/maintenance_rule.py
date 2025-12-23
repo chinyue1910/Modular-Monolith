@@ -1,5 +1,5 @@
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import final, override
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
@@ -10,6 +10,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 from ..events import (
     MaintenanceRuleAddRejectMessageEvent,
     MaintenanceRuleApprovedEvent,
+    MaintenanceRuleCancelledEvent,
     MaintenanceRuleCreatedEvent,
     MaintenanceRuleDeletedEvent,
     MaintenanceRuleExceptionCreatedEvent,
@@ -17,13 +18,13 @@ from ..events import (
     MaintenanceRuleResubmittedEvent,
     MaintenanceRuleRevokedEvent,
     MaintenanceRuleUpdatedEvent,
-    MaintenanceRuleCancelledEvent,
 )
 from ..rules import (
     MaintenanceRuleCanOnlyBeDeletedByCreatorRule,
     MaintenanceRuleCanOnlyBeResubmittedByCreatorRule,
     MaintenanceRuleCanOnlyBeRevokedByCreatorRule,
     MaintenanceRuleCanOnlyBeUpdatedByCreatorRule,
+    OnlyApprovedMaintenanceRuleCanBeCancelledRule,
     OnlyDraftMaintenanceRuleCanBeDeletedRule,
     OnlyDraftMaintenanceRuleCanBeResubmittedRule,
     OnlyDraftOrRejectedMaintenanceRuleCanBeUpdatedRule,
@@ -31,7 +32,6 @@ from ..rules import (
     OnlyUnderReviewMaintenanceRuleCanBeApprovedRule,
     OnlyUnderReviewMaintenanceRuleCanBeRejectedRule,
     OnlyUnderReviewMaintenanceRuleCanBeRevokedRule,
-    OnlyApprovedMaintenanceRuleCanBeCancelledRule,
 )
 from ..value_objects import (
     EndRule,
@@ -50,7 +50,6 @@ from ..value_objects import (
     WorkOrderType,
 )
 from .audit_log import AuditLog
-from .creator import Creator
 from .device import Device
 from .maintenance_rule_exception import MaintenanceRuleException
 
@@ -64,7 +63,7 @@ class MaintenanceRule(EventSourced):
         default=MaintenanceRuleStatus.under_review, metadata={"description": "維護規則狀態"}
     )
     info: MaintenanceRuleInfo = field(metadata={"description": "維護規則資訊"})
-    start_at: datetime = field(metadata={"description": "開始時間"})
+    start_at: date = field(metadata={"description": "開始日期"})
     dispatched_at: time = field(metadata={"description": "派工時間"})
     review_life_cycle: ReviewLifeCycle = field(
         default_factory=ReviewLifeCycle, metadata={"description": "審核生命週期"}
@@ -78,7 +77,6 @@ class MaintenanceRule(EventSourced):
     maintenance_rule_exceptions: list[MaintenanceRuleException] = field(
         default_factory=list, metadata={"description": "關聯維護規則異常列表"}
     )
-    creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
     )
@@ -91,7 +89,7 @@ class MaintenanceRule(EventSourced):
         if self.status in {MaintenanceRuleStatus.approved, MaintenanceRuleStatus.cancelled}:
             return False
 
-        return self.start_at < datetime.now()
+        return self.start_at < date.today()
 
     @property
     def is_finished(self) -> bool:
@@ -110,20 +108,44 @@ class MaintenanceRule(EventSourced):
     def is_recurring(self) -> bool:
         return self.recurrence_rule is not None
 
+    @property
+    def created_event(self) -> AuditLog | None:
+        created_event = next(
+            (
+                audit_log
+                for audit_log in self.audit_logs
+                if audit_log.event_type == MaintenanceRuleCreatedEvent.__name__
+            ),
+            None,
+        )
+        return created_event
+
+    @property
+    def cancelled_event(self) -> AuditLog | None:
+        cancelled_event = next(
+            (
+                audit_log
+                for audit_log in self.audit_logs
+                if audit_log.event_type == MaintenanceRuleCancelledEvent.__name__
+            ),
+            None,
+        )
+        return cancelled_event
+
     @staticmethod
     def create(
         work_order_type: WorkOrderType,
         device_id: GenericUUID,
         title: str,
         info: str,
-        start_at: datetime,
+        start_at: date,
         dispatched_at: time,
         remark: str | None = None,
         recurrence_type: RecurrenceType | None = None,
         recurrence_period: int | None = None,
         recurrence_unit: IntervalUnit | None = None,
         end_rule_type: EndRuleType | None = None,
-        end_rule_value: int | datetime | None = None,
+        end_rule_value: int | date | None = None,
     ) -> "MaintenanceRule":
         maintenance_rule = MaintenanceRule(
             work_order_type=work_order_type,
@@ -146,7 +168,7 @@ class MaintenanceRule(EventSourced):
                 if end_rule_type == EndRuleType.times and isinstance(end_rule_value, int)
                 else (
                     UntilEndRule(end_at=end_rule_value)
-                    if end_rule_type == EndRuleType.until and isinstance(end_rule_value, datetime)
+                    if end_rule_type == EndRuleType.until and isinstance(end_rule_value, date)
                     else None
                 )
             ),
@@ -235,14 +257,14 @@ class MaintenanceRule(EventSourced):
         device_id: GenericUUID,
         title: str,
         info: str,
-        start_at: datetime,
+        start_at: date,
         dispatched_at: time,
         current_user_id: GenericUUID,
         remark: str | None = None,
         recurrence_period: int | None = None,
         recurrence_unit: IntervalUnit | None = None,
         end_rule_type: EndRuleType | None = None,
-        end_rule_value: int | datetime | None = None,
+        end_rule_value: int | date | None = None,
     ):
         self.check_rule(
             MaintenanceRuleCanOnlyBeUpdatedByCreatorRule(
@@ -264,8 +286,8 @@ class MaintenanceRule(EventSourced):
         if isinstance(self.end_rule, TimesEndRule) and not isinstance(end_rule_value, int):
             raise ValueError("TimesEndRule requires end_rule_value as times (int)")
 
-        if isinstance(self.end_rule, UntilEndRule) and not isinstance(end_rule_value, datetime):
-            raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
+        if isinstance(self.end_rule, UntilEndRule) and not isinstance(end_rule_value, date):
+            raise ValueError("UntilEndRule requires end_rule_value as until (date)")
 
         event = MaintenanceRuleUpdatedEvent(
             aggregate_id=self.id,
@@ -440,7 +462,6 @@ class MaintenanceRule(EventSourced):
         self.info = MaintenanceRuleInfo(title=event.title, info=event.info, remark=event.remark)
         self.start_at = event.start_at
         self.dispatched_at = event.dispatched_at
-        self.creator = Creator(id=event.trigger_by_id) if event.trigger_by_id else None
         match event.recurrence_type:
             case RecurrenceType.interval_days:
                 if not event.recurrence_period or not event.recurrence_unit:
@@ -464,8 +485,8 @@ class MaintenanceRule(EventSourced):
                     raise ValueError("TimesEndRule requires end_rule_value as times (int)")
                 self.end_rule = TimesEndRule(times=event.end_rule_value)
             case EndRuleType.until:
-                if not isinstance(event.end_rule_value, datetime):
-                    raise ValueError("UntilEndRule requires end_rule_value as until (datetime)")
+                if not isinstance(event.end_rule_value, date):
+                    raise ValueError("UntilEndRule requires end_rule_value as until (date)")
                 self.end_rule = UntilEndRule(end_at=event.end_rule_value)
             case _:
                 pass

@@ -86,10 +86,12 @@ async def get_maintenance_rule_assembler(
     maintenance_rule_repository: Annotated[
         MaintenanceRuleRepository, Depends(get_maintenance_rule_repository)
     ],
+    plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
 ) -> MaintenanceRuleAssembler:
     return MaintenanceRuleAssembler(
         maintenance_rule_repository=maintenance_rule_repository,
         work_order_repository=work_order_repository,
+        plant_repository=plant_repository,
     )
 
 

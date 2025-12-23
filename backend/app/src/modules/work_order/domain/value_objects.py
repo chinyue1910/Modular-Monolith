@@ -1,9 +1,10 @@
-from dataclasses import dataclass, field
-from datetime import datetime
-from typing import override
-from dateutil.relativedelta import relativedelta
 from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from datetime import date, datetime
 from enum import StrEnum
+from typing import override
+
+from dateutil.relativedelta import relativedelta
 
 from src.seedwork.domain.value_objects import ValueObject
 
@@ -169,12 +170,12 @@ class TimesEndRule(EndRule):
 
 @dataclass(kw_only=True, frozen=True)
 class UntilEndRule(EndRule):
-    end_at: datetime = field(metadata={"description": "結束時間"})
+    end_at: date = field(metadata={"description": "結束日期"})
 
-    def __init__(self, end_at: datetime):
+    def __init__(self, end_at: date):
         super().__init__(type=EndRuleType.until)
         object.__setattr__(self, "end_at", end_at)
 
     @override
     def is_finished(self, occurrences: int) -> bool:
-        return datetime.now() >= self.end_at
+        return date.today() > self.end_at
