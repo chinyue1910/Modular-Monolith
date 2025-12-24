@@ -15,7 +15,7 @@ from src.seedwork.infrastructure.database import (
 from ....domain.value_objects import AlarmLevel
 
 if TYPE_CHECKING:
-    from src.modules.third_party.infrastructure.models import LineAccount
+    from src.modules.notification.infrastructure.models import LineAccount
 
     from .role import Role
 

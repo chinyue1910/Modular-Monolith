@@ -1,6 +1,7 @@
 from src.modules.identity.application import identity_module
 from src.modules.iot_infra.domain.events import PlantDeletedEvent
-from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.notification.application.providers import NotifyProvider
+from src.modules.shared.application.providers import CacheProvider
 from src.modules.shared.domain.value_objects import PermissionMessage
 
 from ...domain.repositories import UserRepository

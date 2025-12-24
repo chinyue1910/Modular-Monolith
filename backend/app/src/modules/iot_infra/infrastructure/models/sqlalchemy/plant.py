@@ -12,7 +12,7 @@ from src.seedwork.infrastructure.database import (
 
 if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import Role, User
-    from src.modules.third_party.infrastructure.models import LineBot
+    from src.modules.notification.infrastructure.models import LineBot
     from src.modules.work_order.infrastructure.models import WorkOrderNotification
 
     from .gateway import Gateway

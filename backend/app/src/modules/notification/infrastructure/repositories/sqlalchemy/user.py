@@ -1,0 +1,51 @@
+from sqlalchemy import select
+from src.modules.identity.infrastructure.models import (
+    User as UserModel,
+)
+from typing import override
+from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
+from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+
+from ....domain.entities import Plant as PlantEntity
+from ....domain.entities import User as UserEntity
+from ....domain.repositories import UserRepository
+
+
+class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
+    orm_model: type[UserModel] = UserModel
+
+    @override
+    async def get_by_account(self, account: str) -> UserEntity | None:
+        stmt = select(UserModel).where(UserModel.account == account)
+        instance = self._session.scalar(stmt)
+        return await self._get_entity(instance) if instance else None
+
+    @override
+    async def get_by_two_factor_secret(self, secret: str) -> UserEntity | None:
+        stmt = select(UserModel).where(UserModel.two_factor == secret)
+        instance = self._session.scalar(stmt)
+        return await self._get_entity(instance) if instance else None
+
+    @override
+    async def _entity_to_model(self, entity: UserEntity) -> UserModel:
+        return UserModel(
+            **entity.to_dict(exclude={"two_factor", "plants"}),
+            two_factor=entity.two_factor.secret,
+        )
+
+    @override
+    async def _model_to_entity(self, model: UserModel) -> UserEntity:
+        return UserEntity(
+            id=GenericUUID(model.id.hex),
+            name=model.name,
+            email=model.email,
+            password=model.password,
+            two_factor=TwoFactorAuthSecret(secret=model.two_factor),
+            verified_at=model.verified_at,
+            plants=[
+                PlantEntity(id=GenericUUID(plant.id.hex))
+                for role in model.active_roles
+                for plant in role.plants
+            ],
+        )

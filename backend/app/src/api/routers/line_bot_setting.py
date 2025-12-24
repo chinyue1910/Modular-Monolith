@@ -31,7 +31,7 @@ from linebot.v3.webhooks.models import Event  # pyright: ignore[reportMissingTyp
 
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.modules.shared.domain.value_objects import FileObject
-from src.modules.third_party.application.commands import (
+from src.modules.notification.application.commands import (
     CreateLineBotCommand,
     CreateRichMenuCommand,
     DeleteLineBotCommand,
@@ -40,14 +40,14 @@ from src.modules.third_party.application.commands import (
     UpdateRichMenuCommand,
     UploadRichMenuImageCommand,
 )
-from src.modules.third_party.application.queries import (
+from src.modules.notification.application.queries import (
     GetLineBotByChannelQuery,
     GetLineBotQuery,
     GetLineBotsQuery,
     GetRichMenuImageQuery,
     LoginWithNonceQuery,
 )
-from src.modules.third_party.domain.value_object import Action
+from src.modules.notification.domain.value_object import Action
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import (

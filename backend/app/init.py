@@ -27,7 +27,7 @@ from src.modules.iot_infra.infrastructure.models import (
     TimeSeries,
 )
 from src.modules.shared.infrastructure.providers import RedisCacheProvider
-from src.modules.third_party.infrastructure.models import (
+from src.modules.notification.infrastructure.models import (
     LineAccount,
     LineBot,
     LineBotAccount,

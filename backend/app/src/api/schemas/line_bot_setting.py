@@ -3,7 +3,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, conlist
 
-from src.modules.third_party.domain.value_object import Action, RichMenuType
+from src.modules.notification.domain.value_object import Action, RichMenuType
 from src.seedwork.domain.value_objects import GenericUUID
 
 

@@ -2,7 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import CacheProvider, EmailProvider
+from src.modules.shared.application.providers import CacheProvider
+from src.modules.notification.application.providers import EmailProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
@@ -31,7 +32,7 @@ async def forgot_two_factor(
     email_provider.send_email(
         to=current_user.email,
         subject="兩階段驗證",
-        email_template=EmailProvider.EmailTemplate.OTP_VERIFICATION,
+        email_template="otp_verification",
         otp_code=otp_code,
         end_time=(datetime.now() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S"),
     )

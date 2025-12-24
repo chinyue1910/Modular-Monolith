@@ -14,7 +14,7 @@ from linebot.v3.webhooks.models import (  # pyright: ignore[reportMissingTypeStu
     UserSource,
 )
 
-from src.modules.third_party.application.commands import (
+from src.modules.notification.application.commands import (
     AccountLinkCommand,
     MemberBindingCommand,
     ReplyIntroductionCommand,
@@ -22,7 +22,7 @@ from src.modules.third_party.application.commands import (
     ToggleRichMenuCommand,
     VerifyLineBotCommand,
 )
-from src.modules.third_party.domain.value_object import Action
+from src.modules.notification.domain.value_object import Action
 
 from ..schemas.line_bot_setting import PostBackData
 from .application import Application

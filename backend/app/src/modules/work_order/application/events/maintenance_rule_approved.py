@@ -4,12 +4,11 @@ from dateutil.relativedelta import relativedelta
 
 from src.modules.work_order.application import work_order_module
 
+from ...domain.entities import WorkOrder
 from ...domain.events import MaintenanceRuleApprovedEvent
 from ...domain.repositories import MaintenanceRuleRepository, WorkOrderRepository
-from ...domain.value_objects import IntervalDaysRule, TimesEndRule, UntilEndRule
+from ...domain.value_objects import IntervalDaysRule, TimesEndRule, UntilEndRule, WorkOrderType
 from ..services import InstantCacheService
-from ...domain.value_objects import WorkOrderType
-from ...domain.entities import WorkOrder
 
 
 @work_order_module.add_domain_event_handler(MaintenanceRuleApprovedEvent)

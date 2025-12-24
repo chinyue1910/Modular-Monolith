@@ -277,7 +277,7 @@ def create_application(
     from src.modules.authentication.application import authentication_module
     from src.modules.identity.application import identity_module
     from src.modules.iot_infra.application import iot_infra_module
-    from src.modules.third_party.application import third_party_module
+    from src.modules.notification.application import notification_module
     from src.modules.time_of_use.application import time_of_use_module
     from src.modules.work_order.application import work_order_module
 
@@ -292,7 +292,7 @@ def create_application(
     application.include_module(identity_module)
     application.include_module(iot_infra_module)
     application.include_module(time_of_use_module)
-    application.include_module(third_party_module)
+    application.include_module(notification_module)
     application.include_module(work_order_module)
 
     return application

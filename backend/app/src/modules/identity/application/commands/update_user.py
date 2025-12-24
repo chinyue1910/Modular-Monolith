@@ -3,7 +3,8 @@ from dataclasses import dataclass, field
 
 from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
-from src.modules.shared.application.providers import CacheProvider, NotifyProvider
+from src.modules.shared.application.providers import CacheProvider
+from src.modules.notification.application.providers import NotifyProvider
 from src.modules.shared.domain.value_objects import PermissionMessage
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException

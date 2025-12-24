@@ -1,9 +1,10 @@
 from src.modules.identity.application import identity_module
+from src.modules.notification.application.providers import NotifyProvider
+from src.modules.shared.application.providers import CacheProvider
+from src.modules.shared.domain.value_objects import PermissionMessage
 
 from ...domain.events import RoleDeletedEvent
 from ...domain.repositories import RoleRepository, UserRepository
-from src.modules.shared.application.providers import CacheProvider, NotifyProvider
-from src.modules.shared.domain.value_objects import PermissionMessage
 
 
 @identity_module.add_domain_event_handler(RoleDeletedEvent)

@@ -9,11 +9,11 @@ from sqlalchemy.orm import configure_mappers
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from src.config.container import Container
-from src.seedwork.infrastructure.models import *  # noqa: F403
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
-from src.modules.shared.dependencies import ConnectionProviderDep, NotifyProviderDep
-from src.modules.third_party.infrastructure.models import *  # noqa: F403
+from src.modules.notification.application.providers import NotifyProvider
+from src.modules.notification.dependencies import ConnectionProviderDep, NotifyProviderDep
+from src.modules.notification.infrastructure.models import *  # noqa: F403
 from src.modules.time_of_use.infrastructure.models import *  # noqa: F403
 from src.modules.work_order.infrastructure.models import *  # noqa: F403
 from src.seedwork.domain.exceptions import (
@@ -22,26 +22,28 @@ from src.seedwork.domain.exceptions import (
     EntityNotFoundException,
 )
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
+from src.seedwork.infrastructure.models import *  # noqa: F403
 
+from .dependencies import DependencyProviderDep
 from .routers import (
+    approval_tracking_router,
     authentication_router,
     device_setting_router,
     electricity_band_comparison_router,
     electricity_usage_analysis_router,
     gateway_setting_router,
     group_node_router,
+    incident_management_router,
     line_bot_setting_router,
     line_user_manage_router,
+    maintenance_history_router,
+    maintenance_review_router,
     plant_setting_router,
     role_setting_router,
+    routine_maintenance_router,
     scada_setting_router,
     sensor_tag_setting_router,
     user_manage_router,
-    maintenance_review_router,
-    routine_maintenance_router,
-    approval_tracking_router,
-    incident_management_router,
-    maintenance_history_router,
 )
 
 
@@ -126,7 +128,9 @@ async def websocket_endpoint(
     access_token: str,
     notify_provider: NotifyProviderDep,
     connection_provider: ConnectionProviderDep,
+    dependency_provider: DependencyProviderDep,
 ):
+    dependency_provider.add_dependency(NotifyProvider, notify_provider)
     await notify_provider.connect(connection=connection_provider, access_token=access_token)
     try:
         while True:

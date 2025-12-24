@@ -3,11 +3,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 
-from src.modules.third_party.application.commands import (
+from src.modules.notification.application.commands import (
     UpdateLineAccountCommand,
     AccountUnlinkCommand,
 )
-from src.modules.third_party.application.queries import (
+from src.modules.notification.application.queries import (
     GetLineBotsQuery,
     GetLineAccountsQuery,
     GetLineAccountQuery,
