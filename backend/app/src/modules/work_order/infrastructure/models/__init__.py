@@ -3,6 +3,7 @@ from .sqlalchemy import (
     MaintenanceRuleException,
     WorkOrder,
     WorkOrderInstantCache,
+    WorkOrderNotification,
     WorkOrderPicture,
 )
 
@@ -11,5 +12,6 @@ __all__ = [
     "MaintenanceRuleException",
     "WorkOrder",
     "WorkOrderInstantCache",
+    "WorkOrderNotification",
     "WorkOrderPicture",
 ]
