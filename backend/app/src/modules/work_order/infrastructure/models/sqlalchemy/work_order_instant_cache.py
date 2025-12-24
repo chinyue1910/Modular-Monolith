@@ -23,7 +23,7 @@ class WorkOrderInstantCache(Base, TimestampMixin):
     search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"), nullable=False)
-    device: Mapped["Node"] = relationship(back_populates="instant_caches")
+    device: Mapped["Node"] = relationship()
 
     maintenance_rule_id: Mapped[UUID] = mapped_column(
         ForeignKey("maintenance_rules.id"), nullable=False

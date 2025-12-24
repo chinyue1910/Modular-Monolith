@@ -21,7 +21,7 @@ class MaintenanceRuleException(Base):
     is_cancelled: Mapped[bool] = mapped_column(nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"))
-    device: Mapped["Node"] = relationship(back_populates="maintenance_rule_exceptions")
+    device: Mapped["Node"] = relationship()
 
     maintenance_rule_id: Mapped[UUID] = mapped_column(ForeignKey("maintenance_rules.id"))
     maintenance_rule: Mapped["MaintenanceRule"] = relationship(

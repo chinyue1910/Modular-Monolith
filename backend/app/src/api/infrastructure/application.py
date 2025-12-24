@@ -52,6 +52,8 @@ class Application(ApplicationModule, EventBus):
                     annotation=self._annotation_provider.get_annotation(param.annotation)
                 )
                 new_params.append(new_param)
+            else:
+                new_params.append(param)
         new_sinature = sinature.replace(parameters=new_params)
 
         async def proxy(*args: object, **kwargs: object) -> TResult | tuple[int, TResult] | None:
@@ -107,10 +109,12 @@ class Application(ApplicationModule, EventBus):
                     parameters[name] = pagination
                     continue
 
+                if name in solved_result.values:
+                    parameters[name] = solved_result.values[name]
+                    continue
+
                 if isinstance(annotation, type):
                     parameters[name] = self._dependency_provider.get_dependency(annotation)
-                else:
-                    parameters[name] = solved_result.values[name]
             return parameters
 
     @overload

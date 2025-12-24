@@ -555,7 +555,7 @@ async def link_all_to_root_role(session: Session):
 
 async def init_time_series(session: Session):
     for sensor_tag in session.scalars(select(SensorTag)).all():
-        for day in range(30):
+        for day in range(5):
             print(f"Init time series for sensor tag {sensor_tag.id} - day {day + 1}")
             stmt = insert(TimeSeries).values(
                 [

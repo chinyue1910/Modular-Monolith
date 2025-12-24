@@ -59,7 +59,7 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
-    device: Mapped["Node"] = relationship(back_populates="maintenance_rules")
+    device: Mapped["Node"] = relationship()
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="MaintenanceRule.created_by_id")
 
