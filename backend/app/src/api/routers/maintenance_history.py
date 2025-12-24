@@ -1,20 +1,11 @@
-import re
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status, Body
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from src.modules.work_order.application.commands import (
-    AssignWorkOrderCommand,
-    CompleteWorkOrderCommand,
-    StartWorkOrderCommand,
-    UploadWorkOrderImageCommand,
-    DeleteWorkOrderCommand,
-)
-from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application.queries import (
     GetPlantWorkOrdersQuery,
     GetWorkOrderImageQuery,
@@ -26,7 +17,6 @@ from src.modules.work_order.domain.value_objects import WorkOrderType
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse
 from ..schemas.maintenance_history import (
-    AssignWorker,
     WorkOrderInfo,
     WorkOrderResponse,
 )

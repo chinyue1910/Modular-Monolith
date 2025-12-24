@@ -97,3 +97,18 @@ class CancelledMaintenanceRuleDto:
 class MaintenanceRuleUserDto:
     id: GenericUUID
     name: str | None = None
+
+
+@dataclass(kw_only=True)
+class PlantNotificationDto:
+    id: GenericUUID
+    email_notify: bool
+    line_notify: bool
+    reject_notify: bool
+    dispatch_notify: bool
+    dispatch_offset_minutes: int | None = None
+    dispatch_notify_at: time | None = None
+    overdue_notify: bool
+    overdue_offset_minutes: int | None = None
+    overdue_notify_at: time | None = None
+    cancel_notify: bool

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 from typing import override
 
@@ -179,3 +179,13 @@ class UntilEndRule(EndRule):
     @override
     def is_finished(self, occurrences: int) -> bool:
         return date.today() > self.end_at
+
+
+@dataclass(kw_only=True, frozen=True)
+class NotificationConfig(ValueObject):
+    offset_minutes: int = field(metadata={"description": "提前分鐘"})
+    notify_at: time | None = field(default=None, metadata={"description": "通知時間"})
+
+    def __post_init__(self):
+        if self.offset_minutes >= 60 * 24 and self.notify_at is None:
+            raise ValueError("offset_minutes must be less than 60 * 24 if notify_at is None")

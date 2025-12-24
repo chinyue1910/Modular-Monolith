@@ -13,6 +13,7 @@ from src.modules.work_order.application.commands import (
     ResubmitMaintenanceRuleCommand,
     RevokeMaintenanceRuleCommand,
     UpdateMaintenanceRuleCommand,
+    UpdatePlantNotificationCommand,
 )
 from src.modules.work_order.application.queries import (
     GetMaintenanceRuleAuditLogsQuery,
@@ -21,6 +22,7 @@ from src.modules.work_order.application.queries import (
     GetPlantApprovedMaintenanceRulesQuery,
     GetPlantCancelledMaintenanceRulesQuery,
     GetPlantDraftMaintenanceRulesQuery,
+    GetPlantNotificationQuery,
     GetPlantRejectedMaintenanceRulesQuery,
     GetPlantUnderReviewMaintenanceRulesQuery,
 )
@@ -37,9 +39,11 @@ from ..schemas.approval_tracking import (
     DeviceInfo,
     DraftMaintenanceRuleInfo,
     MaintenanceRuleResponse,
+    PlantNotificationResponse,
     RejectedMaintenanceRuleInfo,
     UnderReviewMaintenanceRuleInfo,
     UpdateMaintenanceRule,
+    UpdatePlantNotification,
 )
 from ..schemas.paginate import PaginationResponse
 
@@ -72,10 +76,10 @@ async def get_under_review_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     oauth2_provider: OAuth2ProviderDep,
-    device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
     plant_id: GenericUUID | None = None,
+    device_ids: Annotated[list[GenericUUID], Query()] | None = None,
     review_filter_type: Literal["overdue", "normal", None] = None,
     recurrence_type: Literal["single", "recurring", None] = None,
     search: str | None = None,
@@ -109,9 +113,9 @@ async def get_rejected_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     oauth2_provider: OAuth2ProviderDep,
-    device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
+    device_ids: Annotated[list[GenericUUID], Query()] | None = None,
     plant_id: GenericUUID | None = None,
     date_filter_type: Literal["created_at", "reviewed_at", None] = None,
     search: str | None = None,
@@ -144,9 +148,9 @@ async def get_rejected_maintenance_rules(
 async def get_draft_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
+    device_ids: Annotated[list[GenericUUID], Query()] | None = None,
     plant_id: GenericUUID | None = None,
     review_filter_type: Literal["overdue", "normal", None] = None,
     recurrence_type: Literal["single", "recurring", None] = None,
@@ -179,9 +183,9 @@ async def get_approved_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     oauth2_provider: OAuth2ProviderDep,
-    device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
+    device_ids: Annotated[list[GenericUUID], Query()] | None = None,
     plant_id: GenericUUID | None = None,
     date_filter_type: Literal["created_at", "reviewed_at", None] = None,
     recurrence_type: Literal["single", "recurring", None] = None,
@@ -216,9 +220,9 @@ async def get_cancelled_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     oauth2_provider: OAuth2ProviderDep,
-    device_ids: Annotated[list[GenericUUID], Query()],
     start: datetime,
     end: datetime,
+    device_ids: Annotated[list[GenericUUID], Query()] | None = None,
     plant_id: GenericUUID | None = None,
     recurrence_type: Literal["single", "recurring", None] = None,
     remain_status: Literal["ongoing", "terminated", None] = None,
@@ -376,4 +380,44 @@ async def resubmit_maintenance_rule(application: ApplicationDep, maintenance_rul
 )
 async def delete_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = DeleteMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
+    await application.execute_command(command)
+
+
+@router.get(
+    "/plants/{plant_id}/notification",
+    summary="取得案場通知設定",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["view_plant_notification"]))
+    ],
+    response_model=PlantNotificationResponse,
+)
+async def get_plant_notification(application: ApplicationDep, plant_id: GenericUUID):
+    query = GetPlantNotificationQuery(plant_id=plant_id)
+    plant_notification = await application.execute_query(query)
+    return PlantNotificationResponse(**asdict(plant_notification))
+
+
+@router.put(
+    "/plants/{plant_id}/notification",
+    summary="更新案場通知設定",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_plant_notification"]))
+    ],
+)
+async def update_plant_notification(
+    application: ApplicationDep, plant_id: GenericUUID, data: UpdatePlantNotification
+):
+    command = UpdatePlantNotificationCommand(
+        plant_id=plant_id,
+        email_notify=data.email_notify,
+        line_notify=data.line_notify,
+        reject_notify=data.reject_notify,
+        dispatch_notify=data.dispatch_notify,
+        dispatch_offset_minutes=data.dispatch_offset_minutes,
+        dispatch_notify_at=data.dispatch_notify_at,
+        overdue_notify=data.overdue_notify,
+        overdue_offset_minutes=data.overdue_offset_minutes,
+        overdue_notify_at=data.overdue_notify_at,
+        cancel_notify=data.cancel_notify,
+    )
     await application.execute_command(command)

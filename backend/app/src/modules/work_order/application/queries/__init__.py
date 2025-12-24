@@ -10,6 +10,7 @@ from .get_plant_work_orders import GetPlantWorkOrdersQuery
 from .get_work_order import GetWorkOrderQuery
 from .get_work_order_image import GetWorkOrderImageQuery
 from .get_maintenance_rule_users import GetMaintenanceRuleUsersQuery
+from .get_plant_notification import GetPlantNotificationQuery
 
 __all__ = [
     "GetPlantWorkOrdersQuery",
@@ -24,4 +25,5 @@ __all__ = [
     "GetPlantRejectedMaintenanceRulesQuery",
     "GetPlantUnderReviewMaintenanceRulesQuery",
     "GetMaintenanceRuleUsersQuery",
+    "GetPlantNotificationQuery",
 ]

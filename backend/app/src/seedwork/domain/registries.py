@@ -595,6 +595,11 @@ class PermissionRegistry:
             zh_name="刪除維護規則",
             module_item=_module_items["approval_tracking"],
         ),
+        "approval_tracking:update_plant_notification": Permission(
+            en_name="update_plant_notification",
+            zh_name="更新案場通知設定",
+            module_item=_module_items["approval_tracking"],
+        ),
         "maintenance_review:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",

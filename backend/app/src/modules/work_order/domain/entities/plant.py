@@ -1,8 +1,12 @@
 from dataclasses import dataclass, field
+from typing import Literal
+from datetime import time
 
 from src.seedwork.domain.entities import AggregateRoot
 
 from .device import Device
+from .notification import Notification
+from ..value_objects import NotificationConfig
 
 
 @dataclass(kw_only=True)
@@ -11,3 +15,36 @@ class Plant(AggregateRoot):
     devices: list[Device] = field(
         default_factory=list, metadata={"description": "案場下的設備列表"}
     )
+    notification: Notification = field(
+        default_factory=Notification, metadata={"description": "案場下的通知設定"}
+    )
+
+    def update_notification(
+        self,
+        channels: list[Literal["email", "line"]] | None,
+        reject_notify: bool,
+        dispatch_notify: bool,
+        dispatch_offset_minutes: int | None,
+        dispatch_notify_at: time | None,
+        overdue_notify: bool,
+        overdue_offset_minutes: int | None,
+        overdue_notify_at: time | None,
+        cancel_notify: bool,
+    ) -> None:
+        self.notification = Notification(
+            channels=channels,
+            reject_notify=reject_notify,
+            dispatch_notify=NotificationConfig(
+                offset_minutes=dispatch_offset_minutes or 0,
+                notify_at=dispatch_notify_at,
+            )
+            if dispatch_notify
+            else None,
+            overdue_notify=NotificationConfig(
+                offset_minutes=overdue_offset_minutes or 0,
+                notify_at=overdue_notify_at,
+            )
+            if overdue_notify
+            else None,
+            cancel_notify=cancel_notify,
+        )
