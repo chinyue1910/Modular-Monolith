@@ -40,6 +40,8 @@ from .routers import (
     maintenance_review_router,
     routine_maintenance_router,
     approval_tracking_router,
+    incident_management_router,
+    maintenance_history_router,
 )
 
 
@@ -72,6 +74,8 @@ def get_application() -> FastAPI:
     app.include_router(maintenance_review_router)
     app.include_router(routine_maintenance_router)
     app.include_router(approval_tracking_router)
+    app.include_router(incident_management_router)
+    app.include_router(maintenance_history_router)
 
     container = Container()
     app.container = container  # pyright: ignore[reportAttributeAccessIssue]

@@ -14,7 +14,8 @@ from .user_manage import router as user_manage_router
 from .maintenance_review import router as maintenance_review_router
 from .routine_maintenance import router as routine_maintenance_router
 from .approval_tracking import router as approval_tracking_router
-
+from .incident_management import router as incident_management_router
+from .maintenance_history import router as maintenance_history_router
 
 __all__ = [
     "authentication_router",
@@ -33,4 +34,6 @@ __all__ = [
     "maintenance_review_router",
     "routine_maintenance_router",
     "approval_tracking_router",
+    "incident_management_router",
+    "maintenance_history_router",
 ]

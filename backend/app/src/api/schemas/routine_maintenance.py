@@ -2,16 +2,16 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from src.modules.work_order.domain.value_objects import WorkOrderStatus, WorkOrderType
+from src.modules.work_order.domain.value_objects import WorkOrderStatus
 from src.seedwork.domain.value_objects import GenericUUID
 
 
 class WorkOrderInfo(BaseModel):
     id: GenericUUID = Field(..., description="工單 ID")
-    type: WorkOrderType = Field(..., description="工單類型")
     status: WorkOrderStatus = Field(..., description="工單狀態")
     info: str = Field(..., description="工單標題")
     device_name: str | None = Field(None, description="設備名稱")
+    plant_name: str | None = Field(None, description="廠區名稱")
     assignee_name: str | None = Field(None, description="受派人名稱")
     dispatched_at: datetime = Field(..., description="派工時間")
     expect_completed_at: datetime | None = Field(None, description="預計完成時間")
@@ -19,7 +19,7 @@ class WorkOrderInfo(BaseModel):
     updated_at: datetime = Field(..., description="更新時間")
     approved_at: datetime | None = Field(None, description="核准時間")
     completed_at: datetime | None = Field(None, description="完成時間")
-    cancelled_at: datetime | None = Field(None, description="取消時間")
+    cancelled_at: datetime | None = Field(None, description="關閉時間")
     creator: str = Field(..., description="建立者")
     is_overdue: bool = Field(False, description="是否逾期")
     remark: str | None = Field(None, description="備註")
@@ -27,7 +27,6 @@ class WorkOrderInfo(BaseModel):
 
 class WorkOrderResponse(BaseModel):
     id: GenericUUID = Field(..., description="工單 ID")
-    type: WorkOrderType = Field(..., description="工單類型")
     status: WorkOrderStatus = Field(..., description="工單狀態")
     info: str = Field(..., description="工單標題")
     device_name: str | None = Field(None, description="設備名稱")

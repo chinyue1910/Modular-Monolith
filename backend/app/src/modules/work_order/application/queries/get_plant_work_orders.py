@@ -42,6 +42,7 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
     end_datetime: datetime | None = field(
         default=None, init=False, metadata={"description": "結束時間"}
     )
+    is_completed: bool | None = field(default=None, metadata={"description": "是否完成"})
     search: str | None = field(default=None, metadata={"description": "搜索"})
 
     def __post_init__(self):
@@ -96,6 +97,7 @@ async def get_plant_work_orders(
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
+                is_completed=query.is_completed,
             )
             if query.plant_id
             else await work_order_repository.get_by_user_id(
@@ -106,10 +108,15 @@ async def get_plant_work_orders(
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
+                is_completed=query.is_completed,
             )
         )
 
-        if query.date_filter_type and query.date_filter_type == "expect_completed_at":
+        if (
+            query.date_filter_type
+            and query.date_filter_type == "expect_completed_at"
+            or query.is_completed is not None
+        ):
             return [
                 await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders
             ]
@@ -166,7 +173,11 @@ async def get_plant_work_orders(
         )
     )
 
-    if query.date_filter_type and query.date_filter_type == "expect_completed_at":
+    if (
+        query.date_filter_type
+        and query.date_filter_type == "expect_completed_at"
+        or query.is_completed is not None
+    ):
         return (
             total,
             [await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders],

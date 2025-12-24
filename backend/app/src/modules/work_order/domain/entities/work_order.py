@@ -60,6 +60,10 @@ class WorkOrder(EventSourced):
         )
 
     @property
+    def is_completed(self) -> bool:
+        return self.status == WorkOrderStatus.completed
+
+    @property
     def created_event(self) -> AuditLog | None:
         created_event = next(
             (

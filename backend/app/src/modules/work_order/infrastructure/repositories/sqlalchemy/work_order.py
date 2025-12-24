@@ -38,6 +38,7 @@ class SqlAlchemyWorkOrderRepository(
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: None = None,
         size: None = None,
     ) -> list[WorkOrderEntity]: ...
@@ -52,6 +53,7 @@ class SqlAlchemyWorkOrderRepository(
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int = 1,
         size: int = 10,
     ) -> tuple[int, list[WorkOrderEntity]]: ...
@@ -66,6 +68,7 @@ class SqlAlchemyWorkOrderRepository(
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
@@ -100,6 +103,13 @@ class SqlAlchemyWorkOrderRepository(
                 WorkOrderModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
             )
 
+        if is_completed is not None:
+            stmt = stmt.where(
+                WorkOrderModel.completed_at.isnot(None)
+                if is_completed
+                else WorkOrderModel.completed_at.is_(None)
+            )
+
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
             return total, [await self._get_entity(item) for item in items]
@@ -117,6 +127,7 @@ class SqlAlchemyWorkOrderRepository(
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: None = None,
         size: None = None,
     ) -> list[WorkOrderEntity]: ...
@@ -131,6 +142,7 @@ class SqlAlchemyWorkOrderRepository(
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int = 1,
         size: int = 10,
     ) -> tuple[int, list[WorkOrderEntity]]: ...
@@ -145,6 +157,7 @@ class SqlAlchemyWorkOrderRepository(
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
@@ -184,6 +197,13 @@ class SqlAlchemyWorkOrderRepository(
         if search is not None:
             stmt = stmt.where(
                 WorkOrderModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
+            )
+
+        if is_completed is not None:
+            stmt = stmt.where(
+                WorkOrderModel.completed_at.isnot(None)
+                if is_completed
+                else WorkOrderModel.completed_at.is_(None)
             )
 
         if page is not None and size is not None:

@@ -13,6 +13,7 @@ from .revoke_maintenance_rule import RevokeMaintenanceRuleCommand
 from .start_work_order import StartWorkOrderCommand
 from .update_maintenance_rule import UpdateMaintenanceRuleCommand
 from .upload_work_order_image import UploadWorkOrderImageCommand
+from .delete_work_order import DeleteWorkOrderCommand
 
 __all__ = [
     "AssignWorkOrderCommand",
@@ -30,4 +31,5 @@ __all__ = [
     "ResubmitMaintenanceRuleCommand",
     "UpdateMaintenanceRuleCommand",
     "DeleteMaintenanceRuleCommand",
+    "DeleteWorkOrderCommand",
 ]

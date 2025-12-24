@@ -102,7 +102,7 @@ class MaintenanceRuleReviewService(DomainService):
         if MaintenanceRuleReviewService.MANAGER_PERMISSION in current_user_permissions:
             return True
 
-        if maintenance_rule.work_order_type == WorkOrderType.temporary:
+        if maintenance_rule.work_order_type == WorkOrderType.incident:
             return True
 
         return False

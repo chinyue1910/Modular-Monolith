@@ -4,6 +4,7 @@ from src.modules.iot_infra.dependencies import Container as IotInfraContainer
 from src.modules.shared.dependencies import Container as SharedContainer
 from src.modules.third_party.dependencies import Container as ThirdPartyContainer
 from src.modules.time_of_use.dependencies import Container as TimeOfUseContainer
+from src.modules.work_order.dependencies import Container as WorkOrderContainer
 from src.seedwork.dependencies import CoreContainer
 
 
@@ -17,6 +18,7 @@ class AnnotationProvider(CoreContainer):
                 **ThirdPartyContainer().annotations,
                 **TimeOfUseContainer().annotations,
                 **SharedContainer().annotations,
+                **WorkOrderContainer().annotations,
             }
         )
 

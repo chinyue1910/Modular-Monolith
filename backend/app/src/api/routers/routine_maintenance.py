@@ -204,11 +204,11 @@ async def complete_work_order(
     await application.execute_command(command)
 
 
-@router.delete(
+@router.post(
     "/work_orders/{work_order_id}/cancel",
-    summary="取消工單",
+    summary="關閉工單",
     dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["delete_work_order"]))
+        Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
     ],
     status_code=status.HTTP_204_NO_CONTENT,
 )

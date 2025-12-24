@@ -11,7 +11,7 @@ from src.seedwork.domain.value_objects import ValueObject
 
 class WorkOrderType(StrEnum):
     maintenance = "maintenance"
-    temporary = "temporary"
+    incident = "incident"
 
 
 class WorkOrderStatus(StrEnum):

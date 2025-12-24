@@ -4,7 +4,7 @@ from uuid import UUID
 
 import click
 from faker import Faker
-from sqlalchemy import insert, select, text
+from sqlalchemy import insert, select, text, DDL
 from sqlalchemy.orm import Session
 from src.config import redis_settings
 from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
@@ -35,6 +35,13 @@ from src.modules.third_party.infrastructure.models import (
     RichMenu,
 )
 from src.seedwork.infrastructure.models import DomainEvent
+from src.modules.work_order.infrastructure.models import (
+    MaintenanceRule,
+    MaintenanceRuleException,
+    WorkOrder,
+    WorkOrderInstantCache,
+    WorkOrderPicture,
+)
 from src.modules.time_of_use.infrastructure.models import TimeOfUse
 from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
 from src.seedwork.domain.value_objects import GenericUUID

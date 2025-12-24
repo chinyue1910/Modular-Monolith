@@ -50,6 +50,6 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
             "idx_work_order_search_vector",
             "search_vector",
             postgresql_using="gin",
-            postgresql_ops={"search_vector": "gin_trgm_ops"},
+            postgresql_ops={"search_vector": "tsvector_ops"},
         ),
     )

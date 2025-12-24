@@ -30,6 +30,7 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: None = None,
         size: None = None,
     ) -> list[WorkOrder]: ...
@@ -44,6 +45,7 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int = 1,
         size: int = 10,
     ) -> tuple[int, list[WorkOrder]]: ...
@@ -58,6 +60,7 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrder] | tuple[int, list[WorkOrder]]:
@@ -73,6 +76,7 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: None = None,
         size: None = None,
     ) -> list[WorkOrder]: ...
@@ -87,6 +91,7 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int = 1,
         size: int = 10,
     ) -> tuple[int, list[WorkOrder]]: ...
@@ -101,6 +106,7 @@ class WorkOrderRepository(GenericRepository[WorkOrder], ABC):
         start_datetime: datetime | None = None,
         end_datetime: datetime | None = None,
         search: str | None = None,
+        is_completed: bool | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrder] | tuple[int, list[WorkOrder]]:

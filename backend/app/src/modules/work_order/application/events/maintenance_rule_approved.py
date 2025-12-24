@@ -38,7 +38,7 @@ async def maintenance_rule_approved(
                     ),
                     remark=maintenance_rule.info.remark,
                 )
-            case WorkOrderType.temporary:
+            case WorkOrderType.incident:
                 work_order = WorkOrder.create(
                     maintenance_rule_id=maintenance_rule.id,
                     work_order_type=maintenance_rule.work_order_type,

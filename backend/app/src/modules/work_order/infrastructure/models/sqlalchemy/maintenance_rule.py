@@ -80,7 +80,7 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
             "idx_maintenance_rule_search_vector",
             "search_vector",
             postgresql_using="gin",
-            postgresql_ops={"search_vector": "gin_trgm_ops"},
+            postgresql_ops={"search_vector": "tsvector_ops"},
         ),
         Index("idx_maintenance_rule_reviewed_at", func.coalesce("approved_at", "rejected_at")),
     )

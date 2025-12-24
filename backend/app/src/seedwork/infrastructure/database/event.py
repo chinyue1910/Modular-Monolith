@@ -1,10 +1,19 @@
 from datetime import datetime
 from typing import cast
-from sqlalchemy import event, true
+from sqlalchemy import event, true, DDL, Connection
 from sqlalchemy.orm import ORMExecuteState, with_loader_criteria, Session
 from sqlalchemy.sql import ColumnElement
+from sqlalchemy.sql.schema import SchemaItem
 
 from .mixin import OperationMixin, SoftDeleteMixin
+from .base import Base
+
+
+@event.listens_for(Base.metadata, "before_create")
+def before_create(target: SchemaItem, connection: Connection, **kw: object):  # pyright: ignore[reportUnusedParameter]
+    if connection.dialect.name == "postgresql":
+        pg_trgm_ddl = DDL("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+        _ = connection.execute(pg_trgm_ddl)
 
 
 @event.listens_for(Session, "before_flush", propagate=True)

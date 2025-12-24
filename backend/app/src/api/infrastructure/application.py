@@ -1,7 +1,8 @@
 import inspect
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
-from typing import Any, TypeVar, overload, override
+from types import UnionType
+from typing import Any, TypeVar, get_args, get_origin, overload, override
 
 from fastapi import HTTPException, Request, status
 from fastapi.dependencies.models import Dependant
@@ -52,8 +53,7 @@ class Application(ApplicationModule, EventBus):
                     annotation=self._annotation_provider.get_annotation(param.annotation)
                 )
                 new_params.append(new_param)
-            else:
-                new_params.append(param)
+
         new_sinature = sinature.replace(parameters=new_params)
 
         async def proxy(*args: object, **kwargs: object) -> TResult | tuple[int, TResult] | None:
@@ -105,7 +105,9 @@ class Application(ApplicationModule, EventBus):
                     parameters[name] = message
                     continue
 
-                if isinstance(annotation, type) and issubclass(annotation, PaginationQuery):
+                if get_origin(annotation) is UnionType and any(
+                    issubclass(arg, PaginationQuery) for arg in get_args(annotation)
+                ):
                     parameters[name] = pagination
                     continue
 
@@ -277,6 +279,7 @@ def create_application(
     from src.modules.iot_infra.application import iot_infra_module
     from src.modules.third_party.application import third_party_module
     from src.modules.time_of_use.application import time_of_use_module
+    from src.modules.work_order.application import work_order_module
 
     application = Application(
         name="Application",
@@ -290,5 +293,6 @@ def create_application(
     application.include_module(iot_infra_module)
     application.include_module(time_of_use_module)
     application.include_module(third_party_module)
+    application.include_module(work_order_module)
 
     return application
