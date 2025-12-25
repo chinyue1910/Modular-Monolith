@@ -20,7 +20,6 @@ from src.seedwork.infrastructure.logging import logger
 from src.seedwork.infrastructure.models import DomainEvent as DomainEventModel
 
 from .annotation_provider import AnnotationProvider
-from .dependency_provider import DependencyProvider
 
 TResult = TypeVar("TResult")
 
@@ -30,15 +29,15 @@ class Application(ApplicationModule, EventBus):
         self,
         name: str,
         annotation_provider: AnnotationProvider,
-        dependency_provider: DependencyProvider,
     ):
         super().__init__(name=name)
         self._annotation_provider: AnnotationProvider = annotation_provider
-        self._dependency_provider: DependencyProvider = dependency_provider
         self._session: Session | None = None
+        self._request: Request | None = None
 
-    def set_request_session(self, session: Session):
+    def set_request_session(self, session: Session, request: Request):
         self._session = session
+        self._request = request
 
     async def _proxy_handler_dependency(
         self,
@@ -78,10 +77,17 @@ class Application(ApplicationModule, EventBus):
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-        fake_request = Request({"type": "http", "headers": [], "query_string": ""})
+        if self._request is None:
+            raise HTTPException(
+                detail="Request is not set", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        if self._session:
+            message.trigger_by_id = self._session.info.get("user_id", None)
+
         async with AsyncExitStack() as stack:
             solved_result = await solve_dependencies(
-                request=fake_request,
+                request=self._request,
                 dependant=dependant,
                 async_exit_stack=stack,
                 embed_body_fields=True,
@@ -105,6 +111,10 @@ class Application(ApplicationModule, EventBus):
                     parameters[name] = message
                     continue
 
+                if isinstance(annotation, type) and issubclass(annotation, EventBus):
+                    parameters[name] = self
+                    continue
+
                 if get_origin(annotation) is UnionType and any(
                     issubclass(arg, PaginationQuery) for arg in get_args(annotation)
                 ):
@@ -115,8 +125,6 @@ class Application(ApplicationModule, EventBus):
                     parameters[name] = solved_result.values[name]
                     continue
 
-                if isinstance(annotation, type):
-                    parameters[name] = self._dependency_provider.get_dependency(annotation)
             return parameters
 
     @overload
@@ -271,9 +279,7 @@ class Application(ApplicationModule, EventBus):
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
 
-def create_application(
-    annotation_provider: AnnotationProvider, dependency_provider: DependencyProvider
-) -> Application:
+def create_application(annotation_provider: AnnotationProvider) -> Application:
     from src.modules.authentication.application import authentication_module
     from src.modules.identity.application import identity_module
     from src.modules.iot_infra.application import iot_infra_module
@@ -281,12 +287,7 @@ def create_application(
     from src.modules.time_of_use.application import time_of_use_module
     from src.modules.work_order.application import work_order_module
 
-    application = Application(
-        name="Application",
-        annotation_provider=annotation_provider,
-        dependency_provider=dependency_provider,
-    )
-    dependency_provider.add_dependency(EventBus, application)
+    application = Application(name="Application", annotation_provider=annotation_provider)
 
     application.include_module(authentication_module)
     application.include_module(identity_module)

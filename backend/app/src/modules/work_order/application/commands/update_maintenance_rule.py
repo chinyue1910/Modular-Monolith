@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date, time
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
@@ -28,16 +27,15 @@ class UpdateMaintenanceRuleCommand(Command):
 @work_order_module.add_command_handler(UpdateMaintenanceRuleCommand)
 async def update_maintenance_rule(
     command: UpdateMaintenanceRuleCommand,
-    oauth2_provider: OAuth2Provider,
     maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
     _ = await access_policy_service.can_access_device(
-        device_id=command.device_id, current_user_id=current_user.id
+        device_id=command.device_id, current_user_id=command.trigger_by_id
     )
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=command.maintenance_rule_id, current_user_id=current_user.id
+        maintenance_rule_id=command.maintenance_rule_id, current_user_id=command.trigger_by_id
     )
     maintenance_rule.update(
         title=command.title,
@@ -50,6 +48,6 @@ async def update_maintenance_rule(
         recurrence_unit=command.recurrence_unit,
         end_rule_type=command.end_rule_type,
         end_rule_value=command.end_rule_value,
-        current_user_id=current_user.id,
+        current_user_id=command.trigger_by_id,
     )
     await maintenance_rule_repository.persist(maintenance_rule)

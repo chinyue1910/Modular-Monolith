@@ -11,7 +11,6 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from src.config.container import Container
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
-from src.modules.notification.application.providers import NotifyProvider
 from src.modules.notification.dependencies import ConnectionProviderDep, NotifyProviderDep
 from src.modules.notification.infrastructure.models import *  # noqa: F403
 from src.modules.time_of_use.infrastructure.models import *  # noqa: F403
@@ -24,7 +23,6 @@ from src.seedwork.domain.exceptions import (
 from src.seedwork.infrastructure.logging import LoggerFactory, logger
 from src.seedwork.infrastructure.models import *  # noqa: F403
 
-from .dependencies import DependencyProviderDep
 from .routers import (
     approval_tracking_router,
     authentication_router,
@@ -108,16 +106,6 @@ async def add_process_time(request: Request, call_next: Callable[[Request], Awai
     return response
 
 
-@app.middleware("http")
-async def clear_session_middleware(
-    request: Request, call_next: Callable[[Request], Awaitable[Response]]
-):
-    container: Container = request.app.container
-    response: Response = await call_next(request)
-    container.clear_dependencies()
-    return response
-
-
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -128,9 +116,7 @@ async def websocket_endpoint(
     access_token: str,
     notify_provider: NotifyProviderDep,
     connection_provider: ConnectionProviderDep,
-    dependency_provider: DependencyProviderDep,
 ):
-    dependency_provider.add_dependency(NotifyProvider, notify_provider)
     await notify_provider.connect(connection=connection_provider, access_token=access_token)
     try:
         while True:

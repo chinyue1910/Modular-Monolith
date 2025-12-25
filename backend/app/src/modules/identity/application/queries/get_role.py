@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -19,12 +18,12 @@ class GetRoleQuery(Query[RoleDto]):
 async def get_role(
     query: GetRoleQuery,
     role_assembler: RoleAssembler,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
 ) -> RoleDto:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
+
     role = await access_policy_service.can_access_role(
-        role_id=query.role_id, current_user_id=current_user.id
+        role_id=query.role_id, current_user_id=query.trigger_by_id
     )
 
     return await role_assembler.to_dto(role)

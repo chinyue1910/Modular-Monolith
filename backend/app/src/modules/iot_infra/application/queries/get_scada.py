@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -20,13 +19,12 @@ class GetScadaQuery(Query[ScadaDto]):
 @iot_infra_module.add_query_handler(GetScadaQuery)
 async def get_scada(
     query: GetScadaQuery,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
     scada_assembler: ScadaAssembler,
 ) -> ScadaDto:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     scada = await access_policy_service.can_access_scada(
-        scada_id=query.scada_id, current_user_id=current_user.id
+        scada_id=query.scada_id, current_user_id=query.trigger_by_id
     )
 
     return await scada_assembler.to_dto(scada)

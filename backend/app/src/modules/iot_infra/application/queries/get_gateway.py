@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -18,11 +17,10 @@ class GetGatewayQuery(Query[GatewayDto]):
 @iot_infra_module.add_query_handler(GetGatewayQuery)
 async def get_gateway(
     query: GetGatewayQuery,
-    oauth2_provider: OAuth2Provider,
     gateway_assembler: GatewayAssembler,
     access_policy_service: AccessPolicyService,
 ) -> GatewayDto:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     gateway = await access_policy_service.can_access_gateway(
         gateway_id=query.gateway_id, current_user_id=current_user.id
     )

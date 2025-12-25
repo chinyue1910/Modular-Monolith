@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -18,13 +17,12 @@ class GetWorkOrderImageQuery(Query[FileObject]):
 @work_order_module.add_query_handler(GetWorkOrderImageQuery)
 async def get_work_order_image(
     query: GetWorkOrderImageQuery,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
     storage_provider: StorageProvider,
 ) -> FileObject:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     work_order = await access_policy_service.can_access_work_order(
-        work_order_id=query.work_order_id, current_user_id=current_user.id
+        work_order_id=query.work_order_id, current_user_id=query.trigger_by_id
     )
     return storage_provider.get_file(
         bucket="work_order", file_path=f"{work_order.id}/{query.image_id}"

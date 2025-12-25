@@ -5,7 +5,6 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
 
-from src.modules.authentication.dependencies import OAuth2ProviderDep
 from src.modules.iot_infra.application.queries import GetPlantDevicesQuery
 from src.modules.work_order.application.commands import (
     CreateMaintenanceRuleCommand,
@@ -29,7 +28,7 @@ from src.modules.work_order.application.queries import (
 from src.modules.work_order.domain.value_objects import WorkOrderType
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
+from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate, CurrentUserDep
 from ..schemas.approval_tracking import (
     ApprovedMaintenanceRuleInfo,
     AuditLogResponse,
@@ -75,7 +74,7 @@ async def get_devices(application: ApplicationDep, plant_id: GenericUUID | None 
 async def get_under_review_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    oauth2_provider: OAuth2ProviderDep,
+    current_user: CurrentUserDep,
     start: datetime,
     end: datetime,
     plant_id: GenericUUID | None = None,
@@ -84,11 +83,10 @@ async def get_under_review_maintenance_rules(
     recurrence_type: Literal["single", "recurring", None] = None,
     search: str | None = None,
 ):
-    current_user = await oauth2_provider.get_current_user()
     query = GetPlantUnderReviewMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user.id],
+        created_by_ids=[current_user],
         start_datetime=start,
         end_datetime=end,
         review_filter_type=review_filter_type,
@@ -112,7 +110,7 @@ async def get_under_review_maintenance_rules(
 async def get_rejected_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    oauth2_provider: OAuth2ProviderDep,
+    current_user: CurrentUserDep,
     start: datetime,
     end: datetime,
     device_ids: Annotated[list[GenericUUID], Query()] | None = None,
@@ -120,11 +118,10 @@ async def get_rejected_maintenance_rules(
     date_filter_type: Literal["created_at", "reviewed_at", None] = None,
     search: str | None = None,
 ):
-    current_user = await oauth2_provider.get_current_user()
     query = GetPlantRejectedMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user.id],
+        created_by_ids=[current_user],
         date_filter_type=date_filter_type,
         start_datetime=start,
         end_datetime=end,
@@ -182,7 +179,7 @@ async def get_draft_maintenance_rules(
 async def get_approved_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    oauth2_provider: OAuth2ProviderDep,
+    current_user: CurrentUserDep,
     start: datetime,
     end: datetime,
     device_ids: Annotated[list[GenericUUID], Query()] | None = None,
@@ -191,11 +188,10 @@ async def get_approved_maintenance_rules(
     recurrence_type: Literal["single", "recurring", None] = None,
     search: str | None = None,
 ):
-    current_user = await oauth2_provider.get_current_user()
     query = GetPlantApprovedMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user.id],
+        created_by_ids=[current_user],
         date_filter_type=date_filter_type,
         start_datetime=start,
         end_datetime=end,
@@ -219,7 +215,7 @@ async def get_approved_maintenance_rules(
 async def get_cancelled_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    oauth2_provider: OAuth2ProviderDep,
+    current_user: CurrentUserDep,
     start: datetime,
     end: datetime,
     device_ids: Annotated[list[GenericUUID], Query()] | None = None,
@@ -230,11 +226,10 @@ async def get_cancelled_maintenance_rules(
     cancelled_work_orders: int | None = None,
     search: str | None = None,
 ):
-    current_user = await oauth2_provider.get_current_user()
     query = GetPlantCancelledMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user.id],
+        created_by_ids=[current_user],
         recurrence_type=recurrence_type,
         remain_status=remain_status,
         cancelled_work_orders_operator=cancelled_work_orders_operator,

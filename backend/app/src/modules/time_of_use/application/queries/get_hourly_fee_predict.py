@@ -4,7 +4,6 @@ from typing import Literal
 
 import pandas as pd
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.time_of_use.application import time_of_use_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
@@ -29,11 +28,10 @@ async def get_hourly_fee_predict(
     time_of_use_repository: TimeOfUseRepository,
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
-    oauth2_provider: OAuth2Provider,
     consumption_data_processor: ConsumptionDataProcessor,
 ) -> list[HourlyFeePredictDto]:
-    current_user = await oauth2_provider.get_current_user()
-    plants = await plant_repository.get_by_user_id(current_user.id)
+    assert query.trigger_by_id is not None
+    plants = await plant_repository.get_by_user_id(query.trigger_by_id)
     if set(query.area_ids) - {area_id for plant in plants for area_id in plant.area_ids}:
         raise ApplicationException(
             "Some area IDs do not belong to the current user.", status_code=403

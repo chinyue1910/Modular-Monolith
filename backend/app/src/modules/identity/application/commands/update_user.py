@@ -1,7 +1,6 @@
 import re
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import CacheProvider
 from src.seedwork.application.commands import Command
@@ -35,13 +34,13 @@ async def update_user(
     command: UpdateUserCommand,
     user_repository: UserRepository,
     role_repository: RoleRepository,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
     cache_provider: CacheProvider,
 ):
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
+
     user = await access_policy_service.can_access_user(
-        user_id=command.user_id, current_user_id=current_user.id
+        user_id=command.user_id, current_user_id=command.trigger_by_id
     )
     created_roles = (
         await role_repository.get_by_creator_id(user.created_by_id) if user.created_by_id else []

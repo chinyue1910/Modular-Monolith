@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 from typing import Literal
 from datetime import time
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
@@ -67,13 +66,12 @@ class UpdatePlantNotificationCommand(Command):
 @work_order_module.add_command_handler(UpdatePlantNotificationCommand)
 async def update_plant_notification(
     command: UpdatePlantNotificationCommand,
-    oauth2_provider: OAuth2Provider,
     plant_repository: PlantRepository,
     access_policy_service: AccessPolicyService,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
     plant = await access_policy_service.can_access_plant(
-        plant_id=command.plant_id, current_user_id=current_user.id
+        plant_id=command.plant_id, current_user_id=command.trigger_by_id
     )
     plant.update_notification(
         channels=command.channels,

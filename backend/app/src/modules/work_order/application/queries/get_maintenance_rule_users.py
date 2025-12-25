@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
 
@@ -17,12 +16,11 @@ class GetMaintenanceRuleUsersQuery(Query[list[MaintenanceRuleUserDto]]):
 @work_order_module.add_query_handler(GetMaintenanceRuleUsersQuery)
 async def get_maintenance_rule_users(
     query: GetMaintenanceRuleUsersQuery,
-    oauth2_provider: OAuth2Provider,
     maintenance_rule_repository: MaintenanceRuleRepository,
 ) -> list[MaintenanceRuleUserDto]:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     maintenance_rules = await maintenance_rule_repository.get_by_user_id(
-        user_id=current_user.id, status=query.maintenance_rule_status
+        user_id=query.trigger_by_id, status=query.maintenance_rule_status
     )
     match query.maintenance_rule_status:
         case (

@@ -81,5 +81,9 @@ class Container(CoreContainer):
                 EmailProvider: Annotated[EmailProvider, Depends(get_email_provider)],
                 LineBotRepository: Annotated[LineBotRepository, Depends(get_line_bot_repository)],
                 UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
+                NotifyProvider: Annotated[NotifyProvider, Depends(get_notify_provider)],
+                ConnectionProvider: Annotated[
+                    ConnectionProvider, Depends(WebSocketConnectionProvider)
+                ],
             }
         )

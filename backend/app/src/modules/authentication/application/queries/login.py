@@ -22,8 +22,9 @@ async def login(
     password_provider: PasswordProvider,
     token_provider: TokenProvider,
 ) -> LoginOutput:
-    user = await user_repository.get_by_account(query.account)
-    if user is None or not password_provider.verify_password(query.password, user.password):
+    if (
+        user := await user_repository.get_by_account(query.account)
+    ) is None or not password_provider.verify_password(query.password, user.password):
         raise ApplicationException("帳號或是密碼錯誤。", 401)
 
     if not user.is_verified:

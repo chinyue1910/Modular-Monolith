@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
@@ -42,10 +41,11 @@ async def update_device(
     node_repository: NodeRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
-    oauth2_provider: OAuth2Provider,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
-    device_node = await access_policy_service.can_access_node(command.device_id, current_user.id)
+    assert command.trigger_by_id is not None
+    device_node = await access_policy_service.can_access_node(
+        command.device_id, command.trigger_by_id
+    )
 
     sensor_tags = await sensor_tag_repository.get_by_plant_id(plant_id=device_node.plant_id)
     if set(command.sensor_tag_metadata.keys()) - {tag.id for tag in sensor_tags}:

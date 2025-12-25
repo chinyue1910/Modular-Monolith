@@ -10,7 +10,7 @@ from ...domain.value_objects import (
     TimesEndRule,
     UntilEndRule,
 )
-from ..dtos import MaintenanceRuleDto, WorkOrderDto
+from ..dtos import MaintenanceRuleDto
 from .work_order import WorkOrderAssembler
 
 

@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
@@ -28,19 +27,18 @@ class AddMaintenanceRuleExceptionCommand(Command):
 async def add_maintenance_rule_exception(
     command: AddMaintenanceRuleExceptionCommand,
     instant_cache_service: InstantCacheService,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
     maintenance_rule_repository: MaintenanceRuleRepository,
 ):
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
     cached_work_order = await instant_cache_service.can_access_work_order_cached(
         cache_work_order_id=command.cache_work_order_id,
-        current_user_id=current_user.id,
+        current_user_id=command.trigger_by_id,
     )
 
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
         maintenance_rule_id=cached_work_order.maintenance_rule_id,
-        current_user_id=current_user.id,
+        current_user_id=command.trigger_by_id,
     )
 
     maintenance_rule.add_exception_onduplicate_key_update(

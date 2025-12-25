@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -52,15 +51,14 @@ class GetPlantRejectedMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
 async def get_plant_rejected_maintenance_rules(
     query: GetPlantRejectedMaintenanceRulesQuery,
     pagination: PaginationQuery | None,
-    oauth2_provider: OAuth2Provider,
     maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
     maintenance_rule_assembler: MaintenanceRuleAssembler,
 ) -> list[MaintenanceRuleDto] | tuple[int, list[MaintenanceRuleDto]]:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=current_user.id
+            plant_id=query.plant_id, current_user_id=query.trigger_by_id
         )
 
     if pagination is None:
@@ -79,7 +77,7 @@ async def get_plant_rejected_maintenance_rules(
             )
             if query.plant_id
             else await maintenance_rule_repository.get_by_user_id(
-                user_id=current_user.id,
+                user_id=query.trigger_by_id,
                 status=MaintenanceRuleStatus.rejected,
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
@@ -113,7 +111,7 @@ async def get_plant_rejected_maintenance_rules(
         )
         if query.plant_id
         else await maintenance_rule_repository.get_by_user_id(
-            user_id=current_user.id,
+            user_id=query.trigger_by_id,
             status=MaintenanceRuleStatus.rejected,
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,

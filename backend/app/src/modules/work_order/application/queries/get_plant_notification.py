@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -17,12 +16,11 @@ class GetPlantNotificationQuery(Query[PlantNotificationDto]):
 @work_order_module.add_query_handler(GetPlantNotificationQuery)
 async def get_plant_notification(
     query: GetPlantNotificationQuery,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
 ) -> PlantNotificationDto:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     plant = await access_policy_service.can_access_plant(
-        plant_id=query.plant_id, current_user_id=current_user.id
+        plant_id=query.plant_id, current_user_id=query.trigger_by_id
     )
 
     return PlantNotificationDto(

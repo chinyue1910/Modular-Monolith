@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
 
@@ -24,14 +23,14 @@ async def create_sensor_tag(
     gateway_repository: GatewayRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
-    oauth2_provider: OAuth2Provider,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
+
     mqtt_topic = MQTTTopic(topic=command.topic)
     plant = await plant_repository.get_by_plant_uid(mqtt_topic.plant_uid)
     if plant is None:
         raise ApplicationException("指定的案場不存在", 400)
-    _ = await access_policy_service.can_access_plant(plant.id, current_user.id)
+    _ = await access_policy_service.can_access_plant(plant.id, command.trigger_by_id)
 
     gateway = await gateway_repository.get_by_client_id(command.client_id)
     if gateway is None:

@@ -8,14 +8,26 @@ from src.seedwork.infrastructure.database import get_session
 
 from .application.assemblers import MaintenanceRuleAssembler, WorkOrderAssembler
 from .application.services import InstantCacheService
-from .domain.repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
+from .domain.repositories import (
+    MaintenanceRuleRepository,
+    PlantRepository,
+    WorkOrderRepository,
+    UserRepository,
+)
 from .domain.services import AccessPolicyService, MaintenanceRuleReviewService
 from .infrastructure.repositories import (
     SqlAlchemyMaintenanceRuleRepository,
     SqlAlchemyPlantRepository,
     SqlAlchemyWorkOrderRepository,
+    SqlAlchemyUserRepository,
 )
 from .infrastructure.services import InstantCache
+
+
+async def get_user_repository(
+    session: Annotated[Session, Depends(get_session)],
+) -> SqlAlchemyUserRepository:
+    return SqlAlchemyUserRepository(session)
 
 
 async def get_plant_repository(
@@ -62,10 +74,12 @@ async def get_maintenance_rule_review_service(
         MaintenanceRuleRepository, Depends(get_maintenance_rule_repository)
     ],
     work_order_repository: Annotated[WorkOrderRepository, Depends(get_work_order_repository)],
+    user_repository: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> MaintenanceRuleReviewService:
     return MaintenanceRuleReviewService(
         maintenance_rule_repository=maintenance_rule_repository,
         work_order_repository=work_order_repository,
+        user_repository=user_repository,
     )
 
 
@@ -123,5 +137,6 @@ class Container(CoreContainer):
                 WorkOrderRepository: Annotated[
                     WorkOrderRepository, Depends(get_work_order_repository)
                 ],
+                UserRepository: Annotated[UserRepository, Depends(get_user_repository)],
             }
         )

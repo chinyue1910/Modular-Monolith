@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import EventBus
 from src.seedwork.application.commands import Command
@@ -32,15 +31,15 @@ class UpdateRoleCommand(Command):
 async def update_role(
     command: UpdateRoleCommand,
     role_repository: RoleRepository,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
     event_bus: EventBus,
 ):
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
+
     role = await access_policy_service.can_access_role(
-        role_id=command.role_id, current_user_id=current_user.id
+        role_id=command.role_id, current_user_id=command.trigger_by_id
     )
-    created_roles = await role_repository.get_by_creator_id(current_user.id)
+    created_roles = await role_repository.get_by_creator_id(command.trigger_by_id)
     if any(
         created_role.name == command.name
         for created_role in created_roles
@@ -48,8 +47,8 @@ async def update_role(
     ):
         raise ApplicationException("角色名稱已存在。", 400)
 
-    roles = await role_repository.get_by_user_id(current_user.id)
-    permissions = set(current_user.permissions)
+    roles = await role_repository.get_by_user_id(command.trigger_by_id)
+    permissions = set(permission for role in roles for permission in role.scope.permissions)
     plant_ids = {plant.id for role in roles for plant in role.scope.plants}
     scada_ids = {
         scada.id for role in roles for scada in role.scope.scadas if scada.plant_id in plant_ids

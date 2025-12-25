@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -26,10 +25,9 @@ async def create_scada(
     command: CreateScadaCommand,
     scada_repository: ScadaRepository,
     access_policy_service: AccessPolicyService,
-    oauth2_provider: OAuth2Provider,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
-    plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
+    assert command.trigger_by_id is not None
+    plant = await access_policy_service.can_access_plant(command.plant_id, command.trigger_by_id)
 
     scada = Scada.create(
         name=command.name,

@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.application.exceptions import ApplicationException
@@ -27,10 +26,10 @@ async def create_node(
     command: CreateNodeCommand,
     node_repository: NodeRepository,
     access_policy_service: AccessPolicyService,
-    oauth2_provider: OAuth2Provider,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
-    plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
+    assert command.trigger_by_id is not None
+
+    plant = await access_policy_service.can_access_plant(command.plant_id, command.trigger_by_id)
 
     group_nodes = await node_repository.get_by_plant_id(plant_id=plant.id)
     if set(command.node_ids) - {group_node.id for group_node in group_nodes}:

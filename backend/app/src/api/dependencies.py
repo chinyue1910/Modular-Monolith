@@ -4,14 +4,14 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordBearer
-from src.modules.authentication.application.queries import GetCurrentUserQuery
+from src.modules.authentication.application.queries import GetCurrentUserQuery, GetPermissionsQuery
 
 from src.modules.shared.dependencies import CacheProviderDep
 from src.seedwork.application.queries import PaginationQuery
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import get_session
 
-from .infrastructure import Application, DependencyProvider, LineBotWebhookProcessor
+from .infrastructure import Application, LineBotWebhookProcessor
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="authentication/login")
 
@@ -43,18 +43,11 @@ def get_proxy_header_host(request: Request):
 ProxyHeaderHostDep = Annotated[str, Depends(get_proxy_header_host)]
 
 
-def get_dependency_provider(request: Request) -> DependencyProvider:
-    return request.app.container.dependency_provider
-
-
-DependencyProviderDep = Annotated[DependencyProvider, Depends(get_dependency_provider)]
-
-
 def get_event_bus(
     request: Request, session: Annotated[Session, Depends(get_session)]
 ) -> Application:
     application: Application = request.app.container.application
-    application.set_request_session(session)
+    application.set_request_session(session, request)
     return application
 
 
@@ -83,6 +76,7 @@ CurrentUserDep = Annotated[GenericUUID, Depends(get_current_user)]
 
 def authenticate(module_item: str, permissions: list[str] | None = None):
     async def dependency(
+        application: ApplicationDep,
         current_user: CurrentUserDep,
         cache_provider: CacheProviderDep,
         session: Annotated[Session, Depends(get_session)],
@@ -93,7 +87,12 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
             if cache_provider.get(f"user:{current_user}:permissions"):
                 module_item_permissions = cache_provider.get_set(f"user:{current_user}:permissions")
             else:
-                module_item_permissions = set(current_user.permissions)
+                query = GetPermissionsQuery(trigger_by_id=current_user)
+                current_user_permissions = await application.execute_query(query)
+                module_item_permissions = set(
+                    f"{permission.module_item_en_name}:{permission.operation_en_name}"
+                    for permission in current_user_permissions
+                )
                 cache_provider.add_to_set(
                     f"user:{current_user}:permissions", *module_item_permissions
                 )
@@ -101,7 +100,12 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
                 cache_provider.set_value(f"user:{current_user}:id", current_user.hex, 60 * 60 * 24)
                 cache_provider.expire(f"user:{current_user}:id", 60 * 60 * 24)
         except Exception:
-            module_item_permissions = set(current_user.permissions)
+            query = GetPermissionsQuery(trigger_by_id=current_user)
+            current_user_permissions = await application.execute_query(query)
+            module_item_permissions = set(
+                f"{permission.module_item_en_name}:{permission.operation_en_name}"
+                for permission in current_user_permissions
+            )
 
         if (
             permissions

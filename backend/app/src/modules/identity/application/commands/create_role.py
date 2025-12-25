@@ -1,13 +1,12 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.identity.application import identity_module
 from src.seedwork.application.commands import Command
-from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.application.exceptions import ApplicationException, NotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import Role
-from ...domain.repositories import RoleRepository
+from ...domain.repositories import RoleRepository, UserRepository
 
 
 @dataclass
@@ -29,15 +28,19 @@ class CreateRoleCommand(Command):
 async def create_role(
     command: CreateRoleCommand,
     role_repository: RoleRepository,
-    oauth2_provider: OAuth2Provider,
+    user_repository: UserRepository,
 ):
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
+
+    if (current_user := await user_repository.get_by_id(command.trigger_by_id)) is None:
+        raise NotFoundException("使用者不存在。", 404)
+
     created_roles = await role_repository.get_by_creator_id(current_user.id)
     if any(created_role.name == command.name for created_role in created_roles):
         raise ApplicationException("角色名稱已存在。", 400)
 
     roles = await role_repository.get_by_user_id(current_user.id)
-    permissions = set(current_user.permissions)
+    permissions = {permission for role in roles for permission in role.scope.permissions}
     plant_ids = {plant.id for role in roles for plant in role.scope.plants}
     scada_ids = {
         scada.id for role in roles for scada in role.scope.scadas if scada.plant_id in plant_ids
@@ -58,6 +61,5 @@ async def create_role(
         permissions=command.permissions,
         plant_ids=command.plant_ids,
         scada_ids=command.scada_ids,
-        created_by_id=current_user.id,
     )
     await role_repository.add(role)

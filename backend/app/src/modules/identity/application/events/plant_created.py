@@ -13,8 +13,7 @@ async def plant_created(
     role_repository: RoleRepository,
     cache_provider: CacheProvider,
 ) -> None:
-    user = await user_repository.get_creator_by_plant_id(event.aggregate_id)
-    if user is None:
+    if (user := await user_repository.get_creator_by_plant_id(event.aggregate_id)) is None:
         return
 
     users = await user_repository.get_ancestors(user.id, include_self=True)

@@ -5,8 +5,11 @@ from datetime import datetime
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import WorkOrder, Plant, MaintenanceRule
+from .entities import WorkOrder, Plant, MaintenanceRule, User
 from .value_objects import MaintenanceRuleStatus, WorkOrderStatus, WorkOrderType
+
+
+class UserRepository(GenericRepository[User], ABC): ...
 
 
 class PlantRepository(GenericRepository[Plant], ABC):

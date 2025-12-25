@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -19,11 +18,10 @@ class GetPlantQuery(Query[PlantDto]):
 async def get_plant(
     query: GetPlantQuery,
     plant_assembler: PlantAssembler,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
 ) -> PlantDto:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     plant = await access_policy_service.can_access_plant(
-        plant_id=query.plant_id, current_user_id=current_user.id
+        plant_id=query.plant_id, current_user_id=query.trigger_by_id
     )
     return await plant_assembler.to_dto(plant)

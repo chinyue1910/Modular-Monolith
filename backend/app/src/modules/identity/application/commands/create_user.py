@@ -1,11 +1,7 @@
 import re
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import (
-    OAuth2Provider,
-    OtpProvider,
-    PasswordProvider,
-)
+from src.modules.authentication.application.providers import OtpProvider, PasswordProvider
 from src.modules.identity.application import identity_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
@@ -40,15 +36,14 @@ async def create_user(
     role_repository: RoleRepository,
     password_provider: PasswordProvider,
     otp_provider: OtpProvider,
-    oauth2_provider: OAuth2Provider,
 ):
+    assert command.trigger_by_id is not None
+
     existing_user = await user_repository.get_by_account(command.account, skip_filter=True)
     if existing_user:
         raise ApplicationException("使用者帳號已存在。", 400)
 
-    current_user = await oauth2_provider.get_current_user()
-
-    created_roles = await role_repository.get_by_creator_id(current_user.id)
+    created_roles = await role_repository.get_by_creator_id(command.trigger_by_id)
     if set(command.role_ids) - {created_role.id for created_role in created_roles}:
         raise ApplicationException("包含無權限指派的角色。", 400)
 
@@ -59,7 +54,6 @@ async def create_user(
         two_factor=otp_provider.create_secret(),
         password=password_provider.hash_password(command.password),
         role_ids=command.role_ids,
-        created_by_id=current_user.id,
     )
 
     await user_repository.add(user)

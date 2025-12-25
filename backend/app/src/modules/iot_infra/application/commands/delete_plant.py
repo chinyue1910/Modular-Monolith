@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import EventBus
 from src.seedwork.application.commands import Command
@@ -22,13 +21,12 @@ class DeletePlantCommand(Command):
 async def delete_plant(
     command: DeletePlantCommand,
     plant_repository: PlantRepository,
-    oauth2_provider: OAuth2Provider,
     access_policy_service: AccessPolicyService,
     event_bus: EventBus,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
     plant = await access_policy_service.can_access_plant(
-        plant_id=command.plant_id, current_user_id=current_user.id
+        plant_id=command.plant_id, current_user_id=command.trigger_by_id
     )
 
     if len(plant.gateway_ids) > 0 or len(plant.sensor_tag_ids) > 0:

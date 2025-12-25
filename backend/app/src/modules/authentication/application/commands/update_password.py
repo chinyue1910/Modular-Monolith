@@ -3,10 +3,10 @@ from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
 from src.seedwork.application.commands import Command
-from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.application.exceptions import ApplicationException, NotFoundException
 
 from ...domain.repositories import UserRepository
-from ..providers import OAuth2Provider, PasswordProvider
+from ..providers import PasswordProvider
 
 
 @dataclass
@@ -27,12 +27,11 @@ async def update_password(
     command: UpdatePasswordCommand,
     password_provider: PasswordProvider,
     user_repository: UserRepository,
-    oauth2_provider: OAuth2Provider,
 ):
-    current_user = await oauth2_provider.get_current_user()
-    current_user = await user_repository.get_by_id(current_user.id)
-    if current_user is None:
-        raise ApplicationException("當前使用者不存在。", 404)
+    assert command.trigger_by_id is not None
+
+    if (current_user := await user_repository.get_by_id(command.trigger_by_id)) is None:
+        raise NotFoundException("當前使用者不存在。", 404)
 
     if not password_provider.verify_password(
         plain_password=command.old_password, hashed_password=current_user.password

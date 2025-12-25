@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal, cast
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -67,16 +66,15 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
 async def get_plant_work_orders(
     query: GetPlantWorkOrdersQuery,
     pagination: PaginationQuery | None,
-    oauth2_provider: OAuth2Provider,
     work_order_repository: WorkOrderRepository,
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
     instant_cache_service: InstantCacheService,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=current_user.id
+            plant_id=query.plant_id, current_user_id=query.trigger_by_id
         )
 
     cache_status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None
@@ -101,7 +99,7 @@ async def get_plant_work_orders(
             )
             if query.plant_id
             else await work_order_repository.get_by_user_id(
-                user_id=current_user.id,
+                user_id=query.trigger_by_id,
                 work_order_type=query.work_order_type,
                 status=query.status,
                 date_filter_type=query.date_filter_type,
@@ -133,7 +131,7 @@ async def get_plant_work_orders(
             )
             if query.plant_id
             else await instant_cache_service.get_by_user_id(
-                user_id=current_user.id,
+                user_id=query.trigger_by_id,
                 work_order_type=query.work_order_type,
                 status=cache_status,
                 date_filter_type=query.date_filter_type,

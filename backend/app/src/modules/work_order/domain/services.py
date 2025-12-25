@@ -3,7 +3,12 @@ from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .entities import Device, MaintenanceRule, Plant, WorkOrder
-from .repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
+from .repositories import (
+    MaintenanceRuleRepository,
+    PlantRepository,
+    UserRepository,
+    WorkOrderRepository,
+)
 from .rules import OnlyUnderReviewMaintenanceRuleCanBeApprovedRule
 from .value_objects import WorkOrderType
 
@@ -90,9 +95,11 @@ class MaintenanceRuleReviewService(DomainService):
         self,
         maintenance_rule_repository: MaintenanceRuleRepository,
         work_order_repository: WorkOrderRepository,
+        user_repository: UserRepository,
     ):
         self._maintenance_rule_repository: MaintenanceRuleRepository = maintenance_rule_repository
         self._work_order_repository: WorkOrderRepository = work_order_repository
+        self._user_repository: UserRepository = user_repository
 
     def _should_auto_approve(
         self,
@@ -111,16 +118,20 @@ class MaintenanceRuleReviewService(DomainService):
         self,
         maintenance_rule: MaintenanceRule,
         current_user_id: GenericUUID,
-        current_user_permissions: list[str],
     ) -> None:
         self.check_rule(
             OnlyUnderReviewMaintenanceRuleCanBeApprovedRule(maintenance_rule=maintenance_rule)
         )
 
+        if not (user := await self._user_repository.get_by_id(current_user_id)):
+            raise EntityNotFoundException(
+                repository_name=self._user_repository.__class__.__name__, entity_id=current_user_id
+            )
+
         if not self._should_auto_approve(
-            maintenance_rule=maintenance_rule, current_user_permissions=current_user_permissions
+            maintenance_rule=maintenance_rule, current_user_permissions=user.permissions
         ):
             return
 
-        maintenance_rule.approve(current_user_id=current_user_id)
+        maintenance_rule.approve()
         await self._maintenance_rule_repository.persist(maintenance_rule)

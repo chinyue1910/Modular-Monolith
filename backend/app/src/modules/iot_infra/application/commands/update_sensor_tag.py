@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -25,11 +24,10 @@ async def update_sensor_tag(
     command: UpdateSensorTagCommand,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
-    oauth2_provider: OAuth2Provider,
 ) -> None:
-    current_user = await oauth2_provider.get_current_user()
+    assert command.trigger_by_id is not None
     sensor_tag = await access_policy_service.can_access_sensor_tag(
-        command.sensor_tag_id, current_user.id
+        command.sensor_tag_id, command.trigger_by_id
     )
     sensor_tag.rename(command.name)
     match command.control:

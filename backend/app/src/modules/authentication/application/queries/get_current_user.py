@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
-from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.application.exceptions import NotFoundException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -21,7 +21,6 @@ async def get_current_user(
     token_provider: TokenProvider,
 ) -> GenericUUID:
     account = token_provider.decode_access_token(query.token)
-    user = await user_repository.get_by_account(account)
-    if user is None:
-        raise ApplicationException("用戶不存在。", 404)
+    if (user := await user_repository.get_by_account(account)) is None:
+        raise NotFoundException("用戶不存在。", 404)
     return user.id

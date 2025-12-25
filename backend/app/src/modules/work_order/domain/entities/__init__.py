@@ -5,6 +5,7 @@ from .plant import Plant
 from .work_order import WorkOrder
 from .maintenance_rule_exception import MaintenanceRuleException
 from .notification import Notification
+from .user import User
 
 __all__ = [
     "AuditLog",
@@ -14,4 +15,5 @@ __all__ = [
     "WorkOrder",
     "MaintenanceRuleException",
     "Notification",
+    "User",
 ]

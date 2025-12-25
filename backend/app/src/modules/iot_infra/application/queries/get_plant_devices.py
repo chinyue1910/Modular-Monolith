@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application.providers import OAuth2Provider
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
@@ -22,22 +21,21 @@ class GetPlantDevicesQuery(Query[list[DeviceDto]]):
 async def get_plant_devices(
     query: GetPlantDevicesQuery,
     pagination: PaginationQuery | None,
-    oauth2_provider: OAuth2Provider,
     node_repository: NodeRepository,
     access_policy_service: AccessPolicyService,
     device_assembler: DeviceAssembler,
 ) -> list[DeviceDto] | tuple[int, list[DeviceDto]]:
-    current_user = await oauth2_provider.get_current_user()
+    assert query.trigger_by_id is not None
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=current_user.id
+            plant_id=query.plant_id, current_user_id=query.trigger_by_id
         )
 
     if pagination is None:
         device_nodes = (
             await node_repository.get_by_plant_id(query.plant_id, True)
             if query.plant_id
-            else await node_repository.get_by_user_id(current_user.id, True)
+            else await node_repository.get_by_user_id(query.trigger_by_id, True)
         )
         return [await device_assembler.to_dto(device_node) for device_node in device_nodes]
 
@@ -47,7 +45,7 @@ async def get_plant_devices(
         )
         if query.plant_id
         else await node_repository.get_by_user_id(
-            current_user.id, True, page=pagination.page, size=pagination.size
+            query.trigger_by_id, True, page=pagination.page, size=pagination.size
         )
     )
     return total, [await device_assembler.to_dto(device_node) for device_node in device_nodes]
