@@ -1,0 +1,18 @@
+from src.modules.notification.application import notification_module
+from src.modules.identity.domain.events import UserPermissionChangedEvent
+from ...domain.repositories import UserRepository
+from ..providers import NotifyProvider
+from ...domain.value_object import PermissionMessage
+
+
+@notification_module.add_domain_event_handler(UserPermissionChangedEvent)
+async def user_permission_changed(
+    event: UserPermissionChangedEvent,
+    user_repository: UserRepository,
+    notify_provider: NotifyProvider,
+):
+    user = await user_repository.get_by_id(event.aggregate_id)
+    if user is None:
+        return
+
+    await notify_provider.send_personal_message(account=user.account, message=PermissionMessage())

@@ -26,6 +26,7 @@ class Plant(Entity):
 
 @dataclass(kw_only=True)
 class User(AggregateRoot):
+    account: str = field(metadata={"description": "The account of the user"})
     name: str = field(metadata={"description": "The name of the user"})
     email: str = field(metadata={"description": "The email of the user"})
     password: str = field(metadata={"description": "The hashed password of the user"})

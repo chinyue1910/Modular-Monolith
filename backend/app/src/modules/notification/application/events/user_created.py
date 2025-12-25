@@ -3,8 +3,8 @@ from datetime import datetime, timedelta
 from src.modules.authentication.application.providers import OtpProvider
 from src.modules.identity.domain.events import UserCreatedEvent
 from src.modules.notification.application import notification_module
-from src.modules.notification.application.providers import EmailProvider
 
+from ...application.providers import EmailProvider
 from ...domain.repositories import UserRepository
 
 
@@ -22,7 +22,7 @@ async def user_created(
     verify_code = otp_provider.generate_totp(user.two_factor.secret)
 
     email_provider.send_email(
-        to=user.profile.email,
+        to=user.email,
         subject="信箱驗證",
         email_template="email_verification",
         verify_code=verify_code,

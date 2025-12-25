@@ -1,9 +1,7 @@
 from src.modules.identity.application import identity_module
-from src.modules.notification.application.providers import NotifyProvider
 from src.modules.shared.application.providers import CacheProvider
-from src.modules.shared.domain.value_objects import PermissionMessage
 
-from ...domain.events import RoleDeletedEvent
+from ...domain.events import RoleDeletedEvent, UserPermissionChangedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
 
@@ -13,7 +11,6 @@ async def role_deleted(
     user_repository: UserRepository,
     role_repository: RoleRepository,
     cache_provider: CacheProvider,
-    notify_provider: NotifyProvider,
 ):
     users = await user_repository.get_by_role_id(event.aggregate_id)
     for user in users:
@@ -45,8 +42,12 @@ async def role_deleted(
                     role.scope.plants
                 ):
                     cache_provider.delete(f"user:{descendant.account}:permissions")
-                    await notify_provider.send_personal_message(
-                        account=descendant.account, message=PermissionMessage()
+                    descendant.register_event(
+                        UserPermissionChangedEvent(
+                            aggregate_id=descendant.id,
+                            aggregate_type=descendant.__class__.__name__,
+                            event_type=UserPermissionChangedEvent.__name__,
+                        )
                     )
 
     await role_repository.persist_all()

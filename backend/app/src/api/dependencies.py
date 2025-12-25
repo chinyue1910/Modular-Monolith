@@ -3,15 +3,17 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
+from fastapi.security import OAuth2PasswordBearer
+from src.modules.authentication.application.queries import GetCurrentUserQuery
 
-from src.modules.authentication.application.providers import OAuth2Provider
-from src.modules.authentication.dependencies import OAuth2ProviderDep
 from src.modules.shared.dependencies import CacheProviderDep
 from src.seedwork.application.queries import PaginationQuery
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import get_session
 
 from .infrastructure import Application, DependencyProvider, LineBotWebhookProcessor
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="authentication/login")
 
 PaginationQueryDep = Annotated[PaginationQuery, Depends()]
 
@@ -48,56 +50,6 @@ def get_dependency_provider(request: Request) -> DependencyProvider:
 DependencyProviderDep = Annotated[DependencyProvider, Depends(get_dependency_provider)]
 
 
-def authenticate(module_item: str, permissions: list[str] | None = None):
-    async def dependency(
-        dependency_provider: DependencyProviderDep,
-        oauth2_provider: OAuth2ProviderDep,
-        cache_provider: CacheProviderDep,
-        session: Annotated[Session, Depends(get_session)],
-    ):
-        dependency_provider.add_dependency(OAuth2Provider, oauth2_provider)
-
-        module_item_permissions: set[str] = set()
-
-        account = await oauth2_provider.get_account()
-
-        user_id: GenericUUID
-
-        try:
-            if cache_provider.get(f"user:{account}:permissions"):
-                module_item_permissions = cache_provider.get_set(f"user:{account}:permissions")
-                user_id = GenericUUID(cache_provider.get(f"user:{account}:id"))
-            else:
-                current_user = await oauth2_provider.get_current_user()
-                user_id = current_user.id
-                module_item_permissions = set(current_user.permissions)
-                cache_provider.add_to_set(
-                    f"user:{current_user.account}:permissions", *module_item_permissions
-                )
-                cache_provider.expire(f"user:{current_user.account}:permissions", 60 * 60 * 24)
-                cache_provider.set_value(
-                    f"user:{current_user.account}:id", current_user.id.hex, 60 * 60 * 24
-                )
-                cache_provider.expire(f"user:{current_user.account}:id", 60 * 60 * 24)
-        except Exception:
-            current_user = await oauth2_provider.get_current_user()
-            module_item_permissions = set(current_user.permissions)
-            user_id = current_user.id
-
-        if (
-            permissions
-            and not {f"{module_item}:{permission}" for permission in permissions}
-            & module_item_permissions
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Permission denied"
-            )
-
-        session.info["user_id"] = user_id
-
-    return dependency
-
-
 def get_event_bus(
     request: Request, session: Annotated[Session, Depends(get_session)]
 ) -> Application:
@@ -116,3 +68,50 @@ def get_line_webhook_processor(
 
 
 LineBotWebhookProcessorDep = Annotated[LineBotWebhookProcessor, Depends(get_line_webhook_processor)]
+
+
+async def get_current_user(
+    application: ApplicationDep,
+    token: Annotated[str, Depends(oauth2_scheme)],
+) -> GenericUUID:
+    query = GetCurrentUserQuery(token=token)
+    return await application.execute_query(query)
+
+
+CurrentUserDep = Annotated[GenericUUID, Depends(get_current_user)]
+
+
+def authenticate(module_item: str, permissions: list[str] | None = None):
+    async def dependency(
+        current_user: CurrentUserDep,
+        cache_provider: CacheProviderDep,
+        session: Annotated[Session, Depends(get_session)],
+    ):
+        module_item_permissions: set[str] = set()
+
+        try:
+            if cache_provider.get(f"user:{current_user}:permissions"):
+                module_item_permissions = cache_provider.get_set(f"user:{current_user}:permissions")
+            else:
+                module_item_permissions = set(current_user.permissions)
+                cache_provider.add_to_set(
+                    f"user:{current_user}:permissions", *module_item_permissions
+                )
+                cache_provider.expire(f"user:{current_user}:permissions", 60 * 60 * 24)
+                cache_provider.set_value(f"user:{current_user}:id", current_user.hex, 60 * 60 * 24)
+                cache_provider.expire(f"user:{current_user}:id", 60 * 60 * 24)
+        except Exception:
+            module_item_permissions = set(current_user.permissions)
+
+        if (
+            permissions
+            and not {f"{module_item}:{permission}" for permission in permissions}
+            & module_item_permissions
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Permission denied"
+            )
+
+        session.info["user_id"] = current_user
+
+    return dependency

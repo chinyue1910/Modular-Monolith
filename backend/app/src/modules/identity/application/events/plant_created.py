@@ -1,9 +1,8 @@
 from src.modules.identity.application import identity_module
 from src.modules.iot_infra.domain.events import PlantCreatedEvent
 from src.modules.shared.application.providers import CacheProvider
-from src.modules.notification.application.providers import NotifyProvider
-from src.modules.shared.domain.value_objects import PermissionMessage
 
+from ...domain.events import UserPermissionChangedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
 
@@ -13,7 +12,6 @@ async def plant_created(
     user_repository: UserRepository,
     role_repository: RoleRepository,
     cache_provider: CacheProvider,
-    notify_provider: NotifyProvider,
 ) -> None:
     user = await user_repository.get_creator_by_plant_id(event.aggregate_id)
     if user is None:
@@ -33,8 +31,12 @@ async def plant_created(
 
         if len(roles_having_permission) > 0:
             cache_provider.delete(f"user:{user.account}:permissions")
-            await notify_provider.send_personal_message(
-                account=user.account, message=PermissionMessage()
+            user.register_event(
+                UserPermissionChangedEvent(
+                    aggregate_id=user.id,
+                    aggregate_type=user.__class__.__name__,
+                    event_type=UserPermissionChangedEvent.__name__,
+                )
             )
 
     await role_repository.persist_all()

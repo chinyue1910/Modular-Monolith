@@ -1,53 +1,8 @@
 from dataclasses import dataclass, field
-from enum import IntEnum, StrEnum
 from datetime import datetime
 from typing import BinaryIO
 
 from src.seedwork.domain.value_objects import ValueObject
-
-
-class NotifyType(IntEnum):
-    ALARM = 1
-    DOCUMENT = 2
-    PERMISSION = 3
-
-
-class NotifyTypeMapper(StrEnum):
-    ALARM = "alarm"
-    DOCUMENT = "document"
-    PERMISSION = "permission"
-
-
-@dataclass(frozen=True)
-class NotifyMessage(ValueObject):
-    type: NotifyType
-    message: str | None = None
-
-
-@dataclass(frozen=True)
-class PermissionMessage(NotifyMessage):
-    type: NotifyType = NotifyType.PERMISSION
-    message: str = "Your permissions have been updated. Please log out and log in again to refresh your session."
-
-
-@dataclass(frozen=True, kw_only=True)
-class DownloadMessage(NotifyMessage):
-    type: NotifyType = NotifyType.DOCUMENT
-    access_token: str
-    success: bool
-    filename: str | None = None
-
-
-@dataclass(frozen=True, kw_only=True)
-class AlarmMessage(NotifyMessage):
-    type: NotifyType = NotifyType.ALARM
-    id: int
-    # severe_degree: alarm_schema.SevereDegree
-    event_msg: str
-    created_at: datetime
-    plant_id: int
-    plant_name: str
-    confirmed: datetime | None = None
 
 
 @dataclass(frozen=True)

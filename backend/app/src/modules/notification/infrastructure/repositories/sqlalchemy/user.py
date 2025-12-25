@@ -38,6 +38,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def _model_to_entity(self, model: UserModel) -> UserEntity:
         return UserEntity(
             id=GenericUUID(model.id.hex),
+            account=model.account,
             name=model.name,
             email=model.email,
             password=model.password,

@@ -4,7 +4,7 @@ from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..events import UserCreatedEvent
+from ..events import UserCreatedEvent, UserPermissionChangedEvent
 from ..value_objects import AlarmLevel, UserProfile
 
 
@@ -43,6 +43,13 @@ class User(AggregateRoot):
 
     def assign_roles(self, role_ids: list[GenericUUID]) -> None:
         self.role_ids = role_ids
+        self.register_event(
+            UserPermissionChangedEvent(
+                aggregate_id=self.id,
+                aggregate_type=self.__class__.__name__,
+                event_type=UserPermissionChangedEvent.__name__,
+            )
+        )
 
     @staticmethod
     def create(
