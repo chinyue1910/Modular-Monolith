@@ -5,8 +5,13 @@ from fastapi import Depends
 from src.config import minio_settings, redis_settings
 from src.seedwork.dependencies import CoreContainer
 
-from .application.providers import CacheProvider, StorageProvider
-from .infrastructure.providers import MinioStorageProvider, RedisCacheProvider
+from .application.providers import CacheProvider, StorageProvider, PasswordProvider, OtpProvider
+from .infrastructure.providers import (
+    MinioStorageProvider,
+    RedisCacheProvider,
+    PwdlibPasswordProvider,
+    TotpProvider,
+)
 
 
 async def get_cache_provider() -> RedisCacheProvider:
@@ -28,7 +33,12 @@ async def get_storage_provider() -> MinioStorageProvider:
     )
 
 
-StorageProviderDep = Annotated[StorageProvider, Depends(get_storage_provider)]
+async def get_password_provider() -> PwdlibPasswordProvider:
+    return PwdlibPasswordProvider()
+
+
+async def get_otp_provider() -> TotpProvider:
+    return TotpProvider()
 
 
 class Container(CoreContainer):
@@ -37,5 +47,7 @@ class Container(CoreContainer):
             {
                 CacheProvider: Annotated[CacheProvider, Depends(get_cache_provider)],
                 StorageProvider: Annotated[StorageProvider, Depends(get_storage_provider)],
+                PasswordProvider: Annotated[PasswordProvider, Depends(get_password_provider)],
+                OtpProvider: Annotated[OtpProvider, Depends(get_otp_provider)],
             }
         )

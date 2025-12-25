@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from src.modules.iot_infra.application import iot_infra_module
+from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -23,7 +23,7 @@ class AddMaintenanceRuleExceptionCommand(Command):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
 
-@iot_infra_module.add_command_handler(AddMaintenanceRuleExceptionCommand)
+@work_order_module.add_command_handler(AddMaintenanceRuleExceptionCommand)
 async def add_maintenance_rule_exception(
     command: AddMaintenanceRuleExceptionCommand,
     instant_cache_service: InstantCacheService,

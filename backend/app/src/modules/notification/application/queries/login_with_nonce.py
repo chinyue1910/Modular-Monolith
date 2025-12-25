@@ -1,12 +1,12 @@
+import base64
 from dataclasses import dataclass, field
 
-from src.modules.authentication.application import authentication_module
-from src.modules.authentication.application.providers import PasswordProvider
+from src.modules.notification.application import notification_module
+from src.modules.shared.application.providers import PasswordProvider
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 
 from ...domain.repositories import UserRepository
-import base64
 
 
 @dataclass
@@ -15,7 +15,7 @@ class LoginWithNonceQuery(Query[str]):
     password: str = field(metadata={"description": "The password of the user"})
 
 
-@authentication_module.add_query_handler(LoginWithNonceQuery)
+@notification_module.add_query_handler(LoginWithNonceQuery)
 async def login_with_nonce(
     query: LoginWithNonceQuery,
     user_repository: UserRepository,

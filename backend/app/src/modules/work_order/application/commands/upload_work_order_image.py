@@ -1,13 +1,13 @@
 from dataclasses import dataclass, field
 
-from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import StorageProvider
 from src.modules.shared.domain.value_objects import FileObject
+from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..services import InstantCacheService
 from ...domain.services import AccessPolicyService
+from ..services import InstantCacheService
 
 
 @dataclass(kw_only=True)
@@ -17,7 +17,7 @@ class UploadWorkOrderImageCommand(Command):
     file: FileObject = field(metadata={"description": "The image file to be uploaded"})
 
 
-@iot_infra_module.add_command_handler(UploadWorkOrderImageCommand)
+@work_order_module.add_command_handler(UploadWorkOrderImageCommand)
 async def upload_work_order_image(
     command: UploadWorkOrderImageCommand,
     storage_provider: StorageProvider,

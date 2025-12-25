@@ -81,6 +81,8 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
         cache_provider: CacheProviderDep,
         session: Annotated[Session, Depends(get_session)],
     ):
+        session.info["user_id"] = current_user
+
         module_item_permissions: set[str] = set()
 
         try:
@@ -98,7 +100,6 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
                 )
                 cache_provider.expire(f"user:{current_user}:permissions", 60 * 60 * 24)
                 cache_provider.set_value(f"user:{current_user}:id", current_user.hex, 60 * 60 * 24)
-                cache_provider.expire(f"user:{current_user}:id", 60 * 60 * 24)
         except Exception:
             query = GetPermissionsQuery(trigger_by_id=current_user)
             current_user_permissions = await application.execute_query(query)
@@ -115,7 +116,5 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Permission denied"
             )
-
-        session.info["user_id"] = current_user
 
     return dependency

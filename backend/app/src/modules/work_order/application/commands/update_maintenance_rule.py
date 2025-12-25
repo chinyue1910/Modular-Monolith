@@ -4,9 +4,10 @@ from datetime import date, time
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
-from ...domain.value_objects import EndRuleType, IntervalUnit
+
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
+from ...domain.value_objects import EndRuleType, IntervalUnit
 
 
 @dataclass(kw_only=True)
