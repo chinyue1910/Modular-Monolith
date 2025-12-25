@@ -2,11 +2,11 @@ import re
 from dataclasses import dataclass, field
 
 from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import PasswordProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException, NotFoundException
 
 from ...domain.repositories import UserRepository
-from ..providers import PasswordProvider
 
 
 @dataclass

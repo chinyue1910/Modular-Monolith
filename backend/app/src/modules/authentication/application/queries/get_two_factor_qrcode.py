@@ -1,11 +1,11 @@
 from dataclasses import dataclass
 
 from src.modules.authentication.application import authentication_module
+from src.modules.shared.application.providers import OtpProvider
 from src.seedwork.application.exceptions import ApplicationException, NotFoundException
 from src.seedwork.application.queries import Query
 
 from ...domain.repositories import UserRepository
-from ..providers import OtpProvider
 
 
 @dataclass

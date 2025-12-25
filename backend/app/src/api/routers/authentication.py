@@ -6,8 +6,6 @@ from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
 from src.modules.authentication.application.commands import (
-    ForgotTwoFactorCommand,
-    SendEmailVerifyCommand,
     UpdatePasswordCommand,
     VerifyEmailCommand,
     VerifyTwoFactorCommand,
@@ -16,6 +14,10 @@ from src.modules.authentication.application.queries import (
     GetPermissionsQuery,
     GetTwoFactorQRcodeQuery,
     LoginQuery,
+)
+from src.modules.notification.application.commands import (
+    ForgotTwoFactorCommand,
+    SendEmailVerifyCommand,
 )
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 

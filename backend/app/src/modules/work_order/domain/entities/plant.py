@@ -7,6 +7,8 @@ from src.seedwork.domain.entities import AggregateRoot
 from .device import Device
 from .notification import Notification
 from ..value_objects import NotificationConfig
+from src.seedwork.domain.value_objects import GenericUUID
+from ..events import PlantNotificationTriggeredEvent
 
 
 @dataclass(kw_only=True)
@@ -47,4 +49,15 @@ class Plant(AggregateRoot):
             if overdue_notify
             else None,
             cancel_notify=cancel_notify,
+        )
+
+    def notify(self, correlation_id: GenericUUID, notifyee_id: GenericUUID) -> None:
+        self.register_event(
+            PlantNotificationTriggeredEvent(
+                correlation_id=correlation_id,
+                aggregate_id=self.id,
+                aggregate_type=Plant.__name__,
+                event_type=PlantNotificationTriggeredEvent.__name__,
+                notifyee_id=notifyee_id,
+            )
         )

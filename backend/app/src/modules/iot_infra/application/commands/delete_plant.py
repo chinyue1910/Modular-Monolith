@@ -34,6 +34,7 @@ async def delete_plant(
 
     await event_bus.publish_event(
         PlantDeletedEvent(
+            correlation_id=command.id,
             aggregate_id=plant.id,
             aggregate_type=Plant.__name__,
             event_type=PlantDeletedEvent.__name__,

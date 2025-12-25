@@ -46,5 +46,7 @@ async def complete_work_order(
             ):
                 raise ValueError("picture_id not found")
 
-    work_order.complete(remark=command.remark, picture_ids=command.picture_ids)
+    work_order.complete(
+        correlation_id=command.id, remark=command.remark, picture_ids=command.picture_ids
+    )
     await work_order_repository.persist(work_order)

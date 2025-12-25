@@ -89,6 +89,7 @@ class WorkOrder(EventSourced):
 
     @staticmethod
     def create(
+        correlation_id: GenericUUID,
         maintenance_rule_id: GenericUUID,
         work_order_type: WorkOrderType,
         device_id: GenericUUID,
@@ -106,6 +107,7 @@ class WorkOrder(EventSourced):
         )
 
         event = WorkOrderCreatedEvent(
+            correlation_id=correlation_id,
             aggregate_id=work_order.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WorkOrderCreatedEvent.__name__,
@@ -124,6 +126,7 @@ class WorkOrder(EventSourced):
 
     def assign(
         self,
+        correlation_id: GenericUUID,
         assignee: str | None,
         expect_completed_at: datetime | None,
         remark: str | None = None,
@@ -131,6 +134,7 @@ class WorkOrder(EventSourced):
     ):
         self.check_rule(OnlyPendingWorkOrderCanBeModifiedRule(work_order=self))
         event = WorkOrderAssignedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WorkOrderAssignedEvent.__name__,
@@ -143,8 +147,9 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def upload_image(self, image_id: GenericUUID) -> None:
+    def upload_image(self, correlation_id: GenericUUID, image_id: GenericUUID) -> None:
         event = WorkOrderImageUploadedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WorkOrderImageUploadedEvent.__name__,
@@ -154,13 +159,19 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def start(self, remark: str | None = None, picture_ids: list[GenericUUID] | None = None):
+    def start(
+        self,
+        correlation_id: GenericUUID,
+        remark: str | None = None,
+        picture_ids: list[GenericUUID] | None = None,
+    ):
         self.check_rule(OnlyPendingWorkOrderCanBeStartedRule(work_order=self))
         self.check_rule(
             WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(work_order=self)
         )
 
         event = WorkOrderStartedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WorkOrderStartedEvent.__name__,
@@ -171,10 +182,16 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def complete(self, remark: str | None = None, picture_ids: list[GenericUUID] | None = None):
+    def complete(
+        self,
+        correlation_id: GenericUUID,
+        remark: str | None = None,
+        picture_ids: list[GenericUUID] | None = None,
+    ):
         self.check_rule(OnlyInProgresWorkOrderCanBeCompletedRule(work_order=self))
 
         event = WorkOrderCompletedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WorkOrderCompletedEvent.__name__,
@@ -185,10 +202,15 @@ class WorkOrder(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def cancel(self, message: str | None = None):
+    def cancel(
+        self,
+        correlation_id: GenericUUID,
+        message: str | None = None,
+    ):
         self.check_rule(OnlyPendingAndInProgresWorkOrderCanBeCancelledRule(work_order=self))
 
         event = WorkOrderCancelledEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WorkOrderCancelledEvent.__name__,

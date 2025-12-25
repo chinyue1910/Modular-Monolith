@@ -73,6 +73,7 @@ async def update_role(
     await role_repository.persist(role)
     await event_bus.publish_event(
         RoleUpdatedEvent(
+            correlation_id=command.id,
             aggregate_id=role.id,
             aggregate_type=role.__class__.__name__,
             event_type=RoleUpdatedEvent.__name__,

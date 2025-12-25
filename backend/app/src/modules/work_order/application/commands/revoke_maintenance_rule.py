@@ -23,5 +23,5 @@ async def revoke_maintenance_rule(
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
         maintenance_rule_id=command.maintenance_rule_id, current_user_id=command.trigger_by_id
     )
-    maintenance_rule.revoke(current_user_id=command.trigger_by_id)
+    maintenance_rule.revoke(correlation_id=command.id, current_user_id=command.trigger_by_id)
     await maintenance_rule_repository.persist(maintenance_rule)

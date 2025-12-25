@@ -17,6 +17,7 @@ async def plant_deleted(
         cache_provider.delete(f"user:{user.account}:permissions")
         user.register_event(
             UserPermissionChangedEvent(
+                correlation_id=event.correlation_id,
                 aggregate_id=user.id,
                 aggregate_type=user.__class__.__name__,
                 event_type=UserPermissionChangedEvent.__name__,

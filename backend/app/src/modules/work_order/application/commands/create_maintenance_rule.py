@@ -62,6 +62,7 @@ async def create_maintenance_rule(
         device_id=command.device_id, current_user_id=command.trigger_by_id
     )
     maintenance_rule = MaintenanceRule.create(
+        correlation_id=command.id,
         work_order_type=command.work_order_type,
         device_id=command.device_id,
         title=command.title,

@@ -18,8 +18,9 @@ async def maintenance_rule_approved(
     maintenance_rule_repository: MaintenanceRuleRepository,
     work_order_repository: WorkOrderRepository,
 ) -> None:
-    maintenance_rule = await maintenance_rule_repository.get_by_id(event.aggregate_id)
-    if maintenance_rule is None:
+    if (
+        maintenance_rule := await maintenance_rule_repository.get_by_id(event.aggregate_id)
+    ) is None:
         return
 
     if maintenance_rule.recurrence_rule is None:
@@ -39,6 +40,7 @@ async def maintenance_rule_approved(
                 )
             case WorkOrderType.incident:
                 work_order = WorkOrder.create(
+                    correlation_id=event.correlation_id,
                     maintenance_rule_id=maintenance_rule.id,
                     work_order_type=maintenance_rule.work_order_type,
                     device_id=maintenance_rule.device.id,

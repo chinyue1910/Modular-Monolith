@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 
-from src.modules.authentication.application.providers import OtpProvider
 from src.modules.identity.domain.events import UserCreatedEvent
 from src.modules.notification.application import notification_module
+from src.modules.shared.application.providers import OtpProvider
 
 from ...application.providers import EmailProvider
 from ...domain.repositories import UserRepository

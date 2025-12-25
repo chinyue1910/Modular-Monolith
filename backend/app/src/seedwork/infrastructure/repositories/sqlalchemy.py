@@ -106,6 +106,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         return [
             DomainEvent(
                 id=GenericUUID(instance.id.hex),
+                correlation_id=GenericUUID(instance.correlation_id.hex),
                 aggregate_id=GenericUUID(instance.aggregate_id.hex),
                 aggregate_type=instance.aggregate_type,
                 event_type=instance.event_type,

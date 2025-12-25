@@ -37,10 +37,11 @@ class User(AggregateRoot):
     def change_alarm_level(self, alarm_level: AlarmLevel | None) -> None:
         self.alarm_level = alarm_level
 
-    def assign_roles(self, role_ids: list[GenericUUID]) -> None:
+    def assign_roles(self, correlation_id: GenericUUID, role_ids: list[GenericUUID]) -> None:
         self.role_ids = role_ids
         self.register_event(
             UserPermissionChangedEvent(
+                correlation_id=correlation_id,
                 aggregate_id=self.id,
                 aggregate_type=self.__class__.__name__,
                 event_type=UserPermissionChangedEvent.__name__,
@@ -55,6 +56,7 @@ class User(AggregateRoot):
         two_factor: str,
         password: str,
         role_ids: list[GenericUUID],
+        correlation_id: GenericUUID,
     ) -> "User":
         user = User(
             account=account,
@@ -68,6 +70,7 @@ class User(AggregateRoot):
         )
         user.register_event(
             UserCreatedEvent(
+                correlation_id=correlation_id,
                 aggregate_id=user.id,
                 aggregate_type=User.__name__,
                 event_type=UserCreatedEvent.__name__,

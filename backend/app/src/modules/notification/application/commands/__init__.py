@@ -13,6 +13,8 @@ from .update_line_bot_plants import UpdateLineBotPlantsCommand
 from .update_rich_menu import UpdateRichMenuCommand
 from .upload_rich_menu_image import UploadRichMenuImageCommand
 from .verify_line_bot import VerifyLineBotCommand
+from .forgot_two_factor import ForgotTwoFactorCommand
+from .send_email_verify import SendEmailVerifyCommand
 
 
 __all__ = [
@@ -31,4 +33,6 @@ __all__ = [
     "UpdateRichMenuCommand",
     "UploadRichMenuImageCommand",
     "VerifyLineBotCommand",
+    "ForgotTwoFactorCommand",
+    "SendEmailVerifyCommand",
 ]

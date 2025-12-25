@@ -44,6 +44,7 @@ async def role_deleted(
                     cache_provider.delete(f"user:{descendant.account}:permissions")
                     descendant.register_event(
                         UserPermissionChangedEvent(
+                            correlation_id=event.correlation_id,
                             aggregate_id=descendant.id,
                             aggregate_type=descendant.__class__.__name__,
                             event_type=UserPermissionChangedEvent.__name__,

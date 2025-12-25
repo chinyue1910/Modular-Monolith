@@ -54,6 +54,7 @@ async def create_user(
         two_factor=otp_provider.create_secret(),
         password=password_provider.hash_password(command.password),
         role_ids=command.role_ids,
+        correlation_id=command.id,
     )
 
     await user_repository.add(user)

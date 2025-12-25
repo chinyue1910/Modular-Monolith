@@ -42,6 +42,7 @@ async def add_maintenance_rule_exception(
     )
 
     maintenance_rule.add_exception_onduplicate_key_update(
+        correlation_id=command.id,
         recurrence_at=command.recurrence_at,
         info=command.info,
         device_id=command.device_id,

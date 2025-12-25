@@ -10,6 +10,7 @@ class DomainEvent:
     id: GenericUUID = field(
         default_factory=GenericUUID.next_id, metadata={"description": "事件 ID"}
     )
+    correlation_id: GenericUUID = field(metadata={"description": "執行 ID"})
     aggregate_id: GenericUUID = field(metadata={"description": "聚合根 ID"})
     aggregate_type: str = field(metadata={"description": "聚合根類型"})
     event_type: str = field(metadata={"description": "事件類型"})
@@ -31,6 +32,7 @@ class DomainEvent:
     def default_dict(self) -> DomainEventDefaultDict:
         return DomainEventDefaultDict(
             id=self.id,
+            correlation_id=self.correlation_id,
             aggregate_id=self.aggregate_id,
             aggregate_type=self.aggregate_type,
             event_type=self.event_type,

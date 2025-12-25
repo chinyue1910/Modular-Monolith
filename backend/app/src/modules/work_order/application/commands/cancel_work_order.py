@@ -36,5 +36,5 @@ async def cancel_work_order(
         current_user_id=command.trigger_by_id,
     )
 
-    work_order.cancel(message=command.message)
+    work_order.cancel(correlation_id=command.id, message=command.message)
     await work_order_repository.persist(work_order)

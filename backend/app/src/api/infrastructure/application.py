@@ -185,6 +185,7 @@ class Application(ApplicationModule, EventBus):
                 self._session.add(
                     DomainEventModel(
                         id=domain_event.id,
+                        correlation_id=domain_event.correlation_id,
                         aggregate_id=domain_event.aggregate_id,
                         aggregate_type=domain_event.aggregate_type,
                         event_type=domain_event.event_type,

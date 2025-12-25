@@ -134,6 +134,7 @@ class MaintenanceRule(EventSourced):
 
     @staticmethod
     def create(
+        correlation_id: GenericUUID,
         work_order_type: WorkOrderType,
         device_id: GenericUUID,
         title: str,
@@ -174,6 +175,7 @@ class MaintenanceRule(EventSourced):
             ),
         )
         event = MaintenanceRuleCreatedEvent(
+            correlation_id=correlation_id,
             aggregate_id=maintenance_rule.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleCreatedEvent.__name__,
@@ -198,6 +200,7 @@ class MaintenanceRule(EventSourced):
 
     def add_exception_onduplicate_key_update(
         self,
+        correlation_id: GenericUUID,
         recurrence_at: datetime,
         info: str,
         device_id: GenericUUID,
@@ -206,6 +209,7 @@ class MaintenanceRule(EventSourced):
         remark: str | None = None,
     ):
         event = MaintenanceRuleExceptionCreatedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleExceptionCreatedEvent.__name__,
@@ -220,7 +224,7 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def revoke(self, current_user_id: GenericUUID):
+    def revoke(self, correlation_id: GenericUUID, current_user_id: GenericUUID):
         self.check_rule(
             MaintenanceRuleCanOnlyBeRevokedByCreatorRule(
                 maintenance_rule=self, current_user_id=current_user_id
@@ -228,6 +232,7 @@ class MaintenanceRule(EventSourced):
         )
         self.check_rule(OnlyUnderReviewMaintenanceRuleCanBeRevokedRule(maintenance_rule=self))
         event = MaintenanceRuleRevokedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleRevokedEvent.__name__,
@@ -236,7 +241,7 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def resubmit(self, current_user_id: GenericUUID):
+    def resubmit(self, correlation_id: GenericUUID, current_user_id: GenericUUID):
         self.check_rule(
             MaintenanceRuleCanOnlyBeResubmittedByCreatorRule(
                 maintenance_rule=self, current_user_id=current_user_id
@@ -244,6 +249,7 @@ class MaintenanceRule(EventSourced):
         )
         self.check_rule(OnlyDraftMaintenanceRuleCanBeResubmittedRule(maintenance_rule=self))
         event = MaintenanceRuleResubmittedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleResubmittedEvent.__name__,
@@ -254,6 +260,7 @@ class MaintenanceRule(EventSourced):
 
     def update(
         self,
+        correlation_id: GenericUUID,
         device_id: GenericUUID,
         title: str,
         info: str,
@@ -290,6 +297,7 @@ class MaintenanceRule(EventSourced):
             raise ValueError("UntilEndRule requires end_rule_value as until (date)")
 
         event = MaintenanceRuleUpdatedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleUpdatedEvent.__name__,
@@ -308,7 +316,7 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def delete(self, current_user_id: GenericUUID):
+    def delete(self, correlation_id: GenericUUID, current_user_id: GenericUUID):
         self.check_rule(
             MaintenanceRuleCanOnlyBeDeletedByCreatorRule(
                 maintenance_rule=self, current_user_id=current_user_id
@@ -316,6 +324,7 @@ class MaintenanceRule(EventSourced):
         )
         self.check_rule(OnlyDraftMaintenanceRuleCanBeDeletedRule(maintenance_rule=self))
         event = MaintenanceRuleDeletedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleDeletedEvent.__name__,
@@ -324,9 +333,10 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def approve(self):
+    def approve(self, correlation_id: GenericUUID):
         self.check_rule(OnlyUnderReviewMaintenanceRuleCanBeApprovedRule(maintenance_rule=self))
         event = MaintenanceRuleApprovedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleApprovedEvent.__name__,
@@ -335,9 +345,10 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def reject(self, message: str):
+    def reject(self, correlation_id: GenericUUID, message: str):
         self.check_rule(OnlyUnderReviewMaintenanceRuleCanBeRejectedRule(maintenance_rule=self))
         event = MaintenanceRuleRejectedEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleRejectedEvent.__name__,
@@ -347,9 +358,10 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def add_reject_message(self, message: str):
+    def add_reject_message(self, correlation_id: GenericUUID, message: str):
         self.check_rule(OnlyRejectedMaintenanceRuleCanAddRejectMessageRule(maintenance_rule=self))
         event = MaintenanceRuleAddRejectMessageEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleAddRejectMessageEvent.__name__,
@@ -359,9 +371,10 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def cancel(self, message: str):
+    def cancel(self, correlation_id: GenericUUID, message: str):
         self.check_rule(OnlyApprovedMaintenanceRuleCanBeCancelledRule(maintenance_rule=self))
         event = MaintenanceRuleCancelledEvent(
+            correlation_id=correlation_id,
             aggregate_id=self.id,
             aggregate_type=MaintenanceRule.__name__,
             event_type=MaintenanceRuleCancelledEvent.__name__,

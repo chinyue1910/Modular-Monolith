@@ -2,12 +2,11 @@ from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
 from src.modules.authentication.application import authentication_module
-from src.modules.shared.application.providers import CacheProvider
+from src.modules.shared.application.providers import CacheProvider, OtpProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException, NotFoundException
 
 from ...domain.repositories import UserRepository
-from ..providers import OtpProvider
 
 
 @dataclass

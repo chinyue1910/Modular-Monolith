@@ -54,6 +54,7 @@ async def assign_work_order(
                 raise ValueError("picture_id not found")
 
     work_order.assign(
+        correlation_id=command.id,
         assignee=command.assignee,
         expect_completed_at=command.expect_completed_at,
         remark=command.remark,

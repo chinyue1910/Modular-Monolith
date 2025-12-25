@@ -46,5 +46,7 @@ async def start_work_order(
             ):
                 raise ValueError("picture_id not found")
 
-    work_order.start(remark=command.remark, picture_ids=command.picture_ids)
+    work_order.start(
+        correlation_id=command.id, remark=command.remark, picture_ids=command.picture_ids
+    )
     await work_order_repository.persist(work_order)

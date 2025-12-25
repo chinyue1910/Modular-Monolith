@@ -38,7 +38,7 @@ async def upload_work_order_image(
         current_user_id=command.trigger_by_id,
     )
 
-    work_order.upload_image(image_id=command.image_id)
+    work_order.upload_image(correlation_id=command.id, image_id=command.image_id)
     storage_provider.upload_file(
         bucket="work_order",
         object_name=f"{command.work_order_id}/{command.image_id}",
