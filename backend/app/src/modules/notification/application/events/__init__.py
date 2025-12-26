@@ -1,3 +1,3 @@
-from .user_permission_changed import user_permission_changed
+from .notification_triggered import NotificationTriggeredEvent
 
-__all__ = ["user_permission_changed"]
+__all__ = ["NotificationTriggeredEvent"]

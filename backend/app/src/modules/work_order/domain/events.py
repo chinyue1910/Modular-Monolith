@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
+from typing import Literal
 
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
@@ -145,8 +146,3 @@ class WorkOrderCompletedEvent(DomainEvent):
 @dataclass(kw_only=True)
 class WorkOrderCancelledEvent(DomainEvent):
     message: str | None = field(default=None, metadata={"description": "備註"})
-
-
-@dataclass(kw_only=True)
-class PlantNotificationTriggeredEvent(DomainEvent):
-    notifyee_id: GenericUUID = field(metadata={"description": "被通知人ID"})

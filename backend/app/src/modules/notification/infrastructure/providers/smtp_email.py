@@ -30,11 +30,19 @@ class SMTPEmailProvider(EmailProvider):
         self,
         to: str,
         subject: str,
-        email_template: Literal["email_verification", "otp_verification"],
+        message: str | None = None,
+        template: str | None = None,
         **kwargs: object,
     ) -> None:
-        template = self._env.get_template(f"{email_template}.html")
-        html_content = template.render(**kwargs)
+        content_detail: MIMEText | None = None
+        if template:
+            content_detail = MIMEText(
+                self._env.get_template(f"{template}.html").render(**kwargs), "html"
+            )
+        if message:
+            content_detail = MIMEText(message, "plain")
+
+        assert content_detail, "template or message is required"
 
         with SMTP(self._host, self._port) as smtp:
             try:
@@ -45,7 +53,7 @@ class SMTPEmailProvider(EmailProvider):
                 content["subject"] = subject
                 content["from"] = self._user
                 content["to"] = to
-                content.attach(MIMEText(html_content, "html"))
+                content.attach(content_detail)
                 _ = smtp.send_message(content)
             except Exception as ex:
                 raise Exception(f"Failed to send email: {ex}") from ex

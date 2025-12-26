@@ -16,4 +16,5 @@ class RoleDeletedEvent(DomainEvent): ...
 
 
 @dataclass
-class UserPermissionChangedEvent(DomainEvent): ...
+class UserPermissionChangedEvent(DomainEvent):
+    message: str

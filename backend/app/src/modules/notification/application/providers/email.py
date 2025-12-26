@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from typing import Literal
 
 
 class EmailProvider(ABC):
@@ -8,7 +7,8 @@ class EmailProvider(ABC):
         self,
         to: str,
         subject: str,
-        email_template: Literal["email_verification", "otp_verification"],
+        message: str | None = None,
+        template: str | None = None,
         **kwargs: object,
     ) -> None:
         raise NotImplementedError()

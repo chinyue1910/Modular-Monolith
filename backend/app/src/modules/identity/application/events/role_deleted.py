@@ -48,6 +48,7 @@ async def role_deleted(
                             aggregate_id=descendant.id,
                             aggregate_type=descendant.__class__.__name__,
                             event_type=UserPermissionChangedEvent.__name__,
+                            message=f"角色 {event.aggregate_id} 已刪除",
                         )
                     )
 

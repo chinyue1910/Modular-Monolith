@@ -121,6 +121,18 @@ class MaintenanceRule(EventSourced):
         return created_event
 
     @property
+    def rejected_event(self) -> AuditLog | None:
+        rejected_event = next(
+            (
+                audit_log
+                for audit_log in self.audit_logs
+                if audit_log.event_type == MaintenanceRuleRejectedEvent.__name__
+            ),
+            None,
+        )
+        return rejected_event
+
+    @property
     def cancelled_event(self) -> AuditLog | None:
         cancelled_event = next(
             (

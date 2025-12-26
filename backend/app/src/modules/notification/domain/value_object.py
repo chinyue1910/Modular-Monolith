@@ -34,6 +34,7 @@ class NotifyType(IntEnum):
     ALARM = 1
     DOCUMENT = 2
     PERMISSION = 3
+    WORK_ORDER = 4
 
 
 class NotifyTypeMapper(StrEnum):
@@ -55,13 +56,19 @@ class PermissionMessage(NotifyMessage):
     type: NotifyType = NotifyType.PERMISSION
     message: str = "Your permissions have been updated. Please log out and log in again to refresh your session."
 
-    def __init__(self):
+    def __init__(self, message: str):
         super().__init__(type=NotifyType.PERMISSION)
-        object.__setattr__(
-            self,
-            "message",
-            "Your permissions have been updated. Please log out and log in again to refresh your session.",
-        )
+        object.__setattr__(self, "message", message)
+
+
+@dataclass(frozen=True)
+class WorkOrderMessage(NotifyMessage):
+    type: NotifyType = NotifyType.WORK_ORDER
+    message: str = "Work order has been updated."
+
+    def __init__(self, message: str):
+        super().__init__(type=NotifyType.WORK_ORDER)
+        object.__setattr__(self, "message", message)
 
 
 @dataclass(kw_only=True, frozen=True)
