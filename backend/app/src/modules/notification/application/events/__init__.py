@@ -1,3 +1,3 @@
-from .notification_triggered import NotificationTriggeredEvent
+from .plant_notification_triggered import PlantNotificationTriggeredEvent
 
-__all__ = ["NotificationTriggeredEvent"]
+__all__ = ["PlantNotificationTriggeredEvent"]

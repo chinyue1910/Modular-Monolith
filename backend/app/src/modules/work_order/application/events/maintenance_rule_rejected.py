@@ -36,7 +36,6 @@ async def maintenance_rule_rejected(
         for channel in channels:
             plant.notify(
                 correlation_id=event.correlation_id,
-                aggregate_root=maintenance_rule,
                 notifyee_id=notifyee,
                 notify_channel=channel,
                 notify_message=f"維運規則 {maintenance_rule.info.title} 已被 {maintenance_rule.rejected_event.trigger_name if maintenance_rule.rejected_event else '系統'} 駁回",

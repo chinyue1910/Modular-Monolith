@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import time
 from typing import Literal
 
-from src.modules.notification.application.events import NotificationTriggeredEvent
+from src.modules.notification.application.events import PlantNotificationTriggeredEvent
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -54,17 +54,16 @@ class Plant(AggregateRoot):
     def notify(
         self,
         correlation_id: GenericUUID,
-        aggregate_root: AggregateRoot,
         notifyee_id: GenericUUID,
         notify_channel: Literal["email", "line", "notify"],
         notify_message: str,
     ) -> None:
         self.register_event(
-            NotificationTriggeredEvent(
+            PlantNotificationTriggeredEvent(
                 correlation_id=correlation_id,
-                aggregate_id=aggregate_root.id,
-                aggregate_type=aggregate_root.__class__.__name__,
-                event_type=NotificationTriggeredEvent.__name__,
+                aggregate_id=self.id,
+                aggregate_type=self.__class__.__name__,
+                event_type=PlantNotificationTriggeredEvent.__name__,
                 notify_channel=notify_channel,
                 notifyee_id=notifyee_id,
                 notify_message=notify_message,

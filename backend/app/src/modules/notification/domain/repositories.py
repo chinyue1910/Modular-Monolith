@@ -8,6 +8,10 @@ from .entities import LineBot, User
 
 
 class LineBotRepository(GenericRepository[LineBot], ABC):
+    @abstractmethod
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[LineBot]:
+        raise NotImplementedError()
+
     @overload
     async def get_by_user_id(
         self, user_id: GenericUUID, page: None = None, size: None = None

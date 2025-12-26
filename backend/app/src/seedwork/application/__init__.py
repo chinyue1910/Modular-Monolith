@@ -61,33 +61,53 @@ class ApplicationModule:
     @overload
     def iterate_handlers(
         self, message: Command
-    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
+    ) -> Generator[tuple[Command, set[Callable[..., Awaitable[None]]]], None, None]: ...
 
     @overload
     def iterate_handlers(
         self, message: Query[TResult]
-    ) -> Generator[Callable[..., Awaitable[Any]], None, None]: ...
+    ) -> Generator[tuple[Query[TResult], set[Callable[..., Awaitable[Any]]]], None, None]: ...
 
     @overload
     def iterate_handlers(
         self, message: DomainEvent
-    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
+    ) -> Generator[tuple[DomainEvent, set[Callable[..., Awaitable[None]]]], None, None]: ...
+
+    @overload
+    def iterate_handlers(
+        self, message: str
+    ) -> Generator[
+        tuple[DomainEvent | Command, set[Callable[..., Awaitable[None]]]], None, None
+    ]: ...
 
     def iterate_handlers(
-        self, message: Command | Query[TResult] | DomainEvent
+        self, message: Command | Query[TResult] | DomainEvent | str
     ) -> Generator[
-        Callable[..., Awaitable[tuple[int, TResult]]]
-        | Callable[..., Awaitable[TResult]]
-        | Callable[..., Awaitable[None]],
+        tuple[Command, set[Callable[..., Awaitable[None]]]]
+        | tuple[Query[TResult], set[Callable[..., Awaitable[Any]]]]
+        | tuple[DomainEvent, set[Callable[..., Awaitable[None]]]]
+        | tuple[DomainEvent | Command, set[Callable[..., Awaitable[None]]]],
         None,
         None,
     ]:
         if isinstance(message, Command) and type(message) in self._command_handlers:
-            yield from self._command_handlers[type(message)]
-        elif isinstance(message, Query) and type(message) in self._query_handlers:
-            yield from self._query_handlers[type(message)]
-        elif isinstance(message, DomainEvent) and type(message) in self._domain_event_handlers:
-            yield from self._domain_event_handlers[type(message)]
+            yield (message, self._command_handlers[type(message)])
+
+        if isinstance(message, Query) and type(message) in self._query_handlers:
+            yield (message, self._query_handlers[type(message)])
+
+        if isinstance(message, DomainEvent) and type(message) in self._domain_event_handlers:
+            yield (message, self._domain_event_handlers[type(message)])
+
+        if isinstance(message, str):
+            mapping: dict[str, type[DomainEvent | Command]] = {
+                message.__name__: message
+                for message in (self._command_handlers | self._domain_event_handlers).keys()
+            }
+            yield (
+                mapping[message],
+                (self._domain_event_handlers | self._command_handlers)[mapping[message]],
+            )
 
         for sub_module in self._sub_modules:
             yield from sub_module.iterate_handlers(message)

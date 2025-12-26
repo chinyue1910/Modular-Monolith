@@ -1,9 +1,11 @@
 import inspect
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from contextlib import AsyncExitStack
 from types import UnionType
 from typing import Any, TypeVar, get_args, get_origin, overload, override
 
+from celery import Celery
 from fastapi import HTTPException, Request, status
 from fastapi.dependencies.models import Dependant
 from fastapi.dependencies.utils import get_dependant, solve_dependencies
@@ -29,9 +31,11 @@ class Application(ApplicationModule, EventBus):
         self,
         name: str,
         annotation_provider: AnnotationProvider,
+        celery_app: Celery,
     ):
         super().__init__(name=name)
         self._annotation_provider: AnnotationProvider = annotation_provider
+        self._celery_app: Celery = celery_app
         self._session: Session | None = None
         self._request: Request | None = None
 
@@ -279,8 +283,20 @@ class Application(ApplicationModule, EventBus):
             logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
+    @override
+    async def add_background_job(self, job: str, eta: datetime | None = None) -> None:
+        _ = self._celery_app.send_task("ddd_bridge_task", args=[job], eta=eta)
 
-def create_application(annotation_provider: AnnotationProvider) -> Application:
+    async def run_background_jobs(self, job: str) -> None:
+        try:
+            for handler in self.iterate_handlers(job):
+                _ = await self.call_event(handler, job)
+        except ApplicationException as ex:
+            logger.error(f"Publishing event {job} failed with error: {ex.detail}")
+            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+
+
+def create_application(annotation_provider: AnnotationProvider, celery_app: Celery) -> Application:
     from src.modules.authentication.application import authentication_module
     from src.modules.identity.application import identity_module
     from src.modules.iot_infra.application import iot_infra_module
@@ -288,7 +304,9 @@ def create_application(annotation_provider: AnnotationProvider) -> Application:
     from src.modules.time_of_use.application import time_of_use_module
     from src.modules.work_order.application import work_order_module
 
-    application = Application(name="Application", annotation_provider=annotation_provider)
+    application = Application(
+        name="Application", annotation_provider=annotation_provider, celery_app=celery_app
+    )
 
     application.include_module(authentication_module)
     application.include_module(identity_module)

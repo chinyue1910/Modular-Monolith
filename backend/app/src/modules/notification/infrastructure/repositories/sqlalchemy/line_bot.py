@@ -30,6 +30,12 @@ class SqlAlchemyLineBotRepository(
 ):
     orm_model: type[LineBotModel] = LineBotModel
 
+    @override
+    async def get_by_plant_id(self, plant_id: GenericUUID) -> list[LineBotEntity]:
+        stmt = select(LineBotModel).where(LineBotModel.plants.any(PlantModel.id == plant_id))
+        instance = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instance]
+
     @overload
     async def get_by_user_id(
         self, user_id: GenericUUID, page: None = None, size: None = None
