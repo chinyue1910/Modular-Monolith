@@ -9,6 +9,7 @@ def create_application(celery_app: Celery) -> Application:
     from src.modules.notification.application import notification_module
     from src.modules.time_of_use.application import time_of_use_module
     from src.modules.work_order.application import work_order_module
+    from src.modules.shared.application import shared_module
 
     application = Application(name="Application", celery_app=celery_app)
 
@@ -18,5 +19,6 @@ def create_application(celery_app: Celery) -> Application:
     application.include_module(time_of_use_module)
     application.include_module(notification_module)
     application.include_module(work_order_module)
+    application.include_module(shared_module)
 
     return application
