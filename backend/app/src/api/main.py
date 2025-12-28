@@ -11,7 +11,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from src.config.container import Container
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
-from src.modules.notification.dependencies import ConnectionProviderDep, NotifyProviderDep
+from src.modules.notification.infrastructure import ConnectionProviderDep, NotifyProviderDep
 from src.modules.notification.infrastructure.models import *  # noqa: F403
 from src.modules.time_of_use.infrastructure.models import *  # noqa: F403
 from src.modules.work_order.infrastructure.models import *  # noqa: F403

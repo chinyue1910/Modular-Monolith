@@ -12,9 +12,10 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import (
     User as UserEntity,
 )
+from ....domain.repositories import UserRepository
 
 
-class SqlAlchemyUserRepository(SqlAlchemyGenericRepository[UserEntity, UserModel]):
+class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
     orm_model: type[UserModel] = UserModel
 
     @override

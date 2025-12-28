@@ -23,9 +23,9 @@ from src.modules.notification.application.commands import (
     VerifyLineBotCommand,
 )
 from src.modules.notification.domain.value_object import Action
+from src.seedwork.infrastructure import Application
 
 from ..schemas.line_bot_setting import PostBackData
-from .application import Application
 
 
 class LineBotWebhookProcessor:

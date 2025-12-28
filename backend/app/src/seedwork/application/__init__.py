@@ -1,7 +1,7 @@
 from collections import defaultdict
 from collections.abc import Awaitable, Generator
-from typing import Any, Callable, TypeVar, overload
 from datetime import datetime
+from typing import Any, Callable, TypeVar, overload
 
 from ..domain.events import DomainEvent
 from ..domain.value_objects import GenericUUID
@@ -13,7 +13,7 @@ TInterface = TypeVar("TInterface")
 
 
 class ApplicationModule:
-    def __init__(self, name: str = "application"):
+    def __init__(self, name: str):
         self.name: str = name
         self._command_handlers: dict[
             type[Command],
@@ -68,79 +68,70 @@ class ApplicationModule:
 
         return decorator
 
-    @overload
-    def iterate_handlers(
-        self, message: Command, **kwargs: object
-    ) -> Generator[tuple[Command, Callable[..., Awaitable[None]]], None, None]: ...
+    def get_message(self, job: str, **kwargs: object) -> DomainEvent | Command:
+        mapping: dict[str, type[DomainEvent | Command]] = {
+            job.__name__: job
+            for job in (self._command_handlers | self._domain_event_handlers).keys()
+        }
+        cls = mapping[job]
+        instance: Command | DomainEvent
+        if isinstance(cls, type(Command)):
+            instance = cls(
+                id=GenericUUID(str(kwargs["id"])),
+                trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
+                **kwargs,
+            )
+            return instance
+
+        if isinstance(cls, type(DomainEvent)):
+            instance = cls(
+                id=GenericUUID(str(kwargs["id"])),
+                correlation_id=GenericUUID(str(kwargs["correlation_id"])),
+                aggregate_id=GenericUUID(str(kwargs["aggregate_id"])),
+                aggregate_type=str(kwargs["aggregate_type"]),
+                event_type=str(kwargs["event_type"]),
+                occurred_on=datetime.fromisoformat(str(kwargs["occurred_on"])),
+                version=int(str(kwargs["version"])),
+                trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
+                payload=kwargs["payload"],
+            )
+            return instance
+
+        for sub_module in self._sub_modules:
+            return sub_module.get_message(job, **kwargs)
+
+        raise ValueError(f"Message {job} not found")
 
     @overload
     def iterate_handlers(
-        self, message: Query[TResult], **kwargs: object
-    ) -> Generator[tuple[Query[TResult], Callable[..., Awaitable[Any]]], None, None]: ...
+        self, message: Command
+    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
 
     @overload
     def iterate_handlers(
-        self, message: DomainEvent, **kwargs: object
-    ) -> Generator[tuple[DomainEvent, Callable[..., Awaitable[None]]], None, None]: ...
+        self, message: Query[TResult]
+    ) -> Generator[Callable[..., Awaitable[Any]], None, None]: ...
 
     @overload
     def iterate_handlers(
-        self, message: str, **kwargs: object
-    ) -> Generator[tuple[DomainEvent | Command, Callable[..., Awaitable[None]]], None, None]: ...
+        self, message: DomainEvent
+    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
 
     def iterate_handlers(
-        self, message: Command | Query[TResult] | DomainEvent | str, **kwargs: object
+        self, message: Command | Query[TResult] | DomainEvent
     ) -> Generator[
-        tuple[Command, Callable[..., Awaitable[None]]]
-        | tuple[Query[TResult], Callable[..., Awaitable[Any]]]
-        | tuple[DomainEvent, Callable[..., Awaitable[None]]]
-        | tuple[DomainEvent | Command, Callable[..., Awaitable[None]]],
+        Callable[..., Awaitable[None]] | Callable[..., Awaitable[Any]],
         None,
         None,
     ]:
         if isinstance(message, Command) and type(message) in self._command_handlers:
-            for handler in self._command_handlers[type(message)]:
-                yield (message, handler)
+            yield from self._command_handlers[type(message)]
 
         if isinstance(message, Query) and type(message) in self._query_handlers:
-            for handler in self._query_handlers[type(message)]:
-                yield (message, handler)
+            yield from self._query_handlers[type(message)]
 
         if isinstance(message, DomainEvent) and type(message) in self._domain_event_handlers:
-            for handler in self._domain_event_handlers[type(message)]:
-                yield (message, handler)
-
-        if isinstance(message, str):
-            mapping: dict[str, type[DomainEvent | Command]] = {
-                message.__name__: message
-                for message in (self._command_handlers | self._domain_event_handlers).keys()
-            }
-            cls = mapping[message]
-            instance: Command | DomainEvent
-            if isinstance(cls, type(Command)):
-                instance = cls(
-                    id=GenericUUID(str(kwargs["id"])),
-                    trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
-                    **kwargs,
-                )
-
-                for handler in self._command_handlers[cls]:
-                    yield (instance, handler)
-
-            if isinstance(cls, type(DomainEvent)):
-                instance = cls(
-                    id=GenericUUID(str(kwargs["id"])),
-                    correlation_id=GenericUUID(str(kwargs["correlation_id"])),
-                    aggregate_id=GenericUUID(str(kwargs["aggregate_id"])),
-                    aggregate_type=str(kwargs["aggregate_type"]),
-                    event_type=str(kwargs["event_type"]),
-                    occurred_on=datetime.fromisoformat(str(kwargs["occurred_on"])),
-                    version=int(str(kwargs["version"])),
-                    trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
-                    payload=kwargs["payload"],
-                )
-                for handler in self._domain_event_handlers[cls]:
-                    yield (instance, handler)
+            yield from self._domain_event_handlers[type(message)]
 
         for sub_module in self._sub_modules:
             yield from sub_module.iterate_handlers(message)

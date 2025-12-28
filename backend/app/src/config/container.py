@@ -1,16 +1,11 @@
-from src.api.infrastructure import (
-    AnnotationProvider,
-    create_application,
-    Application,
-    create_celery_app,
-)
 from celery import Celery
+
+from src.api.infrastructure import create_application, create_celery_app
+from src.seedwork.infrastructure import Application
 
 
 class Container:
-    # modules annotation provider
-    annotation_provider: AnnotationProvider = AnnotationProvider()
     # celery application
     celery_app: Celery = create_celery_app()
     # Event Bus application
-    application: Application = create_application(annotation_provider, celery_app)
+    application: Application = create_application(celery_app=celery_app)

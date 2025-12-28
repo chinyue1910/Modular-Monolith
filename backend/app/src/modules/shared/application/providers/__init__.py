@@ -1,13 +1,6 @@
 from .cache import CacheProvider
-from .event_bus import EventBus
-from .storage import StorageProvider
-from .password import PasswordProvider
 from .otp import OtpProvider
+from .password import PasswordProvider
+from .storage import StorageProvider
 
-__all__ = [
-    "CacheProvider",
-    "EventBus",
-    "StorageProvider",
-    "PasswordProvider",
-    "OtpProvider",
-]
+__all__ = ["CacheProvider", "StorageProvider", "PasswordProvider", "OtpProvider"]

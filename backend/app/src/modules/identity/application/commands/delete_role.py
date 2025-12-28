@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 
 from src.modules.identity.application import identity_module
-from src.modules.shared.application.providers import EventBus
 from src.seedwork.application.commands import Command
+from src.seedwork.application.event_bus import EventBus
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.events import RoleDeletedEvent

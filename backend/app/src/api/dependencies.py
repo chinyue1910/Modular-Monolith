@@ -2,16 +2,17 @@ from ipaddress import IPv4Address
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordBearer
-from src.modules.authentication.application.queries import GetCurrentUserQuery, GetPermissionsQuery
+from sqlalchemy.orm import Session
 
-from src.modules.shared.dependencies import CacheProviderDep
+from src.modules.authentication.application.queries import GetCurrentUserQuery, GetPermissionsQuery
+from src.modules.shared.infrastructure import CacheProviderDep
 from src.seedwork.application.queries import PaginationQuery
 from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure import Application
 from src.seedwork.infrastructure.database import get_session
 
-from .infrastructure import Application, LineBotWebhookProcessor
+from .infrastructure import LineBotWebhookProcessor
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="authentication/login")
 
