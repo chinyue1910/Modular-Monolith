@@ -19,7 +19,7 @@ class DomainEvent:
     )
     version: int = field(default=0, metadata={"description": "事件版本"})
     trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
-    payload: dict[str, Any] = field(default_factory=dict, metadata={"description": "事件有效負載"})
+    payload: Any = field(default_factory=dict, metadata={"description": "事件有效負載"})
 
     def __post_init__(self):
         self.payload = {

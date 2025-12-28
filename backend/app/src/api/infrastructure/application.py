@@ -4,6 +4,7 @@ from datetime import datetime
 from contextlib import AsyncExitStack
 from types import UnionType
 from typing import Any, TypeVar, get_args, get_origin, overload, override
+from dataclasses import asdict
 
 from celery import Celery
 from fastapi import HTTPException, Request, status
@@ -244,7 +245,7 @@ class Application(ApplicationModule, EventBus):
 
     async def execute_command(self, command: Command) -> None:
         try:
-            for handler in self.iterate_handlers(command):
+            for _, handler in self.iterate_handlers(command):
                 _ = await self.call_command(handler, command)
                 break
         except ApplicationException as ex:
@@ -263,7 +264,7 @@ class Application(ApplicationModule, EventBus):
         self, query: Query[TResult], pagination: PaginationQuery | None = None
     ) -> TResult | tuple[int, TResult]:
         try:
-            for handler in self.iterate_handlers(query):
+            for _, handler in self.iterate_handlers(query):
                 return await self.call_query(handler, query, pagination)
         except ApplicationException as ex:
             logger.error(f"Executing query {query} failed with error: {ex.detail}")
@@ -277,20 +278,31 @@ class Application(ApplicationModule, EventBus):
     @override
     async def publish_event(self, domain_event: DomainEvent) -> None:
         try:
-            for handler in self.iterate_handlers(domain_event):
+            for _, handler in self.iterate_handlers(domain_event):
                 _ = await self.call_event(handler, domain_event)
         except ApplicationException as ex:
             logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
     @override
-    async def add_background_job(self, job: str, eta: datetime | None = None) -> None:
-        _ = self._celery_app.send_task("ddd_bridge_task", args=[job], eta=eta)
+    async def add_background_job(
+        self, job: DomainEvent | Command, eta: datetime | None = None
+    ) -> None:
+        _ = self._celery_app.send_task(
+            "ddd_bridge_task",
+            kwargs={"job": job.__class__.__name__, **asdict(job)},
+            eta=eta,
+        )
 
-    async def run_background_jobs(self, job: str) -> None:
+    async def run_background_jobs(self, job: str, **kwargs: object) -> None:
         try:
-            for handler in self.iterate_handlers(job):
-                _ = await self.call_event(handler, job)
+            for message, handler in self.iterate_handlers(job, **kwargs):
+                if isinstance(message, DomainEvent):
+                    _ = await self.call_event(handler, message)
+
+                if isinstance(message, Command):
+                    _ = await self.call_command(handler, message)
+                    break
         except ApplicationException as ex:
             logger.error(f"Publishing event {job} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)

@@ -13,7 +13,7 @@ def create_celery_app(application: Application) -> Celery:
     )
 
     @celery_app.task(name="ddd_bridge_task")
-    async def ddd_bridge_task(action: str):
-        await application.run_background_jobs(action)
+    async def ddd_bridge_task(job: str, **kwargs: object):
+        await application.run_background_jobs(job=job, **kwargs)
 
     return celery_app

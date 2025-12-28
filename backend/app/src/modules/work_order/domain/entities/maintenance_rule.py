@@ -437,9 +437,6 @@ class MaintenanceRule(EventSourced):
                 self._when_maintenance_rule_updated(
                     MaintenanceRuleUpdatedEvent(
                         **asdict(event.default_dict),
-                        event_type=event.event_type,
-                        version=event.version,
-                        occurred_on=event.occurred_on,
                         device_id=event.payload["device_id"],
                         title=event.payload["title"],
                         info=event.payload["info"],
