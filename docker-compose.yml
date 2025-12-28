@@ -24,6 +24,26 @@ services:
         max-size: "10m"
         max-file: 3
 
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      TZ: Asia/Taipei
+    working_dir: /code/app
+    ports:
+      - 45678:45678
+    volumes:
+      - ./backend/app:/code/app
+    tty: true
+    command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:45678 -m celery -A src.api.worker worker --loglevel=info"
+    depends_on:
+      - redis
+    logging:
+      options:
+        max-size: "10m"
+        max-file: 3
+
   rabbitmq:
     image: rabbitmq:management
     restart: always

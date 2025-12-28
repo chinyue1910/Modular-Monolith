@@ -323,7 +323,7 @@ class Application(ApplicationModule, EventBus):
     @override
     async def run_background_jobs(self, job: str, **kwargs: object) -> None:
         try:
-            message = self.get_message(job, **kwargs)
+            message = next(self.iterate_message(job, **kwargs))
             for handler in self.iterate_handlers(message):
                 if isinstance(message, DomainEvent):
                     _ = await self.call_event(handler, message)

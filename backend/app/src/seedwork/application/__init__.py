@@ -68,39 +68,39 @@ class ApplicationModule:
 
         return decorator
 
-    def get_message(self, job: str, **kwargs: object) -> DomainEvent | Command:
-        mapping: dict[str, type[DomainEvent | Command]] = {
+    def iterate_message(
+        self, message: str, **kwargs: object
+    ) -> Generator[DomainEvent | Command, None, None]:
+        handler_keys: dict[str, type[DomainEvent | Command]] = {
             job.__name__: job
             for job in (self._command_handlers | self._domain_event_handlers).keys()
         }
-        cls = mapping[job]
-        instance: Command | DomainEvent
-        if isinstance(cls, type(Command)):
-            instance = cls(
-                id=GenericUUID(str(kwargs["id"])),
-                trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
-                **kwargs,
-            )
-            return instance
+        for cls_name, cls in handler_keys.items():
+            if cls_name != message:
+                continue
 
-        if isinstance(cls, type(DomainEvent)):
-            instance = cls(
-                id=GenericUUID(str(kwargs["id"])),
-                correlation_id=GenericUUID(str(kwargs["correlation_id"])),
-                aggregate_id=GenericUUID(str(kwargs["aggregate_id"])),
-                aggregate_type=str(kwargs["aggregate_type"]),
-                event_type=str(kwargs["event_type"]),
-                occurred_on=datetime.fromisoformat(str(kwargs["occurred_on"])),
-                version=int(str(kwargs["version"])),
-                trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
-                payload=kwargs["payload"],
-            )
-            return instance
+            if isinstance(cls, type(Command)):
+                yield cls(
+                    id=GenericUUID(str(kwargs["id"])),
+                    trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
+                    **kwargs,
+                )
+
+            if isinstance(cls, type(DomainEvent)):
+                yield cls(
+                    id=GenericUUID(str(kwargs["id"])),
+                    correlation_id=GenericUUID(str(kwargs["correlation_id"])),
+                    aggregate_id=GenericUUID(str(kwargs["aggregate_id"])),
+                    aggregate_type=str(kwargs["aggregate_type"]),
+                    event_type=str(kwargs["event_type"]),
+                    occurred_on=datetime.fromisoformat(str(kwargs["occurred_on"])),
+                    version=int(str(kwargs["version"])),
+                    trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
+                    payload=kwargs["payload"],
+                )
 
         for sub_module in self._sub_modules:
-            return sub_module.get_message(job, **kwargs)
-
-        raise ValueError(f"Message {job} not found")
+            yield from sub_module.iterate_message(message, **kwargs)
 
     @overload
     def iterate_handlers(

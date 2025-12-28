@@ -18,6 +18,21 @@
                     "remoteRoot": "/code/app"
                 }
             ]
+        },
+        {
+            "name": "Python Debugger: Remote Attach (Worker)",
+            "type": "debugpy",
+            "request": "attach",
+            "connect": {
+                "host": "localhost",
+                "port": 45678
+            },
+            "pathMappings": [
+                {
+                    "localRoot": "${workspaceFolder}/backend/app",
+                    "remoteRoot": "/code/app"
+                }
+            ]
         }
     ]
 }
