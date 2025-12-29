@@ -45,6 +45,7 @@ class User(AggregateRoot):
                 aggregate_id=self.id,
                 aggregate_type=self.__class__.__name__,
                 event_type=UserPermissionChangedEvent.__name__,
+                message="使用者權限已變更",
             )
         )
 
@@ -74,6 +75,7 @@ class User(AggregateRoot):
                 aggregate_id=user.id,
                 aggregate_type=User.__name__,
                 event_type=UserCreatedEvent.__name__,
+                is_async=True,
             )
         )
         return user

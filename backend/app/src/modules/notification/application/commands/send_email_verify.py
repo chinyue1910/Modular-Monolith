@@ -36,7 +36,5 @@ async def send_email_verify(
     email_provider.send_email(
         to=current_user.email,
         subject="信箱驗證",
-        email_template="email_verification",
-        verify_code=verify_code,
-        end_time=(datetime.now() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S"),
+        message=f"你的信箱驗證碼為 {verify_code}，有效時間至 {(datetime.now() + timedelta(minutes=5)).strftime('%Y-%m-%d %H:%M:%S')}。",
     )

@@ -12,7 +12,7 @@ TResult = TypeVar("TResult")
 
 class EventBus(ABC):
     @abstractmethod
-    async def execute_command(self, command: Command) -> None:
+    async def execute_command(self, command: Command, eta: datetime | None = None) -> None:
         raise NotImplementedError()
 
     @overload
@@ -30,13 +30,7 @@ class EventBus(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def publish_event(self, domain_event: DomainEvent) -> None:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def add_background_job(
-        self, job: DomainEvent | Command, eta: datetime | None = None
-    ) -> None:
+    async def publish_event(self, domain_event: DomainEvent, eta: datetime | None = None) -> None:
         raise NotImplementedError()
 
     @abstractmethod

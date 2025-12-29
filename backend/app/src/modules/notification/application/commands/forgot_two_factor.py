@@ -36,7 +36,5 @@ async def forgot_two_factor(
     email_provider.send_email(
         to=current_user.email,
         subject="兩階段驗證",
-        email_template="otp_verification",
-        otp_code=otp_code,
-        end_time=(datetime.now() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S"),
+        message=f"你的登入驗證碼為 {otp_code}，有效時間至 {(datetime.now() + timedelta(minutes=5)).strftime('%Y-%m-%d %H:%M:%S')}。",
     )

@@ -1,10 +1,11 @@
 import inspect
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from types import UnionType
 from typing import Annotated, Any, TypeVar, get_args, get_origin, overload, override
+from uuid import UUID
 
 from celery import Celery
 from fastapi import Depends, HTTPException, Request, status
@@ -19,10 +20,23 @@ from ..application.exceptions import ApplicationException
 from ..application.queries import PaginationQuery, Query
 from ..domain.events import DomainEvent
 from ..domain.repositories import GenericRepository
+from ..domain.value_objects import GenericUUID
 from ..infrastructure.logging import logger
 from ..infrastructure.models import DomainEvent as DomainEventModel
 
 TResult = TypeVar("TResult")
+
+
+def _dict_factory(data: list[tuple[str, Any]]):
+    result: list[tuple[str, Any]] = []
+    for key, value in data:
+        if isinstance(value, (UUID, GenericUUID)):
+            result.append((key, value.hex))
+        elif is_dataclass(value) and not isinstance(value, type):
+            result.append((key, asdict(value, dict_factory=_dict_factory)))
+        else:
+            result.append((key, value))
+    return dict(result)
 
 
 class Application(ApplicationModule, EventBus):
@@ -94,9 +108,6 @@ class Application(ApplicationModule, EventBus):
             raise HTTPException(
                 detail="Request is not set", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-
-        if self._session:
-            message.trigger_by_id = self._session.info.get("user_id", None)
 
         async with AsyncExitStack() as stack:
             solved_result = await solve_dependencies(
@@ -252,12 +263,21 @@ class Application(ApplicationModule, EventBus):
         return result
 
     @override
-    async def execute_command(self, command: Command, eta: datetime | None = None) -> None:
-        if eta is not None:
+    async def execute_command(
+        self, command: Command, eta: datetime | None = None, countdown: int | None = None
+    ) -> None:
+        if self._session:
+            command.trigger_by_id = self._session.info.get("user_id", None)
+
+        if eta is not None or countdown is not None:
             _ = self._celery_app.send_task(
                 "ddd_bridge_task",
-                kwargs={"job": command.__class__.__name__, **asdict(command)},
+                kwargs={
+                    "job": command.__class__.__name__,
+                    **asdict(command, dict_factory=_dict_factory),
+                },
                 eta=eta,
+                countdown=countdown,
             )
             return
 
@@ -281,6 +301,9 @@ class Application(ApplicationModule, EventBus):
     async def execute_query(
         self, query: Query[TResult], pagination: PaginationQuery | None = None
     ) -> TResult | tuple[int, TResult]:
+        if self._session:
+            query.trigger_by_id = self._session.info.get("user_id", None)
+
         try:
             for handler in self.iterate_handlers(query):
                 return await self.call_query(handler, query, pagination)
@@ -294,12 +317,21 @@ class Application(ApplicationModule, EventBus):
         )
 
     @override
-    async def publish_event(self, domain_event: DomainEvent, eta: datetime | None = None) -> None:
-        if eta is not None:
+    async def publish_event(
+        self, domain_event: DomainEvent, eta: datetime | None = None, countdown: int | None = None
+    ) -> None:
+        if self._session:
+            domain_event.trigger_by_id = self._session.info.get("user_id", None)
+
+        if eta is not None or countdown is not None:
             _ = self._celery_app.send_task(
                 "ddd_bridge_task",
-                kwargs={"job": domain_event.__class__.__name__, **asdict(domain_event)},
+                kwargs={
+                    "job": domain_event.__class__.__name__,
+                    **asdict(domain_event, dict_factory=_dict_factory),
+                },
                 eta=eta,
+                countdown=countdown,
             )
             return
 
@@ -309,16 +341,6 @@ class Application(ApplicationModule, EventBus):
         except ApplicationException as ex:
             logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
-
-    @override
-    async def add_background_job(
-        self, job: DomainEvent | Command, eta: datetime | None = None
-    ) -> None:
-        _ = self._celery_app.send_task(
-            "ddd_bridge_task",
-            kwargs={"job": job.__class__.__name__, **asdict(job)},
-            eta=eta,
-        )
 
     @override
     async def run_background_jobs(self, job: str, **kwargs: object) -> None:

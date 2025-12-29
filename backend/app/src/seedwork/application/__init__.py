@@ -1,7 +1,7 @@
 from collections import defaultdict
 from collections.abc import Awaitable, Generator
 from datetime import datetime
-from typing import Any, Callable, TypeVar, overload
+from typing import Any, Callable, TypeVar, cast, overload
 
 from ..domain.events import DomainEvent
 from ..domain.value_objects import GenericUUID
@@ -75,28 +75,55 @@ class ApplicationModule:
             job.__name__: job
             for job in (self._command_handlers | self._domain_event_handlers).keys()
         }
+
         for cls_name, cls in handler_keys.items():
             if cls_name != message:
                 continue
 
             if isinstance(cls, type(Command)):
                 yield cls(
-                    id=GenericUUID(str(kwargs["id"])),
-                    trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
-                    **kwargs,
+                    id=GenericUUID(cast(str, kwargs["id"])),
+                    trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
+                    if kwargs["trigger_by_id"]
+                    else None,
+                    **{
+                        key: value
+                        for key, value in kwargs.items()
+                        if key not in ["id", "trigger_by_id"]
+                    },
                 )
 
             if isinstance(cls, type(DomainEvent)):
                 yield cls(
-                    id=GenericUUID(str(kwargs["id"])),
-                    correlation_id=GenericUUID(str(kwargs["correlation_id"])),
-                    aggregate_id=GenericUUID(str(kwargs["aggregate_id"])),
-                    aggregate_type=str(kwargs["aggregate_type"]),
-                    event_type=str(kwargs["event_type"]),
-                    occurred_on=datetime.fromisoformat(str(kwargs["occurred_on"])),
-                    version=int(str(kwargs["version"])),
-                    trigger_by_id=GenericUUID(str(kwargs["trigger_by_id"])),
-                    payload=kwargs["payload"],
+                    id=GenericUUID(cast(str, kwargs["id"])),
+                    correlation_id=GenericUUID(cast(str, kwargs["correlation_id"])),
+                    aggregate_id=GenericUUID(cast(str, kwargs["aggregate_id"])),
+                    aggregate_type=cast(str, kwargs["aggregate_type"]),
+                    event_type=cast(str, kwargs["event_type"]),
+                    occurred_on=cast(datetime, kwargs["occurred_on"]),
+                    version=cast(int, kwargs["version"]),
+                    trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
+                    if kwargs["trigger_by_id"]
+                    else None,
+                    is_async=cast(bool, kwargs["is_async"]),
+                    payload=cast(dict[str, Any], kwargs["payload"]),
+                    **{
+                        key: value
+                        for key, value in kwargs.items()
+                        if key
+                        not in [
+                            "id",
+                            "correlation_id",
+                            "aggregate_id",
+                            "aggregate_type",
+                            "event_type",
+                            "occurred_on",
+                            "version",
+                            "trigger_by_id",
+                            "payload",
+                            "is_async",
+                        ]
+                    },
                 )
 
         for sub_module in self._sub_modules:
