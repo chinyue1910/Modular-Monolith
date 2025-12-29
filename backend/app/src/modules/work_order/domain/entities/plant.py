@@ -67,6 +67,5 @@ class Plant(AggregateRoot):
                 notify_channel=notify_channel,
                 notifyee_id=notifyee_id,
                 notify_message=notify_message,
-                is_async=True,
             )
         )

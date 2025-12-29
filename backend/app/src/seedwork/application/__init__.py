@@ -105,7 +105,6 @@ class ApplicationModule:
                     trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
                     if kwargs["trigger_by_id"]
                     else None,
-                    is_async=cast(bool, kwargs["is_async"]),
                     payload=cast(dict[str, Any], kwargs["payload"]),
                     **{
                         key: value
@@ -121,7 +120,6 @@ class ApplicationModule:
                             "version",
                             "trigger_by_id",
                             "payload",
-                            "is_async",
                         ]
                     },
                 )
