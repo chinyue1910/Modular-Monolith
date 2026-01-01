@@ -73,6 +73,7 @@ async def update_plant_notification(
     plant = await access_policy_service.can_access_plant(
         plant_id=command.plant_id, current_user_id=command.trigger_by_id
     )
+
     plant.update_notification(
         channels=command.channels,
         reject_notify=command.reject_notify,

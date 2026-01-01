@@ -23,20 +23,12 @@ async def maintenance_rule_rejected(
     if not plant.notification.reject_notify:
         return
 
-    channels: list[Literal["email", "line", "notify"]] = ["notify"]
-    if plant.notification.channels:
-        channels.extend(plant.notification.channels)
-
     notifyees = {
         audit_log.trigger_by_id
         for audit_log in maintenance_rule.audit_logs
         if audit_log.trigger_by_id is not None
     }
-    for notifyee in notifyees:
-        for channel in channels:
-            plant.notify(
-                correlation_id=event.correlation_id,
-                notifyee_id=notifyee,
-                notify_channel=channel,
-                notify_message=f"維運規則 {maintenance_rule.info.title} 已被 {maintenance_rule.rejected_event.trigger_name if maintenance_rule.rejected_event else '系統'} 駁回",
-            )
+    plant.notify(
+        notifyee_ids=list(notifyees),
+        notify_message=f"維運規則 {maintenance_rule.info.title} 已被 {maintenance_rule.rejected_event.trigger_name if maintenance_rule.rejected_event else '系統'} 駁回",
+    )

@@ -4,9 +4,8 @@ from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.services import AccessPolicyService
-from ..assemblers import WorkOrderAssembler
+from ..assemblers import WorkOrderAssembler, InstantCacheAssembler
 from ..dtos import WorkOrderDto
-from ..services import InstantCacheService
 
 
 @dataclass(kw_only=True)
@@ -19,14 +18,15 @@ async def get_work_order(
     query: GetWorkOrderQuery,
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
-    instant_cache_service: InstantCacheService,
+    instant_cache_assembler: InstantCacheAssembler,
 ) -> WorkOrderDto:
     assert query.trigger_by_id is not None
-    if await instant_cache_service.is_cached(query.work_order_id, query.trigger_by_id):
-        return await instant_cache_service.can_access_work_order_cached(
+    try:
+        instant_cache = await access_policy_service.can_access_instant_cache(
             query.work_order_id, query.trigger_by_id
         )
-    else:
+        return await instant_cache_assembler.to_dto(instant_cache)
+    except Exception:
         work_order = await access_policy_service.can_access_work_order(
             work_order_id=query.work_order_id, current_user_id=query.trigger_by_id
         )

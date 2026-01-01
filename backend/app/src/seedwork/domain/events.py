@@ -10,7 +10,7 @@ class DomainEvent:
     id: GenericUUID = field(
         default_factory=GenericUUID.next_id, metadata={"description": "事件 ID"}
     )
-    correlation_id: GenericUUID = field(metadata={"description": "執行 ID"})
+    correlation_id: GenericUUID | None = field(default=None, metadata={"description": "執行 ID"})
     aggregate_id: GenericUUID = field(metadata={"description": "聚合根 ID"})
     aggregate_type: str = field(metadata={"description": "聚合根類型"})
     event_type: str = field(metadata={"description": "事件類型"})
@@ -20,6 +20,7 @@ class DomainEvent:
     version: int = field(default=0, metadata={"description": "事件版本"})
     trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
     payload: Any = field(default_factory=dict, metadata={"description": "事件有效負載"})
+    eta: datetime | None = field(default=None, metadata={"description": "事件觸發時間"})
 
     def __post_init__(self):
         self.payload = {

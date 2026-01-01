@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from src.modules.notification.application import notification_module
@@ -11,7 +11,8 @@ from ..providers import EmailProvider
 
 
 @dataclass
-class SendEmailVerifyCommand(Command): ...
+class SendEmailVerifyCommand(Command):
+    eta: datetime | None = field(default=datetime.now() + timedelta(minutes=5))
 
 
 @notification_module.add_command_handler(SendEmailVerifyCommand)

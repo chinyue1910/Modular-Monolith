@@ -32,7 +32,6 @@ async def update_role(
     command: UpdateRoleCommand,
     role_repository: RoleRepository,
     access_policy_service: AccessPolicyService,
-    event_bus: EventBus,
 ):
     assert command.trigger_by_id is not None
 
@@ -71,11 +70,3 @@ async def update_role(
     role.assign_scope(command.permissions, command.plant_ids, command.scada_ids)
 
     await role_repository.persist(role)
-    await event_bus.publish_event(
-        RoleUpdatedEvent(
-            correlation_id=command.id,
-            aggregate_id=role.id,
-            aggregate_type=role.__class__.__name__,
-            event_type=RoleUpdatedEvent.__name__,
-        )
-    )

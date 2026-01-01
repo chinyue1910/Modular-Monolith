@@ -21,20 +21,12 @@ async def work_order_cancelled(
     if not plant.notification.reject_notify:
         return
 
-    channels: list[Literal["email", "line", "notify"]] = ["notify"]
-    if plant.notification.channels:
-        channels.extend(plant.notification.channels)
-
     notifyees = {
         audit_log.trigger_by_id
         for audit_log in work_order.audit_logs
         if audit_log.trigger_by_id is not None
     }
-    for notifyee in notifyees:
-        for channel in channels:
-            plant.notify(
-                correlation_id=event.correlation_id,
-                notifyee_id=notifyee,
-                notify_channel=channel,
-                notify_message=f"工單 {work_order.info.info} 已被 {work_order.cancelled_event.trigger_name if work_order.cancelled_event else '系統'} 關閉",
-            )
+    plant.notify(
+        notifyee_ids=list(notifyees),
+        notify_message=f"工單 {work_order.info.info} 已被 {work_order.cancelled_event.trigger_name if work_order.cancelled_event else '系統'} 關閉",
+    )

@@ -8,7 +8,6 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import WorkOrderRepository
 from ...domain.services import AccessPolicyService
-from ..services import InstantCacheService
 
 
 @dataclass(kw_only=True)
@@ -28,33 +27,24 @@ class AssignWorkOrderCommand(Command):
 async def assign_work_order(
     command: AssignWorkOrderCommand,
     work_order_repository: WorkOrderRepository,
-    instant_cache_service: InstantCacheService,
     access_policy_service: AccessPolicyService,
     storage_provider: StorageProvider,
 ) -> None:
     assert command.trigger_by_id is not None
-    if await instant_cache_service.is_cached(
-        work_order_id=command.work_order_id, current_user_id=command.trigger_by_id
-    ):
-        work_order = await instant_cache_service.materialized(
-            command.work_order_id, command.trigger_by_id
-        )
-        command.work_order_id = work_order.id
-
     work_order = await access_policy_service.can_access_work_order(
         work_order_id=command.work_order_id,
         current_user_id=command.trigger_by_id,
+        materialized=True,
     )
 
     if command.picture_ids:
         for picture_id in command.picture_ids:
             if not storage_provider.check_file_exists(
-                bucket="work_order", file_path=f"{command.work_order_id}/{picture_id}"
+                bucket="work_order", file_path=f"{work_order.id}/{picture_id}"
             ):
                 raise ValueError("picture_id not found")
 
     work_order.assign(
-        correlation_id=command.id,
         assignee=command.assignee,
         expect_completed_at=command.expect_completed_at,
         remark=command.remark,

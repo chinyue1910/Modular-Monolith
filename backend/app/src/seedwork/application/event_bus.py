@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
-from datetime import datetime
 from typing import TypeVar, overload
 
 from .commands import Command
 from ..domain.events import DomainEvent
+from ..domain.value_objects import GenericUUID
 from .queries import Query, PaginationQuery
 
 
@@ -12,7 +12,7 @@ TResult = TypeVar("TResult")
 
 class EventBus(ABC):
     @abstractmethod
-    async def execute_command(self, command: Command, eta: datetime | None = None) -> None:
+    async def execute_command(self, command: Command) -> None:
         raise NotImplementedError()
 
     @overload
@@ -30,7 +30,7 @@ class EventBus(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def publish_event(self, domain_event: DomainEvent, eta: datetime | None = None) -> None:
+    async def publish_event(self, domain_event: DomainEvent, correlation_id: GenericUUID) -> None:
         raise NotImplementedError()
 
     @abstractmethod

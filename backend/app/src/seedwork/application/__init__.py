@@ -86,10 +86,11 @@ class ApplicationModule:
                     trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
                     if kwargs["trigger_by_id"]
                     else None,
+                    eta=cast(datetime, kwargs["eta"]) if kwargs["eta"] else None,
                     **{
                         key: value
                         for key, value in kwargs.items()
-                        if key not in ["id", "trigger_by_id"]
+                        if key not in ["id", "trigger_by_id", "eta"]
                     },
                 )
 
@@ -105,6 +106,7 @@ class ApplicationModule:
                     trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
                     if kwargs["trigger_by_id"]
                     else None,
+                    eta=cast(datetime, kwargs["eta"]) if kwargs["eta"] else None,
                     payload=cast(dict[str, Any], kwargs["payload"]),
                     **{
                         key: value
@@ -119,6 +121,7 @@ class ApplicationModule:
                             "occurred_on",
                             "version",
                             "trigger_by_id",
+                            "eta",
                             "payload",
                         ]
                     },

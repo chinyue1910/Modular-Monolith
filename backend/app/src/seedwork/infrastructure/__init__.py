@@ -2,7 +2,6 @@ import inspect
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 from dataclasses import asdict, is_dataclass
-from datetime import datetime
 from types import UnionType
 from typing import Annotated, Any, TypeVar, get_args, get_origin, overload, override
 from uuid import UUID
@@ -204,32 +203,49 @@ class Application(ApplicationModule, EventBus):
 
         result = await handler(**parameters)
 
-        for repository_dependency in repository_dependencies:
-            for domain_event in await repository_dependency.collect_events():
-                self._session.add(
-                    DomainEventModel(
-                        id=domain_event.id,
-                        correlation_id=domain_event.correlation_id,
-                        aggregate_id=domain_event.aggregate_id,
-                        aggregate_type=domain_event.aggregate_type,
-                        event_type=domain_event.event_type,
-                        occurred_on=domain_event.occurred_on,
-                        version=domain_event.version,
-                        payload=domain_event.payload,
-                    )
+        domain_events = [
+            domain_event
+            for repository_dependency in repository_dependencies
+            for domain_event in await repository_dependency.collect_events()
+        ]
+
+        self._session.add_all(
+            [
+                DomainEventModel(
+                    id=domain_event.id,
+                    correlation_id=message.id,
+                    aggregate_id=domain_event.aggregate_id,
+                    aggregate_type=domain_event.aggregate_type,
+                    event_type=domain_event.event_type,
+                    occurred_on=domain_event.occurred_on,
+                    version=domain_event.version,
+                    payload=domain_event.payload,
                 )
-                await self.publish_event(domain_event)
+                for domain_event in domain_events
+            ]
+        )
 
         self._session.commit()
+
+        for domain_event in domain_events:
+            await self.publish_event(domain_event, message.id)
 
         return result
 
     async def call_event(
-        self, handler: Callable[..., Awaitable[None]], message: DomainEvent
+        self,
+        handler: Callable[..., Awaitable[None]],
+        message: DomainEvent,
     ) -> None:
         if self._session is None:
             raise HTTPException(
                 detail="Database session is not set in application.",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        if message.correlation_id is None:
+            raise HTTPException(
+                detail="Correlation ID is not set in event.",
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
@@ -243,41 +259,49 @@ class Application(ApplicationModule, EventBus):
 
         result = await handler(**parameters)
 
-        for repository_dependency in repository_dependencies:
-            for domain_event in await repository_dependency.collect_events():
-                self._session.add(
-                    DomainEventModel(
-                        id=domain_event.id,
-                        aggregate_id=domain_event.aggregate_id,
-                        aggregate_type=domain_event.aggregate_type,
-                        event_type=domain_event.event_type,
-                        occurred_on=domain_event.occurred_on,
-                        version=domain_event.version,
-                        payload=domain_event.payload,
-                    )
+        domain_events = [
+            domain_event
+            for repository_dependency in repository_dependencies
+            for domain_event in await repository_dependency.collect_events()
+        ]
+
+        self._session.add_all(
+            [
+                DomainEventModel(
+                    id=domain_event.id,
+                    correlation_id=message.correlation_id,
+                    aggregate_id=domain_event.aggregate_id,
+                    aggregate_type=domain_event.aggregate_type,
+                    event_type=domain_event.event_type,
+                    occurred_on=domain_event.occurred_on,
+                    version=domain_event.version,
+                    payload=domain_event.payload,
                 )
-                await self.publish_event(domain_event)
+                for domain_event in domain_events
+            ]
+        )
 
         self._session.commit()
+
+        for domain_event in domain_events:
+            await self.publish_event(domain_event, message.correlation_id)
 
         return result
 
     @override
-    async def execute_command(
-        self, command: Command, eta: datetime | None = None, countdown: int | None = None
-    ) -> None:
+    async def execute_command(self, command: Command) -> None:
         if self._session:
             command.trigger_by_id = self._session.info.get("user_id", None)
 
-        if eta is not None or countdown is not None:
+        if command.eta is not None:
             _ = self._celery_app.send_task(
-                "ddd_bridge_task",
+                name="ddd_bridge_task",
+                task_id=command.id.hex,
                 kwargs={
                     "job": command.__class__.__name__,
                     **asdict(command, dict_factory=_dict_factory),
                 },
-                eta=eta,
-                countdown=countdown,
+                eta=command.eta,
             )
             return
 
@@ -317,21 +341,21 @@ class Application(ApplicationModule, EventBus):
         )
 
     @override
-    async def publish_event(
-        self, domain_event: DomainEvent, eta: datetime | None = None, countdown: int | None = None
-    ) -> None:
+    async def publish_event(self, domain_event: DomainEvent, correlation_id: GenericUUID) -> None:
         if self._session:
             domain_event.trigger_by_id = self._session.info.get("user_id", None)
 
-        if eta is not None or countdown is not None:
+        domain_event.correlation_id = correlation_id
+
+        if domain_event.eta is not None:
             _ = self._celery_app.send_task(
-                "ddd_bridge_task",
+                name="ddd_bridge_task",
+                task_id=domain_event.id.hex,
                 kwargs={
                     "job": domain_event.__class__.__name__,
                     **asdict(domain_event, dict_factory=_dict_factory),
                 },
-                eta=eta,
-                countdown=countdown,
+                eta=domain_event.eta,
             )
             return
 

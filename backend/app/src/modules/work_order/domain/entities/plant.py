@@ -2,10 +2,10 @@ from dataclasses import dataclass, field
 from datetime import time
 from typing import Literal
 
-from src.modules.notification.application.events import PlantNotificationTriggeredEvent
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ..events import PlantNotificationTriggeredEvent, PlantNotificationUpdatedEvent
 from ..value_objects import NotificationConfig
 from .device import Device
 from .notification import Notification
@@ -33,7 +33,7 @@ class Plant(AggregateRoot):
         overdue_notify_at: time | None,
         cancel_notify: bool,
     ) -> None:
-        self.notification = Notification(
+        notification = Notification(
             channels=channels,
             reject_notify=reject_notify,
             dispatch_notify=NotificationConfig(
@@ -50,22 +50,34 @@ class Plant(AggregateRoot):
             else None,
             cancel_notify=cancel_notify,
         )
+        if self.notification.dispatch_notify != notification.dispatch_notify:
+            self.register_event(
+                PlantNotificationUpdatedEvent(
+                    aggregate_id=self.id,
+                    aggregate_type=self.__class__.__name__,
+                    event_type=PlantNotificationUpdatedEvent.__name__,
+                )
+            )
+        self.notification = notification
 
     def notify(
         self,
-        correlation_id: GenericUUID,
-        notifyee_id: GenericUUID,
-        notify_channel: Literal["email", "line", "notify"],
+        notifyee_ids: list[GenericUUID],
         notify_message: str,
     ) -> None:
-        self.register_event(
-            PlantNotificationTriggeredEvent(
-                correlation_id=correlation_id,
-                aggregate_id=self.id,
-                aggregate_type=self.__class__.__name__,
-                event_type=PlantNotificationTriggeredEvent.__name__,
-                notify_channel=notify_channel,
-                notifyee_id=notifyee_id,
-                notify_message=notify_message,
-            )
-        )
+        channels: list[Literal["email", "line", "notify"]] = ["notify"]
+        if self.notification.channels:
+            channels.extend(self.notification.channels)
+
+        for notifyee_id in notifyee_ids:
+            for notify_channel in channels:
+                self.register_event(
+                    PlantNotificationTriggeredEvent(
+                        aggregate_id=self.id,
+                        aggregate_type=self.__class__.__name__,
+                        event_type=PlantNotificationTriggeredEvent.__name__,
+                        notifyee_id=notifyee_id,
+                        notify_channel=notify_channel,
+                        notify_message=notify_message,
+                    )
+                )

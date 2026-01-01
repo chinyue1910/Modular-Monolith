@@ -101,7 +101,9 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
     @override
     async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
-        stmt = select(DomainEventModel).where(DomainEventModel.aggregate_id == entity_id)
+        stmt = select(DomainEventModel).where(
+            DomainEventModel.aggregate_id == entity_id, DomainEventModel.version > 0
+        )
         instances = self._session.scalars(stmt).all()
         return [
             DomainEvent(

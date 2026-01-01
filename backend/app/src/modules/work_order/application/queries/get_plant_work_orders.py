@@ -6,12 +6,11 @@ from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import WorkOrderRepository
+from ...domain.repositories import WorkOrderRepository, InstantCacheRepository
 from ...domain.services import AccessPolicyService
 from ...domain.value_objects import WorkOrderStatus, WorkOrderType
-from ..assemblers import WorkOrderAssembler
+from ..assemblers import WorkOrderAssembler, InstantCacheAssembler
 from ..dtos import WorkOrderDto
-from ..services import InstantCacheService
 
 
 @dataclass(kw_only=True)
@@ -69,7 +68,8 @@ async def get_plant_work_orders(
     work_order_repository: WorkOrderRepository,
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
-    instant_cache_service: InstantCacheService,
+    instant_cache_repository: InstantCacheRepository,
+    instant_cache_assembler: InstantCacheAssembler,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     assert query.trigger_by_id is not None
     if query.plant_id:
@@ -77,16 +77,8 @@ async def get_plant_work_orders(
             plant_id=query.plant_id, current_user_id=query.trigger_by_id
         )
 
-    cache_status: list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]] | None = None
-
-    if query.status is not None:
-        cache_status = cast(
-            list[Literal[WorkOrderStatus.scheduled, WorkOrderStatus.pending]],
-            list(set(query.status) & {WorkOrderStatus.scheduled, WorkOrderStatus.pending}),
-        )
-
     if pagination is None:
-        instant_work_orders = (
+        work_orders = (
             await work_order_repository.get_by_plant_id(
                 plant_id=query.plant_id,
                 work_order_type=query.work_order_type,
@@ -115,25 +107,23 @@ async def get_plant_work_orders(
             and query.date_filter_type == "expect_completed_at"
             or query.is_completed is not None
         ):
-            return [
-                await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders
-            ]
+            return [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
 
-        cache_work_orders = (
-            await instant_cache_service.get_by_plant_id(
+        instant_caches = (
+            await instant_cache_repository.get_by_plant_id(
                 plant_id=query.plant_id,
                 work_order_type=query.work_order_type,
-                status=cache_status,
+                status=query.status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
                 search=query.search,
             )
             if query.plant_id
-            else await instant_cache_service.get_by_user_id(
+            else await instant_cache_repository.get_by_user_id(
                 user_id=query.trigger_by_id,
                 work_order_type=query.work_order_type,
-                status=cache_status,
+                status=query.status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
@@ -141,11 +131,11 @@ async def get_plant_work_orders(
             )
         )
 
-        return [
-            await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders
-        ] + cache_work_orders
+        return [await work_order_assembler.to_dto(work_order) for work_order in work_orders] + [
+            await instant_cache_assembler.to_dto(instant_cache) for instant_cache in instant_caches
+        ]
 
-    total, instant_work_orders = (
+    total, work_orders = (
         await work_order_repository.get_by_plant_id(
             plant_id=query.plant_id,
             work_order_type=query.work_order_type,
@@ -159,7 +149,7 @@ async def get_plant_work_orders(
         )
         if query.plant_id
         else await work_order_repository.get_by_user_id(
-            user_id=current_user.id,
+            user_id=query.trigger_by_id,
             work_order_type=query.work_order_type,
             status=query.status,
             date_filter_type=query.date_filter_type,
@@ -178,15 +168,15 @@ async def get_plant_work_orders(
     ):
         return (
             total,
-            [await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders],
+            [await work_order_assembler.to_dto(work_order) for work_order in work_orders],
         )
 
     if total == 0:
-        cache_total, cache_work_orders = (
-            await instant_cache_service.get_by_plant_id(
+        instant_cache_total, instant_caches = (
+            await instant_cache_repository.get_by_plant_id(
                 plant_id=query.plant_id,
                 work_order_type=query.work_order_type,
-                status=cache_status,
+                status=query.status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
@@ -195,10 +185,10 @@ async def get_plant_work_orders(
                 size=pagination.size,
             )
             if query.plant_id
-            else await instant_cache_service.get_by_user_id(
-                user_id=current_user.id,
+            else await instant_cache_repository.get_by_user_id(
+                user_id=query.trigger_by_id,
                 work_order_type=query.work_order_type,
-                status=cache_status,
+                status=query.status,
                 date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
@@ -208,21 +198,23 @@ async def get_plant_work_orders(
             )
         )
 
-        return cache_total, cache_work_orders
+        return instant_cache_total, [
+            await instant_cache_assembler.to_dto(instant_cache) for instant_cache in instant_caches
+        ]
 
-    cache_work_orders = (
-        await instant_cache_service.get_by_plant_id(
+    instant_caches = (
+        await instant_cache_repository.get_by_plant_id(
             plant_id=query.plant_id,
-            status=cache_status,
+            status=query.status,
             date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             search=query.search,
         )
         if query.plant_id
-        else await instant_cache_service.get_by_user_id(
-            user_id=current_user.id,
-            status=cache_status,
+        else await instant_cache_repository.get_by_user_id(
+            user_id=query.trigger_by_id,
+            status=query.status,
             date_filter_type=query.date_filter_type,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
@@ -230,15 +222,18 @@ async def get_plant_work_orders(
         )
     )
 
-    # cache_work_orders 補足該分頁不足的數量
+    # instant_caches 補足該分頁不足的數量
     return (
-        total + len(cache_work_orders),
-        [await work_order_assembler.to_dto(work_order) for work_order in instant_work_orders]
-        + cache_work_orders[
-            max(0, (pagination.size - 1) * pagination.page - total) : max(
-                0, (pagination.size - 1) * pagination.page - total
-            )
-            + pagination.size
-            - len(instant_work_orders)
+        total + len(instant_caches),
+        [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
+        + [
+            await instant_cache_assembler.to_dto(instant_cache)
+            for instant_cache in instant_caches[
+                max(0, (pagination.size - 1) * pagination.page - total) : max(
+                    0, (pagination.size - 1) * pagination.page - total
+                )
+                + pagination.size
+                - len(work_orders)
+            ]
         ],
     )

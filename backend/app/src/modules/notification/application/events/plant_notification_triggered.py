@@ -1,20 +1,9 @@
-from dataclasses import dataclass, field
-from typing import Literal
-
 from src.modules.notification.application import notification_module
-from src.seedwork.domain.events import DomainEvent
-from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.work_order.domain.events import PlantNotificationTriggeredEvent
 
 from ...application.providers import EmailProvider, NotifyProvider, LineBotAPIProvider
 from ...domain.repositories import UserRepository, LineBotRepository
 from ...domain.value_object import WorkOrderMessage
-
-
-@dataclass(kw_only=True)
-class PlantNotificationTriggeredEvent(DomainEvent):
-    notifyee_id: GenericUUID = field(metadata={"description": "被通知人ID"})
-    notify_channel: Literal["email", "line", "notify"] = field(metadata={"description": "通知渠道"})
-    notify_message: str = field(metadata={"description": "通知訊息"})
 
 
 @notification_module.add_domain_event_handler(PlantNotificationTriggeredEvent)

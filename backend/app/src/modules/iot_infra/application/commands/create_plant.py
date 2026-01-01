@@ -36,7 +36,7 @@ async def create_plant(command: CreatePlantCommand, plant_repository: PlantRepos
     if plant is not None:
         raise ApplicationException("案場 UID 已存在", 400)
 
-    plant = Plant.create(plant_uid=command.plant_uid, name=command.name, correlation_id=command.id)
+    plant = Plant.create(plant_uid=command.plant_uid, name=command.name)
     plant.update_address(
         country=command.country,
         state=command.state,

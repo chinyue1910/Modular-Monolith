@@ -3,6 +3,7 @@ from .sqlalchemy import (
     SqlAlchemyWorkOrderRepository,
     SqlAlchemyMaintenanceRuleRepository,
     SqlAlchemyUserRepository,
+    SqlAlchemyWorkOrderInstantCacheRepository,
 )
 
 __all__ = [
@@ -10,4 +11,5 @@ __all__ = [
     "SqlAlchemyWorkOrderRepository",
     "SqlAlchemyMaintenanceRuleRepository",
     "SqlAlchemyUserRepository",
+    "SqlAlchemyWorkOrderInstantCacheRepository",
 ]

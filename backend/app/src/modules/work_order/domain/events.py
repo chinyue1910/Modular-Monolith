@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 from src.seedwork.domain.events import DomainEvent
@@ -49,7 +49,7 @@ class MaintenanceRuleCreatedEvent(DomainEvent):
 
 @dataclass(kw_only=True)
 class MaintenanceRuleExceptionCreatedEvent(DomainEvent):
-    recurrence_at: datetime = field(metadata={"description": "重複規則時間"})
+    recurrence_at: datetime = field(metadata={"description": "原始排程時間"})
     info: str = field(metadata={"description": "工單內容"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
@@ -85,6 +85,10 @@ class MaintenanceRuleDeletedEvent(DomainEvent): ...
 
 @dataclass(kw_only=True)
 class MaintenanceRuleApprovedEvent(DomainEvent): ...
+
+
+@dataclass(kw_only=True)
+class InstantCacheWaitForNotificationEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
@@ -146,3 +150,17 @@ class WorkOrderCompletedEvent(DomainEvent):
 @dataclass(kw_only=True)
 class WorkOrderCancelledEvent(DomainEvent):
     message: str | None = field(default=None, metadata={"description": "備註"})
+
+
+@dataclass(kw_only=True)
+class PlantNotificationUpdatedEvent(DomainEvent):
+    eta: datetime | None = field(
+        default=datetime.now() + timedelta(minutes=5), metadata={"description": "事件觸發時間"}
+    )
+
+
+@dataclass(kw_only=True)
+class PlantNotificationTriggeredEvent(DomainEvent):
+    notifyee_id: GenericUUID = field(metadata={"description": "被通知人ID"})
+    notify_channel: Literal["email", "line", "notify"] = field(metadata={"description": "通知渠道"})
+    notify_message: str = field(metadata={"description": "通知訊息"})

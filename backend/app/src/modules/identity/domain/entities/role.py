@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ..events import RoleUpdatedEvent
 from ..value_objects import RoleScope
 from .plant import Plant
 from .scada import Scada
@@ -36,6 +37,13 @@ class Role(AggregateRoot):
             permissions=permissions,
             plants=[Plant(id=plant_id) for plant_id in plant_ids],
             scadas=[Scada(id=scada_id) for scada_id in scada_ids],
+        )
+        self.register_event(
+            RoleUpdatedEvent(
+                aggregate_id=self.id,
+                aggregate_type=self.__class__.__name__,
+                event_type=RoleUpdatedEvent.__name__,
+            )
         )
 
     def has_permission(self, permission: str) -> bool:

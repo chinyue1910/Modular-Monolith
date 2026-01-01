@@ -10,31 +10,32 @@ from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import AuditLog as AuditLogEntity
 from ....domain.entities import Device as DeviceEntity
-from ....domain.entities import MaintenanceRuleException as MaintenanceRuleExceptionEntity
 from ....domain.entities import MaintenanceRule as MaintenanceRuleEntity
+from ....domain.entities import MaintenanceRuleException as MaintenanceRuleExceptionEntity
 from ....domain.repositories import MaintenanceRuleRepository
 from ....domain.value_objects import (
     EndRuleType,
     IntervalDaysRule,
-    WorkOrderInfo,
-    RecurrenceType,
     MaintenanceRuleInfo,
     MaintenanceRuleStatus,
+    RecurrenceType,
     ReviewLifeCycle,
     RunningHoursRule,
     TimesEndRule,
     TriggerLifeCycle,
     UntilEndRule,
+    WorkOrderInfo,
     WorkOrderStatus,
 )
 from ...models import MaintenanceRule as MaintenanceRuleModel
-from ...models import WorkOrder as WorkOrderModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel
+from ...models import WorkOrder as WorkOrderModel
 
 
 class SqlAlchemyMaintenanceRuleRepository(
@@ -448,7 +449,7 @@ class SqlAlchemyMaintenanceRuleRepository(
             maintenance_rule_exceptions=[
                 MaintenanceRuleExceptionEntity(
                     id=GenericUUID(exception.id.hex),
-                    recurrence_at=exception.recurrence_at,
+                    instant_cache_id=GenericUUID(exception.work_order_instant_cache_id.hex),
                     info=WorkOrderInfo(info=exception.info, remark=exception.remark),
                     device=DeviceEntity(
                         id=GenericUUID(exception.device_id.hex), name=exception.device.name
@@ -458,6 +459,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 )
                 for exception in model.maintenance_rule_exceptions
             ],
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
             audit_logs=[
                 AuditLogEntity(
                     id=audit_log.id,

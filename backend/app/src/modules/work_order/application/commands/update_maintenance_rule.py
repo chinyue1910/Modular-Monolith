@@ -39,7 +39,6 @@ async def update_maintenance_rule(
         maintenance_rule_id=command.maintenance_rule_id, current_user_id=command.trigger_by_id
     )
     maintenance_rule.update(
-        correlation_id=command.id,
         title=command.title,
         info=command.info,
         start_at=command.start_at,

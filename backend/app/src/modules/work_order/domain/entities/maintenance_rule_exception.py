@@ -10,7 +10,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 @dataclass(kw_only=True)
 class MaintenanceRuleException(Entity):
-    recurrence_at: datetime = field(metadata={"description": "預計派工時間"})
+    recurrence_at: datetime = field(metadata={"description": "原始排程時間"})
     info: WorkOrderInfo = field(metadata={"description": "工單內容"})
     device: Device = field(metadata={"description": "相關設備"})
     dispatched_at: datetime = field(metadata={"description": "實際派工時間"})

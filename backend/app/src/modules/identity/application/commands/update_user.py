@@ -50,6 +50,6 @@ async def update_user(
 
     user.change_profile(command.name, command.email)
     user.change_alarm_level(command.alarm_level)
-    user.assign_roles(correlation_id=command.id, role_ids=command.role_ids)
+    user.assign_roles(role_ids=command.role_ids)
     cache_provider.delete(f"user:{user.account}:permissions")
     await user_repository.persist(user)

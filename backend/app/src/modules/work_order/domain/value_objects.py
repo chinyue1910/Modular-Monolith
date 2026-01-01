@@ -186,6 +186,17 @@ class NotificationConfig(ValueObject):
     offset_minutes: int = field(metadata={"description": "提前分鐘"})
     notify_at: time | None = field(default=None, metadata={"description": "通知時間"})
 
+    @property
+    def delta(self) -> relativedelta:
+        if self.offset_minutes >= 60 * 24 and self.notify_at is not None:
+            return relativedelta(
+                days=self.offset_minutes // 60 // 24,
+                hour=self.notify_at.hour,
+                minute=self.notify_at.minute,
+            )
+        else:
+            return relativedelta(minutes=self.offset_minutes)
+
     def __post_init__(self):
         if self.offset_minutes >= 60 * 24 and self.notify_at is None:
             raise ValueError("offset_minutes must be less than 60 * 24 if notify_at is None")

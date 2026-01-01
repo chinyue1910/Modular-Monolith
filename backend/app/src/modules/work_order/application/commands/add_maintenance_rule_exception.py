@@ -7,15 +7,13 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
-from ..services import InstantCacheService
 
 
 @dataclass(kw_only=True)
 class AddMaintenanceRuleExceptionCommand(Command):
-    cache_work_order_id: GenericUUID = field(
+    instant_cache_id: GenericUUID = field(
         metadata={"description": "The ID of the maintenance rule"}
     )
-    recurrence_at: datetime = field(metadata={"description": "排程派工時間"})
     info: str = field(metadata={"description": "特例資訊"})
     device_id: GenericUUID = field(metadata={"description": "特例相關設備"})
     dispatched_at: datetime = field(metadata={"description": "特例派工時間"})
@@ -26,24 +24,22 @@ class AddMaintenanceRuleExceptionCommand(Command):
 @work_order_module.add_command_handler(AddMaintenanceRuleExceptionCommand)
 async def add_maintenance_rule_exception(
     command: AddMaintenanceRuleExceptionCommand,
-    instant_cache_service: InstantCacheService,
     access_policy_service: AccessPolicyService,
     maintenance_rule_repository: MaintenanceRuleRepository,
 ):
     assert command.trigger_by_id is not None
-    cached_work_order = await instant_cache_service.can_access_work_order_cached(
-        cache_work_order_id=command.cache_work_order_id,
+    instant_cache = await access_policy_service.can_access_instant_cache(
+        instant_cache_id=command.instant_cache_id,
         current_user_id=command.trigger_by_id,
     )
 
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=cached_work_order.maintenance_rule_id,
+        maintenance_rule_id=instant_cache.maintenance_rule_id,
         current_user_id=command.trigger_by_id,
     )
 
     maintenance_rule.add_exception_onduplicate_key_update(
-        correlation_id=command.id,
-        recurrence_at=command.recurrence_at,
+        recurrence_at=instant_cache.recurrence_at,
         info=command.info,
         device_id=command.device_id,
         dispatched_at=command.dispatched_at,

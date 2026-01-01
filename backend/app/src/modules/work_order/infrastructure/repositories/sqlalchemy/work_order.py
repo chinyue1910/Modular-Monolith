@@ -10,6 +10,7 @@ from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -270,6 +271,7 @@ class SqlAlchemyWorkOrderRepository(
             ),
             assignee=model.assignee,
             maintenance_rule_id=GenericUUID(model.maintenance_rule_id.hex),
+            timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
             picture_ids=[GenericUUID(picture.id.hex) for picture in model.pictures],
             audit_logs=[
                 AuditLogEntity(
