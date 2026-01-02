@@ -19,6 +19,9 @@ async def maintenance_rule_exception_created(
     ) is None:
         return
 
+    if event.is_cancelled:
+        return await instant_cache_repository.remove(instant_cache)
+
     await instant_cache_notification_service.update_instant_cache(
         instant_cache, event.device_id, event.dispatched_at, event.info, event.remark
     )
