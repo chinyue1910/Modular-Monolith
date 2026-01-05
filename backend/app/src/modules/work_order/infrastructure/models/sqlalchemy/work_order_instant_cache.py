@@ -21,6 +21,7 @@ class WorkOrderInstantCache(Base, TimestampMixin):
     info: Mapped[str] = mapped_column(nullable=False)
     remark: Mapped[str | None] = mapped_column()
     search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
+    reminder_version: Mapped[int] = mapped_column(nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"), nullable=False)
     device: Mapped["Node"] = relationship()

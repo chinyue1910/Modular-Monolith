@@ -229,7 +229,16 @@ class SqlAlchemyWorkOrderRepository(
         content_to_cut = f"{entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.created_event.trigger_name if entity.created_event else ''}"
         segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
         return WorkOrderModel(
-            **entity.to_dict(include={"id", "type", "status", "assignee", "maintenance_rule_id"}),
+            **entity.to_dict(
+                include={
+                    "id",
+                    "type",
+                    "status",
+                    "assignee",
+                    "maintenance_rule_id",
+                    "reminder_version",
+                }
+            ),
             device_id=entity.device.id,
             info=entity.info.info,
             remark=entity.info.remark,
@@ -272,6 +281,7 @@ class SqlAlchemyWorkOrderRepository(
             assignee=model.assignee,
             maintenance_rule_id=GenericUUID(model.maintenance_rule_id.hex),
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
+            reminder_version=model.reminder_version,
             picture_ids=[GenericUUID(picture.id.hex) for picture in model.pictures],
             audit_logs=[
                 AuditLogEntity(

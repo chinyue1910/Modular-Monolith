@@ -26,4 +26,4 @@ async def _ddd_bridge_task_impl(job: str, **kwargs: object):
         if trigger_by_id := cast(str | None, kwargs.get("trigger_by_id")):
             session.info["user_id"] = GenericUUID(trigger_by_id)
         container.application.set_request_session(session=session, request=fake_request)
-        await container.application.run_background_jobs(job, **kwargs)
+        await container.application.run_background_job(job, **kwargs)

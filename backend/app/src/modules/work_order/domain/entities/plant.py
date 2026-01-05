@@ -5,7 +5,11 @@ from typing import Literal
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..events import PlantNotificationTriggeredEvent, PlantNotificationUpdatedEvent
+from ..events import (
+    PlantNotificationTriggeredEvent,
+    PlantDispatchNotificationUpdatedEvent,
+    PlantOverdueNotificationUpdatedEvent,
+)
 from ..value_objects import NotificationConfig
 from .device import Device
 from .notification import Notification
@@ -52,10 +56,18 @@ class Plant(AggregateRoot):
         )
         if self.notification.dispatch_notify != notification.dispatch_notify:
             self.register_event(
-                PlantNotificationUpdatedEvent(
+                PlantDispatchNotificationUpdatedEvent(
                     aggregate_id=self.id,
                     aggregate_type=self.__class__.__name__,
-                    event_type=PlantNotificationUpdatedEvent.__name__,
+                    event_type=PlantDispatchNotificationUpdatedEvent.__name__,
+                )
+            )
+        if self.notification.overdue_notify != notification.overdue_notify:
+            self.register_event(
+                PlantOverdueNotificationUpdatedEvent(
+                    aggregate_id=self.id,
+                    aggregate_type=self.__class__.__name__,
+                    event_type=PlantOverdueNotificationUpdatedEvent.__name__,
                 )
             )
         self.notification = notification

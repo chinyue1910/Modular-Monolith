@@ -4,14 +4,10 @@ from dateutil.relativedelta import relativedelta
 
 from src.modules.work_order.application import work_order_module
 
-from ...domain.services import InstantCacheNotificationService
-from ...domain.entities import WorkOrder, InstantCache
+from ...domain.entities import WorkOrder
 from ...domain.events import MaintenanceRuleApprovedEvent
-from ...domain.repositories import (
-    MaintenanceRuleRepository,
-    WorkOrderRepository,
-    InstantCacheRepository,
-)
+from ...domain.repositories import MaintenanceRuleRepository, WorkOrderRepository
+from ...domain.services import InstantCacheNotificationService
 from ...domain.value_objects import IntervalDaysRule, TimesEndRule, UntilEndRule, WorkOrderType
 
 
@@ -20,7 +16,6 @@ async def maintenance_rule_approved(
     event: MaintenanceRuleApprovedEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,
     work_order_repository: WorkOrderRepository,
-    instant_cache_repository: InstantCacheRepository,
     instant_cache_notification_service: InstantCacheNotificationService,
 ) -> None:
     if (

@@ -88,7 +88,8 @@ class MaintenanceRuleApprovedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class InstantCacheWaitForNotificationEvent(DomainEvent): ...
+class WaitForNotificationEvent(DomainEvent):
+    reminder_version: int = field(metadata={"description": "提醒版本"})
 
 
 @dataclass(kw_only=True)
@@ -153,7 +154,14 @@ class WorkOrderCancelledEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
-class PlantNotificationUpdatedEvent(DomainEvent):
+class PlantDispatchNotificationUpdatedEvent(DomainEvent):
+    eta: datetime | None = field(
+        default=datetime.now() + timedelta(minutes=5), metadata={"description": "事件觸發時間"}
+    )
+
+
+@dataclass(kw_only=True)
+class PlantOverdueNotificationUpdatedEvent(DomainEvent):
     eta: datetime | None = field(
         default=datetime.now() + timedelta(minutes=5), metadata={"description": "事件觸發時間"}
     )

@@ -228,7 +228,8 @@ class Application(ApplicationModule, EventBus):
         self._session.commit()
 
         for domain_event in domain_events:
-            await self.publish_event(domain_event, message.id)
+            domain_event.correlation_id = message.id
+            await self.publish_event(domain_event)
 
         return result
 
@@ -284,9 +285,21 @@ class Application(ApplicationModule, EventBus):
         self._session.commit()
 
         for domain_event in domain_events:
-            await self.publish_event(domain_event, message.correlation_id)
+            domain_event.correlation_id = message.correlation_id
+            await self.publish_event(domain_event)
 
         return result
+
+    async def _send_task(self, message: Command | DomainEvent) -> None:
+        _ = self._celery_app.send_task(
+            name="ddd_bridge_task",
+            task_id=message.id.hex,
+            kwargs={
+                "job": message.__class__.__name__,
+                **asdict(message, dict_factory=_dict_factory),
+            },
+            eta=message.eta,
+        )
 
     @override
     async def execute_command(self, command: Command) -> None:
@@ -294,24 +307,15 @@ class Application(ApplicationModule, EventBus):
             command.trigger_by_id = self._session.info.get("user_id", None)
 
         if command.eta is not None:
-            _ = self._celery_app.send_task(
-                name="ddd_bridge_task",
-                task_id=command.id.hex,
-                kwargs={
-                    "job": command.__class__.__name__,
-                    **asdict(command, dict_factory=_dict_factory),
-                },
-                eta=command.eta,
-            )
-            return
-
-        try:
-            for handler in self.iterate_handlers(command):
-                _ = await self.call_command(handler, command)
-                break
-        except ApplicationException as ex:
-            logger.error(f"Executing command {command} failed with error: {ex.detail}")
-            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+            await self._send_task(command)
+        else:
+            try:
+                for handler in self.iterate_handlers(command):
+                    _ = await self.call_command(handler, command)
+                    break
+            except ApplicationException as ex:
+                logger.error(f"Executing command {command} failed with error: {ex.detail}")
+                raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
     @overload
     async def execute_query(self, query: Query[TResult], pagination: None = None) -> TResult: ...
@@ -341,33 +345,25 @@ class Application(ApplicationModule, EventBus):
         )
 
     @override
-    async def publish_event(self, domain_event: DomainEvent, correlation_id: GenericUUID) -> None:
+    async def publish_event(self, domain_event: DomainEvent) -> None:
         if self._session:
             domain_event.trigger_by_id = self._session.info.get("user_id", None)
 
-        domain_event.correlation_id = correlation_id
+        if domain_event.correlation_id is None:
+            raise ValueError("Correlation ID is not set in event.")
 
         if domain_event.eta is not None:
-            _ = self._celery_app.send_task(
-                name="ddd_bridge_task",
-                task_id=domain_event.id.hex,
-                kwargs={
-                    "job": domain_event.__class__.__name__,
-                    **asdict(domain_event, dict_factory=_dict_factory),
-                },
-                eta=domain_event.eta,
-            )
-            return
-
-        try:
-            for handler in self.iterate_handlers(domain_event):
-                _ = await self.call_event(handler, domain_event)
-        except ApplicationException as ex:
-            logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
-            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+            await self._send_task(domain_event)
+        else:
+            try:
+                for handler in self.iterate_handlers(domain_event):
+                    _ = await self.call_event(handler, domain_event)
+            except ApplicationException as ex:
+                logger.error(f"Publishing event {domain_event} failed with error: {ex.detail}")
+                raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
     @override
-    async def run_background_jobs(self, job: str, **kwargs: object) -> None:
+    async def run_background_job(self, job: str, **kwargs: object) -> None:
         try:
             message = next(self.iterate_message(job, **kwargs))
             for handler in self.iterate_handlers(message):
@@ -379,4 +375,12 @@ class Application(ApplicationModule, EventBus):
                     break
         except ApplicationException as ex:
             logger.error(f"Running background job {job} failed with error: {ex.detail}")
+            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+
+    @override
+    async def cancel_background_job(self, task_id: str) -> None:
+        try:
+            _ = self._celery_app.control.terminate(task_id)
+        except ApplicationException as ex:
+            logger.error(f"Canceling background job {task_id} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)

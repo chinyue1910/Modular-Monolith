@@ -250,4 +250,5 @@ class SqlAlchemyWorkOrderInstantCacheRepository(
             if model.maintenance_rule.created_by_id
             else None,
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
+            reminder_version=model.reminder_version,
         )

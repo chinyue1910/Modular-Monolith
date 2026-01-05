@@ -1,5 +1,3 @@
-from typing import Literal
-
 from src.modules.work_order.application import work_order_module
 
 from ...domain.events import MaintenanceRuleRejectedEvent

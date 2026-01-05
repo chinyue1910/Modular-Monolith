@@ -32,6 +32,7 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
     cancelled_message: Mapped[str | None] = mapped_column(nullable=True)
     assignee: Mapped[str | None] = mapped_column(nullable=True)
     search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
+    reminder_version: Mapped[int] = mapped_column(nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"), nullable=False)
     device: Mapped["Node"] = relationship()

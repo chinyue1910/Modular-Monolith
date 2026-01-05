@@ -3,7 +3,6 @@ from typing import TypeVar, overload
 
 from .commands import Command
 from ..domain.events import DomainEvent
-from ..domain.value_objects import GenericUUID
 from .queries import Query, PaginationQuery
 
 
@@ -30,9 +29,13 @@ class EventBus(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def publish_event(self, domain_event: DomainEvent, correlation_id: GenericUUID) -> None:
+    async def publish_event(self, domain_event: DomainEvent) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def run_background_jobs(self, job: str, **kwargs: object) -> None:
+    async def run_background_job(self, job: str, **kwargs: object) -> None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def cancel_background_job(self, task_id: str) -> None:
         raise NotImplementedError()

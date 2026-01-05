@@ -20,6 +20,7 @@ class InstantCache(AggregateRoot):
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
     )
+    reminder_version: int = field(default=0, metadata={"description": "提醒版本"})
 
     @staticmethod
     def create(
@@ -37,6 +38,7 @@ class InstantCache(AggregateRoot):
             info=info,
             maintenance_rule_id=maintenance_rule_id,
             remark=remark,
+            reminder_version=1,
         )
         return instant_cache
 
@@ -50,3 +52,4 @@ class InstantCache(AggregateRoot):
         self.timestamp = TimestampMetaData(
             created_at=self.timestamp.created_at, updated_at=datetime.now()
         )
+        self.reminder_version += 1

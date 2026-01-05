@@ -5,7 +5,7 @@ from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .entities import Device, InstantCache, MaintenanceRule, Plant, WorkOrder
-from .events import InstantCacheWaitForNotificationEvent
+from .events import WaitForNotificationEvent
 from .repositories import (
     InstantCacheRepository,
     MaintenanceRuleRepository,
@@ -213,12 +213,12 @@ class InstantCacheNotificationService(DomainService):
             return
 
         instant_cache.register_event(
-            InstantCacheWaitForNotificationEvent(
+            WaitForNotificationEvent(
                 aggregate_id=instant_cache.id,
                 aggregate_type=InstantCache.__class__.__name__,
-                event_type=InstantCacheWaitForNotificationEvent.__name__,
-                occurred_on=instant_cache.timestamp.updated_at,
+                event_type=WaitForNotificationEvent.__name__,
                 eta=eta,
+                reminder_version=instant_cache.reminder_version,
             )
         )
 
