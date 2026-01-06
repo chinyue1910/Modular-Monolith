@@ -1,9 +1,7 @@
 from .create_device import CreateDeviceCommand
-from .create_gateway import CreateGatewayCommand
 from .create_node import CreateNodeCommand
 from .create_plant import CreatePlantCommand
 from .create_scada import CreateScadaCommand
-from .create_sensor_tag import CreateSensorTagCommand
 from .delete_device import DeleteDeviceCommand
 from .delete_gateway import DeleteGatewayCommand
 from .delete_node import DeleteNodeCommand
@@ -19,11 +17,9 @@ from .upload_scada_image import UploadScadaImageCommand
 
 __all__ = [
     "CreateDeviceCommand",
-    "CreateGatewayCommand",
     "CreateNodeCommand",
     "CreatePlantCommand",
     "CreateScadaCommand",
-    "CreateSensorTagCommand",
     "DeleteDeviceCommand",
     "DeleteGatewayCommand",
     "DeleteNodeCommand",

@@ -14,6 +14,7 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import SensorTag as SensorTagEntity
 from ....domain.repositories import SensorTagRepository
+from ....domain.value_objects import MQTTTopic
 from ...models import (
     Plant as PlantModel,
 )
@@ -98,7 +99,9 @@ class SqlAlchemySensorTagRepository(
 
     @override
     async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:
-        return SensorTagModel(**entity.to_dict(exclude={"timestamp"}))
+        return SensorTagModel(
+            **entity.to_dict(exclude={"timestamp", "topic"}), topic=entity.topic.topic
+        )
 
     @override
     async def _model_to_entity(self, model: SensorTagModel) -> SensorTagEntity:
@@ -106,7 +109,7 @@ class SqlAlchemySensorTagRepository(
             id=GenericUUID(model.id.hex),
             name=model.name,
             data_type=model.data_type,
-            topic=model.topic,
+            topic=MQTTTopic(topic=model.topic),
             plant_uid=model.plant_uid,
             control=model.control,
             gateway_id=GenericUUID(model.gateway_id.hex),

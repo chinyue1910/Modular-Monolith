@@ -6,7 +6,7 @@ from sqlalchemy import ForeignKey
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base, TimestampMixin
+from src.seedwork.infrastructure.database import Base, TimestampMixin, SoftDeleteMixin
 
 if TYPE_CHECKING:
     from src.modules.iot_infra.infrastructure.models import Node
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .maintenance_rule import MaintenanceRule
 
 
-class WorkOrderInstantCache(Base, TimestampMixin):
+class WorkOrderInstantCache(Base, TimestampMixin, SoftDeleteMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     recurrence_at: Mapped[datetime] = mapped_column(nullable=False)
     dispatched_at: Mapped[datetime] = mapped_column(nullable=False)

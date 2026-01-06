@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from src.modules.work_order.application import work_order_module
 from src.seedwork.infrastructure.database import get_session
 
+from ..application.services import RawDataService
 from ..application.assemblers import (
     MaintenanceRuleAssembler,
     WorkOrderAssembler,
@@ -26,6 +27,7 @@ from .repositories import (
     SqlAlchemyWorkOrderRepository,
     SqlAlchemyWorkOrderInstantCacheRepository,
 )
+from .services import TimeSeriesService
 
 
 @work_order_module.injectable(UserRepository)
@@ -138,3 +140,10 @@ async def get_maintenance_rule_assembler(
         plant_repository=plant_repository,
         work_order_assembler=work_order_assembler,
     )
+
+
+@work_order_module.injectable(RawDataService)
+async def get_raw_data_service(
+    session: Annotated[Session, Depends(get_session)],
+) -> TimeSeriesService:
+    return TimeSeriesService(session=session)

@@ -3,13 +3,14 @@ from typing import Literal, overload, override
 from uuid import UUID
 
 import jieba  # pyright: ignore[reportMissingTypeStubs]
-from sqlalchemy import func, select
+from sqlalchemy import func, select, or_, and_
 from sqlalchemy.dialects.postgresql.ext import to_tsvector
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -32,6 +33,7 @@ from ....domain.value_objects import (
     UntilEndRule,
     WorkOrderInfo,
     WorkOrderStatus,
+    WorkOrderType,
 )
 from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel
@@ -356,6 +358,35 @@ class SqlAlchemyMaintenanceRuleRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     @override
+    async def get_active_run_hour_rules(
+        self, sensor_tag_id: GenericUUID
+    ) -> list[MaintenanceRuleEntity]:
+        stmt = (
+            select(MaintenanceRuleModel)
+            .join(MaintenanceRuleModel.device)
+            .where(
+                DeviceModel.sensor_tags.any(SensorTagModel.id == sensor_tag_id),
+                MaintenanceRuleModel.work_order_type == WorkOrderType.maintenance,
+                MaintenanceRuleModel.status == MaintenanceRuleStatus.approved,
+                MaintenanceRuleModel.start_at <= date.today(),
+                MaintenanceRuleModel.recurrence_type == RecurrenceType.running_hours,
+                or_(
+                    and_(
+                        MaintenanceRuleModel.end_rule_type == EndRuleType.until,
+                        MaintenanceRuleModel.end_rule_value >= datetime.now().timestamp(),
+                    ),
+                    and_(
+                        MaintenanceRuleModel.end_rule_type == EndRuleType.times,
+                        MaintenanceRuleModel.occurrences < MaintenanceRuleModel.recurrence_period,
+                    ),
+                    MaintenanceRuleModel.end_rule_type.is_(None),
+                ),
+            )
+        )
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @override
     async def _entity_to_model(self, entity: MaintenanceRuleEntity) -> MaintenanceRuleModel:
         content_to_cut = (
             f"{entity.info.title or ''} {entity.info.info or ''} {entity.info.remark or ''}"
@@ -449,7 +480,7 @@ class SqlAlchemyMaintenanceRuleRepository(
             maintenance_rule_exceptions=[
                 MaintenanceRuleExceptionEntity(
                     id=GenericUUID(exception.id.hex),
-                    instant_cache_id=GenericUUID(exception.work_order_instant_cache_id.hex),
+                    recurrence_at=exception.recurrence_at,
                     info=WorkOrderInfo(info=exception.info, remark=exception.remark),
                     device=DeviceEntity(
                         id=GenericUUID(exception.device_id.hex), name=exception.device.name

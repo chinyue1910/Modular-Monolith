@@ -4,6 +4,8 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ..value_objects import MQTTTopic
+
 
 @dataclass(kw_only=True)
 class SensorTag(AggregateRoot):
@@ -11,7 +13,7 @@ class SensorTag(AggregateRoot):
     data_type: str | None = field(
         default=None, metadata={"description": "Data type of the sensor_tag"}
     )
-    topic: str = field(metadata={"description": "SensorTag topic"})
+    topic: MQTTTopic = field(metadata={"description": "SensorTag topic"})
     control: bool | None = field(
         default=None, metadata={"description": "Is control enabled for the sensor_tag"}
     )
@@ -37,8 +39,3 @@ class SensorTag(AggregateRoot):
 
     def detach_from_device(self) -> None:
         self.data_type = None
-
-    @staticmethod
-    def create(name: str, topic: str, gateway_id: GenericUUID) -> "SensorTag":
-        sensor_tag = SensorTag(name=name, topic=topic, gateway_id=gateway_id)
-        return sensor_tag

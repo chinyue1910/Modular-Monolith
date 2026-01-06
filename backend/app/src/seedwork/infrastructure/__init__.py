@@ -376,11 +376,3 @@ class Application(ApplicationModule, EventBus):
         except ApplicationException as ex:
             logger.error(f"Running background job {job} failed with error: {ex.detail}")
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
-
-    @override
-    async def cancel_background_job(self, task_id: str) -> None:
-        try:
-            _ = self._celery_app.control.terminate(task_id)
-        except ApplicationException as ex:
-            logger.error(f"Canceling background job {task_id} failed with error: {ex.detail}")
-            raise HTTPException(detail=ex.detail, status_code=ex.status_code)

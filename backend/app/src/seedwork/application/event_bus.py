@@ -35,7 +35,3 @@ class EventBus(ABC):
     @abstractmethod
     async def run_background_job(self, job: str, **kwargs: object) -> None:
         raise NotImplementedError()
-
-    @abstractmethod
-    async def cancel_background_job(self, task_id: str) -> None:
-        raise NotImplementedError()

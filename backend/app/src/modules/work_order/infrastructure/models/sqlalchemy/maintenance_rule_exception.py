@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 class MaintenanceRuleException(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
+    recurrence_at: Mapped[datetime] = mapped_column(nullable=False)
     info: Mapped[str] = mapped_column(nullable=False)
     remark: Mapped[str | None] = mapped_column(nullable=True)
     dispatched_at: Mapped[datetime] = mapped_column(nullable=False)

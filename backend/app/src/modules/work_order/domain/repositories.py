@@ -243,6 +243,10 @@ class MaintenanceRuleRepository(GenericRepository["MaintenanceRule"], ABC):
     ) -> list[MaintenanceRule] | tuple[int, list[MaintenanceRule]]:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_active_run_hour_rules(self, sensor_tag_id: GenericUUID) -> list[MaintenanceRule]:
+        raise NotImplementedError()
+
 
 class InstantCacheRepository(GenericRepository["InstantCache"], ABC):
     @overload
@@ -333,6 +337,6 @@ class InstantCacheRepository(GenericRepository["InstantCache"], ABC):
 
     @abstractmethod
     async def get_by_maintenance_rule_recurrence_at(
-        self, maintenance_rule_id: GenericUUID, recurrence_at: datetime
+        self, maintenance_rule_id: GenericUUID, recurrence_at: datetime, skip_filter: bool = False
     ) -> InstantCache | None:
         raise NotImplementedError()
