@@ -99,7 +99,20 @@ class TriggerLifeCycle(ValueObject):
     last_triggered_at: datetime | None = field(
         default=None, metadata={"description": "最後觸發時間"}
     )
+    last_completed_at: datetime | None = field(
+        default=None, metadata={"description": "最後完成、關閉時間"}
+    )
     occurrences: int = field(default=0, metadata={"description": "已觸發次數"})
+
+    @property
+    def can_trigger(self) -> bool:
+        if self.last_triggered_at is None:
+            return True
+
+        if self.last_completed_at is None:
+            return False
+
+        return self.last_completed_at > self.last_triggered_at
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -186,6 +199,10 @@ class NotificationConfig(ValueObject):
     offset_minutes: int = field(metadata={"description": "提前分鐘"})
     notify_at: time | None = field(default=None, metadata={"description": "通知時間"})
 
+    def __post_init__(self):
+        if self.offset_minutes >= 60 * 24 and self.notify_at is None:
+            raise ValueError("offset_minutes must be less than 60 * 24 if notify_at is None")
+
     @property
     def delta(self) -> relativedelta:
         if self.offset_minutes >= 60 * 24 and self.notify_at is not None:
@@ -196,7 +213,3 @@ class NotificationConfig(ValueObject):
             )
         else:
             return relativedelta(minutes=self.offset_minutes)
-
-    def __post_init__(self):
-        if self.offset_minutes >= 60 * 24 and self.notify_at is None:
-            raise ValueError("offset_minutes must be less than 60 * 24 if notify_at is None")

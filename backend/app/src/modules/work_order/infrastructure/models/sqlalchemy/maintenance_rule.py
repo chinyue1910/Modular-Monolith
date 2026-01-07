@@ -28,7 +28,6 @@ if TYPE_CHECKING:
 
     from .maintenance_rule_exception import MaintenanceRuleException
     from .work_order import WorkOrder
-    from .work_order_instant_cache import WorkOrderInstantCache
 
 
 class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
@@ -65,10 +64,6 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
 
     maintenance_rule_exceptions: Mapped[list["MaintenanceRuleException"]] = relationship(
         back_populates="maintenance_rule"
-    )
-
-    instant_caches: Mapped[list["WorkOrderInstantCache"]] = relationship(
-        back_populates="maintenance_rule", cascade="all, delete-orphan"
     )
 
     work_orders: Mapped[list["WorkOrder"]] = relationship(

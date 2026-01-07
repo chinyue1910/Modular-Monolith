@@ -6,10 +6,10 @@ from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import WorkOrderRepository, InstantCacheRepository
+from ...domain.repositories import WorkOrderRepository
 from ...domain.services import AccessPolicyService
 from ...domain.value_objects import WorkOrderStatus, WorkOrderType
-from ..assemblers import WorkOrderAssembler, InstantCacheAssembler
+from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
 
 
@@ -68,8 +68,6 @@ async def get_plant_work_orders(
     work_order_repository: WorkOrderRepository,
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
-    instant_cache_repository: InstantCacheRepository,
-    instant_cache_assembler: InstantCacheAssembler,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     assert query.trigger_by_id is not None
     if query.plant_id:

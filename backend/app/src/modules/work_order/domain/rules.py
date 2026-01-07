@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, override
 
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_objects import MaintenanceRuleStatus, WorkOrderStatus
+from .value_objects import MaintenanceRuleStatus, NotificationConfig, WorkOrderStatus, WorkOrderType
 
 if TYPE_CHECKING:
     from .entities import MaintenanceRule, WorkOrder
@@ -76,6 +77,19 @@ class OnlyPendingAndInProgresWorkOrderCanBeCancelledRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return self.work_order.status not in [WorkOrderStatus.pending, WorkOrderStatus.in_progress]
+
+
+@dataclass(kw_only=True)
+class OnlyIncidentWorkOrderCanBeDeletedRule(BusinessRule):
+    _message: str = "僅有事件工單能被刪除"
+
+    work_order: "WorkOrder" = field(
+        metadata={"description": "The status of the work order to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.work_order.type != WorkOrderType.incident
 
 
 @dataclass(kw_only=True)
@@ -264,3 +278,17 @@ class OnlyApprovedMaintenanceRuleCanBeCancelledRule(BusinessRule):
     @override
     def is_broken(self) -> bool:
         return self.maintenance_rule.status != MaintenanceRuleStatus.approved
+
+
+@dataclass(kw_only=True)
+class OnlyFutureNotificationCanBeAddedRule(BusinessRule):
+    _message: str = "僅有當下之後的通知才能被添加"
+
+    dispatched_at: datetime = field(metadata={"description": "The dispatched at to check"})
+    dispatch_notify_config: NotificationConfig = field(
+        metadata={"description": "The dispatch notify config to check"}
+    )
+
+    @override
+    def is_broken(self) -> bool:
+        return self.dispatched_at - self.dispatch_notify_config.delta < datetime.now()

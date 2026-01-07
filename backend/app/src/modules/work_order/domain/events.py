@@ -89,7 +89,8 @@ class MaintenanceRuleApprovedEvent(DomainEvent): ...
 
 @dataclass(kw_only=True)
 class WaitForNotificationEvent(DomainEvent):
-    reminder_version: int = field(metadata={"description": "提醒版本"})
+    recurrence_at: datetime = field(metadata={"description": "原始排程時間"})
+    version_hash: str = field(metadata={"description": "內容哈希"})
 
 
 @dataclass(kw_only=True)

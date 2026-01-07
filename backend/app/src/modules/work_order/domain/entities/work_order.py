@@ -48,7 +48,6 @@ class WorkOrder(EventSourced):
     audit_logs: list[AuditLog] = field(
         default_factory=list, metadata={"description": "操作日誌列表"}
     )
-    reminder_version: int = field(default=0, metadata={"description": "提醒版本"})
 
     @property
     def is_overdue(self) -> bool:

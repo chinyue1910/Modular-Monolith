@@ -1,3 +1,5 @@
+import hashlib
+import json
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time
 from typing import final, override
@@ -18,6 +20,7 @@ from ..events import (
     MaintenanceRuleResubmittedEvent,
     MaintenanceRuleRevokedEvent,
     MaintenanceRuleUpdatedEvent,
+    WaitForNotificationEvent,
 )
 from ..rules import (
     MaintenanceRuleCanOnlyBeDeletedByCreatorRule,
@@ -32,6 +35,7 @@ from ..rules import (
     OnlyUnderReviewMaintenanceRuleCanBeApprovedRule,
     OnlyUnderReviewMaintenanceRuleCanBeRejectedRule,
     OnlyUnderReviewMaintenanceRuleCanBeRevokedRule,
+    OnlyFutureNotificationCanBeAddedRule,
 )
 from ..value_objects import (
     EndRule,
@@ -40,6 +44,7 @@ from ..value_objects import (
     IntervalUnit,
     MaintenanceRuleInfo,
     MaintenanceRuleStatus,
+    NotificationConfig,
     RecurrenceRule,
     RecurrenceType,
     ReviewLifeCycle,
@@ -379,6 +384,46 @@ class MaintenanceRule(EventSourced):
             event_type=MaintenanceRuleCancelledEvent.__name__,
             version=self._version + 1,
             message=message,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def schedule_notification(
+        self,
+        recurrence_at: datetime,
+        dispatch_notify_config: NotificationConfig,
+    ) -> None:
+        exception = next(
+            (
+                exception
+                for exception in self.maintenance_rule_exceptions
+                if exception.recurrence_at == recurrence_at
+            ),
+            None,
+        )
+
+        dispatched_at = recurrence_at if exception is None else exception.dispatched_at
+        self.check_rule(
+            OnlyFutureNotificationCanBeAddedRule(
+                dispatched_at=dispatched_at,
+                dispatch_notify_config=dispatch_notify_config,
+            )
+        )
+
+        event = WaitForNotificationEvent(
+            aggregate_id=self.id,
+            aggregate_type=self.__class__.__name__,
+            event_type=WaitForNotificationEvent.__name__,
+            eta=dispatched_at - dispatch_notify_config.delta,
+            recurrence_at=recurrence_at,
+            version_hash=hashlib.sha256(
+                json.dumps(
+                    {
+                        "dispatched_at": dispatched_at,
+                        "notification": asdict(dispatch_notify_config),
+                    }
+                ).encode()
+            ).hexdigest(),
         )
         self.register_event(event)
         self.apply(event)

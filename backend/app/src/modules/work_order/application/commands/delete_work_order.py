@@ -5,6 +5,7 @@ from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import WorkOrderRepository
+from ...domain.rules import OnlyIncidentWorkOrderCanBeDeletedRule
 from ...domain.services import AccessPolicyService
 
 
@@ -26,4 +27,5 @@ async def delete_work_order(
         materialized=True,
     )
 
+    work_order.check_rule(OnlyIncidentWorkOrderCanBeDeletedRule(work_order=work_order))
     await work_order_repository.remove(work_order)

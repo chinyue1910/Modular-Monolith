@@ -9,7 +9,6 @@ from src.seedwork.infrastructure.database import Base
 
 if TYPE_CHECKING:
     from .maintenance_rule import MaintenanceRule
-    from .work_order_instant_cache import WorkOrderInstantCache
     from src.modules.iot_infra.infrastructure.models import Node
 
 
@@ -23,11 +22,6 @@ class MaintenanceRuleException(Base):
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"))
     device: Mapped["Node"] = relationship()
-
-    work_order_instant_cache_id: Mapped[UUID] = mapped_column(
-        ForeignKey("work_order_instant_caches.id")
-    )
-    work_order_instant_cache: Mapped["WorkOrderInstantCache"] = relationship()
 
     maintenance_rule_id: Mapped[UUID] = mapped_column(ForeignKey("maintenance_rules.id"))
     maintenance_rule: Mapped["MaintenanceRule"] = relationship(

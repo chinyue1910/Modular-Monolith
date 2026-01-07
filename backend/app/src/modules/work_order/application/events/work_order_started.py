@@ -31,14 +31,12 @@ async def work_order_started(
     ) < datetime.now():
         return
 
-    work_order.reminder_version += 1
     work_order.register_event(
         WaitForNotificationEvent(
             aggregate_id=work_order.id,
             aggregate_type=WorkOrder.__name__,
             event_type=WaitForNotificationEvent.__name__,
             eta=eta,
-            reminder_version=work_order.reminder_version,
         )
     )
     await work_order_repository.persist(work_order)

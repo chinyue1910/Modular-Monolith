@@ -22,8 +22,6 @@ async def plant_overdue_notification_updated(
         return
 
     for work_order in work_orders:
-        work_order.reminder_version += 1
-
         if (
             plant.notification.overdue_notify
             and work_order.process_life_cycle.expect_completed_at
@@ -39,7 +37,6 @@ async def plant_overdue_notification_updated(
                     aggregate_type=WorkOrder.__class__.__name__,
                     event_type=WaitForNotificationEvent.__name__,
                     eta=eta,
-                    reminder_version=work_order.reminder_version,
                 )
             )
 

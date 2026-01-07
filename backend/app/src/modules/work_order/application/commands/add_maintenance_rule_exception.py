@@ -11,9 +11,10 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class AddMaintenanceRuleExceptionCommand(Command):
-    instant_cache_id: GenericUUID = field(
+    maintenance_rule_id: GenericUUID = field(
         metadata={"description": "The ID of the maintenance rule"}
     )
+    recurrence_at: datetime = field(metadata={"description": "特例派工時間"})
     info: str = field(metadata={"description": "特例資訊"})
     device_id: GenericUUID = field(metadata={"description": "特例相關設備"})
     dispatched_at: datetime = field(metadata={"description": "特例派工時間"})
@@ -28,18 +29,13 @@ async def add_maintenance_rule_exception(
     maintenance_rule_repository: MaintenanceRuleRepository,
 ):
     assert command.trigger_by_id is not None
-    instant_cache = await access_policy_service.can_access_instant_cache(
-        instant_cache_id=command.instant_cache_id,
-        current_user_id=command.trigger_by_id,
-    )
-
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=instant_cache.maintenance_rule_id,
+        maintenance_rule_id=command.maintenance_rule_id,
         current_user_id=command.trigger_by_id,
     )
 
     maintenance_rule.add_exception_onduplicate_key_update(
-        recurrence_at=instant_cache.recurrence_at,
+        recurrence_at=command.recurrence_at,
         info=command.info,
         device_id=command.device_id,
         dispatched_at=command.dispatched_at,

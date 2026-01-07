@@ -236,7 +236,6 @@ class SqlAlchemyWorkOrderRepository(
                     "status",
                     "assignee",
                     "maintenance_rule_id",
-                    "reminder_version",
                 }
             ),
             device_id=entity.device.id,
@@ -281,7 +280,6 @@ class SqlAlchemyWorkOrderRepository(
             assignee=model.assignee,
             maintenance_rule_id=GenericUUID(model.maintenance_rule_id.hex),
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
-            reminder_version=model.reminder_version,
             picture_ids=[GenericUUID(picture.id.hex) for picture in model.pictures],
             audit_logs=[
                 AuditLogEntity(

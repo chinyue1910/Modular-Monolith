@@ -7,7 +7,7 @@ from faker import Faker
 from sqlalchemy import insert, select, text, DDL
 from sqlalchemy.orm import Session
 from src.config import redis_settings
-from src.modules.authentication.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
+from src.modules.shared.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from src.modules.identity.infrastructure.models import (
     Role,
     RolePermission,
@@ -39,7 +39,6 @@ from src.modules.work_order.infrastructure.models import (
     MaintenanceRule,
     MaintenanceRuleException,
     WorkOrder,
-    WorkOrderInstantCache,
     WorkOrderPicture,
 )
 from src.modules.time_of_use.infrastructure.models import TimeOfUse

@@ -39,6 +39,7 @@ class WorkOrderResponse(BaseModel):
 
 
 class UpdateCacheWorkOrder(BaseModel):
+    recurrence_at: datetime = Field(..., description="特例派工時間")
     info: str = Field(..., description="特例資訊")
     device_id: GenericUUID = Field(..., description="特例相關設備")
     dispatched_at: datetime = Field(..., description="特例派工時間")

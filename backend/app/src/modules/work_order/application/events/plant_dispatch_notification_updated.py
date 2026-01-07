@@ -22,8 +22,6 @@ async def plant_dispatch_notification_updated(
         return
 
     for instant_cache in instant_caches:
-        instant_cache.reminder_version += 1
-
         if (
             plant.notification.dispatch_notify
             and (eta := instant_cache.dispatched_at - plant.notification.dispatch_notify.delta)
@@ -35,7 +33,6 @@ async def plant_dispatch_notification_updated(
                     aggregate_type=InstantCache.__class__.__name__,
                     event_type=WaitForNotificationEvent.__name__,
                     eta=eta,
-                    reminder_version=instant_cache.reminder_version,
                 )
             )
 

@@ -84,18 +84,24 @@ async def get_work_order(application: ApplicationDep, work_order_id: GenericUUID
 
 
 @router.patch(
-    "/work_orders/{cache_work_order_id}",
-    summary="編輯快取工單",
+    "/maintenance_rules/{maintenance_rule_id}/work_orders",
+    summary="編輯維護工單",
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
     ],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_work_order(
-    cache_work_order_id: GenericUUID, date: UpdateCacheWorkOrder, application: ApplicationDep
+    maintenance_rule_id: GenericUUID, data: UpdateCacheWorkOrder, application: ApplicationDep
 ):
     command = AddMaintenanceRuleExceptionCommand(
-        cache_work_order_id=cache_work_order_id, **date.model_dump()
+        maintenance_rule_id=maintenance_rule_id,
+        recurrence_at=data.recurrence_at,
+        info=data.info,
+        device_id=data.device_id,
+        dispatched_at=data.dispatched_at,
+        is_cancelled=data.is_cancelled,
+        remark=data.remark,
     )
     await application.execute_command(command)
 

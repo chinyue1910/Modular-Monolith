@@ -5,7 +5,7 @@ from datetime import datetime
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import WorkOrder, Plant, MaintenanceRule, User, InstantCache
+from .entities import WorkOrder, Plant, MaintenanceRule, User
 from .value_objects import MaintenanceRuleStatus, WorkOrderStatus, WorkOrderType
 
 
@@ -245,98 +245,4 @@ class MaintenanceRuleRepository(GenericRepository["MaintenanceRule"], ABC):
 
     @abstractmethod
     async def get_active_run_hour_rules(self, sensor_tag_id: GenericUUID) -> list[MaintenanceRule]:
-        raise NotImplementedError()
-
-
-class InstantCacheRepository(GenericRepository["InstantCache"], ABC):
-    @overload
-    async def get_by_plant_id(
-        self,
-        plant_id: GenericUUID,
-        work_order_type: WorkOrderType | None = None,
-        status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatched_at", None] = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
-        search: str | None = None,
-        page: None = None,
-        size: None = None,
-    ) -> list[InstantCache]: ...
-
-    @overload
-    async def get_by_plant_id(
-        self,
-        plant_id: GenericUUID,
-        work_order_type: WorkOrderType | None = None,
-        status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatched_at", None] = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
-        search: str | None = None,
-        page: int = 1,
-        size: int = 10,
-    ) -> tuple[int, list[InstantCache]]: ...
-
-    @abstractmethod
-    async def get_by_plant_id(
-        self,
-        plant_id: GenericUUID,
-        work_order_type: WorkOrderType | None = None,
-        status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatched_at", None] = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
-        search: str | None = None,
-        page: int | None = None,
-        size: int | None = None,
-    ) -> list[InstantCache] | tuple[int, list[InstantCache]]:
-        raise NotImplementedError()
-
-    @overload
-    async def get_by_user_id(
-        self,
-        user_id: GenericUUID,
-        work_order_type: WorkOrderType | None = None,
-        status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatched_at", None] = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
-        search: str | None = None,
-        page: None = None,
-        size: None = None,
-    ) -> list[InstantCache]: ...
-
-    @overload
-    async def get_by_user_id(
-        self,
-        user_id: GenericUUID,
-        work_order_type: WorkOrderType | None = None,
-        status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatched_at", None] = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
-        search: str | None = None,
-        page: int = 1,
-        size: int = 10,
-    ) -> tuple[int, list[InstantCache]]: ...
-
-    @abstractmethod
-    async def get_by_user_id(
-        self,
-        user_id: GenericUUID,
-        work_order_type: WorkOrderType | None = None,
-        status: list[WorkOrderStatus] | None = None,
-        date_filter_type: Literal["dispatched_at", None] = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
-        search: str | None = None,
-        page: int | None = None,
-        size: int | None = None,
-    ) -> list[InstantCache] | tuple[int, list[InstantCache]]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def get_by_maintenance_rule_recurrence_at(
-        self, maintenance_rule_id: GenericUUID, recurrence_at: datetime
-    ) -> InstantCache | None:
         raise NotImplementedError()
