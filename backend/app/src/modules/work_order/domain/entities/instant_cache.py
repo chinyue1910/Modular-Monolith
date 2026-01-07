@@ -21,7 +21,6 @@ class InstantCache(AggregateRoot):
         default_factory=TimestampMetaData, metadata={"description": "時間戳記"}
     )
     reminder_version: int = field(default=0, metadata={"description": "提醒版本"})
-    is_deleted: bool = field(default=False, metadata={"description": "是否已刪除"})
 
     @staticmethod
     def create(

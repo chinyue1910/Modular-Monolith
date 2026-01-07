@@ -210,18 +210,11 @@ class SqlAlchemyWorkOrderInstantCacheRepository(
 
     @override
     async def get_by_maintenance_rule_recurrence_at(
-        self,
-        maintenance_rule_id: GenericUUID,
-        recurrence_at: datetime,
-        skip_filter: bool = False,
+        self, maintenance_rule_id: GenericUUID, recurrence_at: datetime
     ) -> InstantCacheEntity | None:
-        stmt = (
-            select(WorkOrderInstantCacheModel)
-            .where(
-                WorkOrderInstantCacheModel.maintenance_rule_id == maintenance_rule_id,
-                WorkOrderInstantCacheModel.recurrence_at == recurrence_at,
-            )
-            .execution_options(skip_filter=skip_filter)
+        stmt = select(WorkOrderInstantCacheModel).where(
+            WorkOrderInstantCacheModel.maintenance_rule_id == maintenance_rule_id,
+            WorkOrderInstantCacheModel.recurrence_at == recurrence_at,
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
@@ -256,5 +249,4 @@ class SqlAlchemyWorkOrderInstantCacheRepository(
             else None,
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
             reminder_version=model.reminder_version,
-            is_deleted=model.deleted_at is not None,
         )

@@ -377,7 +377,13 @@ class SqlAlchemyMaintenanceRuleRepository(
                     ),
                     and_(
                         MaintenanceRuleModel.end_rule_type == EndRuleType.times,
-                        MaintenanceRuleModel.occurrences < MaintenanceRuleModel.recurrence_period,
+                        select(func.count(WorkOrderModel.id))
+                        .where(
+                            WorkOrderModel.maintenance_rule_id == MaintenanceRuleModel.id,
+                            WorkOrderModel.status != WorkOrderStatus.cancelled,
+                        )
+                        .scalar_subquery()
+                        < MaintenanceRuleModel.end_rule_value,
                     ),
                     MaintenanceRuleModel.end_rule_type.is_(None),
                 ),

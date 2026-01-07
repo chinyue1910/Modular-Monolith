@@ -337,6 +337,6 @@ class InstantCacheRepository(GenericRepository["InstantCache"], ABC):
 
     @abstractmethod
     async def get_by_maintenance_rule_recurrence_at(
-        self, maintenance_rule_id: GenericUUID, recurrence_at: datetime, skip_filter: bool = False
+        self, maintenance_rule_id: GenericUUID, recurrence_at: datetime
     ) -> InstantCache | None:
         raise NotImplementedError()
