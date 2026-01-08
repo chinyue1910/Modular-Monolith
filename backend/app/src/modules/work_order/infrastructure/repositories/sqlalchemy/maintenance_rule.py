@@ -29,7 +29,6 @@ from ....domain.value_objects import (
     ReviewLifeCycle,
     RunningHoursRule,
     TimesEndRule,
-    TriggerLifeCycle,
     UntilEndRule,
     WorkOrderInfo,
     WorkOrderStatus,
@@ -410,8 +409,6 @@ class SqlAlchemyMaintenanceRuleRepository(
             rejected_message=entity.review_life_cycle.rejected_message,
             cancelled_at=entity.review_life_cycle.cancelled_at,
             cancelled_message=entity.review_life_cycle.cancelled_message,
-            last_triggered_at=entity.trigger_life_cycle.last_triggered_at,
-            occurrences=entity.trigger_life_cycle.occurrences,
             recurrence_type=entity.recurrence_rule.type if entity.recurrence_rule else None,
             recurrence_period=entity.recurrence_rule.period
             if isinstance(entity.recurrence_rule, IntervalDaysRule)
@@ -447,6 +444,7 @@ class SqlAlchemyMaintenanceRuleRepository(
         user_map: dict[UUID, str] = {user.id: user.name for user in users}
 
         return MaintenanceRuleEntity(
+            _version=len(audit_logs),
             id=GenericUUID(model.id.hex),
             work_order_type=model.work_order_type,
             device=DeviceEntity(id=GenericUUID(model.device_id.hex), name=model.device.name),
@@ -460,10 +458,6 @@ class SqlAlchemyMaintenanceRuleRepository(
                 rejected_message=model.rejected_message,
                 cancelled_at=model.cancelled_at,
                 cancelled_message=model.cancelled_message,
-            ),
-            trigger_life_cycle=TriggerLifeCycle(
-                last_triggered_at=model.last_triggered_at,
-                occurrences=model.occurrences,
             ),
             recurrence_rule=IntervalDaysRule(
                 period=model.recurrence_period,

@@ -264,6 +264,7 @@ class SqlAlchemyWorkOrderRepository(
         user_map: dict[UUID, str] = {user.id: user.name for user in users}
 
         return WorkOrderEntity(
+            _version=len(audit_logs),
             id=GenericUUID(model.id.hex),
             type=WorkOrderType(model.type),
             device=DeviceEntity(id=GenericUUID(model.device_id.hex)),

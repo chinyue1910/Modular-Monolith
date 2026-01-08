@@ -54,7 +54,10 @@ class Plant(AggregateRoot):
             else None,
             cancel_notify=cancel_notify,
         )
-        if self.notification.dispatch_notify != notification.dispatch_notify:
+        if (
+            self.notification.dispatch_notify is not None
+            and self.notification.dispatch_notify != notification.dispatch_notify
+        ):
             self.register_event(
                 PlantDispatchNotificationUpdatedEvent(
                     aggregate_id=self.id,
@@ -62,7 +65,10 @@ class Plant(AggregateRoot):
                     event_type=PlantDispatchNotificationUpdatedEvent.__name__,
                 )
             )
-        if self.notification.overdue_notify != notification.overdue_notify:
+        if (
+            self.notification.overdue_notify is not None
+            and self.notification.overdue_notify != notification.overdue_notify
+        ):
             self.register_event(
                 PlantOverdueNotificationUpdatedEvent(
                     aggregate_id=self.id,

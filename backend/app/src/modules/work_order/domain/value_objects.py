@@ -95,27 +95,6 @@ class ReviewLifeCycle(ValueObject):
 
 
 @dataclass(kw_only=True, frozen=True)
-class TriggerLifeCycle(ValueObject):
-    last_triggered_at: datetime | None = field(
-        default=None, metadata={"description": "最後觸發時間"}
-    )
-    last_completed_at: datetime | None = field(
-        default=None, metadata={"description": "最後完成、關閉時間"}
-    )
-    occurrences: int = field(default=0, metadata={"description": "已觸發次數"})
-
-    @property
-    def can_trigger(self) -> bool:
-        if self.last_triggered_at is None:
-            return True
-
-        if self.last_completed_at is None:
-            return False
-
-        return self.last_completed_at > self.last_triggered_at
-
-
-@dataclass(kw_only=True, frozen=True)
 class RecurrenceRule(ValueObject, ABC):
     type: RecurrenceType = field(metadata={"description": "重複類型"})
 
@@ -164,7 +143,7 @@ class EndRule(ValueObject, ABC):
     type: EndRuleType = field(metadata={"description": "結束類型"})
 
     @abstractmethod
-    def is_finished(self, occurrences: int) -> bool:
+    def is_finished(self, occurrences: int | None = None) -> bool:
         raise NotImplementedError()
 
 
@@ -177,8 +156,8 @@ class TimesEndRule(EndRule):
         object.__setattr__(self, "times", times)
 
     @override
-    def is_finished(self, occurrences: int) -> bool:
-        return occurrences >= self.times
+    def is_finished(self, occurrences: int | None = None) -> bool:
+        return occurrences is not None and occurrences >= self.times
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -190,7 +169,7 @@ class UntilEndRule(EndRule):
         object.__setattr__(self, "end_at", end_at)
 
     @override
-    def is_finished(self, occurrences: int) -> bool:
+    def is_finished(self, occurrences: int | None = None) -> bool:
         return date.today() > self.end_at
 
 

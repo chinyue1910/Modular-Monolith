@@ -3,8 +3,11 @@ from datetime import datetime, timedelta
 from src.modules.iot_infra.domain.events import MinDataAppendedEvent
 from src.modules.work_order.application import work_order_module
 
-from ...domain.repositories import MaintenanceRuleRepository
-from ...domain.services import NotificationService
+from ...domain.events import (
+    MaintenanceRuleVirtualWorkOrderScheduledEvent,
+    MaintenanceRuleVirtualWorkOrderMaterializedEvent,
+)
+from ...domain.repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
 from ...domain.value_objects import RunningHoursRule
 from ..services import RawDataService
 
@@ -13,23 +16,40 @@ from ..services import RawDataService
 async def min_data_appended(
     event: MinDataAppendedEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,
-    notification_service: NotificationService,
+    plant_repository: PlantRepository,
     raw_data_service: RawDataService,
+    work_order_repository: WorkOrderRepository,
 ) -> None:
     maintenance_rules = await maintenance_rule_repository.get_active_run_hour_rules(
         event.aggregate_id
     )
 
     for maintenance_rule in maintenance_rules:
-        if not maintenance_rule.trigger_life_cycle.can_trigger:
+        if (plant := await plant_repository.get_by_device_id(maintenance_rule.device.id)) is None:
             continue
 
-        if (
-            baseline_at := datetime.combine(maintenance_rule.start_at, datetime.min.time())
-            if maintenance_rule.trigger_life_cycle.last_triggered_at is None
-            else maintenance_rule.trigger_life_cycle.last_completed_at
-        ) is None:
-            continue
+        work_orders = await work_order_repository.get_by_maintenance_rule_id(
+            maintenance_rule_id=maintenance_rule.id
+        )
+
+        baseline_at = maintenance_rule.begin_at
+
+        if len(work_orders) > 0:
+            latest_work_order = max(
+                work_orders,
+                key=lambda work_order: work_order.process_life_cycle.dispatched_at,
+            )
+
+            if (
+                latest_work_order.process_life_cycle.completed_at is None
+                or latest_work_order.process_life_cycle.cancelled_at is None
+            ):
+                continue
+
+            baseline_at = (
+                latest_work_order.process_life_cycle.completed_at
+                or latest_work_order.process_life_cycle.cancelled_at
+            )
 
         if (
             not isinstance(maintenance_rule.recurrence_rule, RunningHoursRule)
@@ -48,6 +68,24 @@ async def min_data_appended(
             maintenance_rule.dispatched_at,
         )
 
-        await instant_cache_notification_service.create_instant_cache(
-            maintenance_rule=maintenance_rule, recurrence_at=recurrence_at
-        )
+        event_histories = await maintenance_rule_repository.get_event_history(maintenance_rule.id)
+
+        if (
+            not any(
+                isinstance(event_history, MaintenanceRuleVirtualWorkOrderScheduledEvent)
+                and event_history.recurrence_at == recurrence_at
+                for event_history in event_histories
+            )
+            and plant.notification.dispatch_notify is not None
+        ):
+            maintenance_rule.schedule_virtual_work_order(
+                recurrence_at=recurrence_at,
+                dispatch_notify_config=plant.notification.dispatch_notify,
+            )
+
+        if not any(
+            isinstance(event_history, MaintenanceRuleVirtualWorkOrderMaterializedEvent)
+            and event_history.recurrence_at == recurrence_at
+            for event_history in event_histories
+        ):
+            maintenance_rule.materialize_virtual_work_order(recurrence_at=recurrence_at)

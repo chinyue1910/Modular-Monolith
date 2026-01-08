@@ -246,3 +246,10 @@ class MaintenanceRuleRepository(GenericRepository["MaintenanceRule"], ABC):
     @abstractmethod
     async def get_active_run_hour_rules(self, sensor_tag_id: GenericUUID) -> list[MaintenanceRule]:
         raise NotImplementedError()
+
+    @abstractmethod
+    # 取得其生產的工單在一定範圍內的規則
+    async def get_by_virtual_work_order_in_range(
+        self, start_datetime: datetime, end_datetime: datetime
+    ) -> list[MaintenanceRule]:
+        raise NotImplementedError()

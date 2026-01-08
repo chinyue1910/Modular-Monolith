@@ -1,12 +1,12 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Literal, cast
+from typing import Literal
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import WorkOrderRepository
+from ...domain.repositories import WorkOrderRepository, MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
 from ...domain.value_objects import WorkOrderStatus, WorkOrderType
 from ..assemblers import WorkOrderAssembler
@@ -61,6 +61,16 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
             self.end_datetime = datetime.combine(self.end_date, datetime.max.time())
 
 
+def _get_virtual_work_orders(
+    maintenance_rule_repository: MaintenanceRuleRepository,
+    start_datetime: datetime,
+    end_datetime: datetime,
+) -> list[WorkOrderDto]:
+    maintenance_rules = maintenance_rule_repository.get_by_virtual_work_order_in_range(
+        start_datetime, end_datetime
+    )
+
+
 @work_order_module.add_query_handler(GetPlantWorkOrdersQuery)
 async def get_plant_work_orders(
     query: GetPlantWorkOrdersQuery,
@@ -68,6 +78,7 @@ async def get_plant_work_orders(
     work_order_repository: WorkOrderRepository,
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
+    maintenance_rule_repository: MaintenanceRuleRepository,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     assert query.trigger_by_id is not None
     if query.plant_id:
@@ -101,9 +112,9 @@ async def get_plant_work_orders(
         )
 
         if (
-            query.date_filter_type
-            and query.date_filter_type == "expect_completed_at"
+            (query.date_filter_type and query.date_filter_type == "expect_completed_at")
             or query.is_completed is not None
+            or (query.status and WorkOrderStatus.scheduled not in query.status)
         ):
             return [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
 

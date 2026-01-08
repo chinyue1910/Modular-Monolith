@@ -1,9 +1,8 @@
-from typing import Literal
-
 from src.modules.work_order.application import work_order_module
 
 from ...domain.events import WorkOrderCancelledEvent
-from ...domain.repositories import WorkOrderRepository, PlantRepository
+from ...domain.repositories import PlantRepository, WorkOrderRepository
+from ...domain.value_objects import WorkOrderStatus
 
 
 @work_order_module.add_domain_event_handler(WorkOrderCancelledEvent)
@@ -13,6 +12,9 @@ async def work_order_cancelled(
     plant_repository: PlantRepository,
 ) -> None:
     if (work_order := await work_order_repository.get_by_id(event.aggregate_id)) is None:
+        return
+
+    if work_order.status != WorkOrderStatus.cancelled:
         return
 
     if (plant := await plant_repository.get_by_device_id(work_order.device.id)) is None:

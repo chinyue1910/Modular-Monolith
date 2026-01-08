@@ -5,7 +5,13 @@ from typing import Literal
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_objects import EndRuleType, IntervalUnit, RecurrenceType, WorkOrderType
+from .value_objects import (
+    EndRuleType,
+    IntervalUnit,
+    RecurrenceType,
+    WorkOrderType,
+    NotificationConfig,
+)
 
 
 @dataclass(kw_only=True)
@@ -88,12 +94,6 @@ class MaintenanceRuleApprovedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class WaitForNotificationEvent(DomainEvent):
-    recurrence_at: datetime = field(metadata={"description": "原始排程時間"})
-    version_hash: str = field(metadata={"description": "內容哈希"})
-
-
-@dataclass(kw_only=True)
 class MaintenanceRuleRejectedEvent(DomainEvent):
     message: str = field(metadata={"description": "拒絕原因"})
 
@@ -106,6 +106,16 @@ class MaintenanceRuleAddRejectMessageEvent(DomainEvent):
 @dataclass(kw_only=True)
 class MaintenanceRuleCancelledEvent(DomainEvent):
     message: str = field(metadata={"description": "撤銷原因"})
+
+
+@dataclass(kw_only=True)
+class MaintenanceRuleVirtualWorkOrderScheduledEvent(DomainEvent):
+    recurrence_at: datetime = field(metadata={"description": "原始排程時間"})
+
+
+@dataclass(kw_only=True)
+class MaintenanceRuleVirtualWorkOrderMaterializedEvent(DomainEvent):
+    recurrence_at: datetime = field(metadata={"description": "原始排程時間"})
 
 
 @dataclass(kw_only=True)
@@ -155,17 +165,15 @@ class WorkOrderCancelledEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
-class PlantDispatchNotificationUpdatedEvent(DomainEvent):
-    eta: datetime | None = field(
-        default=datetime.now() + timedelta(minutes=5), metadata={"description": "事件觸發時間"}
-    )
+class WorkOrderOverdueScheduledEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)
-class PlantOverdueNotificationUpdatedEvent(DomainEvent):
-    eta: datetime | None = field(
-        default=datetime.now() + timedelta(minutes=5), metadata={"description": "事件觸發時間"}
-    )
+class PlantDispatchNotificationUpdatedEvent(DomainEvent): ...
+
+
+@dataclass(kw_only=True)
+class PlantOverdueNotificationUpdatedEvent(DomainEvent): ...
 
 
 @dataclass(kw_only=True)

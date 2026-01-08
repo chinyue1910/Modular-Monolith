@@ -1,27 +1,52 @@
 from src.modules.work_order.application import work_order_module
 
-from ...domain.events import MaintenanceRuleExceptionCreatedEvent
-from ...domain.repositories import InstantCacheRepository
-from ...domain.services import NotificationService
+from ...domain.events import (
+    MaintenanceRuleExceptionCreatedEvent,
+    MaintenanceRuleVirtualWorkOrderMaterializedEvent,
+    MaintenanceRuleVirtualWorkOrderScheduledEvent,
+)
+from ...domain.repositories import MaintenanceRuleRepository, PlantRepository
+from ...domain.value_objects import MaintenanceRuleStatus
 
 
 @work_order_module.add_domain_event_handler(MaintenanceRuleExceptionCreatedEvent)
 async def maintenance_rule_exception_created(
     event: MaintenanceRuleExceptionCreatedEvent,
-    instant_cache_repository: InstantCacheRepository,
-    notification_service: NotificationService,
+    maintenance_rule_repository: MaintenanceRuleRepository,
+    plant_repository: PlantRepository,
 ) -> None:
+    if event.is_cancelled:
+        return
+
     if (
-        instant_cache := await instant_cache_repository.get_by_maintenance_rule_id(
-            maintenance_rule_id=event.aggregate_id,
-            recurrence_at=event.recurrence_at,
-        )
+        maintenance_rule := await maintenance_rule_repository.get_by_id(event.aggregate_id)
     ) is None:
         return
 
-    if event.is_cancelled:
-        return await instant_cache_repository.remove(instant_cache)
+    if maintenance_rule.status != MaintenanceRuleStatus.approved:
+        return
 
-    await notification_service.update_instant_cache(
-        instant_cache, event.device_id, event.dispatched_at, event.info, event.remark
-    )
+    if (plant := await plant_repository.get_by_device_id(maintenance_rule.device.id)) is None:
+        return
+
+    if plant.notification.dispatch_notify is None:
+        return
+
+    event_histories = await maintenance_rule_repository.get_event_history(event.aggregate_id)
+
+    if any(
+        isinstance(event_history, MaintenanceRuleVirtualWorkOrderScheduledEvent)
+        and event_history.recurrence_at == event.recurrence_at
+        for event_history in event_histories
+    ):
+        maintenance_rule.schedule_virtual_work_order(
+            recurrence_at=event.recurrence_at,
+            dispatch_notify_config=plant.notification.dispatch_notify,
+        )
+
+    if any(
+        isinstance(event_history, MaintenanceRuleVirtualWorkOrderMaterializedEvent)
+        and event_history.recurrence_at == event.recurrence_at
+        for event_history in event_histories
+    ):
+        maintenance_rule.materialize_virtual_work_order(event.recurrence_at)

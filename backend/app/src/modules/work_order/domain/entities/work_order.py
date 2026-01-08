@@ -14,6 +14,7 @@ from ..events import (
     WorkOrderCreatedEvent,
     WorkOrderImageUploadedEvent,
     WorkOrderStartedEvent,
+    WorkOrderOverdueScheduledEvent,
 )
 from ..rules import (
     OnlyPendingAndInProgresWorkOrderCanBeCancelledRule,
@@ -22,7 +23,13 @@ from ..rules import (
     OnlyPendingWorkOrderCanBeStartedRule,
     WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule,
 )
-from ..value_objects import WorkOrderInfo, ProcessLifeCycle, WorkOrderStatus, WorkOrderType
+from ..value_objects import (
+    WorkOrderInfo,
+    ProcessLifeCycle,
+    WorkOrderStatus,
+    WorkOrderType,
+    NotificationConfig,
+)
 from .device import Device
 from .audit_log import AuditLog
 
@@ -194,6 +201,25 @@ class WorkOrder(EventSourced):
             event_type=WorkOrderCancelledEvent.__name__,
             version=self._version + 1,
             message=message,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def schedule_overdue(self, overdue_notify_config: NotificationConfig) -> None:
+        if self.process_life_cycle.expect_completed_at is None:
+            return
+
+        if (
+            eta := self.process_life_cycle.expect_completed_at - overdue_notify_config.delta
+        ) < datetime.now():
+            return
+
+        event = WorkOrderOverdueScheduledEvent(
+            aggregate_id=self.id,
+            aggregate_type=WorkOrder.__name__,
+            event_type=WorkOrderOverdueScheduledEvent.__name__,
+            version=self._version + 1,
+            eta=eta,
         )
         self.register_event(event)
         self.apply(event)

@@ -1,5 +1,3 @@
-import hashlib
-import json
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time
 from typing import final, override
@@ -20,7 +18,8 @@ from ..events import (
     MaintenanceRuleResubmittedEvent,
     MaintenanceRuleRevokedEvent,
     MaintenanceRuleUpdatedEvent,
-    WaitForNotificationEvent,
+    MaintenanceRuleVirtualWorkOrderScheduledEvent,
+    MaintenanceRuleVirtualWorkOrderMaterializedEvent,
 )
 from ..rules import (
     MaintenanceRuleCanOnlyBeDeletedByCreatorRule,
@@ -35,7 +34,6 @@ from ..rules import (
     OnlyUnderReviewMaintenanceRuleCanBeApprovedRule,
     OnlyUnderReviewMaintenanceRuleCanBeRejectedRule,
     OnlyUnderReviewMaintenanceRuleCanBeRevokedRule,
-    OnlyFutureNotificationCanBeAddedRule,
 )
 from ..value_objects import (
     EndRule,
@@ -50,7 +48,6 @@ from ..value_objects import (
     ReviewLifeCycle,
     RunningHoursRule,
     TimesEndRule,
-    TriggerLifeCycle,
     UntilEndRule,
     WorkOrderType,
 )
@@ -73,9 +70,6 @@ class MaintenanceRule(EventSourced):
     review_life_cycle: ReviewLifeCycle = field(
         default_factory=ReviewLifeCycle, metadata={"description": "審核生命週期"}
     )
-    trigger_life_cycle: TriggerLifeCycle = field(
-        default_factory=TriggerLifeCycle, metadata={"description": "觸發生命週期"}
-    )
     recurrence_rule: RecurrenceRule | None = field(metadata={"description": "重複規則"})
     end_rule: EndRule | None = field(metadata={"description": "結束規則"})
     is_deleted: bool = field(default=False, metadata={"description": "是否已刪除"})
@@ -90,22 +84,25 @@ class MaintenanceRule(EventSourced):
     )
 
     @property
+    def begin_at(self) -> datetime:
+        return datetime.combine(self.start_at, self.dispatched_at)
+
+    @property
     def is_overdue(self) -> bool:
         if self.status in {MaintenanceRuleStatus.approved, MaintenanceRuleStatus.cancelled}:
             return False
 
         return self.start_at < date.today()
 
-    @property
-    def is_finished(self) -> bool:
+    def check_finished(self, occurrences: int) -> bool:
         if self.recurrence_rule is None and self.end_rule is None:
             return True
 
         if isinstance(self.end_rule, TimesEndRule):
-            return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
+            return self.end_rule.is_finished(occurrences)
 
         if isinstance(self.end_rule, UntilEndRule):
-            return self.end_rule.is_finished(self.trigger_life_cycle.occurrences)
+            return self.end_rule.is_finished()
 
         return False
 
@@ -115,7 +112,7 @@ class MaintenanceRule(EventSourced):
 
     @property
     def created_event(self) -> AuditLog | None:
-        created_event = next(
+        return next(
             (
                 audit_log
                 for audit_log in self.audit_logs
@@ -123,11 +120,10 @@ class MaintenanceRule(EventSourced):
             ),
             None,
         )
-        return created_event
 
     @property
     def rejected_event(self) -> AuditLog | None:
-        rejected_event = next(
+        return next(
             (
                 audit_log
                 for audit_log in self.audit_logs
@@ -135,11 +131,10 @@ class MaintenanceRule(EventSourced):
             ),
             None,
         )
-        return rejected_event
 
     @property
     def cancelled_event(self) -> AuditLog | None:
-        cancelled_event = next(
+        return next(
             (
                 audit_log
                 for audit_log in self.audit_logs
@@ -147,7 +142,6 @@ class MaintenanceRule(EventSourced):
             ),
             None,
         )
-        return cancelled_event
 
     @staticmethod
     def create(
@@ -388,42 +382,61 @@ class MaintenanceRule(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def schedule_notification(
-        self,
-        recurrence_at: datetime,
-        dispatch_notify_config: NotificationConfig,
-    ) -> None:
-        exception = next(
-            (
-                exception
-                for exception in self.maintenance_rule_exceptions
-                if exception.recurrence_at == recurrence_at
-            ),
-            None,
-        )
-
-        dispatched_at = recurrence_at if exception is None else exception.dispatched_at
-        self.check_rule(
-            OnlyFutureNotificationCanBeAddedRule(
-                dispatched_at=dispatched_at,
-                dispatch_notify_config=dispatch_notify_config,
+    def materialize_virtual_work_order(self, recurrence_at: datetime) -> None:
+        if (
+            exception := next(
+                (
+                    exception
+                    for exception in self.maintenance_rule_exceptions
+                    if exception.recurrence_at == recurrence_at
+                ),
+                None,
             )
-        )
+        ) is not None and exception.is_cancelled:
+            return
 
-        event = WaitForNotificationEvent(
+        if (
+            eta := recurrence_at if exception is None else exception.dispatched_at
+        ) < datetime.now():
+            return
+
+        event = MaintenanceRuleVirtualWorkOrderMaterializedEvent(
             aggregate_id=self.id,
             aggregate_type=self.__class__.__name__,
-            event_type=WaitForNotificationEvent.__name__,
-            eta=dispatched_at - dispatch_notify_config.delta,
+            event_type=MaintenanceRuleVirtualWorkOrderMaterializedEvent.__name__,
+            version=self._version + 1,
+            eta=eta,
             recurrence_at=recurrence_at,
-            version_hash=hashlib.sha256(
-                json.dumps(
-                    {
-                        "dispatched_at": dispatched_at,
-                        "notification": asdict(dispatch_notify_config),
-                    }
-                ).encode()
-            ).hexdigest(),
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def schedule_virtual_work_order(
+        self, recurrence_at: datetime, dispatch_notify_config: NotificationConfig
+    ) -> None:
+        if (
+            exception := next(
+                (
+                    exception
+                    for exception in self.maintenance_rule_exceptions
+                    if exception.recurrence_at == recurrence_at
+                ),
+                None,
+            )
+        ) is not None and exception.is_cancelled:
+            return
+
+        dispatched_at = recurrence_at if exception is None else exception.dispatched_at
+        if (eta := dispatched_at - dispatch_notify_config.delta) < datetime.now():
+            return
+
+        event = MaintenanceRuleVirtualWorkOrderScheduledEvent(
+            aggregate_id=self.id,
+            aggregate_type=self.__class__.__name__,
+            event_type=MaintenanceRuleVirtualWorkOrderScheduledEvent.__name__,
+            version=self._version + 1,
+            eta=eta,
+            recurrence_at=recurrence_at,
         )
         self.register_event(event)
         self.apply(event)
