@@ -6,9 +6,16 @@ from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ...domain.repositories import WorkOrderRepository, MaintenanceRuleRepository
+from ...domain.entities import MaintenanceRule, MaintenanceRuleException
+from ...domain.repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
 from ...domain.services import AccessPolicyService
-from ...domain.value_objects import WorkOrderStatus, WorkOrderType
+from ...domain.value_objects import (
+    WorkOrderStatus,
+    WorkOrderType,
+    IntervalDaysRule,
+    UntilEndRule,
+    TimesEndRule,
+)
 from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
 
@@ -61,14 +68,70 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
             self.end_datetime = datetime.combine(self.end_date, datetime.max.time())
 
 
-def _get_virtual_work_orders(
-    maintenance_rule_repository: MaintenanceRuleRepository,
-    start_datetime: datetime,
-    end_datetime: datetime,
-) -> list[WorkOrderDto]:
-    maintenance_rules = maintenance_rule_repository.get_by_virtual_work_order_in_range(
-        start_datetime, end_datetime
+async def _convert_virtual_work_order_to_dto(
+    plant_repository: PlantRepository, maintenance_rule: MaintenanceRule, dispatched_at: datetime
+) -> WorkOrderDto:
+    plant = await plant_repository.get_by_device_id(maintenance_rule.device.id)
+
+    return WorkOrderDto(
+        id=GenericUUID.next_id(),
+        type=maintenance_rule.work_order_type,
+        status=WorkOrderStatus.scheduled,
+        info=maintenance_rule.info.info,
+        maintenance_rule_id=maintenance_rule.id,
+        device_name=maintenance_rule.device.name,
+        plant_name=plant.name if plant else None,
+        dispatched_at=dispatched_at,
+        created_at=datetime.now(),
+        updated_at=datetime.now(),
+        approved_at=maintenance_rule.review_life_cycle.approved_at,
+        creator=maintenance_rule.created_event.trigger_name
+        if maintenance_rule.created_event
+        else None,
+        remark=maintenance_rule.info.remark,
     )
+
+
+async def _get_virtual_work_orders(
+    plant_repository: PlantRepository,
+    maintenance_rules: list[MaintenanceRule],
+    start_datetime: datetime | None,
+    end_datetime: datetime | None,
+    search: str | None,
+) -> list[WorkOrderDto]:
+    virtual_work_orders: list[WorkOrderDto] = []
+    for maintenance_rule in maintenance_rules:
+        exception_mapping: dict[datetime, MaintenanceRuleException] = {
+            exception.recurrence_at: exception
+            for exception in maintenance_rule.maintenance_rule_exceptions
+        }
+
+        if maintenance_rule.recurrence_rule is None:
+            dispatched_at = maintenance_rule.begin_at
+
+            if (exception := exception_mapping.get(maintenance_rule.begin_at)) is not None:
+                if exception.is_cancelled:
+                    continue
+
+                dispatched_at = exception.dispatched_at
+
+            if start_datetime and dispatched_at < start_datetime:
+                continue
+            if end_datetime and dispatched_at > end_datetime:
+                continue
+
+            virtual_work_orders.append(
+                await _convert_virtual_work_order_to_dto(
+                    plant_repository, maintenance_rule, dispatched_at
+                )
+            )
+
+        if isinstance(maintenance_rule.recurrence_rule, IntervalDaysRule):
+            dispatched_at = maintenance_rule.begin_at
+            if maintenance_rule.end_rule is None:
+                pass
+
+    return virtual_work_orders
 
 
 @work_order_module.add_query_handler(GetPlantWorkOrdersQuery)
@@ -79,6 +142,7 @@ async def get_plant_work_orders(
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
     maintenance_rule_repository: MaintenanceRuleRepository,
+    plant_repository: PlantRepository,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     assert query.trigger_by_id is not None
     if query.plant_id:
@@ -118,31 +182,31 @@ async def get_plant_work_orders(
         ):
             return [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
 
-        instant_caches = (
-            await instant_cache_repository.get_by_plant_id(
+        maintenance_rules = (
+            await maintenance_rule_repository.get_plant_virtual_work_order_in_range(
                 plant_id=query.plant_id,
                 work_order_type=query.work_order_type,
-                status=query.status,
-                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
-                search=query.search,
             )
             if query.plant_id
-            else await instant_cache_repository.get_by_user_id(
+            else await maintenance_rule_repository.get_user_virtual_work_order_in_range(
                 user_id=query.trigger_by_id,
                 work_order_type=query.work_order_type,
-                status=query.status,
-                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
-                search=query.search,
             )
         )
 
-        return [await work_order_assembler.to_dto(work_order) for work_order in work_orders] + [
-            await instant_cache_assembler.to_dto(instant_cache) for instant_cache in instant_caches
-        ]
+        virtual_work_orders = await _get_virtual_work_orders(
+            plant_repository=plant_repository,
+            maintenance_rules=maintenance_rules,
+            start_datetime=query.start_datetime,
+            end_datetime=query.end_datetime,
+            search=query.search,
+        )
+
+        return [
+            await work_order_assembler.to_dto(work_order) for work_order in work_orders
+        ] + virtual_work_orders
 
     total, work_orders = (
         await work_order_repository.get_by_plant_id(
@@ -181,68 +245,61 @@ async def get_plant_work_orders(
         )
 
     if total == 0:
-        instant_cache_total, instant_caches = (
-            await instant_cache_repository.get_by_plant_id(
+        maintenance_rules = (
+            await maintenance_rule_repository.get_plant_virtual_work_order_in_range(
                 plant_id=query.plant_id,
                 work_order_type=query.work_order_type,
-                status=query.status,
-                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
-                search=query.search,
-                page=pagination.page,
-                size=pagination.size,
             )
             if query.plant_id
-            else await instant_cache_repository.get_by_user_id(
+            else await maintenance_rule_repository.get_user_virtual_work_order_in_range(
                 user_id=query.trigger_by_id,
                 work_order_type=query.work_order_type,
-                status=query.status,
-                date_filter_type=query.date_filter_type,
                 start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
-                search=query.search,
-                page=pagination.page,
-                size=pagination.size,
             )
         )
 
-        return instant_cache_total, [
-            await instant_cache_assembler.to_dto(instant_cache) for instant_cache in instant_caches
-        ]
-
-    instant_caches = (
-        await instant_cache_repository.get_by_plant_id(
-            plant_id=query.plant_id,
-            status=query.status,
-            date_filter_type=query.date_filter_type,
+        virtual_work_orders = await _get_virtual_work_orders(
+            plant_repository=plant_repository,
+            maintenance_rules=maintenance_rules,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
             search=query.search,
+        )
+
+        return len(virtual_work_orders), virtual_work_orders[: pagination.size]
+
+    maintenance_rules = (
+        await maintenance_rule_repository.get_plant_virtual_work_order_in_range(
+            plant_id=query.plant_id,
+            work_order_type=query.work_order_type,
+            start_datetime=query.start_datetime,
         )
         if query.plant_id
-        else await instant_cache_repository.get_by_user_id(
+        else await maintenance_rule_repository.get_user_virtual_work_order_in_range(
             user_id=query.trigger_by_id,
-            status=query.status,
-            date_filter_type=query.date_filter_type,
+            work_order_type=query.work_order_type,
             start_datetime=query.start_datetime,
-            end_datetime=query.end_datetime,
-            search=query.search,
         )
+    )
+
+    virtual_work_orders = await _get_virtual_work_orders(
+        plant_repository=plant_repository,
+        maintenance_rules=maintenance_rules,
+        start_datetime=query.start_datetime,
+        end_datetime=query.end_datetime,
+        search=query.search,
     )
 
     # instant_caches 補足該分頁不足的數量
     return (
-        total + len(instant_caches),
+        total + len(virtual_work_orders),
         [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
-        + [
-            await instant_cache_assembler.to_dto(instant_cache)
-            for instant_cache in instant_caches[
-                max(0, (pagination.size - 1) * pagination.page - total) : max(
-                    0, (pagination.size - 1) * pagination.page - total
-                )
-                + pagination.size
-                - len(work_orders)
-            ]
+        + virtual_work_orders[
+            max(0, (pagination.size - 1) * pagination.page - total) : max(
+                0, (pagination.size - 1) * pagination.page - total
+            )
+            + pagination.size
+            - len(work_orders)
         ],
     )

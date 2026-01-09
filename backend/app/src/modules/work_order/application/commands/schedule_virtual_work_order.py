@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
@@ -21,7 +21,6 @@ from ...domain.value_objects import (
 @dataclass(kw_only=True)
 class ScheduleVirtualWorkOrderCommand(Command):
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則ID"})
-    force: bool = field(default=False, metadata={"description": "是否強制排程"})
 
 
 def _should_trigger(events: list[DomainEvent], recurrence_at: datetime) -> bool:
@@ -61,19 +60,17 @@ async def schedule_virtual_work_order(
     if plant.notification.dispatch_notify is None:
         return
 
-    max_datetime = datetime.combine(date.today() + timedelta(days=1), datetime.max.time())
-
     events = await maintenance_rule_repository.get_event_history(maintenance_rule.id)
 
     if maintenance_rule.recurrence_rule is None:
-        if not command.force and not _should_trigger(events, maintenance_rule.begin_at):
+        if not _should_trigger(events, maintenance_rule.begin_at):
             return
 
         match maintenance_rule.work_order_type:
             case WorkOrderType.maintenance:
                 if (
                     maintenance_rule.begin_at - plant.notification.dispatch_notify.delta
-                    <= max_datetime
+                    <= datetime.now() + timedelta(days=1)
                 ):
                     maintenance_rule.schedule_virtual_work_order(
                         recurrence_at=maintenance_rule.begin_at,
@@ -89,8 +86,10 @@ async def schedule_virtual_work_order(
     if isinstance(maintenance_rule.recurrence_rule, IntervalDaysRule):
         begin_at = maintenance_rule.begin_at
         if maintenance_rule.end_rule is None:
-            while begin_at - plant.notification.dispatch_notify.delta <= max_datetime:
-                if not command.force and not _should_trigger(events, begin_at):
+            while begin_at - plant.notification.dispatch_notify.delta <= datetime.now() + timedelta(
+                days=1
+            ):
+                if not _should_trigger(events, begin_at):
                     continue
 
                 maintenance_rule.schedule_virtual_work_order(
@@ -102,9 +101,9 @@ async def schedule_virtual_work_order(
 
         if isinstance(maintenance_rule.end_rule, UntilEndRule):
             while begin_at - plant.notification.dispatch_notify.delta <= min(
-                maintenance_rule.end_rule.end_at, max_datetime
+                maintenance_rule.end_rule.end_at, datetime.now() + timedelta(days=1)
             ):
-                if not command.force and not _should_trigger(events, begin_at):
+                if not _should_trigger(events, begin_at):
                     continue
 
                 maintenance_rule.schedule_virtual_work_order(
@@ -116,10 +115,12 @@ async def schedule_virtual_work_order(
 
         if isinstance(maintenance_rule.end_rule, TimesEndRule):
             for _ in range(maintenance_rule.end_rule.times):
-                if begin_at - plant.notification.dispatch_notify.delta > max_datetime:
+                if begin_at - plant.notification.dispatch_notify.delta > datetime.now() + timedelta(
+                    days=1
+                ):
                     break
 
-                if not command.force and not _should_trigger(events, begin_at):
+                if not _should_trigger(events, begin_at):
                     continue
 
                 maintenance_rule.schedule_virtual_work_order(

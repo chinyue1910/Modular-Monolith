@@ -7,7 +7,6 @@ from .maintenance_rule_virtual_work_order_materialized import (
 from .maintenance_rule_virtual_work_order_scheduled import (
     maintenance_rule_virtual_work_order_scheduled,
 )
-from .min_data_appended import min_data_appended
 from .plant_dispatch_notification_updated import plant_dispatch_notification_updated
 from .plant_overdue_notification_updated import plant_overdue_notification_updated
 from .work_order_cancelled import work_order_cancelled
@@ -19,7 +18,6 @@ __all__ = [
     "maintenance_rule_exception_created",
     "work_order_cancelled",
     "maintenance_rule_rejected",
-    "min_data_appended",
     "maintenance_rule_virtual_work_order_scheduled",
     "plant_dispatch_notification_updated",
     "plant_overdue_notification_updated",

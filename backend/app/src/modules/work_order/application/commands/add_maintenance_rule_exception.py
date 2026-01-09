@@ -21,6 +21,10 @@ class AddMaintenanceRuleExceptionCommand(Command):
     is_cancelled: bool = field(default=False, metadata={"description": "是否取消這次排程"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
+    def __post_init__(self):
+        if self.dispatched_at < datetime.now():
+            raise ValueError("dispatched_at must be after current time")
+
 
 @work_order_module.add_command_handler(AddMaintenanceRuleExceptionCommand)
 async def add_maintenance_rule_exception(

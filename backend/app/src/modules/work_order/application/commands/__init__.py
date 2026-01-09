@@ -4,6 +4,8 @@ from .approve_maintenance_rule import ApproveMaintenanceRuleCommand
 from .assign_work_order import AssignWorkOrderCommand
 from .cancel_maintenance_rule import CancelMaintenanceRuleCommand
 from .cancel_work_order import CancelWorkOrderCommand
+from .check_interval_days_rules import CheckIntervalDaysRulesCommand
+from .check_running_hours_rules import CheckRunningHoursRulesCommand
 from .complete_work_order import CompleteWorkOrderCommand
 from .create_maintenance_rule import CreateMaintenanceRuleCommand
 from .delete_maintenance_rule import DeleteMaintenanceRuleCommand
@@ -38,4 +40,6 @@ __all__ = [
     "UpdatePlantNotificationCommand",
     "MaterializeVirtualWorkOrderCommand",
     "ScheduleVirtualWorkOrderCommand",
+    "CheckRunningHoursRulesCommand",
+    "CheckIntervalDaysRulesCommand",
 ]

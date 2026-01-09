@@ -1,15 +1,38 @@
 import asyncio
 from typing import cast
 
+from celery import Celery
+from celery.schedules import crontab
 from fastapi import Request
 
 from src.config.container import Container
+from src.modules.work_order.application.commands import (
+    CheckRunningHoursRulesCommand,
+    CheckIntervalDaysRulesCommand,
+)
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import get_session
 
 container = Container()
 
 celery_app = container.celery_app
+
+
+@celery_app.on_after_configure.connect
+def setup_periodic_tasks(sender: Celery):
+    _ = sender.add_periodic_task(
+        5 * 60,
+        ddd_bridge_task.s(job=CheckRunningHoursRulesCommand.__name__, id=GenericUUID.next_id()),
+        name="check_running_hours_rules",
+    )
+    _ = sender.add_periodic_task(
+        crontab(hour=0, minute=0),
+        ddd_bridge_task.s(
+            job=CheckIntervalDaysRulesCommand.__name__,
+            id=GenericUUID.next_id(),
+        ),
+        name="check_interval_day_rules",
+    )
 
 
 @celery_app.task(name="ddd_bridge_task")

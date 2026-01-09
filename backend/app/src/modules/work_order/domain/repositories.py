@@ -6,7 +6,7 @@ from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .entities import WorkOrder, Plant, MaintenanceRule, User
-from .value_objects import MaintenanceRuleStatus, WorkOrderStatus, WorkOrderType
+from .value_objects import MaintenanceRuleStatus, WorkOrderStatus, WorkOrderType, RecurrenceType
 
 
 class UserRepository(GenericRepository[User], ABC): ...
@@ -244,12 +244,25 @@ class MaintenanceRuleRepository(GenericRepository["MaintenanceRule"], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def get_active_run_hour_rules(self, sensor_tag_id: GenericUUID) -> list[MaintenanceRule]:
+    async def get_active_rules(
+        self, recurrence_type: RecurrenceType | None = None
+    ) -> list[MaintenanceRule]:
         raise NotImplementedError()
 
     @abstractmethod
-    # 取得其生產的工單在一定範圍內的規則
-    async def get_by_virtual_work_order_in_range(
-        self, start_datetime: datetime, end_datetime: datetime
+    async def get_plant_virtual_work_order_in_range(
+        self,
+        plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
+        start_datetime: datetime | None = None,
+    ) -> list[MaintenanceRule]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_user_virtual_work_order_in_range(
+        self,
+        user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
+        start_datetime: datetime | None = None,
     ) -> list[MaintenanceRule]:
         raise NotImplementedError()

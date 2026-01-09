@@ -1,61 +1,56 @@
 from datetime import datetime, timedelta
+from dataclasses import dataclass
 
-from src.modules.iot_infra.domain.events import MinDataAppendedEvent
 from src.modules.work_order.application import work_order_module
+from src.seedwork.application.commands import Command
 
 from ...domain.events import (
     MaintenanceRuleVirtualWorkOrderScheduledEvent,
     MaintenanceRuleVirtualWorkOrderMaterializedEvent,
 )
 from ...domain.repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
-from ...domain.value_objects import RunningHoursRule
+from ...domain.value_objects import RunningHoursRule, RecurrenceType
 from ..services import RawDataService
 
 
-@work_order_module.add_domain_event_handler(MinDataAppendedEvent)
-async def min_data_appended(
-    event: MinDataAppendedEvent,
+@dataclass(kw_only=True)
+class CheckRunningHoursRulesCommand(Command): ...
+
+
+@work_order_module.add_command_handler(CheckRunningHoursRulesCommand)
+async def check_running_hours_rules(
     maintenance_rule_repository: MaintenanceRuleRepository,
     plant_repository: PlantRepository,
     raw_data_service: RawDataService,
     work_order_repository: WorkOrderRepository,
 ) -> None:
-    maintenance_rules = await maintenance_rule_repository.get_active_run_hour_rules(
-        event.aggregate_id
+    maintenance_rules = await maintenance_rule_repository.get_active_rules(
+        RecurrenceType.running_hours
     )
 
     for maintenance_rule in maintenance_rules:
-        if (plant := await plant_repository.get_by_device_id(maintenance_rule.device.id)) is None:
-            continue
+        baseline_at = maintenance_rule.begin_at
 
         work_orders = await work_order_repository.get_by_maintenance_rule_id(
             maintenance_rule_id=maintenance_rule.id
         )
-
-        baseline_at = maintenance_rule.begin_at
-
-        if len(work_orders) > 0:
-            latest_work_order = max(
+        if (
+            latest_work_order := max(
                 work_orders,
                 key=lambda work_order: work_order.process_life_cycle.dispatched_at,
+                default=None,
             )
+        ) is not None:
+            if latest_work_order.process_life_cycle.completed_at is not None:
+                baseline_at = latest_work_order.process_life_cycle.completed_at
 
-            if (
-                latest_work_order.process_life_cycle.completed_at is None
-                or latest_work_order.process_life_cycle.cancelled_at is None
-            ):
-                continue
-
-            baseline_at = (
-                latest_work_order.process_life_cycle.completed_at
-                or latest_work_order.process_life_cycle.cancelled_at
-            )
+            if latest_work_order.process_life_cycle.cancelled_at is not None:
+                baseline_at = latest_work_order.process_life_cycle.cancelled_at
 
         if (
             not isinstance(maintenance_rule.recurrence_rule, RunningHoursRule)
             or await raw_data_service.get_running_hours(
-                sensor_tag_id=event.aggregate_id,
-                start_at=baseline_at,
+                device_id=maintenance_rule.device.id, start_at=baseline_at
             )
             < maintenance_rule.recurrence_rule.hours
         ):
@@ -69,6 +64,9 @@ async def min_data_appended(
         )
 
         event_histories = await maintenance_rule_repository.get_event_history(maintenance_rule.id)
+
+        if (plant := await plant_repository.get_by_device_id(maintenance_rule.device.id)) is None:
+            continue
 
         if (
             not any(

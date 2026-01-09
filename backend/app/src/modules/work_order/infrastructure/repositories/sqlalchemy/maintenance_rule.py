@@ -10,7 +10,6 @@ from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
-from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -33,6 +32,7 @@ from ....domain.value_objects import (
     WorkOrderInfo,
     WorkOrderStatus,
     WorkOrderType,
+    RecurrenceType,
 )
 from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel
@@ -105,7 +105,7 @@ class SqlAlchemyMaintenanceRuleRepository(
         size: int | None = None,
     ) -> list[MaintenanceRuleEntity] | tuple[int, list[MaintenanceRuleEntity]]:
         stmt = select(MaintenanceRuleModel).where(
-            MaintenanceRuleModel.device.has(DeviceModel.plant_id == plant_id.hex),
+            MaintenanceRuleModel.device.has(DeviceModel.plant_id == plant_id),
         )
 
         if status is not None:
@@ -262,7 +262,7 @@ class SqlAlchemyMaintenanceRuleRepository(
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
             .where(
-                RoleModel.users.any(UserModel.id == user_id.hex),
+                RoleModel.users.any(UserModel.id == user_id),
                 RoleModel.active.is_(True),
             )
         )
@@ -357,37 +357,94 @@ class SqlAlchemyMaintenanceRuleRepository(
         return [await self._get_entity(instance) for instance in instances]
 
     @override
-    async def get_active_run_hour_rules(
-        self, sensor_tag_id: GenericUUID
+    async def get_active_rules(
+        self, recurrence_type: RecurrenceType | None = None
+    ) -> list[MaintenanceRuleEntity]:
+        stmt = select(MaintenanceRuleModel).where(
+            MaintenanceRuleModel.status == MaintenanceRuleStatus.approved,
+            MaintenanceRuleModel.start_at <= date.today(),
+            or_(
+                and_(
+                    MaintenanceRuleModel.end_rule_type == EndRuleType.until,
+                    MaintenanceRuleModel.end_rule_value >= datetime.now().timestamp(),
+                ),
+                and_(
+                    MaintenanceRuleModel.end_rule_type == EndRuleType.times,
+                    select(func.count(WorkOrderModel.id))
+                    .where(
+                        WorkOrderModel.maintenance_rule_id == MaintenanceRuleModel.id,
+                        WorkOrderModel.status != WorkOrderStatus.cancelled,
+                    )
+                    .scalar_subquery()
+                    < MaintenanceRuleModel.end_rule_value,
+                ),
+                MaintenanceRuleModel.end_rule_type.is_(None),
+            ),
+        )
+
+        match recurrence_type:
+            case RecurrenceType.running_hours:
+                stmt = stmt.where(
+                    MaintenanceRuleModel.recurrence_type == RecurrenceType.running_hours,
+                )
+            case RecurrenceType.interval_days:
+                stmt = stmt.where(
+                    MaintenanceRuleModel.recurrence_type == RecurrenceType.interval_days,
+                )
+            case _:
+                stmt = stmt.where(
+                    MaintenanceRuleModel.recurrence_type.is_(None),
+                )
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @override
+    async def get_plant_virtual_work_order_in_range(
+        self,
+        plant_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
+        start_datetime: datetime | None = None,
+    ) -> list[MaintenanceRuleEntity]:
+        stmt = select(MaintenanceRuleModel).where(
+            MaintenanceRuleModel.device.has(DeviceModel.plant_id == plant_id),
+            MaintenanceRuleModel.status == MaintenanceRuleStatus.approved,
+        )
+
+        if work_order_type is not None:
+            stmt = stmt.where(MaintenanceRuleModel.work_order_type == work_order_type)
+
+        if start_datetime is not None:
+            stmt = stmt.where(MaintenanceRuleModel.start_at <= start_datetime)
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @override
+    async def get_user_virtual_work_order_in_range(
+        self,
+        user_id: GenericUUID,
+        work_order_type: WorkOrderType | None = None,
+        start_datetime: datetime | None = None,
     ) -> list[MaintenanceRuleEntity]:
         stmt = (
             select(MaintenanceRuleModel)
             .join(MaintenanceRuleModel.device)
+            .join(DeviceModel.plant)
+            .join(PlantModel.roles)
             .where(
-                DeviceModel.sensor_tags.any(SensorTagModel.id == sensor_tag_id),
-                MaintenanceRuleModel.work_order_type == WorkOrderType.maintenance,
+                RoleModel.users.any(UserModel.id == user_id),
+                RoleModel.active.is_(True),
                 MaintenanceRuleModel.status == MaintenanceRuleStatus.approved,
-                MaintenanceRuleModel.start_at <= date.today(),
-                MaintenanceRuleModel.recurrence_type == RecurrenceType.running_hours,
-                or_(
-                    and_(
-                        MaintenanceRuleModel.end_rule_type == EndRuleType.until,
-                        MaintenanceRuleModel.end_rule_value >= datetime.now().timestamp(),
-                    ),
-                    and_(
-                        MaintenanceRuleModel.end_rule_type == EndRuleType.times,
-                        select(func.count(WorkOrderModel.id))
-                        .where(
-                            WorkOrderModel.maintenance_rule_id == MaintenanceRuleModel.id,
-                            WorkOrderModel.status != WorkOrderStatus.cancelled,
-                        )
-                        .scalar_subquery()
-                        < MaintenanceRuleModel.end_rule_value,
-                    ),
-                    MaintenanceRuleModel.end_rule_type.is_(None),
-                ),
             )
         )
+
+        if work_order_type is not None:
+            stmt = stmt.where(MaintenanceRuleModel.work_order_type == work_order_type)
+
+        if start_datetime is not None:
+            stmt = stmt.where(MaintenanceRuleModel.start_at <= start_datetime)
+
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
