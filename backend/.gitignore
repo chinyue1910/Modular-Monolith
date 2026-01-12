@@ -10,3 +10,5 @@ wheels/
 .venv
 
 app/src/logs
+app/celerybeat-schedule-shm
+app/celerybeat-schedule-wal
