@@ -38,7 +38,7 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
         metadata={"description": "工單狀態"},
     )
     date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = field(
-        default="dispatched_at", metadata={"description": "日期過濾類型"}
+        metadata={"description": "日期過濾類型"}
     )
     start_date: date | None = field(default=None, metadata={"description": "開始日期"})
     end_date: date | None = field(default=None, metadata={"description": "結束日期"})

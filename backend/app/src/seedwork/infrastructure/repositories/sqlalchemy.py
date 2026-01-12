@@ -117,7 +117,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
                 trigger_by_id=GenericUUID(instance.created_by_id.hex)
                 if instance.created_by_id
                 else None,
-                payload=instance.payload,
+                **instance.payload,
             )
             for instance in instances
         ]

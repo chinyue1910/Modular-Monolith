@@ -1,4 +1,6 @@
 from src.seedwork.application.exceptions import ApplicationException
+from src.seedwork.domain.registries import DeviceTypeRegistry
+from src.seedwork.domain.value_objects import DeviceTypeEnum
 
 from ...domain.entities import Node
 from ...domain.repositories import NodeRepository, PlantRepository, SensorTagRepository
@@ -30,7 +32,6 @@ class DeviceAssembler:
             **node.to_dict(
                 exclude={"parent_id", "sensor_tag_ids", "node_ids", "creator", "timestamp"}
             ),
-            device_type=node.device_type,
             plant_name=plant.name if plant else None,
             sensor_tags=[
                 await self._sensor_tag_assembler.to_dto(sensor_tag) for sensor_tag in sensor_tags

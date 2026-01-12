@@ -69,7 +69,7 @@ async def get_devices(application: ApplicationDep, plant_id: GenericUUID | None 
     "/maintenance_rules/under_review",
     summary="取得待審核的維護規則列表",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[UnderReviewMaintenanceRuleInfo],
+    response_model=PaginationResponse[UnderReviewMaintenanceRuleInfo],
 )
 async def get_under_review_maintenance_rules(
     application: ApplicationDep,
@@ -105,7 +105,7 @@ async def get_under_review_maintenance_rules(
     "/maintenance_rules/rejected",
     summary="取得已拒絕的維護規則列表",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[RejectedMaintenanceRuleInfo],
+    response_model=PaginationResponse[RejectedMaintenanceRuleInfo],
 )
 async def get_rejected_maintenance_rules(
     application: ApplicationDep,
@@ -140,7 +140,7 @@ async def get_rejected_maintenance_rules(
     "/maintenance_rules/draft",
     summary="取得草稿的維護規則列表",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[DraftMaintenanceRuleInfo],
+    response_model=PaginationResponse[DraftMaintenanceRuleInfo],
 )
 async def get_draft_maintenance_rules(
     application: ApplicationDep,
@@ -174,7 +174,7 @@ async def get_draft_maintenance_rules(
     "/maintenance_rules/approved",
     summary="取得已通過的維護規則列表",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[ApprovedMaintenanceRuleInfo],
+    response_model=PaginationResponse[ApprovedMaintenanceRuleInfo],
 )
 async def get_approved_maintenance_rules(
     application: ApplicationDep,
@@ -210,7 +210,7 @@ async def get_approved_maintenance_rules(
     "/maintenance_rules/cancelled",
     summary="取得已關閉的維護規則列表",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[CancelledMaintenanceRuleInfo],
+    response_model=PaginationResponse[CancelledMaintenanceRuleInfo],
 )
 async def get_cancelled_maintenance_rules(
     application: ApplicationDep,

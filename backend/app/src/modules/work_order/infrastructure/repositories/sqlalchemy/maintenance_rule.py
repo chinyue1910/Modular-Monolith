@@ -32,7 +32,6 @@ from ....domain.value_objects import (
     WorkOrderInfo,
     WorkOrderStatus,
     WorkOrderType,
-    RecurrenceType,
 )
 from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel

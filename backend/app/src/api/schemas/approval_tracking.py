@@ -117,7 +117,7 @@ class CreateMaintenanceRule(BaseModel):
     recurrence_type: RecurrenceType = Field(..., description="重複規則類型")
     recurrence_period: int | None = Field(None, description="重複規則間隔")
     recurrence_unit: IntervalUnit | None = Field(None, description="重複規則間隔單位")
-    end_rule_type: EndRuleType = Field(..., description="結束規則類型")
+    end_rule_type: EndRuleType | None = Field(None, description="結束規則類型")
     end_rule_value: int | date | None = Field(None, description="結束規則值")
 
     @model_validator(mode="after")

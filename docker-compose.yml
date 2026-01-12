@@ -19,6 +19,7 @@ services:
       - redis
       - minio
       - postgres
+      - worker
     logging:
       options:
         max-size: "10m"

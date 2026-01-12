@@ -89,7 +89,9 @@ class SqlAlchemyPlantRepository(
 
     @override
     async def _model_to_entity(self, model: PlantModel) -> PlantEntity:
-        work_order_notification = model.work_order_notifications[0]
+        work_order_notification = (
+            model.work_order_notifications[0] if len(model.work_order_notifications) > 0 else None
+        )
 
         return PlantEntity(
             id=GenericUUID(model.id.hex),
@@ -124,5 +126,7 @@ class SqlAlchemyPlantRepository(
                 and work_order_notification.overdue_offset_minutes
                 else None,
                 cancel_notify=work_order_notification.cancel_notify,
-            ),
+            )
+            if work_order_notification
+            else NotificationEntity(),
         )

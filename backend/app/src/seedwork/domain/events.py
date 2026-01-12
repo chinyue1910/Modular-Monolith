@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field, fields
-from datetime import datetime
+from datetime import datetime, date, time
 from typing import Any
+from uuid import UUID
 
-from .value_objects import GenericUUID, DomainEventDefaultDict
+from .value_objects import DomainEventDefaultDict, GenericUUID
 
 
 @dataclass(kw_only=True)
@@ -19,14 +20,23 @@ class DomainEvent:
     )
     version: int = field(default=0, metadata={"description": "事件版本"})
     trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
-    payload: Any = field(default_factory=dict, metadata={"description": "事件有效負載"})
+    payload: Any = field(init=False, metadata={"description": "事件有效負載"})
     eta: datetime | None = field(default=None, metadata={"description": "事件觸發時間"})
 
     def __post_init__(self):
         self.payload = {
-            k.name: getattr(self, k.name)
+            k.name: getattr(self, k.name).hex
+            if isinstance(getattr(self, k.name), UUID)
+            else getattr(self, k.name).strftime("%Y-%m-%d %H:%M:%S")
+            if isinstance(getattr(self, k.name), datetime)
+            else getattr(self, k.name).strftime("%Y-%m-%d")
+            if isinstance(getattr(self, k.name), date)
+            else getattr(self, k.name).strftime("%H:%M:%S")
+            if isinstance(getattr(self, k.name), time)
+            else getattr(self, k.name)
             for k in fields(self)
             if k.name not in [f.name for f in fields(DomainEventDefaultDict)]
+            and k.init is not False
         }
 
     @property
