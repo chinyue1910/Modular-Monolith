@@ -5,8 +5,15 @@ from fastapi import Depends
 from src.config import minio_settings, redis_settings
 from src.modules.shared.application import shared_module
 
-from ..application.providers import CacheProvider, OtpProvider, PasswordProvider, StorageProvider
+from ..application.providers import (
+    CacheProvider,
+    OtpProvider,
+    PasswordProvider,
+    StorageProvider,
+    TextAnalyzer,
+)
 from .providers import (
+    JiebaTextAnalyzer,
     MinioStorageProvider,
     PwdlibPasswordProvider,
     RedisCacheProvider,
@@ -43,3 +50,8 @@ async def get_password_provider() -> PwdlibPasswordProvider:
 @shared_module.injectable(OtpProvider)
 async def get_otp_provider() -> TotpProvider:
     return TotpProvider()
+
+
+@shared_module.injectable(TextAnalyzer)
+async def get_text_analyzer() -> JiebaTextAnalyzer:
+    return JiebaTextAnalyzer()

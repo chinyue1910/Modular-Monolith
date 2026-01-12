@@ -5,6 +5,7 @@ from typing import Literal
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.shared.application.providers import TextAnalyzer
 
 from ...domain.entities import MaintenanceRule, MaintenanceRuleException
 from ...domain.repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
@@ -94,6 +95,7 @@ async def _convert_virtual_work_order_to_dto(
 
 async def _get_virtual_work_orders(
     plant_repository: PlantRepository,
+    text_analyzer: TextAnalyzer,
     maintenance_rules: list[MaintenanceRule],
     start_datetime: datetime | None,
     end_datetime: datetime | None,
@@ -101,6 +103,13 @@ async def _get_virtual_work_orders(
 ) -> list[WorkOrderDto]:
     virtual_work_orders: list[WorkOrderDto] = []
     for maintenance_rule in maintenance_rules:
+        content = f"{maintenance_rule.device.name} {maintenance_rule.info.info} {maintenance_rule.info.remark} {maintenance_rule.created_event.trigger_name if maintenance_rule.created_event else ''}".lower()
+
+        if search and not all(
+            keyword.lower() in content for keyword in text_analyzer.extract_keywords(search)
+        ):
+            continue
+
         exception_mapping: dict[datetime, MaintenanceRuleException] = {
             exception.recurrence_at: exception
             for exception in maintenance_rule.maintenance_rule_exceptions
@@ -191,6 +200,7 @@ async def get_plant_work_orders(
     work_order_assembler: WorkOrderAssembler,
     maintenance_rule_repository: MaintenanceRuleRepository,
     plant_repository: PlantRepository,
+    text_analyzer: TextAnalyzer,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     assert query.trigger_by_id is not None
     if query.plant_id:
@@ -246,6 +256,7 @@ async def get_plant_work_orders(
 
         virtual_work_orders = await _get_virtual_work_orders(
             plant_repository=plant_repository,
+            text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
@@ -309,6 +320,7 @@ async def get_plant_work_orders(
 
         virtual_work_orders = await _get_virtual_work_orders(
             plant_repository=plant_repository,
+            text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
@@ -333,6 +345,7 @@ async def get_plant_work_orders(
 
     virtual_work_orders = await _get_virtual_work_orders(
         plant_repository=plant_repository,
+        text_analyzer=text_analyzer,
         maintenance_rules=maintenance_rules,
         start_datetime=query.start_datetime,
         end_datetime=query.end_datetime,
