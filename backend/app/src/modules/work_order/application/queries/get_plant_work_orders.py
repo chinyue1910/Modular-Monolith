@@ -117,6 +117,7 @@ async def _get_virtual_work_orders(
 
             if start_datetime and dispatched_at < start_datetime:
                 continue
+
             if end_datetime and dispatched_at > end_datetime:
                 continue
 
@@ -129,7 +130,54 @@ async def _get_virtual_work_orders(
         if isinstance(maintenance_rule.recurrence_rule, IntervalDaysRule):
             dispatched_at = maintenance_rule.begin_at
             if maintenance_rule.end_rule is None:
-                pass
+                running_times = 0
+                while running_times < 10:
+                    if start_datetime and dispatched_at < start_datetime:
+                        dispatched_at += maintenance_rule.recurrence_rule.delta
+                        continue
+
+                    if end_datetime and dispatched_at > end_datetime:
+                        break
+
+                    virtual_work_orders.append(
+                        await _convert_virtual_work_order_to_dto(
+                            plant_repository, maintenance_rule, dispatched_at
+                        )
+                    )
+                    running_times += 1
+                    dispatched_at += maintenance_rule.recurrence_rule.delta
+
+            if isinstance(maintenance_rule.end_rule, UntilEndRule):
+                while dispatched_at <= maintenance_rule.end_rule.end_at:
+                    if start_datetime and dispatched_at < start_datetime:
+                        dispatched_at += maintenance_rule.recurrence_rule.delta
+                        continue
+
+                    if end_datetime and dispatched_at > end_datetime:
+                        break
+
+                    virtual_work_orders.append(
+                        await _convert_virtual_work_order_to_dto(
+                            plant_repository, maintenance_rule, dispatched_at
+                        )
+                    )
+                    dispatched_at += maintenance_rule.recurrence_rule.delta
+
+            if isinstance(maintenance_rule.end_rule, TimesEndRule):
+                for _ in range(maintenance_rule.end_rule.times):
+                    if start_datetime and dispatched_at < start_datetime:
+                        dispatched_at += maintenance_rule.recurrence_rule.delta
+                        continue
+
+                    if end_datetime and dispatched_at > end_datetime:
+                        break
+
+                    virtual_work_orders.append(
+                        await _convert_virtual_work_order_to_dto(
+                            plant_repository, maintenance_rule, dispatched_at
+                        )
+                    )
+                    dispatched_at += maintenance_rule.recurrence_rule.delta
 
     return virtual_work_orders
 
