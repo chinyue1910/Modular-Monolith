@@ -1,13 +1,15 @@
 from dataclasses import dataclass, field, fields
-from datetime import datetime, date, time
-from typing import Any
-from uuid import UUID
+from datetime import datetime
+from typing import Any, ClassVar
 
-from .value_objects import DomainEventDefaultDict, GenericUUID
+from .value_objects import GenericUUID
+from .utils import serialize_value, deserialize_value
 
 
 @dataclass(kw_only=True)
 class DomainEvent:
+    _registry: ClassVar[dict[str, type["DomainEvent"]]] = {}
+
     id: GenericUUID = field(
         default_factory=GenericUUID.next_id, metadata={"description": "事件 ID"}
     )
@@ -20,34 +22,39 @@ class DomainEvent:
     )
     version: int = field(default=0, metadata={"description": "事件版本"})
     trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
-    payload: Any = field(init=False, metadata={"description": "事件有效負載"})
     eta: datetime | None = field(default=None, metadata={"description": "事件觸發時間"})
 
-    def __post_init__(self):
-        self.payload = {
-            k.name: getattr(self, k.name).hex
-            if isinstance(getattr(self, k.name), UUID)
-            else getattr(self, k.name).strftime("%Y-%m-%d %H:%M:%S")
-            if isinstance(getattr(self, k.name), datetime)
-            else getattr(self, k.name).strftime("%Y-%m-%d")
-            if isinstance(getattr(self, k.name), date)
-            else getattr(self, k.name).strftime("%H:%M:%S")
-            if isinstance(getattr(self, k.name), time)
-            else getattr(self, k.name)
-            for k in fields(self)
-            if k.name not in [f.name for f in fields(DomainEventDefaultDict)]
-            and k.init is not False
-        }
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        cls._registry[cls.__name__] = cls
+
+    def serialize(self) -> dict[str, Any]:
+        return {field.name: serialize_value(getattr(self, field.name)) for field in fields(self)}
+
+    @classmethod
+    def deserialize(cls, data: dict[str, Any]) -> "DomainEvent":
+        event_class = cls._registry.get(data["event_type"], cls)
+
+        return event_class(
+            **{field.name: deserialize_value(data[field.name], field.type) for field in fields(cls)}
+        )
 
     @property
-    def default_dict(self) -> DomainEventDefaultDict:
-        return DomainEventDefaultDict(
-            id=self.id,
-            correlation_id=self.correlation_id,
-            aggregate_id=self.aggregate_id,
-            aggregate_type=self.aggregate_type,
-            event_type=self.event_type,
-            occurred_on=self.occurred_on,
-            version=self.version,
-            trigger_by_id=self.trigger_by_id,
-        )
+    def payload(self) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for instant_field in fields(self):
+            if instant_field.name in (
+                "id",
+                "correlation_id",
+                "aggregate_id",
+                "aggregate_type",
+                "event_type",
+                "occurred_on",
+                "version",
+                "trigger_by_id",
+            ):
+                continue
+
+            result[instant_field.name] = serialize_value(getattr(self, instant_field.name))
+
+        return result

@@ -1,6 +1,6 @@
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
-from typing import final, override
+from typing import final, override, cast
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
@@ -228,49 +228,15 @@ class WorkOrder(EventSourced):
     def apply(self, event: DomainEvent):
         match event.event_type:
             case WorkOrderCreatedEvent.__name__:
-                self._when_work_order_created(
-                    WorkOrderCreatedEvent(
-                        **asdict(event.default_dict),
-                        work_order_type=event.payload["work_order_type"],
-                        device_id=event.payload["device_id"],
-                        info=event.payload["info"],
-                        remark=event.payload["remark"],
-                        dispatched_at=event.payload["dispatched_at"],
-                        maintenance_rule_id=event.payload["maintenance_rule_id"],
-                    )
-                )
+                self._when_work_order_created(cast(WorkOrderCreatedEvent, event))
             case WorkOrderAssignedEvent.__name__:
-                self._when_work_order_assigned(
-                    WorkOrderAssignedEvent(
-                        **asdict(event.default_dict),
-                        assignee=event.payload["assignee"],
-                        expect_completed_at=event.payload["expect_completed_at"],
-                        remark=event.payload["remark"],
-                        picture_ids=event.payload["picture_ids"],
-                    )
-                )
+                self._when_work_order_assigned(cast(WorkOrderAssignedEvent, event))
             case WorkOrderStartedEvent.__name__:
-                self._when_work_order_started(
-                    WorkOrderStartedEvent(
-                        **asdict(event.default_dict),
-                        remark=event.payload["remark"],
-                        picture_ids=event.payload["picture_ids"],
-                    )
-                )
+                self._when_work_order_started(cast(WorkOrderStartedEvent, event))
             case WorkOrderCompletedEvent.__name__:
-                self._when_work_order_completed(
-                    WorkOrderCompletedEvent(
-                        **asdict(event.default_dict),
-                        remark=event.payload["remark"],
-                        picture_ids=event.payload["picture_ids"],
-                    )
-                )
+                self._when_work_order_completed(cast(WorkOrderCompletedEvent, event))
             case WorkOrderCancelledEvent.__name__:
-                self._when_work_order_cancelled(
-                    WorkOrderCancelledEvent(
-                        **asdict(event.default_dict), message=event.payload["message"]
-                    )
-                )
+                self._when_work_order_cancelled(cast(WorkOrderCancelledEvent, event))
             case _:
                 pass
 

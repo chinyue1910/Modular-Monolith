@@ -1,6 +1,6 @@
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time
-from typing import final, override
+from typing import final, override, cast
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
@@ -445,79 +445,29 @@ class MaintenanceRule(EventSourced):
     def apply(self, event: DomainEvent):
         match event.event_type:
             case MaintenanceRuleCreatedEvent.__name__:
-                self._when_maintenance_rule_created(
-                    MaintenanceRuleCreatedEvent(
-                        **asdict(event.default_dict),
-                        work_order_type=event.payload["work_order_type"],
-                        device_id=event.payload["device_id"],
-                        title=event.payload["title"],
-                        info=event.payload["info"],
-                        start_at=event.payload["start_at"],
-                        dispatched_at=event.payload["dispatched_at"],
-                        remark=event.payload["remark"],
-                        recurrence_type=event.payload["recurrence_type"],
-                        recurrence_period=event.payload["recurrence_period"],
-                        recurrence_unit=event.payload["recurrence_unit"],
-                        end_rule_type=event.payload["end_rule_type"],
-                        end_rule_value=event.payload["end_rule_value"],
-                    )
-                )
+                self._when_maintenance_rule_created(cast(MaintenanceRuleCreatedEvent, event))
             case MaintenanceRuleExceptionCreatedEvent.__name__:
                 self._when_maintenance_rule_exception_created(
-                    MaintenanceRuleExceptionCreatedEvent(
-                        **asdict(event.default_dict),
-                        recurrence_at=event.payload["recurrence_at"],
-                        info=event.payload["info"],
-                        device_id=event.payload["device_id"],
-                        dispatched_at=event.payload["dispatched_at"],
-                        remark=event.payload["remark"],
-                        is_cancelled=event.payload["is_cancelled"],
-                    )
+                    cast(MaintenanceRuleExceptionCreatedEvent, event)
                 )
             case MaintenanceRuleRevokedEvent.__name__:
                 self._when_maintenance_rule_revoked()
             case MaintenanceRuleResubmittedEvent.__name__:
                 self._when_maintenance_rule_resubmitted()
             case MaintenanceRuleUpdatedEvent.__name__:
-                self._when_maintenance_rule_updated(
-                    MaintenanceRuleUpdatedEvent(
-                        **asdict(event.default_dict),
-                        device_id=event.payload["device_id"],
-                        title=event.payload["title"],
-                        info=event.payload["info"],
-                        start_at=event.payload["start_at"],
-                        dispatched_at=event.payload["dispatched_at"],
-                        remark=event.payload["remark"],
-                        recurrence_period=event.payload["recurrence_period"],
-                        recurrence_unit=event.payload["recurrence_unit"],
-                        end_rule_type=event.payload["end_rule_type"],
-                        end_rule_value=event.payload["end_rule_value"],
-                    )
-                )
+                self._when_maintenance_rule_updated(cast(MaintenanceRuleUpdatedEvent, event))
             case MaintenanceRuleDeletedEvent.__name__:
                 self._when_maintenance_rule_deleted()
             case MaintenanceRuleApprovedEvent.__name__:
-                self._when_maintenance_rule_approved(
-                    MaintenanceRuleApprovedEvent(**asdict(event.default_dict))
-                )
+                self._when_maintenance_rule_approved(cast(MaintenanceRuleApprovedEvent, event))
             case MaintenanceRuleRejectedEvent.__name__:
-                self._when_maintenance_rule_rejected(
-                    MaintenanceRuleRejectedEvent(
-                        **asdict(event.default_dict), message=event.payload["message"]
-                    )
-                )
+                self._when_maintenance_rule_rejected(cast(MaintenanceRuleRejectedEvent, event))
             case MaintenanceRuleAddRejectMessageEvent.__name__:
                 self._when_maintenance_rule_add_reject_message(
-                    MaintenanceRuleAddRejectMessageEvent(
-                        **asdict(event.default_dict), message=event.payload["message"]
-                    )
+                    cast(MaintenanceRuleAddRejectMessageEvent, event)
                 )
             case MaintenanceRuleCancelledEvent.__name__:
-                self._when_maintenance_rule_cancelled(
-                    MaintenanceRuleCancelledEvent(
-                        **asdict(event.default_dict), message=event.payload["message"]
-                    )
-                )
+                self._when_maintenance_rule_cancelled(cast(MaintenanceRuleCancelledEvent, event))
             case _:
                 pass
 

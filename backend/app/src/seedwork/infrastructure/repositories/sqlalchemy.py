@@ -106,18 +106,20 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         )
         instances = self._session.scalars(stmt).all()
         return [
-            DomainEvent(
-                id=GenericUUID(instance.id.hex),
-                correlation_id=GenericUUID(instance.correlation_id.hex),
-                aggregate_id=GenericUUID(instance.aggregate_id.hex),
-                aggregate_type=instance.aggregate_type,
-                event_type=instance.event_type,
-                occurred_on=instance.occurred_on,
-                version=instance.version,
-                trigger_by_id=GenericUUID(instance.created_by_id.hex)
-                if instance.created_by_id
-                else None,
-                **instance.payload,
+            DomainEvent.deserialize(
+                {
+                    "id": instance.id.hex,
+                    "correlation_id": instance.correlation_id.hex
+                    if instance.correlation_id
+                    else None,
+                    "aggregate_id": instance.aggregate_id.hex,
+                    "aggregate_type": instance.aggregate_type,
+                    "event_type": instance.event_type,
+                    "occurred_on": instance.occurred_on.strftime("%Y-%m-%d %H:%M:%S"),
+                    "version": instance.version,
+                    "trigger_by_id": instance.created_by_id.hex if instance.created_by_id else None,
+                    **instance.payload,
+                },
             )
             for instance in instances
         ]

@@ -292,13 +292,7 @@ class Application(ApplicationModule, EventBus):
 
     async def _send_task(self, message: Command | DomainEvent) -> None:
         _ = self._celery_app.send_task(
-            name="ddd_bridge_task",
-            task_id=message.id.hex,
-            kwargs={
-                "job": message.__class__.__name__,
-                **asdict(message, dict_factory=_dict_factory),
-            },
-            eta=message.eta,
+            name="ddd_bridge_task", kwargs=message.serialize(), eta=message.eta
         )
 
     @override
@@ -363,9 +357,13 @@ class Application(ApplicationModule, EventBus):
                 raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
     @override
-    async def run_background_job(self, job: str, **kwargs: object) -> None:
+    async def run_background_job(self, **kwargs: dict[str, Any]) -> None:
         try:
-            message = next(self.iterate_message(job, **kwargs))
+            message = (
+                Command.deserialize(kwargs)
+                if "command_type" in kwargs
+                else DomainEvent.deserialize(kwargs)
+            )
             for handler in self.iterate_handlers(message):
                 if isinstance(message, DomainEvent):
                     _ = await self.call_event(handler, message)
@@ -374,5 +372,7 @@ class Application(ApplicationModule, EventBus):
                     _ = await self.call_command(handler, message)
                     break
         except ApplicationException as ex:
-            logger.error(f"Running background job {job} failed with error: {ex.detail}")
+            logger.error(
+                f"Running background job {kwargs['command_type'] if 'command_type' in kwargs else kwargs['event_type']} failed with error: {ex.detail}"
+            )
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)

@@ -89,7 +89,7 @@ class AccessPolicyService(DomainService):
 
 
 class MaintenanceRuleReviewService(DomainService):
-    MANAGER_PERMISSION: str = "maintenance_rule_check.approve_maintenance_rule"
+    MANAGER_PERMISSION: str = "maintenance_review:review_work_order"
 
     def __init__(
         self,
@@ -134,4 +134,3 @@ class MaintenanceRuleReviewService(DomainService):
             return
 
         maintenance_rule.approve()
-        await self._maintenance_rule_repository.persist(maintenance_rule)

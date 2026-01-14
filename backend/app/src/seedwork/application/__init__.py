@@ -68,68 +68,6 @@ class ApplicationModule:
 
         return decorator
 
-    def iterate_message(
-        self, message: str, **kwargs: object
-    ) -> Generator[DomainEvent | Command, None, None]:
-        handler_keys: dict[str, type[DomainEvent | Command]] = {
-            job.__name__: job
-            for job in (self._command_handlers | self._domain_event_handlers).keys()
-        }
-
-        for cls_name, cls in handler_keys.items():
-            if cls_name != message:
-                continue
-
-            if isinstance(cls, type(Command)):
-                yield cls(
-                    id=GenericUUID(cast(str, kwargs["id"])),
-                    trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
-                    if kwargs["trigger_by_id"]
-                    else None,
-                    eta=cast(datetime, kwargs["eta"]) if kwargs["eta"] else None,
-                    **{
-                        key: value
-                        for key, value in kwargs.items()
-                        if key not in ["id", "trigger_by_id", "eta"]
-                    },
-                )
-
-            if isinstance(cls, type(DomainEvent)):
-                yield cls(
-                    id=GenericUUID(cast(str, kwargs["id"])),
-                    correlation_id=GenericUUID(cast(str, kwargs["correlation_id"])),
-                    aggregate_id=GenericUUID(cast(str, kwargs["aggregate_id"])),
-                    aggregate_type=cast(str, kwargs["aggregate_type"]),
-                    event_type=cast(str, kwargs["event_type"]),
-                    occurred_on=cast(datetime, kwargs["occurred_on"]),
-                    version=cast(int, kwargs["version"]),
-                    trigger_by_id=GenericUUID(cast(str, kwargs["trigger_by_id"]))
-                    if kwargs["trigger_by_id"]
-                    else None,
-                    eta=cast(datetime, kwargs["eta"]) if kwargs["eta"] else None,
-                    payload=cast(dict[str, Any], kwargs["payload"]),
-                    **{
-                        key: value
-                        for key, value in kwargs.items()
-                        if key
-                        not in [
-                            "id",
-                            "correlation_id",
-                            "aggregate_id",
-                            "aggregate_type",
-                            "event_type",
-                            "occurred_on",
-                            "version",
-                            "trigger_by_id",
-                            "eta",
-                            "payload",
-                        ]
-                    },
-                )
-
-        for sub_module in self._sub_modules:
-            yield from sub_module.iterate_message(message, **kwargs)
-
     @overload
     def iterate_handlers(
         self, message: Command

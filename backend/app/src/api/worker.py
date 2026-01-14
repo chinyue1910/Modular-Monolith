@@ -1,5 +1,5 @@
 import asyncio
-from typing import cast
+from typing import cast, Any
 
 from celery import Celery
 from celery.schedules import crontab
@@ -22,31 +22,28 @@ celery_app = container.celery_app
 def setup_periodic_tasks(sender: Celery, **kwargs: object):
     _ = sender.add_periodic_task(
         5 * 60,
-        ddd_bridge_task.s(job=CheckRunningHoursRulesCommand.__name__, id=GenericUUID.next_id()),
+        ddd_bridge_task.s(**CheckRunningHoursRulesCommand().serialize()),
         name="check_running_hours_rules",
     )
     _ = sender.add_periodic_task(
         crontab(hour=0, minute=0),
-        ddd_bridge_task.s(
-            job=CheckIntervalDaysRulesCommand.__name__,
-            id=GenericUUID.next_id(),
-        ),
+        ddd_bridge_task.s(**CheckIntervalDaysRulesCommand().serialize()),
         name="check_interval_day_rules",
     )
 
 
 @celery_app.task(name="ddd_bridge_task")
-def ddd_bridge_task(job: str, **kwargs: object):
+def ddd_bridge_task(**kwargs: dict[str, Any]):
     if (loop := asyncio.get_event_loop()).is_running():
-        return asyncio.run_coroutine_threadsafe(_ddd_bridge_task_impl(job, **kwargs), loop).result()
+        return asyncio.run_coroutine_threadsafe(_ddd_bridge_task_impl(**kwargs), loop).result()
     else:
-        return loop.run_until_complete(_ddd_bridge_task_impl(job, **kwargs))
+        return loop.run_until_complete(_ddd_bridge_task_impl(**kwargs))
 
 
-async def _ddd_bridge_task_impl(job: str, **kwargs: object):
+async def _ddd_bridge_task_impl(**kwargs: dict[str, Any]):
     fake_request = Request({"type": "http", "headers": [], "query_string": ""})
     with next(get_session()) as session:
         if trigger_by_id := cast(str | None, kwargs.get("trigger_by_id")):
             session.info["user_id"] = GenericUUID(trigger_by_id)
         container.application.set_request_session(session=session, request=fake_request)
-        await container.application.run_background_job(job, **kwargs)
+        await container.application.run_background_job(**kwargs)
