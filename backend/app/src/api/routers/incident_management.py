@@ -48,7 +48,7 @@ async def get_work_orders(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     plant_id: GenericUUID | None = None,
-    date_filter_type: Literal["dispatched_at", "expect_completed_at", None] = "dispatched_at",
+    date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = "dispatched_at",
     start_date: date | None = None,
     end_date: date | None = None,
     search: str | None = None,

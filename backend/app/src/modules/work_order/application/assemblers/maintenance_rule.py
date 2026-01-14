@@ -37,7 +37,7 @@ class MaintenanceRuleAssembler:
             if work_order.status == WorkOrderStatus.cancelled
         ]
 
-        remain_status: Literal["ongoing", "terminated", None]
+        remain_status: Literal["ongoing", "terminated"] | None
         match maintenance_rule.status:
             case MaintenanceRuleStatus.approved:
                 remain_status = (

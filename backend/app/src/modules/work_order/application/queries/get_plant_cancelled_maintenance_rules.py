@@ -24,13 +24,13 @@ class GetPlantCancelledMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     )
     start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
     end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
-    recurrence_type: Literal["single", "recurring", None] = field(
+    recurrence_type: Literal["single", "recurring"] | None = field(
         default=None, metadata={"description": "重複規則類型"}
     )
-    remain_status: Literal["ongoing", "terminated", None] = field(
+    remain_status: Literal["ongoing", "terminated"] | None = field(
         default=None, metadata={"description": "剩餘狀態"}
     )
-    cancelled_work_orders_operator: Literal["gt", "ge", "eq", "le", "lt", None] = field(
+    cancelled_work_orders_operator: Literal["gt", "ge", "eq", "le", "lt"] | None = field(
         default=None, metadata={"description": "關聯工單數量比較運算子"}
     )
     cancelled_work_orders: int | None = field(

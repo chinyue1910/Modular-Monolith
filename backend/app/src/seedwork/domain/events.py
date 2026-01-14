@@ -36,7 +36,10 @@ class DomainEvent:
         event_class = cls._registry.get(data["event_type"], cls)
 
         return event_class(
-            **{field.name: deserialize_value(data[field.name], field.type) for field in fields(cls)}
+            **{
+                field.name: deserialize_value(data[field.name], field.type)
+                for field in fields(event_class)
+            }
         )
 
     @property

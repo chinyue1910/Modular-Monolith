@@ -56,7 +56,7 @@ class CancelledMaintenanceRuleInfo(BaseModel):
     device_name: str = Field(..., description="相關設備名稱")
     creator: str | None = Field(None, description="建立者")
     cancelled_work_orders: int = Field(..., description="已關閉的工單數量")
-    remain_status: Literal["ongoing", "terminated", None] = Field(..., description="狀態")
+    remain_status: Literal["ongoing", "terminated"] | None = Field(..., description="狀態")
     cancelled_at: datetime | None = Field(None, description="關閉時間")
 
 
@@ -73,7 +73,7 @@ class CancelledMaintenanceRuleResponse(BaseModel):
     id: GenericUUID = Field(..., description="維護規則 ID")
     title: str = Field(..., description="維護規則名稱")
     reccurrence_type: RecurrenceType | None = Field(None, description="重複規則類型")
-    remain_status: Literal["ongoing", "terminated", None] = Field(..., description="狀態")
+    remain_status: Literal["ongoing", "terminated"] | None = Field(..., description="狀態")
     cancelled_at: datetime | None = Field(None, description="關閉時間")
     cancelled_message: str | None = Field(None, description="關閉原因")
     canceller: str | None = Field(None, description="關閉者")

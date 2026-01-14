@@ -24,9 +24,6 @@ class ScheduleVirtualWorkOrderCommand(Command):
 
 
 def _should_trigger(events: list[DomainEvent], recurrence_at: datetime) -> bool:
-    if not events:
-        return True
-
     if any(
         isinstance(event, MaintenanceRuleVirtualWorkOrderScheduledEvent)
         and event.recurrence_at == recurrence_at

@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from src.api.dependencies import get_event_bus
 from src.config.container import Container
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403

@@ -55,7 +55,7 @@ class MaintenanceRuleDto:
     created_at: datetime
     reviewed_at: datetime | None = None
     cancelled_work_orders: int
-    remain_status: Literal["ongoing", "terminated", None]
+    remain_status: Literal["ongoing", "terminated"] | None
     work_orders: list[WorkOrderDto] = field(default_factory=list)
     created_by_id: GenericUUID | None = None
     creator: str | None = None
@@ -86,7 +86,7 @@ class CancelledMaintenanceRuleDto:
     id: GenericUUID
     title: str
     recurrence_type: RecurrenceType | None = None
-    remain_status: Literal["ongoing", "terminated", None]
+    remain_status: Literal["ongoing", "terminated"] | None
     cancelled_at: datetime | None = None
     canceller: str | None = None
     cancelled_message: str | None = None

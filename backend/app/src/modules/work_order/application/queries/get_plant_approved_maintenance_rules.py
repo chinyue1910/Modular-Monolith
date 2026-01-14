@@ -22,12 +22,12 @@ class GetPlantApprovedMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     created_by_ids: list[GenericUUID] | None = field(
         default=None, metadata={"description": "建立者 ID 列表"}
     )
-    date_filter_type: Literal["created_at", "reviewed_at", None] = field(
+    date_filter_type: Literal["created_at", "reviewed_at"] | None = field(
         default=None, metadata={"description": "日期過濾類型"}
     )
     start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
     end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
-    recurrence_type: Literal["single", "recurring", None] = field(
+    recurrence_type: Literal["single", "recurring"] | None = field(
         default=None, metadata={"description": "重複規則類型"}
     )
     search: str | None = field(default=None, metadata={"description": "搜索"})

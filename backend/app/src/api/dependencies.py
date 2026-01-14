@@ -44,11 +44,9 @@ def get_proxy_header_host(request: Request):
 ProxyHeaderHostDep = Annotated[str, Depends(get_proxy_header_host)]
 
 
-def get_event_bus(
-    request: Request, session: Annotated[Session, Depends(get_session)]
-) -> Application:
+def get_event_bus(request: Request) -> Application:
     application: Application = request.app.container.application
-    application.set_request_session(session, request)
+    application.set_request(request)
     return application
 
 
@@ -65,8 +63,7 @@ LineBotWebhookProcessorDep = Annotated[LineBotWebhookProcessor, Depends(get_line
 
 
 async def get_current_user(
-    application: ApplicationDep,
-    token: Annotated[str, Depends(oauth2_scheme)],
+    application: ApplicationDep, token: Annotated[str, Depends(oauth2_scheme)]
 ) -> GenericUUID:
     query = GetCurrentUserQuery(token=token)
     return await application.execute_query(query)
@@ -77,12 +74,9 @@ CurrentUserDep = Annotated[GenericUUID, Depends(get_current_user)]
 
 def authenticate(module_item: str, permissions: list[str] | None = None):
     async def dependency(
-        application: ApplicationDep,
-        current_user: CurrentUserDep,
-        cache_provider: CacheProviderDep,
-        session: Annotated[Session, Depends(get_session)],
+        application: ApplicationDep, current_user: CurrentUserDep, cache_provider: CacheProviderDep
     ):
-        session.info["user_id"] = current_user
+        application.session.info["user_id"] = current_user
 
         module_item_permissions: set[str] = set()
 

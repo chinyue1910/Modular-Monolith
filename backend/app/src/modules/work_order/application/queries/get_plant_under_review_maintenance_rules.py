@@ -24,10 +24,10 @@ class GetPlantUnderReviewMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     )
     start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
     end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
-    review_filter_type: Literal["overdue", "normal", None] = field(
+    review_filter_type: Literal["overdue", "normal"] | None = field(
         default=None, metadata={"description": "審核過濾類型"}
     )
-    recurrence_type: Literal["single", "recurring", None] = field(
+    recurrence_type: Literal["single", "recurring"] | None = field(
         default=None, metadata={"description": "重複規則類型"}
     )
     search: str | None = field(default=None, metadata={"description": "搜索"})

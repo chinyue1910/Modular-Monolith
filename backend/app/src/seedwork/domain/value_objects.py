@@ -1,11 +1,11 @@
 from dataclasses import dataclass, fields
 from enum import StrEnum
-from typing import Any
+from typing import Any, ClassVar
 from uuid import UUID, uuid4
 
 from pydantic import GetCoreSchemaHandler
 
-from .utils import serialize_value
+from .utils import deserialize_value, serialize_value
 
 
 class GenericUUID(UUID):
@@ -20,8 +20,25 @@ class GenericUUID(UUID):
 
 @dataclass(kw_only=True, frozen=True)
 class ValueObject:
+    _registry: ClassVar[dict[str, type["ValueObject"]]] = {}
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        cls._registry[cls.__name__] = cls
+
     def serialize(self) -> dict[str, Any]:
         return {field.name: serialize_value(getattr(self, field.name)) for field in fields(self)}
+
+    @classmethod
+    def deserialize(cls, type: type, data: dict[str, Any]) -> "ValueObject":
+        value_object_class = cls._registry.get(type.__name__, cls)
+
+        return value_object_class(
+            **{
+                field.name: deserialize_value(data[field.name], field.type)
+                for field in fields(value_object_class)
+            }
+        )
 
 
 @dataclass(kw_only=True, frozen=True)

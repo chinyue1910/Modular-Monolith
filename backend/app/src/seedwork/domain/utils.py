@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
 from typing import Any, cast, get_origin, get_args
 from uuid import UUID
+from types import UnionType
 
 
 def serialize_value(value: Any) -> Any:
@@ -36,6 +37,15 @@ def deserialize_value(value: Any, target_type: Any) -> Any:
     if value is None:
         return None
 
+    if get_origin(target_type) is UnionType:
+        real_type = next((a for a in get_args(target_type) if a is not type(None)), None)
+        return deserialize_value(value, real_type)
+
+    if get_origin(target_type) is list and isinstance(value, list):
+        args = get_args(target_type)
+        item_type = args[0] if args else Any
+        return [deserialize_value(item, item_type) for item in cast(list[Any], value)]
+
     if target_type is GenericUUID:
         return GenericUUID(str(value))
 
@@ -49,15 +59,6 @@ def deserialize_value(value: Any, target_type: Any) -> Any:
         return datetime.strptime(value, "%H:%M:%S").time()
 
     if target_type is ValueObject:
-        return target_type(**value)
-
-    origin = get_origin(target_type)
-    if origin is list or target_type is list:
-        if not isinstance(value, list):
-            return value
-
-        args = get_args(target_type)
-        item_type = args[0] if args else Any
-        return [deserialize_value(item, item_type) for item in cast(list[Any], value)]
+        return ValueObject.deserialize(target_type, value)
 
     return value

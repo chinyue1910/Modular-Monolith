@@ -5,6 +5,7 @@ from dataclasses import asdict, is_dataclass
 from types import UnionType
 from typing import Annotated, Any, TypeVar, get_args, get_origin, overload, override
 from uuid import UUID
+import pytz
 
 from celery import Celery
 from fastapi import Depends, HTTPException, Request, status
@@ -20,6 +21,7 @@ from ..application.queries import PaginationQuery, Query
 from ..domain.events import DomainEvent
 from ..domain.repositories import GenericRepository
 from ..domain.value_objects import GenericUUID
+from ..infrastructure.database import get_session
 from ..infrastructure.logging import logger
 from ..infrastructure.models import DomainEvent as DomainEventModel
 
@@ -46,7 +48,6 @@ class Application(ApplicationModule, EventBus):
     ):
         super().__init__(name=name)
         self._celery_app: Celery = celery_app
-        self._session: Session | None = None
         self._request: Request | None = None
 
     @property
@@ -63,8 +64,24 @@ class Application(ApplicationModule, EventBus):
 
         return collect_recursive(self)
 
-    def set_request_session(self, session: Session, request: Request):
-        self._session = session
+    @property
+    def session(self) -> Session:
+        if self._request is None:
+            raise HTTPException(
+                detail="Request is not set", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        for key, instance in self._request.state.dependency_cache.items():
+            if isinstance(key, tuple) and key[0] is get_session:
+                return instance
+
+        raise HTTPException(
+            detail="Session is not set in request",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    def set_request(self, request: Request):
+        request.state.dependency_cache = {}
         self._request = request
 
     async def _proxy_handler_dependency(
@@ -96,7 +113,7 @@ class Application(ApplicationModule, EventBus):
         pagination: PaginationQuery | None = None,
     ) -> dict[str, object]:
         proxy_handler = await self._proxy_handler_dependency(handler)
-        dependant: Dependant = get_dependant(path="command", call=proxy_handler)
+        dependant: Dependant = get_dependant(path="message", call=proxy_handler)
         if dependant.call is None or not callable(dependant.call):
             raise HTTPException(
                 detail=f"Handler {proxy_handler} is not callable",
@@ -108,13 +125,23 @@ class Application(ApplicationModule, EventBus):
                 detail="Request is not set", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+        class DependencyOverridesProvider:
+            def __init__(self, overrides: dict[Callable[..., Any], Callable[..., Any]]) -> None:
+                self.dependency_overrides: dict[Callable[..., Any], Callable[..., Any]] = overrides
+
         async with AsyncExitStack() as stack:
             solved_result = await solve_dependencies(
                 request=self._request,
                 dependant=dependant,
+                dependency_overrides_provider=DependencyOverridesProvider(
+                    {get_session: get_session}
+                ),
+                dependency_cache=self._request.state.dependency_cache,
                 async_exit_stack=stack,
                 embed_body_fields=True,
             )
+
+            self._request.state.dependency_cache = solved_result.dependency_cache
 
             if len(solved_result.errors) > 0:
                 error_details = "\n".join([str(error) for error in solved_result.errors])
@@ -128,20 +155,19 @@ class Application(ApplicationModule, EventBus):
                 if annotation == inspect.Parameter.empty:
                     continue
 
-                if isinstance(annotation, type) and issubclass(
-                    annotation, (Command, Query, DomainEvent)
-                ):
-                    parameters[name] = message
-                    continue
-
-                if isinstance(annotation, type) and issubclass(annotation, EventBus):
-                    parameters[name] = self
-                    continue
-
                 if get_origin(annotation) is UnionType and any(
                     issubclass(arg, PaginationQuery) for arg in get_args(annotation)
                 ):
                     parameters[name] = pagination
+                    continue
+
+                if issubclass(annotation, (Command, Query, DomainEvent)):
+                    message.trigger_by_id = self.session.info.get("user_id", None)
+                    parameters[name] = message
+                    continue
+
+                if issubclass(annotation, EventBus):
+                    parameters[name] = self
                     continue
 
                 if name in solved_result.values:
@@ -172,27 +198,13 @@ class Application(ApplicationModule, EventBus):
         message: Query[TResult],
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult]:
-        if self._session is None:
-            raise HTTPException(
-                detail="Database session is not set in application.",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
         parameters = await self._resolve_parameters(handler, message, pagination)
 
         result = await handler(**parameters)
 
-        self._session.commit()
-
         return result
 
     async def call_command(self, handler: Callable[..., Awaitable[None]], message: Command) -> None:
-        if self._session is None:
-            raise HTTPException(
-                detail="Database session is not set in application.",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
         parameters = await self._resolve_parameters(handler, message)
 
         repository_dependencies: list[GenericRepository[Any]] = [
@@ -209,7 +221,7 @@ class Application(ApplicationModule, EventBus):
             for domain_event in await repository_dependency.collect_events()
         ]
 
-        self._session.add_all(
+        self.session.add_all(
             [
                 DomainEventModel(
                     id=domain_event.id,
@@ -225,7 +237,7 @@ class Application(ApplicationModule, EventBus):
             ]
         )
 
-        self._session.commit()
+        self.session.commit()
 
         for domain_event in domain_events:
             domain_event.correlation_id = message.id
@@ -238,12 +250,6 @@ class Application(ApplicationModule, EventBus):
         handler: Callable[..., Awaitable[None]],
         message: DomainEvent,
     ) -> None:
-        if self._session is None:
-            raise HTTPException(
-                detail="Database session is not set in application.",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
         if message.correlation_id is None:
             raise HTTPException(
                 detail="Correlation ID is not set in event.",
@@ -266,7 +272,7 @@ class Application(ApplicationModule, EventBus):
             for domain_event in await repository_dependency.collect_events()
         ]
 
-        self._session.add_all(
+        self.session.add_all(
             [
                 DomainEventModel(
                     id=domain_event.id,
@@ -282,7 +288,7 @@ class Application(ApplicationModule, EventBus):
             ]
         )
 
-        self._session.commit()
+        self.session.commit()
 
         for domain_event in domain_events:
             domain_event.correlation_id = message.correlation_id
@@ -291,15 +297,16 @@ class Application(ApplicationModule, EventBus):
         return result
 
     async def _send_task(self, message: Command | DomainEvent) -> None:
+        assert message.eta is not None
+
+        tz = pytz.timezone("Asia/Taipei")
+
         _ = self._celery_app.send_task(
-            name="ddd_bridge_task", kwargs=message.serialize(), eta=message.eta
+            name="ddd_bridge_task", kwargs=message.serialize(), eta=tz.localize(message.eta)
         )
 
     @override
     async def execute_command(self, command: Command) -> None:
-        if self._session:
-            command.trigger_by_id = self._session.info.get("user_id", None)
-
         if command.eta is not None:
             await self._send_task(command)
         else:
@@ -323,9 +330,6 @@ class Application(ApplicationModule, EventBus):
     async def execute_query(
         self, query: Query[TResult], pagination: PaginationQuery | None = None
     ) -> TResult | tuple[int, TResult]:
-        if self._session:
-            query.trigger_by_id = self._session.info.get("user_id", None)
-
         try:
             for handler in self.iterate_handlers(query):
                 return await self.call_query(handler, query, pagination)
@@ -340,9 +344,6 @@ class Application(ApplicationModule, EventBus):
 
     @override
     async def publish_event(self, domain_event: DomainEvent) -> None:
-        if self._session:
-            domain_event.trigger_by_id = self._session.info.get("user_id", None)
-
         if domain_event.correlation_id is None:
             raise ValueError("Correlation ID is not set in event.")
 
@@ -364,6 +365,7 @@ class Application(ApplicationModule, EventBus):
                 if "command_type" in kwargs
                 else DomainEvent.deserialize(kwargs)
             )
+            logger.info(f"Running background job {message}")
             for handler in self.iterate_handlers(message):
                 if isinstance(message, DomainEvent):
                     _ = await self.call_event(handler, message)

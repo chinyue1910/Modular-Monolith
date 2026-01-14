@@ -27,6 +27,9 @@ class CreateMaintenanceRuleCommand(Command):
     end_rule_value: int | date | None = field(default=None, metadata={"description": "結束規則值"})
 
     def __post_init__(self):
+        if self.start_at < date.today():
+            raise ValueError("start_at must be today or later")
+
         match self.recurrence_type:
             case RecurrenceType.interval_days:
                 if not self.recurrence_period or not self.recurrence_unit:

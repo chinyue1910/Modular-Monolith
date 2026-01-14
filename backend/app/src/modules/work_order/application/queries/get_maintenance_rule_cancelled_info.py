@@ -34,7 +34,7 @@ async def get_maintenance_rule_cancelled_info(
         work_order for work_order in work_orders if work_order.status == WorkOrderStatus.cancelled
     ]
 
-    remain_status: Literal["ongoing", "terminated", None]
+    remain_status: Literal["ongoing", "terminated"] | None
     match maintenance_rule.status:
         case MaintenanceRuleStatus.approved:
             remain_status = (

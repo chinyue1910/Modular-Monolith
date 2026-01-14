@@ -24,6 +24,10 @@ class UpdateMaintenanceRuleCommand(Command):
     end_rule_type: EndRuleType | None = field(metadata={"description": "結束規則類型"})
     end_rule_value: int | date | None = field(default=None, metadata={"description": "結束規則值"})
 
+    def __post_init__(self):
+        if self.start_at < date.today():
+            raise ValueError("start_at must be today or later")
+
 
 @work_order_module.add_command_handler(UpdateMaintenanceRuleCommand)
 async def update_maintenance_rule(

@@ -1,5 +1,5 @@
 import asyncio
-from typing import cast, Any
+from typing import Any
 
 from celery import Celery
 from celery.schedules import crontab
@@ -10,8 +10,6 @@ from src.modules.work_order.application.commands import (
     CheckRunningHoursRulesCommand,
     CheckIntervalDaysRulesCommand,
 )
-from src.seedwork.domain.value_objects import GenericUUID
-from src.seedwork.infrastructure.database import get_session
 
 container = Container()
 
@@ -42,8 +40,5 @@ def ddd_bridge_task(**kwargs: dict[str, Any]):
 
 async def _ddd_bridge_task_impl(**kwargs: dict[str, Any]):
     fake_request = Request({"type": "http", "headers": [], "query_string": ""})
-    with next(get_session()) as session:
-        if trigger_by_id := cast(str | None, kwargs.get("trigger_by_id")):
-            session.info["user_id"] = GenericUUID(trigger_by_id)
-        container.application.set_request_session(session=session, request=fake_request)
-        await container.application.run_background_job(**kwargs)
+    container.application.set_request(request=fake_request)
+    await container.application.run_background_job(**kwargs)
