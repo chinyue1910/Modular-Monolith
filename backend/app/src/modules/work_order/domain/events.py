@@ -24,8 +24,6 @@ class MaintenanceRuleCreatedEvent(DomainEvent):
     end_rule_value: int | date | None = field(default=None, metadata={"description": "結束規則值"})
 
     def __post_init__(self):
-        super().__post_init__()
-
         match self.recurrence_type:
             case RecurrenceType.interval_days:
                 if not self.recurrence_period or not self.recurrence_unit:
@@ -134,8 +132,6 @@ class WorkOrderAssignedEvent(DomainEvent):
     picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
 
     def __post_init__(self):
-        super().__post_init__()
-
         if self.expect_completed_at and self.expect_completed_at < datetime.now():
             raise ValueError("expect_completed_at cannot be in the past")
 
