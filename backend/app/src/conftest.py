@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from init import init_admin, init_platform, link_all_to_root_role
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
+from collections.abc import Generator
 
 from src.api.main import get_application
 from src.config import database_settings, redis_settings
@@ -23,9 +24,16 @@ redis_cache_provider = RedisCacheProvider(
 )
 
 
-@pytest.fixture(scope="module")
-async def engine() -> Engine:
+@pytest.fixture(scope="session")
+def engine() -> Generator[Engine, None, None]:
     engine = create_engine(str(database_settings.SQLALCHEMY_DATABASE_URI), echo=True)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(scope="module", autouse=True)
+@pytest.mark.asyncio
+async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
         _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
@@ -33,21 +41,13 @@ async def engine() -> Engine:
 
     redis_cache_provider.flushall()
 
-    session = Session(engine)
-
-    try:
+    with Session(engine) as session:
         root_user_id = await init_platform(session=session)
         for _ in range(3):
             session.info["user_id"] = root_user_id
             await init_admin(session=session)
         await link_all_to_root_role(session=session)
         session.commit()
-    except Exception:
-        session.rollback()
-    finally:
-        session.close()
-
-    return engine
 
 
 @pytest.fixture
