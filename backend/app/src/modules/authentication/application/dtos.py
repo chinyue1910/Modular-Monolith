@@ -23,3 +23,10 @@ class PermissionDto:
     module_item_zh_name: str
     module_en_name: str
     module_zh_name: str
+
+
+@dataclass(kw_only=True)
+class CurrentUserDto:
+    id: GenericUUID
+    is_verified: bool
+    is_root: bool

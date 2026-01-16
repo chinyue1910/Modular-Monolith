@@ -3,14 +3,14 @@ from dataclasses import dataclass, field
 from src.modules.authentication.application import authentication_module
 from src.seedwork.application.exceptions import NotFoundException
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.repositories import UserRepository
 from ..providers import TokenProvider
+from ..dtos import CurrentUserDto
 
 
 @dataclass
-class GetCurrentUserQuery(Query[GenericUUID]):
+class GetCurrentUserQuery(Query[CurrentUserDto]):
     token: str = field(metadata={"description": "用戶的 token"})
 
 
@@ -19,8 +19,8 @@ async def get_current_user(
     query: GetCurrentUserQuery,
     user_repository: UserRepository,
     token_provider: TokenProvider,
-) -> GenericUUID:
+) -> CurrentUserDto:
     account = token_provider.decode_access_token(query.token)
     if (user := await user_repository.get_by_account(account)) is None:
         raise NotFoundException("用戶不存在。", 404)
-    return user.id
+    return CurrentUserDto(id=user.id, is_verified=user.is_verified, is_root=user.is_root)

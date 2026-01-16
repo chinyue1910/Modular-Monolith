@@ -28,9 +28,6 @@ async def login(
     ) is None or not password_provider.verify_password(query.password, user.password):
         raise ApplicationException("帳號或是密碼錯誤。", 401)
 
-    if not user.is_verified:
-        raise ApplicationException("帳號尚未驗證，請先驗證帳號。", 401)
-
     access_token = token_provider.create_access_token(subject=user.account)
     return LoginOutput(
         id=user.id,

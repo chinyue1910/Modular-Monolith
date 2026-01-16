@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import ClassVar, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, field_serializer
 
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -28,33 +28,27 @@ class HourlyFeePredictResponse(BaseModel):
     price: float
     band: Literal["peak", "shoulder", "off_peak"]
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S"),
-        },
-    )
+    @field_serializer("timestamp")
+    def serialize_timestamp(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class HourlyKwhUsageResponse(BaseModel):
     timestamp: datetime
     kwh: float
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S"),
-        },
-    )
+    @field_serializer("timestamp")
+    def serialize_timestamp(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class DemandKwResponse(BaseModel):
     timestamp: datetime
     demand_kw: float
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S"),
-        },
-    )
+    @field_serializer("timestamp")
+    def serialize_timestamp(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class BandSummaryResponse(BaseModel):

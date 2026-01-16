@@ -2,11 +2,11 @@ from typing import cast
 
 import pytest
 from fastapi import FastAPI, Request
-from fastapi.testclient import TestClient
+from httpx import AsyncClient, ASGITransport
 from init import init_admin, init_platform, link_all_to_root_role
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
-from collections.abc import Generator
+from collections.abc import Generator, AsyncGenerator
 
 from src.api.main import get_application
 from src.config import database_settings, redis_settings
@@ -32,7 +32,6 @@ def engine() -> Generator[Engine, None, None]:
 
 
 @pytest.fixture(scope="module", autouse=True)
-@pytest.mark.asyncio
 async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
@@ -61,26 +60,23 @@ def api() -> FastAPI:
     return get_application()
 
 
-@pytest.fixture
-def api_client(api: FastAPI) -> TestClient:
-    return TestClient(api)
-
-
 @pytest.fixture(scope="session")
-async def root_app(api: FastAPI) -> Application:
+async def api_client(api: FastAPI) -> AsyncGenerator[AsyncClient, None]:
+    async with AsyncClient(
+        transport=ASGITransport(app=api), base_url="http://test"
+    ) as async_client:
+        yield async_client
+
+
+@pytest.fixture(scope="module")
+async def app(api: FastAPI) -> Application:
     fake_request = Request({"type": "http", "headers": [], "query_string": ""})
     container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
     container.application.set_request(fake_request)
+
     access_token = JwtTokenProvider().create_access_token(subject="root")
     query = GetCurrentUserQuery(token=access_token)
+
     current_user = await container.application.execute_query(query)
-    container.application.session.info["user_id"] = current_user
+    container.application.session.info["user_id"] = current_user.id
     return container.application
-
-
-@pytest.fixture
-def root_api_client(api: FastAPI) -> TestClient:
-    token_provider = JwtTokenProvider()
-    access_token = token_provider.create_access_token(subject="root")
-    headers = {"Authorization": f"bearer {access_token}"}
-    return TestClient(api, headers=headers)

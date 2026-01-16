@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
-from typing import Literal, ClassVar
+from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator, ConfigDict
+from pydantic import BaseModel, Field, model_validator, field_serializer
 
 from src.modules.work_order.domain.value_objects import EndRuleType, IntervalUnit, RecurrenceType
 from src.seedwork.domain.value_objects import GenericUUID
@@ -20,9 +20,9 @@ class UnderReviewMaintenanceRuleInfo(BaseModel):
     created_at: datetime = Field(..., description="建立時間")
     is_overdue: bool = Field(False, description="是否逾期")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("created_at")
+    def serialize_created_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class RejectedMaintenanceRuleInfo(BaseModel):
@@ -35,9 +35,13 @@ class RejectedMaintenanceRuleInfo(BaseModel):
     reviewed_at: datetime | None = Field(None, description="審核時間")
     is_overdue: bool = Field(False, description="是否逾期")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("created_at")
+    def serialize_created_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+
+    @field_serializer("reviewed_at")
+    def serialize_reviewed_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class DraftMaintenanceRuleInfo(BaseModel):
@@ -48,9 +52,9 @@ class DraftMaintenanceRuleInfo(BaseModel):
     created_at: datetime = Field(..., description="建立時間")
     is_overdue: bool = Field(False, description="是否逾期")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("created_at")
+    def serialize_created_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class ApprovedMaintenanceRuleInfo(BaseModel):
@@ -61,9 +65,13 @@ class ApprovedMaintenanceRuleInfo(BaseModel):
     created_at: datetime = Field(..., description="建立時間")
     reviewed_at: datetime | None = Field(None, description="審核時間")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("created_at")
+    def serialize_created_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+
+    @field_serializer("reviewed_at")
+    def serialize_reviewed_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CancelledMaintenanceRuleInfo(BaseModel):
@@ -75,9 +83,9 @@ class CancelledMaintenanceRuleInfo(BaseModel):
     remain_status: Literal["ongoing", "terminated"] | None = Field(..., description="狀態")
     cancelled_at: datetime | None = Field(None, description="關閉時間")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("cancelled_at")
+    def serialize_cancelled_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CancelledWorkOrderInfo(BaseModel):
@@ -88,9 +96,13 @@ class CancelledWorkOrderInfo(BaseModel):
     canceller: str | None = Field(None, description="關閉者")
     cancelled_message: str | None = Field(None, description="關閉原因")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("dispatched_at")
+    def serialize_dispatched_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+
+    @field_serializer("cancelled_at")
+    def serialize_cancelled_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CancelledMaintenanceRuleResponse(BaseModel):
@@ -105,9 +117,9 @@ class CancelledMaintenanceRuleResponse(BaseModel):
         default_factory=list, description="已關閉的工單數量"
     )
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("cancelled_at")
+    def serialize_cancelled_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class MaintenanceRuleResponse(BaseModel):
@@ -126,6 +138,10 @@ class MaintenanceRuleResponse(BaseModel):
     end_rule_value: int | date | None = Field(None, description="結束規則值")
     dispatched_at: time = Field(..., description="派工時間")
 
+    @field_serializer("dispatched_at")
+    def serialize_dispatched_at(self, value: time) -> str:
+        return value.strftime("%H:%M:%S")
+
 
 class AuditLogResponse(BaseModel):
     id: GenericUUID = Field(..., description="審核日誌 ID")
@@ -134,9 +150,9 @@ class AuditLogResponse(BaseModel):
     occurred_by: str = Field(..., description="審核者")
     reason: str | None = Field(None, description="審核原因")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
+    @field_serializer("occurred_on")
+    def serialize_occurred_on(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CreateMaintenanceRule(BaseModel):
@@ -151,10 +167,6 @@ class CreateMaintenanceRule(BaseModel):
     recurrence_unit: IntervalUnit | None = Field(None, description="重複規則間隔單位")
     end_rule_type: EndRuleType | None = Field(None, description="結束規則類型")
     end_rule_value: int | date | None = Field(None, description="結束規則值")
-
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")},
-    )
 
     @model_validator(mode="after")
     def validate_end_rule_value(self) -> "CreateMaintenanceRule":

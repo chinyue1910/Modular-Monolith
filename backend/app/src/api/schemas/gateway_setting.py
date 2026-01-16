@@ -1,7 +1,6 @@
 from datetime import datetime
-from typing import ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, field_serializer, Field
 
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -19,9 +18,9 @@ class GatewayResponse(GatewayInfo):
     plant_name: str = Field(description="案場名稱")
     created_at: datetime = Field(..., description="建立時間")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
-    )
+    @field_serializer("created_at")
+    def serialize_created_at(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class UpdateGateway(BaseModel):

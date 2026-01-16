@@ -1,12 +1,10 @@
 import inspect
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
-from dataclasses import asdict, is_dataclass
 from types import UnionType
 from typing import Annotated, Any, TypeVar, get_args, get_origin, overload, override
-from uuid import UUID
-import pytz
 
+import pytz
 from celery import Celery
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.dependencies.models import Dependant
@@ -20,7 +18,6 @@ from ..application.exceptions import ApplicationException
 from ..application.queries import PaginationQuery, Query
 from ..domain.events import DomainEvent
 from ..domain.repositories import GenericRepository
-from ..domain.value_objects import GenericUUID
 from ..infrastructure.database import get_session
 from ..infrastructure.logging import logger
 from ..infrastructure.models import DomainEvent as DomainEventModel
@@ -28,16 +25,18 @@ from ..infrastructure.models import DomainEvent as DomainEventModel
 TResult = TypeVar("TResult")
 
 
-def _dict_factory(data: list[tuple[str, Any]]):
-    result: list[tuple[str, Any]] = []
-    for key, value in data:
-        if isinstance(value, (UUID, GenericUUID)):
-            result.append((key, value.hex))
-        elif is_dataclass(value) and not isinstance(value, type):
-            result.append((key, asdict(value, dict_factory=_dict_factory)))
+class TransactionContext:
+    def __init__(self, session: Session):
+        self._session: Session = session
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is None:
+            self._session.commit()
         else:
-            result.append((key, value))
-    return dict(result)
+            self._session.rollback()
 
 
 class Application(ApplicationModule, EventBus):

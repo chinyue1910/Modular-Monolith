@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Annotated, ClassVar
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, conlist
+from pydantic import BaseModel, field_serializer, Field, conlist
 
 from src.modules.notification.domain.value_object import Action, RichMenuType
 from src.seedwork.domain.value_objects import GenericUUID
@@ -18,9 +18,9 @@ class LineBotInfo(BaseModel):
     plant_names: list[str] = Field(..., description="綁定案場名稱列表")
     verified_at: datetime | None = Field(None, description="驗證時間")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S")}
-    )
+    @field_serializer("verified_at")
+    def serialize_verified_at(self, value: datetime | None) -> str | None:
+        return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
 
 
 class RichMenuInfo(BaseModel):

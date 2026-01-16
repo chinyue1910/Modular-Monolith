@@ -1,8 +1,8 @@
 import re
 from datetime import datetime
-from typing import Self, ClassVar
+from typing import Self
 
-from pydantic import BaseModel, field_validator, model_validator, ConfigDict, Field
+from pydantic import BaseModel, field_validator, model_validator, Field, field_serializer
 from src.seedwork.domain.value_objects import GenericUUID
 
 
@@ -15,11 +15,9 @@ class LoginResponse(BaseModel):
     first_login: bool = Field(..., description="是否首次登入")
     verified_at: datetime | None = Field(None, description="驗證時間")
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        json_encoders={
-            datetime: lambda v: v.strftime("%Y-%m-%d %H:%M:%S") if v else None,
-        },
-    )
+    @field_serializer("verified_at")
+    def serialize_verified_at(self, value: datetime | None) -> str | None:
+        return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
 
 
 class UpdatePassword(BaseModel):

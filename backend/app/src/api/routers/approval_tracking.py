@@ -86,7 +86,7 @@ async def get_under_review_maintenance_rules(
     query = GetPlantUnderReviewMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user],
+        created_by_ids=[current_user.id],
         start_datetime=start,
         end_datetime=end,
         review_filter_type=review_filter_type,
@@ -121,7 +121,7 @@ async def get_rejected_maintenance_rules(
     query = GetPlantRejectedMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user],
+        created_by_ids=[current_user.id],
         date_filter_type=date_filter_type,
         start_datetime=start,
         end_datetime=end,
@@ -191,7 +191,7 @@ async def get_approved_maintenance_rules(
     query = GetPlantApprovedMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user],
+        created_by_ids=[current_user.id],
         date_filter_type=date_filter_type,
         start_datetime=start,
         end_datetime=end,
@@ -229,7 +229,7 @@ async def get_cancelled_maintenance_rules(
     query = GetPlantCancelledMaintenanceRulesQuery(
         plant_id=plant_id,
         device_ids=device_ids,
-        created_by_ids=[current_user],
+        created_by_ids=[current_user.id],
         recurrence_type=recurrence_type,
         remain_status=remain_status,
         cancelled_work_orders_operator=cancelled_work_orders_operator,
