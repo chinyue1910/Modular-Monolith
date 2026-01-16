@@ -8,7 +8,7 @@ class DeviceInfo(BaseModel):
     name: str = Field(..., description="Device 名稱")
     device_type: str = Field(..., description="Device 類型")
     plant_id: GenericUUID = Field(..., description="所屬案場 ID")
-    plant_name: str = Field(..., description="所屬案場名稱")
+    plant_name: str | None = Field(None, description="所屬案場名稱")
     creator: str | None = Field(None, description="建立者")
 
 

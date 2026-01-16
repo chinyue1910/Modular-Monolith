@@ -15,9 +15,10 @@ async def maintenance_rule_virtual_work_order_scheduled(
 
     maintenance_rule_virtual_work_order_scheduled_event = next(
         (
-            event
-            for event in reversed(events)
-            if isinstance(event, MaintenanceRuleVirtualWorkOrderScheduledEvent)
+            maintenance_rule_event
+            for maintenance_rule_event in reversed(events)
+            if isinstance(maintenance_rule_event, MaintenanceRuleVirtualWorkOrderScheduledEvent)
+            and maintenance_rule_event.recurrence_at == event.recurrence_at
         ),
     )
 

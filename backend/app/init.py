@@ -4,7 +4,7 @@ from uuid import UUID
 
 import click
 from faker import Faker
-from sqlalchemy import insert, select, text, DDL
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 from src.config import redis_settings
 from src.modules.shared.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
@@ -583,6 +583,8 @@ async def main():
     if not confirm:
         return
 
+    fake_confirm = click.confirm("Are you sure to reset the fake data?")
+
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
         _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
@@ -599,7 +601,8 @@ async def main():
 
         session.commit()
 
-        await init_time_series(session=session)
+        if fake_confirm:
+            await init_time_series(session=session)
 
 
 if __name__ == "__main__":

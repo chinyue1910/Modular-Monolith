@@ -1,6 +1,4 @@
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.registries import DeviceTypeRegistry
-from src.seedwork.domain.value_objects import DeviceTypeEnum
 
 from ...domain.entities import Node
 from ...domain.repositories import NodeRepository, PlantRepository, SensorTagRepository

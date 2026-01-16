@@ -3,14 +3,12 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm import Session
 
 from src.modules.authentication.application.queries import GetCurrentUserQuery, GetPermissionsQuery
 from src.modules.shared.infrastructure import CacheProviderDep
 from src.seedwork.application.queries import PaginationQuery
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure import Application
-from src.seedwork.infrastructure.database import get_session
 
 from .infrastructure import LineBotWebhookProcessor
 

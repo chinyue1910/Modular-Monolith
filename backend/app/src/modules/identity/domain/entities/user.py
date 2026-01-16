@@ -73,7 +73,7 @@ class User(AggregateRoot):
                 aggregate_id=user.id,
                 aggregate_type=User.__name__,
                 event_type=UserCreatedEvent.__name__,
-                eta=datetime.now() + timedelta(minutes=5),
+                eta=datetime.now() + timedelta(minutes=1),
             )
         )
         return user

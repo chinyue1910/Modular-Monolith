@@ -1,6 +1,7 @@
 import os
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from time import time
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
@@ -8,7 +9,6 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from src.api.dependencies import get_event_bus
 from src.config.container import Container
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
@@ -55,7 +55,11 @@ def get_application() -> FastAPI:
 
     app = FastAPI(swagger_ui_parameters={"docExpansion": "none"}, lifespan=lifespan)
 
-    app.mount("/static", StaticFiles(directory=f"{os.getcwd()}/app/src/static"), name="static")
+    current_file_path = Path(__file__).resolve()
+
+    app.mount(
+        "/static", StaticFiles(directory=f"{current_file_path.parent.parent}/static"), name="static"
+    )
 
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=["*"])  # pyright: ignore[reportArgumentType]
 
