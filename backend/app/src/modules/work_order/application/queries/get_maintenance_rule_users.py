@@ -13,7 +13,7 @@ class GetMaintenanceRuleUsersQuery(Query[list[MaintenanceRuleUserDto]]):
     maintenance_rule_status: MaintenanceRuleStatus = field(metadata={"description": "狀態"})
 
 
-@work_order_module.add_query_handler(GetMaintenanceRuleUsersQuery)
+@work_order_module.register_handler(GetMaintenanceRuleUsersQuery)
 async def get_maintenance_rule_users(
     query: GetMaintenanceRuleUsersQuery,
     maintenance_rule_repository: MaintenanceRuleRepository,

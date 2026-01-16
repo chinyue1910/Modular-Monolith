@@ -6,7 +6,7 @@ from ...domain.repositories import MaintenanceRuleRepository, WorkOrderRepositor
 from ...domain.value_objects import MaintenanceRuleStatus
 
 
-@work_order_module.add_domain_event_handler(MaintenanceRuleVirtualWorkOrderMaterializedEvent)
+@work_order_module.register_handler(MaintenanceRuleVirtualWorkOrderMaterializedEvent)
 async def maintenance_rule_virtual_work_order_materialized(
     event: MaintenanceRuleVirtualWorkOrderMaterializedEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,

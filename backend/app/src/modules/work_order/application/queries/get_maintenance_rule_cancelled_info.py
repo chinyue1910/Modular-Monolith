@@ -16,7 +16,7 @@ class GetMaintenanceRuleCancelledInfoQuery(Query[CancelledMaintenanceRuleDto]):
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
 
 
-@work_order_module.add_query_handler(GetMaintenanceRuleCancelledInfoQuery)
+@work_order_module.register_handler(GetMaintenanceRuleCancelledInfoQuery)
 async def get_maintenance_rule_cancelled_info(
     query: GetMaintenanceRuleCancelledInfoQuery,
     access_policy_service: AccessPolicyService,

@@ -52,7 +52,7 @@ async def get_work_orders(
         search=search,
         is_completed=True,
     )
-    total, work_orders = await application.execute_query(query, pagination)
+    total, work_orders = await application.execute(query, pagination)
     return PaginationResponse[WorkOrderInfo](
         **asdict(pagination),
         total=total,
@@ -68,7 +68,7 @@ async def get_work_orders(
 )
 async def get_work_order(application: ApplicationDep, work_order_id: GenericUUID):
     query = GetWorkOrderQuery(work_order_id=work_order_id)
-    work_order = await application.execute_query(query)
+    work_order = await application.execute(query)
     return WorkOrderResponse(**asdict(work_order))
 
 
@@ -82,7 +82,7 @@ async def get_work_order_image(
     work_order_id: GenericUUID, image_id: GenericUUID, application: ApplicationDep
 ):
     query = GetWorkOrderImageQuery(work_order_id=work_order_id, image_id=image_id)
-    image_stream = await application.execute_query(query)
+    image_stream = await application.execute(query)
     return StreamingResponse(
         content=image_stream.stream,
         media_type=image_stream.content_type,

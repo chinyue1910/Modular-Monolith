@@ -26,7 +26,7 @@ class AddMaintenanceRuleExceptionCommand(Command):
             raise ValueError("dispatched_at must be after current time")
 
 
-@work_order_module.add_command_handler(AddMaintenanceRuleExceptionCommand)
+@work_order_module.register_handler(AddMaintenanceRuleExceptionCommand)
 async def add_maintenance_rule_exception(
     command: AddMaintenanceRuleExceptionCommand,
     access_policy_service: AccessPolicyService,

@@ -30,7 +30,7 @@ class CreatePlantCommand(Command):
             raise ApplicationException("Latitude must be between -90 and 90 degrees.", 400)
 
 
-@iot_infra_module.add_command_handler(CreatePlantCommand)
+@iot_infra_module.register_handler(CreatePlantCommand)
 async def create_plant(command: CreatePlantCommand, plant_repository: PlantRepository) -> None:
     plant = await plant_repository.get_by_plant_uid(command.plant_uid)
     if plant is not None:

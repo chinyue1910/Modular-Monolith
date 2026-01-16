@@ -24,7 +24,7 @@ class UpdateScadaCommand(Command):
     )
 
 
-@iot_infra_module.add_command_handler(UpdateScadaCommand)
+@iot_infra_module.register_handler(UpdateScadaCommand)
 async def update_scada(
     command: UpdateScadaCommand,
     scada_repository: ScadaRepository,

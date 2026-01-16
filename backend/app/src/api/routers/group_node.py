@@ -32,7 +32,7 @@ async def get_plant_nodes(
     pagination: PaginationQueryDep, application: ApplicationDep, plant_id: GenericUUID
 ):
     query = GetPlantNodesQuery(plant_id=plant_id)
-    total, nodes = await application.execute_query(query, pagination)
+    total, nodes = await application.execute(query, pagination)
     return PaginationResponse[NodeInfo](
         **asdict(pagination),
         total=total,
@@ -48,7 +48,7 @@ async def get_plant_nodes(
 )
 async def get_node(application: ApplicationDep, node_id: GenericUUID):
     query = GetNodeQuery(node_id=node_id)
-    node = await application.execute_query(query)
+    node = await application.execute(query)
     return NodeResponse(**asdict(node))
 
 

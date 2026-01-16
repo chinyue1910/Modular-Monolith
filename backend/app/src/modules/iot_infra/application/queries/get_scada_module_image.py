@@ -16,7 +16,7 @@ class GetScadaModuleImageQuery(Query[FileObject]):
     image_id: str = field(metadata={"description": "The ID of the image to retrieve"})
 
 
-@iot_infra_module.add_query_handler(GetScadaModuleImageQuery)
+@iot_infra_module.register_handler(GetScadaModuleImageQuery)
 async def get_scada_module_image(
     query: GetScadaModuleImageQuery,
     scada_module_repository: ScadaModuleRepository,

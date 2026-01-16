@@ -8,7 +8,7 @@ from ...domain.repositories import UserRepository
 from ..providers import EmailProvider
 
 
-@notification_module.add_domain_event_handler(UserCreatedEvent)
+@notification_module.register_handler(UserCreatedEvent)
 async def user_created(
     event: UserCreatedEvent,
     otp_provider: OtpProvider,

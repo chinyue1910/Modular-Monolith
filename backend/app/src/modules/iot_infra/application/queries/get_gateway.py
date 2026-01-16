@@ -14,7 +14,7 @@ class GetGatewayQuery(Query[GatewayDto]):
     gateway_id: GenericUUID = field(metadata={"description": "The ID of the gateway to retrieve"})
 
 
-@iot_infra_module.add_query_handler(GetGatewayQuery)
+@iot_infra_module.register_handler(GetGatewayQuery)
 async def get_gateway(
     query: GetGatewayQuery,
     gateway_assembler: GatewayAssembler,

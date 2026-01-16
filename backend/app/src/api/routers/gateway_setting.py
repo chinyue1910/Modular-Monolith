@@ -28,7 +28,7 @@ async def get_gateways(
     pagination: PaginationQueryDep, application: ApplicationDep, plant_id: GenericUUID
 ):
     query = GetPlantGatewaysQuery(plant_id=plant_id)
-    total, gateways = await application.execute_query(query, pagination)
+    total, gateways = await application.execute(query, pagination)
     return PaginationResponse[GatewayInfo](
         **asdict(pagination),
         total=total,
@@ -44,7 +44,7 @@ async def get_gateways(
 )
 async def get_single_gateway(gateway_id: GenericUUID, application: ApplicationDep):
     query = GetGatewayQuery(gateway_id=gateway_id)
-    gateway = await application.execute_query(query)
+    gateway = await application.execute(query)
     return GatewayResponse(**asdict(gateway))
 
 

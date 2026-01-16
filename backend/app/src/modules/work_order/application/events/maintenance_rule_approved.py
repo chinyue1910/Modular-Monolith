@@ -7,7 +7,7 @@ from ...domain.value_objects import MaintenanceRuleStatus
 from ..commands import MaterializeVirtualWorkOrderCommand, ScheduleVirtualWorkOrderCommand
 
 
-@work_order_module.add_domain_event_handler(MaintenanceRuleApprovedEvent)
+@work_order_module.register_handler(MaintenanceRuleApprovedEvent)
 async def maintenance_rule_approved(
     event: MaintenanceRuleApprovedEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,

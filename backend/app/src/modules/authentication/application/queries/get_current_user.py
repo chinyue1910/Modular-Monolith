@@ -14,7 +14,7 @@ class GetCurrentUserQuery(Query[CurrentUserDto]):
     token: str = field(metadata={"description": "用戶的 token"})
 
 
-@authentication_module.add_query_handler(GetCurrentUserQuery)
+@authentication_module.register_handler(GetCurrentUserQuery)
 async def get_current_user(
     query: GetCurrentUserQuery,
     user_repository: UserRepository,

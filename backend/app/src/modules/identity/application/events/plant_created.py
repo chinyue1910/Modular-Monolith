@@ -6,7 +6,7 @@ from ...domain.events import UserPermissionChangedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
 
-@identity_module.add_domain_event_handler(PlantCreatedEvent)
+@identity_module.register_handler(PlantCreatedEvent)
 async def plant_created(
     event: PlantCreatedEvent,
     user_repository: UserRepository,

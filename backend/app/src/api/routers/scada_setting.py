@@ -51,7 +51,7 @@ async def get_all_scadas(
     plant_id: GenericUUID, application: ApplicationDep, pagination: PaginationQueryDep
 ):
     query = GetPlantScadasQuery(plant_id=plant_id)
-    total, scadas = await application.execute_query(query, pagination=pagination)
+    total, scadas = await application.execute(query, pagination=pagination)
     return PaginationResponse[ScadaInfo](
         **asdict(pagination),
         total=total,
@@ -67,7 +67,7 @@ async def get_all_scadas(
 )
 async def get_single_scada(scada_id: GenericUUID, application: ApplicationDep):
     query = GetScadaQuery(scada_id=scada_id)
-    scada = await application.execute_query(query)
+    scada = await application.execute(query)
     return ScadaResponse(**asdict(scada))
 
 
@@ -112,7 +112,7 @@ async def delete_scada(scada_id: GenericUUID, application: ApplicationDep):
 )
 async def get_scada_image(scada_id: GenericUUID, image_id: str, application: ApplicationDep):
     query = GetScadaImageQuery(scada_id=scada_id, image_id=image_id)
-    image_stream = await application.execute_query(query)
+    image_stream = await application.execute(query)
     return StreamingResponse(
         content=image_stream.stream,
         media_type=image_stream.content_type,
@@ -158,7 +158,7 @@ async def upload_scada_image(
 )
 async def get_all_scada_modules(application: ApplicationDep):
     query = GetScadaModulesQuery()
-    scada_modules = await application.execute_query(query)
+    scada_modules = await application.execute(query)
     return [
         ScadaModuleInfo(
             id=module.id,
@@ -192,7 +192,7 @@ async def get_scada_module_image(
     application: ApplicationDep,
 ):
     query = GetScadaModuleImageQuery(scada_module_id=scada_module_id, image_id=image_id)
-    image_stream = await application.execute_query(query)
+    image_stream = await application.execute(query)
     return StreamingResponse(
         content=image_stream.stream,
         media_type=image_stream.content_type,
@@ -208,5 +208,5 @@ async def get_scada_module_image(
 )
 async def get_plant_sensor_tags(plant_id: GenericUUID, application: ApplicationDep):
     query = GetPlantSensorTagsQuery(plant_id=plant_id)
-    sensor_tags = await application.execute_query(query)
+    sensor_tags = await application.execute(query)
     return [SensorTagInfo(**asdict(sensor_tag)) for sensor_tag in sensor_tags]

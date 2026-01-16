@@ -13,7 +13,7 @@ class GetTariffsQuery(Query[list[TariffDto]]):
     date: "date" = field(metadata={"description": "日期"})
 
 
-@time_of_use_module.add_query_handler(GetTariffsQuery)
+@time_of_use_module.register_handler(GetTariffsQuery)
 async def get_tariffs(
     query: GetTariffsQuery, time_of_use_repository: TimeOfUseRepository
 ) -> list[TariffDto]:

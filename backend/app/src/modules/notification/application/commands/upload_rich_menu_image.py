@@ -22,7 +22,7 @@ class UploadRichMenuImageCommand(Command):
     )
 
 
-@notification_module.add_command_handler(UploadRichMenuImageCommand)
+@notification_module.register_handler(UploadRichMenuImageCommand)
 async def upload_rich_menu_image(
     command: UploadRichMenuImageCommand,
     access_policy_service: AccessPolicyService,

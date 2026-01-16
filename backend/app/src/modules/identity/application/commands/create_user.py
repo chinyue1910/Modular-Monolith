@@ -29,7 +29,7 @@ class CreateUserCommand(Command):
             raise ApplicationException("電子郵件格式不正確。", 400)
 
 
-@identity_module.add_command_handler(CreateUserCommand)
+@identity_module.register_handler(CreateUserCommand)
 async def create_user(
     command: CreateUserCommand,
     user_repository: UserRepository,

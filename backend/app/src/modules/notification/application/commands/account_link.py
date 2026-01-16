@@ -16,7 +16,7 @@ class AccountLinkCommand(Command):
     two_factor_secret: str = field(metadata={"description": "The two-factor authentication secret"})
 
 
-@notification_module.add_command_handler(AccountLinkCommand)
+@notification_module.register_handler(AccountLinkCommand)
 async def account_link(
     command: AccountLinkCommand,
     user_repository: UserRepository,

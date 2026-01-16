@@ -4,7 +4,7 @@ from ...domain.events import RoleUpdatedEvent, UserPermissionChangedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
 
-@identity_module.add_domain_event_handler(RoleUpdatedEvent)
+@identity_module.register_handler(RoleUpdatedEvent)
 async def role_updated(
     event: RoleUpdatedEvent,
     user_repository: UserRepository,

@@ -15,7 +15,7 @@ class DeleteLineBotCommand(Command):
     )
 
 
-@notification_module.add_command_handler(DeleteLineBotCommand)
+@notification_module.register_handler(DeleteLineBotCommand)
 async def delete_line_bot(
     command: DeleteLineBotCommand,
     line_bot_repository: LineBotRepository,

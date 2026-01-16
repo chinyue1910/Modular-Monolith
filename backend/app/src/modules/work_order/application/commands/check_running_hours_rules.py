@@ -17,7 +17,7 @@ from ..services import RawDataService
 class CheckRunningHoursRulesCommand(Command): ...
 
 
-@work_order_module.add_command_handler(CheckRunningHoursRulesCommand)
+@work_order_module.register_handler(CheckRunningHoursRulesCommand)
 async def check_running_hours_rules(
     maintenance_rule_repository: MaintenanceRuleRepository,
     plant_repository: PlantRepository,

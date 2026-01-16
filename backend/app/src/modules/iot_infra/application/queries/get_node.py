@@ -14,7 +14,7 @@ class GetNodeQuery(Query[NodeDto]):
     node_id: GenericUUID = field(metadata={"description": "The ID of the node to retrieve"})
 
 
-@iot_infra_module.add_query_handler(GetNodeQuery)
+@iot_infra_module.register_handler(GetNodeQuery)
 async def get_node(
     query: GetNodeQuery,
     node_assembler: NodeAssembler,

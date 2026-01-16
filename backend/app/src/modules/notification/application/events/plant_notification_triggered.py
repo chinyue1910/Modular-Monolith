@@ -6,7 +6,7 @@ from ...domain.repositories import UserRepository, LineBotRepository
 from ...domain.value_object import WorkOrderMessage
 
 
-@notification_module.add_domain_event_handler(PlantNotificationTriggeredEvent)
+@notification_module.register_handler(PlantNotificationTriggeredEvent)
 async def plant_notification_triggered(
     event: PlantNotificationTriggeredEvent,
     user_repository: UserRepository,

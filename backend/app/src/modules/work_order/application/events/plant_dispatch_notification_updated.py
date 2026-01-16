@@ -7,7 +7,7 @@ from ...domain.value_objects import MaintenanceRuleStatus
 from ..commands import ScheduleVirtualWorkOrderCommand
 
 
-@work_order_module.add_domain_event_handler(PlantDispatchNotificationUpdatedEvent)
+@work_order_module.register_handler(PlantDispatchNotificationUpdatedEvent)
 async def plant_dispatch_notification_updated(
     event: PlantDispatchNotificationUpdatedEvent,
     plant_repository: PlantRepository,

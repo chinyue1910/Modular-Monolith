@@ -14,7 +14,7 @@ class CancelMaintenanceRuleCommand(Command):
     message: str = field(metadata={"description": "終止原因"})
 
 
-@work_order_module.add_command_handler(CancelMaintenanceRuleCommand)
+@work_order_module.register_handler(CancelMaintenanceRuleCommand)
 async def cancel_maintenance_rule(
     command: CancelMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

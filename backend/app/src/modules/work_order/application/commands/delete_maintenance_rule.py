@@ -13,7 +13,7 @@ class DeleteMaintenanceRuleCommand(Command):
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
 
 
-@work_order_module.add_command_handler(DeleteMaintenanceRuleCommand)
+@work_order_module.register_handler(DeleteMaintenanceRuleCommand)
 async def delete_maintenance_rule(
     command: DeleteMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

@@ -30,7 +30,7 @@ router = APIRouter(
 )
 async def get_all_plants(application: ApplicationDep, pagination: PaginationQueryDep):
     query = GetPlantsQuery()
-    total, plants = await application.execute_query(query, pagination)
+    total, plants = await application.execute(query, pagination)
     return PaginationResponse[PlantInfo](
         **asdict(pagination), total=total, items=[PlantInfo(**asdict(plant)) for plant in plants]
     )
@@ -44,7 +44,7 @@ async def get_all_plants(application: ApplicationDep, pagination: PaginationQuer
 )
 async def get_single_plant(plant_id: GenericUUID, application: ApplicationDep):
     query = GetPlantQuery(plant_id=plant_id)
-    plant = await application.execute_query(query)
+    plant = await application.execute(query)
     return PlantResponse(**asdict(plant))
 
 

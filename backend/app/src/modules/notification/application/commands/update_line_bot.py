@@ -23,7 +23,7 @@ class UpdateLineBotCommand(Command):
     )
 
 
-@notification_module.add_command_handler(UpdateLineBotCommand)
+@notification_module.register_handler(UpdateLineBotCommand)
 async def update_line_bot(
     command: UpdateLineBotCommand,
     line_bot_repository: LineBotRepository,

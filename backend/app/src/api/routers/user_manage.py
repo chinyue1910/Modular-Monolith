@@ -43,7 +43,7 @@ router = APIRouter(
 )
 async def get_all_users(application: ApplicationDep, pagination: PaginationQueryDep):
     query = GetDescendantsQuery()
-    total, users = await application.execute_query(query, pagination)
+    total, users = await application.execute(query, pagination)
     return PaginationResponse[UserInfo](
         **asdict(pagination),
         total=total,
@@ -68,7 +68,7 @@ async def get_all_users(application: ApplicationDep, pagination: PaginationQuery
 )
 async def get_single_user(user_id: GenericUUID, application: ApplicationDep):
     query = GetUserQuery(user_id=user_id)
-    user = await application.execute_query(query)
+    user = await application.execute(query)
     return UserResponse(
         id=user.id,
         account=user.account,
@@ -87,7 +87,7 @@ async def get_single_user(user_id: GenericUUID, application: ApplicationDep):
 )
 async def get_all_roles(application: ApplicationDep):
     query = GetCreatedRolesQuery()
-    created_roles = await application.execute_query(query)
+    created_roles = await application.execute(query)
     return [RoleInfo(id=created_role.id, name=created_role.name) for created_role in created_roles]
 
 
@@ -116,12 +116,12 @@ async def create_user(data: CreateUser, application: ApplicationDep):
 )
 async def get_allowable_roles(user_id: GenericUUID, application: ApplicationDep):
     query = GetUserQuery(user_id=user_id)
-    user = await application.execute_query(query)
+    user = await application.execute(query)
     if not user.created_by_id:
         return list[RoleInfo]([])
 
     query = GetCreatedRolesQuery(user_id=user.created_by_id)
-    created_roles = await application.execute_query(query)
+    created_roles = await application.execute(query)
     return [RoleInfo(id=role.id, name=role.name) for role in created_roles]
 
 

@@ -6,7 +6,7 @@ from ...domain.events import UserPermissionChangedEvent
 from ...domain.repositories import UserRepository
 
 
-@identity_module.add_domain_event_handler(PlantDeletedEvent)
+@identity_module.register_handler(PlantDeletedEvent)
 async def plant_deleted(
     event: PlantDeletedEvent,
     user_repository: UserRepository,

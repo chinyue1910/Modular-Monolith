@@ -15,7 +15,7 @@ class LoginWithNonceQuery(Query[str]):
     password: str = field(metadata={"description": "The password of the user"})
 
 
-@notification_module.add_query_handler(LoginWithNonceQuery)
+@notification_module.register_handler(LoginWithNonceQuery)
 async def login_with_nonce(
     query: LoginWithNonceQuery,
     user_repository: UserRepository,

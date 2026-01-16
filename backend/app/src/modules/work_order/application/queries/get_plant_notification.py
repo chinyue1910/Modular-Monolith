@@ -13,7 +13,7 @@ class GetPlantNotificationQuery(Query[PlantNotificationDto]):
     plant_id: GenericUUID = field(metadata={"description": "案場 ID"})
 
 
-@work_order_module.add_query_handler(GetPlantNotificationQuery)
+@work_order_module.register_handler(GetPlantNotificationQuery)
 async def get_plant_notification(
     query: GetPlantNotificationQuery,
     access_policy_service: AccessPolicyService,

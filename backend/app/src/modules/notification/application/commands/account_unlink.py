@@ -16,7 +16,7 @@ class AccountUnlinkCommand(Command):
     )
 
 
-@notification_module.add_command_handler(AccountUnlinkCommand)
+@notification_module.register_handler(AccountUnlinkCommand)
 async def account_unlink(
     command: AccountUnlinkCommand,
     line_bot_repository: LineBotRepository,

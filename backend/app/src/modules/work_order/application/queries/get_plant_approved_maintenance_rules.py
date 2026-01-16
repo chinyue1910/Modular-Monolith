@@ -44,7 +44,7 @@ class GetPlantApprovedMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
             raise ValueError("start_datetime cannot be later than end_datetime")
 
 
-@work_order_module.add_query_handler(GetPlantApprovedMaintenanceRulesQuery)
+@work_order_module.register_handler(GetPlantApprovedMaintenanceRulesQuery)
 async def get_plant_approved_maintenance_rules(
     query: GetPlantApprovedMaintenanceRulesQuery,
     pagination: PaginationQuery | None,

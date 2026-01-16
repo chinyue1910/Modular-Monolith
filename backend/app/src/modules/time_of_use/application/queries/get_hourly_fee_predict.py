@@ -22,7 +22,7 @@ class GetHourlyFeePredictQuery(Query[list[HourlyFeePredictDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.add_query_handler(GetHourlyFeePredictQuery)
+@time_of_use_module.register_handler(GetHourlyFeePredictQuery)
 async def get_hourly_fee_predict(
     query: GetHourlyFeePredictQuery,
     time_of_use_repository: TimeOfUseRepository,

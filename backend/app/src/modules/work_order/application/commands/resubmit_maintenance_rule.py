@@ -13,7 +13,7 @@ class ResubmitMaintenanceRuleCommand(Command):
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
 
 
-@work_order_module.add_command_handler(ResubmitMaintenanceRuleCommand)
+@work_order_module.register_handler(ResubmitMaintenanceRuleCommand)
 async def resubmit_maintenance_rule(
     command: ResubmitMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

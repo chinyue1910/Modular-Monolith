@@ -14,7 +14,7 @@ from ...domain.repositories import UserRepository
 class GetPermissionsQuery(Query[list[PermissionDto]]): ...
 
 
-@authentication_module.add_query_handler(GetPermissionsQuery)
+@authentication_module.register_handler(GetPermissionsQuery)
 async def get_permissions(
     query: GetPermissionsQuery,
     permission_assembler: PermissionAssembler,

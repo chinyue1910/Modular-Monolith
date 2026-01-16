@@ -14,7 +14,7 @@ class GetUserQuery(Query[UserDto]):
     user_id: GenericUUID = field(metadata={"description": "The ID of the user to retrieve"})
 
 
-@identity_module.add_query_handler(GetUserQuery)
+@identity_module.register_handler(GetUserQuery)
 async def get_user(
     query: GetUserQuery,
     user_assembler: UserAssembler,

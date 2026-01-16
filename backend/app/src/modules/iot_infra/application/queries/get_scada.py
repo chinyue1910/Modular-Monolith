@@ -16,7 +16,7 @@ class GetScadaQuery(Query[ScadaDto]):
     )
 
 
-@iot_infra_module.add_query_handler(GetScadaQuery)
+@iot_infra_module.register_handler(GetScadaQuery)
 async def get_scada(
     query: GetScadaQuery,
     access_policy_service: AccessPolicyService,

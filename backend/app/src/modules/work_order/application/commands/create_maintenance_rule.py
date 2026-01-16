@@ -53,7 +53,7 @@ class CreateMaintenanceRuleCommand(Command):
                 pass
 
 
-@work_order_module.add_command_handler(CreateMaintenanceRuleCommand)
+@work_order_module.register_handler(CreateMaintenanceRuleCommand)
 async def create_maintenance_rule(
     command: CreateMaintenanceRuleCommand,
     access_policy_service: AccessPolicyService,

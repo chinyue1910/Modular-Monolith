@@ -17,7 +17,7 @@ class UpdateLineBotPlantsCommand(Command):
     )
 
 
-@notification_module.add_command_handler(UpdateLineBotPlantsCommand)
+@notification_module.register_handler(UpdateLineBotPlantsCommand)
 async def update_line_bot_plants(
     command: UpdateLineBotPlantsCommand,
     line_bot_repository: LineBotRepository,

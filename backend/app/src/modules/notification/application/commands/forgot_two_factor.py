@@ -15,7 +15,7 @@ class ForgotTwoFactorCommand(Command):
     eta: datetime | None = field(default=datetime.now() + timedelta(minutes=5))
 
 
-@notification_module.add_command_handler(ForgotTwoFactorCommand)
+@notification_module.register_handler(ForgotTwoFactorCommand)
 async def forgot_two_factor(
     command: ForgotTwoFactorCommand,
     otp_provider: OtpProvider,

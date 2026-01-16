@@ -1,35 +1,32 @@
 from abc import ABC, abstractmethod
 from typing import TypeVar, overload
 
-from .commands import Command
 from ..domain.events import DomainEvent
-from .queries import Query, PaginationQuery
-
+from ..domain.value_objects import GenericUUID
+from .commands import Command
+from .queries import PaginationQuery, Query
 
 TResult = TypeVar("TResult")
 
 
 class EventBus(ABC):
-    @abstractmethod
-    async def execute_command(self, command: Command) -> None:
-        raise NotImplementedError()
+    @overload
+    async def execute(self, message: Command, pagination: None = None) -> None: ...
 
     @overload
-    async def execute_query(self, query: Query[TResult], pagination: None = None) -> TResult: ...
+    async def execute(self, message: Query[TResult], pagination: None = None) -> TResult: ...
 
     @overload
-    async def execute_query(
-        self, query: Query[TResult], pagination: PaginationQuery
+    async def execute(
+        self, message: Query[TResult], pagination: PaginationQuery
     ) -> tuple[int, TResult]: ...
 
     @abstractmethod
-    async def execute_query(
-        self, query: Query[TResult], pagination: PaginationQuery | None = None
-    ) -> TResult | tuple[int, TResult]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    async def publish_event(self, domain_event: DomainEvent) -> None:
+    async def execute(
+        self,
+        message: Command | Query[TResult],
+        pagination: PaginationQuery | None = None,
+    ) -> TResult | tuple[int, TResult] | None:
         raise NotImplementedError()
 
     @abstractmethod

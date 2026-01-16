@@ -29,7 +29,7 @@ class UpdateMaintenanceRuleCommand(Command):
             raise ValueError("start_at must be today or later")
 
 
-@work_order_module.add_command_handler(UpdateMaintenanceRuleCommand)
+@work_order_module.register_handler(UpdateMaintenanceRuleCommand)
 async def update_maintenance_rule(
     command: UpdateMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

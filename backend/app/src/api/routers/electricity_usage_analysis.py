@@ -40,7 +40,7 @@ router = APIRouter(
 )
 async def get_tariffs(application: ApplicationDep, date: "date"):
     query = GetTariffsQuery(date=date)
-    tariffs = await application.execute_query(query)
+    tariffs = await application.execute(query)
     return [TariffInfo(**asdict(tariff)) for tariff in tariffs]
 
 
@@ -52,7 +52,7 @@ async def get_tariffs(application: ApplicationDep, date: "date"):
 )
 async def get_time_of_use(application: ApplicationDep, date: "date"):
     query = GetTimeOfUseQuery(date=date)
-    time_of_use = await application.execute_query(query)
+    time_of_use = await application.execute(query)
     return TimeOfUseResponse(**asdict(time_of_use))
 
 
@@ -64,7 +64,7 @@ async def get_time_of_use(application: ApplicationDep, date: "date"):
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute_query(query)
+    areas = await application.execute(query)
     return [AreaInfo(**asdict(area)) for area in areas]
 
 
@@ -81,7 +81,7 @@ async def get_hourly_fee_predict(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetHourlyFeePredictQuery(date=date, tariff_id=tariff_id, area_ids=area_ids)
-    hourly_fee_predict = await application.execute_query(query)
+    hourly_fee_predict = await application.execute(query)
     return [
         HourlyFeePredictResponse(timestamp=item.timestamp, price=item.price, band=item.band)
         for item in hourly_fee_predict
@@ -100,7 +100,7 @@ async def get_hourly_kwh_usage(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GethourlyKwhUsageQuery(date=date, area_ids=area_ids)
-    hourly_kwh_usage = await application.execute_query(query)
+    hourly_kwh_usage = await application.execute(query)
     return [
         HourlyKwhUsageResponse(timestamp=item.timestamp, kwh=item.kwh) for item in hourly_kwh_usage
     ]
@@ -118,5 +118,5 @@ async def get_demand_kw(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetDemandKwQuery(date=date, area_ids=area_ids)
-    demand_kw = await application.execute_query(query)
+    demand_kw = await application.execute(query)
     return [DemandKwResponse(timestamp=item.timestamp, demand_kw=item.kw) for item in demand_kw]

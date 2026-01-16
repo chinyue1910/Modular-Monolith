@@ -20,7 +20,7 @@ class CreateLineBotCommand(Command):
     )
 
 
-@notification_module.add_command_handler(CreateLineBotCommand)
+@notification_module.register_handler(CreateLineBotCommand)
 async def create_line_bot(
     command: CreateLineBotCommand,
     line_bot_repository: LineBotRepository,

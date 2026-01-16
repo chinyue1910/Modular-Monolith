@@ -17,7 +17,7 @@ class GetPlantGatewaysQuery(Query[list[GatewayDto]]):
     )
 
 
-@iot_infra_module.add_query_handler(GetPlantGatewaysQuery)
+@iot_infra_module.register_handler(GetPlantGatewaysQuery)
 async def get_plant_gateways(
     query: GetPlantGatewaysQuery,
     pagination: PaginationQuery | None,

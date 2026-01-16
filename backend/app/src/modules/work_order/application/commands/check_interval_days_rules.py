@@ -14,7 +14,7 @@ from .schedule_virtual_work_order import ScheduleVirtualWorkOrderCommand
 class CheckIntervalDaysRulesCommand(Command): ...
 
 
-@work_order_module.add_command_handler(CheckIntervalDaysRulesCommand)
+@work_order_module.register_handler(CheckIntervalDaysRulesCommand)
 async def check_interval_days_rules(
     maintenance_rule_repository: MaintenanceRuleRepository, event_bus: EventBus
 ) -> None:

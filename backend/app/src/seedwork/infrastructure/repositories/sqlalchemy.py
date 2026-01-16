@@ -109,9 +109,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
             DomainEvent.deserialize(
                 {
                     "id": instance.id.hex,
-                    "correlation_id": instance.correlation_id.hex
-                    if instance.correlation_id
-                    else None,
+                    "correlation_id": instance.correlation_id.hex,
                     "aggregate_id": instance.aggregate_id.hex,
                     "aggregate_type": instance.aggregate_type,
                     "event_type": instance.event_type,

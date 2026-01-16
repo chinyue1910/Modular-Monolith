@@ -14,7 +14,7 @@ class DeleteUserCommand(Command):
     user_id: GenericUUID = field(metadata={"description": "The ID of the user to delete"})
 
 
-@identity_module.add_command_handler(DeleteUserCommand)
+@identity_module.register_handler(DeleteUserCommand)
 async def delete_user(
     command: DeleteUserCommand,
     user_repository: UserRepository,

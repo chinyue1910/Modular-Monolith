@@ -35,7 +35,7 @@ class UpdateDeviceCommand(Command):
                 )
 
 
-@iot_infra_module.add_command_handler(UpdateDeviceCommand)
+@iot_infra_module.register_handler(UpdateDeviceCommand)
 async def update_device(
     command: UpdateDeviceCommand,
     node_repository: NodeRepository,

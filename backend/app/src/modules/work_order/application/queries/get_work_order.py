@@ -13,7 +13,7 @@ class GetWorkOrderQuery(Query[WorkOrderDto]):
     work_order_id: GenericUUID = field(metadata={"description": "工單 ID"})
 
 
-@work_order_module.add_query_handler(GetWorkOrderQuery)
+@work_order_module.register_handler(GetWorkOrderQuery)
 async def get_work_order(
     query: GetWorkOrderQuery,
     access_policy_service: AccessPolicyService,

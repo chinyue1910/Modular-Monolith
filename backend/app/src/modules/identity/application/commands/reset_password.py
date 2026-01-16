@@ -23,7 +23,7 @@ class ResetPasswordCommand(Command):
             raise ApplicationException("新密碼必須至少包含8個字元，且包含字母和數字。", 400)
 
 
-@identity_module.add_command_handler(ResetPasswordCommand)
+@identity_module.register_handler(ResetPasswordCommand)
 async def reset_password(
     command: ResetPasswordCommand,
     password_provider: PasswordProvider,

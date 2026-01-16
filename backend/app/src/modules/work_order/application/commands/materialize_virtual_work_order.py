@@ -34,7 +34,7 @@ def _should_trigger(events: list[DomainEvent], recurrence_at: datetime) -> bool:
     return True
 
 
-@work_order_module.add_command_handler(MaterializeVirtualWorkOrderCommand)
+@work_order_module.register_handler(MaterializeVirtualWorkOrderCommand)
 async def materialize_virtual_work_order(
     command: MaterializeVirtualWorkOrderCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

@@ -23,7 +23,7 @@ class CreateTimeOfUseCommand(Command):
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
 
-@time_of_use_module.add_command_handler(CreateTimeOfUseCommand)
+@time_of_use_module.register_handler(CreateTimeOfUseCommand)
 async def create_time_of_use(
     command: CreateTimeOfUseCommand, time_of_use_repository: TimeOfUseRepository
 ):

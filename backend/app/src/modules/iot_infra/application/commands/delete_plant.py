@@ -17,7 +17,7 @@ class DeletePlantCommand(Command):
     plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to be deleted"})
 
 
-@iot_infra_module.add_command_handler(DeletePlantCommand)
+@iot_infra_module.register_handler(DeletePlantCommand)
 async def delete_plant(
     command: DeletePlantCommand,
     plant_repository: PlantRepository,
@@ -32,12 +32,12 @@ async def delete_plant(
     if len(plant.gateway_ids) > 0 or len(plant.sensor_tag_ids) > 0:
         raise ApplicationException("無法刪除案場，因為它仍然有關聯的 Gateway 或 SensorTag", 400)
 
-    await event_bus.publish_event(
+    await event_bus.publish(
         PlantDeletedEvent(
-            correlation_id=command.id,
             aggregate_id=plant.id,
             aggregate_type=Plant.__name__,
             event_type=PlantDeletedEvent.__name__,
         ),
+        command.id,
     )
     await plant_repository.remove(plant)

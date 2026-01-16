@@ -17,7 +17,7 @@ class GetPlantDevicesQuery(Query[list[DeviceDto]]):
     )
 
 
-@iot_infra_module.add_query_handler(GetPlantDevicesQuery)
+@iot_infra_module.register_handler(GetPlantDevicesQuery)
 async def get_plant_devices(
     query: GetPlantDevicesQuery,
     pagination: PaginationQuery | None,

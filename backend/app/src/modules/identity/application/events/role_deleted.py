@@ -5,7 +5,7 @@ from ...domain.events import RoleDeletedEvent, UserPermissionChangedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
 
-@identity_module.add_domain_event_handler(RoleDeletedEvent)
+@identity_module.register_handler(RoleDeletedEvent)
 async def role_deleted(
     event: RoleDeletedEvent,
     user_repository: UserRepository,

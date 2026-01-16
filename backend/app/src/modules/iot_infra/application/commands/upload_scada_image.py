@@ -16,7 +16,7 @@ class UploadScadaImageCommand(Command):
     file: FileObject = field(metadata={"description": "The image file to be uploaded"})
 
 
-@iot_infra_module.add_command_handler(UploadScadaImageCommand)
+@iot_infra_module.register_handler(UploadScadaImageCommand)
 async def upload_scada_image(
     command: UploadScadaImageCommand,
     access_policy_service: AccessPolicyService,

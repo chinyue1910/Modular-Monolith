@@ -16,7 +16,7 @@ class UploadWorkOrderImageCommand(Command):
     file: FileObject = field(metadata={"description": "The image file to be uploaded"})
 
 
-@work_order_module.add_command_handler(UploadWorkOrderImageCommand)
+@work_order_module.register_handler(UploadWorkOrderImageCommand)
 async def upload_work_order_image(
     command: UploadWorkOrderImageCommand,
     storage_provider: StorageProvider,

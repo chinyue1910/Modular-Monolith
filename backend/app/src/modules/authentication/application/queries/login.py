@@ -16,7 +16,7 @@ class LoginQuery(Query[LoginOutput]):
     password: str = field(metadata={"description": "The user's password"})
 
 
-@authentication_module.add_query_handler(LoginQuery)
+@authentication_module.register_handler(LoginQuery)
 async def login(
     query: LoginQuery,
     user_repository: UserRepository,

@@ -97,7 +97,7 @@ async def line_account_link_page(
 )
 async def get_all_line_bots(application: ApplicationDep, pagination: PaginationQueryDep):
     query = GetLineBotsQuery()
-    total, line_bots = await application.execute_query(query, pagination)
+    total, line_bots = await application.execute(query, pagination)
     return PaginationResponse[LineBotInfo](
         **asdict(pagination),
         total=total,
@@ -116,7 +116,7 @@ async def get_all_line_bots(application: ApplicationDep, pagination: PaginationQ
 )
 async def get_single_line_bot(line_bot_id: GenericUUID, application: ApplicationDep):
     query = GetLineBotQuery(line_bot_id=line_bot_id)
-    line_bot = await application.execute_query(query)
+    line_bot = await application.execute(query)
     return LineBotResponse(
         **asdict(line_bot), plant_names=[plant.name for plant in line_bot.plants]
     )
@@ -130,7 +130,7 @@ async def get_single_line_bot(line_bot_id: GenericUUID, application: Application
 )
 async def get_user_plants(application: ApplicationDep):
     query = GetPlantsQuery()
-    plants = await application.execute_query(query)
+    plants = await application.execute(query)
     return [PlantInfo(**asdict(plant)) for plant in plants]
 
 
@@ -353,7 +353,7 @@ async def get_line_bot_rich_menu_image(
     line_bot_id: GenericUUID, rich_menu_id: GenericUUID, application: ApplicationDep
 ):
     query = GetRichMenuImageQuery(line_bot_id=line_bot_id, rich_menu_id=rich_menu_id)
-    image_stream = await application.execute_query(query)
+    image_stream = await application.execute(query)
     return StreamingResponse(
         content=image_stream.stream,
         media_type=image_stream.content_type,
@@ -379,7 +379,7 @@ async def link_line_account(
     link_token: Annotated[str, Query(alias="linkToken")],
 ):
     query = LoginWithNonceQuery(account=form_data.username, password=form_data.password)
-    nonce = await application.execute_query(query)
+    nonce = await application.execute(query)
     return RedirectResponse(
         url=f"https://access.line.me/dialog/bot/accountLink?linkToken={link_token}&nonce={nonce}",
         status_code=status.HTTP_303_SEE_OTHER,
@@ -396,7 +396,7 @@ async def line_bot_callback(
 ):
     try:
         query = GetLineBotByChannelQuery(channel_id=channel_id)
-        line_bot = await application.execute_query(query)
+        line_bot = await application.execute(query)
         events: WebhookPayload | list[Event] = WebhookParser(  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
             channel_secret=line_bot.channel_secret
         ).parse((await request.body()).decode(), x_line_signature)

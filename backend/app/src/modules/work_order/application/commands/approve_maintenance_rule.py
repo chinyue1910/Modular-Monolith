@@ -13,7 +13,7 @@ class ApproveMaintenanceRuleCommand(Command):
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
 
 
-@work_order_module.add_command_handler(ApproveMaintenanceRuleCommand)
+@work_order_module.register_handler(ApproveMaintenanceRuleCommand)
 async def approve_maintenance_rule(
     command: ApproveMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

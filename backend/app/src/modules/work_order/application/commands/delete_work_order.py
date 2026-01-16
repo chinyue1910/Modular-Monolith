@@ -14,7 +14,7 @@ class DeleteWorkOrderCommand(Command):
     work_order_id: GenericUUID = field(metadata={"description": "工單 ID"})
 
 
-@work_order_module.add_command_handler(DeleteWorkOrderCommand)
+@work_order_module.register_handler(DeleteWorkOrderCommand)
 async def delete_work_order(
     command: DeleteWorkOrderCommand,
     work_order_repository: WorkOrderRepository,

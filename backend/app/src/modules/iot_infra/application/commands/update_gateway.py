@@ -16,7 +16,7 @@ class UpdateGatewayCommand(Command):
     )
 
 
-@iot_infra_module.add_command_handler(UpdateGatewayCommand)
+@iot_infra_module.register_handler(UpdateGatewayCommand)
 async def update_gateway(
     command: UpdateGatewayCommand,
     gateway_repository: GatewayRepository,

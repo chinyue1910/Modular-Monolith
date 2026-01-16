@@ -21,7 +21,7 @@ class GetDemandKwQuery(Query[list[DemandKwDto]]):
     )
 
 
-@time_of_use_module.add_query_handler(GetDemandKwQuery)
+@time_of_use_module.register_handler(GetDemandKwQuery)
 async def get_demand_kw(
     query: GetDemandKwQuery,
     plant_repository: PlantRepository,

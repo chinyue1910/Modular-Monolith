@@ -15,7 +15,7 @@ class DeleteRoleCommand(Command):
     role_id: GenericUUID = field(metadata={"description": "The ID of the role to delete"})
 
 
-@identity_module.add_command_handler(DeleteRoleCommand)
+@identity_module.register_handler(DeleteRoleCommand)
 async def delete_role(
     command: DeleteRoleCommand,
     role_repository: RoleRepository,
@@ -29,11 +29,11 @@ async def delete_role(
     )
 
     await role_repository.remove(role)
-    await event_bus.publish_event(
+    await event_bus.publish(
         RoleDeletedEvent(
-            correlation_id=command.id,
             aggregate_id=role.id,
             aggregate_type=role.__class__.__name__,
             event_type=RoleDeletedEvent.__name__,
         ),
+        command.id,
     )

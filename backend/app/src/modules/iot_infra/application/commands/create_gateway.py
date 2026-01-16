@@ -17,7 +17,7 @@ class CreateGatewayCommand(Command):
     topic: str = field(metadata={"description": "The MQTT topic associated with the gateway"})
 
 
-@iot_infra_module.add_command_handler(CreateGatewayCommand)
+@iot_infra_module.register_handler(CreateGatewayCommand)
 async def create_gateway(
     command: CreateGatewayCommand,
     plant_repository: PlantRepository,

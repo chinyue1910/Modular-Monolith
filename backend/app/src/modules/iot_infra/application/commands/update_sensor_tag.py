@@ -19,7 +19,7 @@ class UpdateSensorTagCommand(Command):
     )
 
 
-@iot_infra_module.add_command_handler(UpdateSensorTagCommand)
+@iot_infra_module.register_handler(UpdateSensorTagCommand)
 async def update_sensor_tag(
     command: UpdateSensorTagCommand,
     sensor_tag_repository: SensorTagRepository,

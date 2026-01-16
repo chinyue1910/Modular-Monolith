@@ -5,7 +5,7 @@ from ...domain.repositories import PlantRepository, WorkOrderRepository
 from ...domain.value_objects import WorkOrderStatus
 
 
-@work_order_module.add_domain_event_handler(WorkOrderStartedEvent)
+@work_order_module.register_handler(WorkOrderStartedEvent)
 async def work_order_started(
     event: WorkOrderStartedEvent,
     work_order_repository: WorkOrderRepository,

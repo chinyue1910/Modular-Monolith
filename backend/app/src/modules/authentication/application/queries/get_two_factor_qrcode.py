@@ -12,7 +12,7 @@ from ...domain.repositories import UserRepository
 class GetTwoFactorQRcodeQuery(Query[str]): ...
 
 
-@authentication_module.add_query_handler(GetTwoFactorQRcodeQuery)
+@authentication_module.register_handler(GetTwoFactorQRcodeQuery)
 async def get_two_factor_qrcode(
     query: GetTwoFactorQRcodeQuery,
     otp_provider: OtpProvider,

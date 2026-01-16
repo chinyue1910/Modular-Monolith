@@ -17,7 +17,7 @@ class GetPlantSensorTagsQuery(Query[list[SensorTagDto]]):
     )
 
 
-@iot_infra_module.add_query_handler(GetPlantSensorTagsQuery)
+@iot_infra_module.register_handler(GetPlantSensorTagsQuery)
 async def get_plant_sensor_tags(
     query: GetPlantSensorTagsQuery,
     pagination: PaginationQuery | None,

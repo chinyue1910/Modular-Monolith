@@ -23,7 +23,7 @@ class AssignWorkOrderCommand(Command):
             raise ValueError("expect_completed_time cannot be in the past")
 
 
-@work_order_module.add_command_handler(AssignWorkOrderCommand)
+@work_order_module.register_handler(AssignWorkOrderCommand)
 async def assign_work_order(
     command: AssignWorkOrderCommand,
     work_order_repository: WorkOrderRepository,

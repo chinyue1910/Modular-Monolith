@@ -1,10 +1,8 @@
 from collections import defaultdict
 from collections.abc import Awaitable, Generator
-from datetime import datetime
-from typing import Any, Callable, TypeVar, cast, overload
+from typing import Any, Callable, TypeVar, overload
 
 from ..domain.events import DomainEvent
-from ..domain.value_objects import GenericUUID
 from .commands import Command
 from .queries import Query
 
@@ -15,17 +13,9 @@ TInterface = TypeVar("TInterface")
 class ApplicationModule:
     def __init__(self, name: str):
         self.name: str = name
-        self._command_handlers: dict[
-            type[Command],
+        self._handlers: dict[
+            type[Command | DomainEvent | Query[Any]],
             set[Callable[..., Awaitable[None]]],
-        ] = defaultdict(set)
-        self._domain_event_handlers: dict[
-            type[DomainEvent],
-            set[Callable[..., Awaitable[None]]],
-        ] = defaultdict(set)
-        self._query_handlers: dict[
-            type[Query[Any]],
-            set[Callable[..., Awaitable[Any | tuple[int, Any]]] | Callable[..., Awaitable[Any]]],
         ] = defaultdict(set)
         self._sub_modules: set["ApplicationModule"] = set()
         self._injectables: dict[type[Any], Callable[..., Awaitable[Any]]] = {}
@@ -40,30 +30,11 @@ class ApplicationModule:
 
         return decorator
 
-    def add_command_handler(self, command: type[Command]):
+    def register_handler(self, message_type: type[Command | DomainEvent | Query[TResult]]):
         def decorator(
             func: Callable[..., Awaitable[None]],
         ):
-            self._command_handlers[command].add(func)
-            return func
-
-        return decorator
-
-    def add_query_handler(self, query: type[Query[TResult]]):
-        def decorator(
-            func: Callable[..., Awaitable[TResult | tuple[int, TResult]]]
-            | Callable[..., Awaitable[TResult]],
-        ):
-            self._query_handlers[query].add(func)
-            return func
-
-        return decorator
-
-    def add_domain_event_handler(self, event: type[DomainEvent]):
-        def decorator(
-            func: Callable[..., Awaitable[None]],
-        ):
-            self._domain_event_handlers[event].add(func)
+            self._handlers[message_type].add(func)
             return func
 
         return decorator
@@ -90,14 +61,8 @@ class ApplicationModule:
         None,
         None,
     ]:
-        if isinstance(message, Command) and type(message) in self._command_handlers:
-            yield from self._command_handlers[type(message)]
-
-        if isinstance(message, Query) and type(message) in self._query_handlers:
-            yield from self._query_handlers[type(message)]
-
-        if isinstance(message, DomainEvent) and type(message) in self._domain_event_handlers:
-            yield from self._domain_event_handlers[type(message)]
+        if type(message) in self._handlers:
+            yield from self._handlers[type(message)]
 
         for sub_module in self._sub_modules:
             yield from sub_module.iterate_handlers(message)

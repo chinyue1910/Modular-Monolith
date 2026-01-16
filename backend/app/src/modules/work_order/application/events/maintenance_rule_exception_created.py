@@ -9,7 +9,7 @@ from ...domain.repositories import MaintenanceRuleRepository, PlantRepository
 from ...domain.value_objects import MaintenanceRuleStatus
 
 
-@work_order_module.add_domain_event_handler(MaintenanceRuleExceptionCreatedEvent)
+@work_order_module.register_handler(MaintenanceRuleExceptionCreatedEvent)
 async def maintenance_rule_exception_created(
     event: MaintenanceRuleExceptionCreatedEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,

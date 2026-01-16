@@ -16,7 +16,7 @@ class GetCreatedRolesQuery(Query[list[RoleDto]]):
     )
 
 
-@identity_module.add_query_handler(GetCreatedRolesQuery)
+@identity_module.register_handler(GetCreatedRolesQuery)
 async def get_created_roles(
     query: GetCreatedRolesQuery,
     pagination: PaginationQuery | None,

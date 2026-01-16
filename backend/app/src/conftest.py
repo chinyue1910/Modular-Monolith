@@ -77,6 +77,6 @@ async def app(api: FastAPI) -> Application:
     access_token = JwtTokenProvider().create_access_token(subject="root")
     query = GetCurrentUserQuery(token=access_token)
 
-    current_user = await container.application.execute_query(query)
+    current_user = await container.application.execute(query)
     container.application.session.info["user_id"] = current_user.id
     return container.application

@@ -25,7 +25,7 @@ class GetBandSummaryQuery(Query[list[BandSummaryDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.add_query_handler(GetBandSummaryQuery)
+@time_of_use_module.register_handler(GetBandSummaryQuery)
 async def get_band_summary(
     query: GetBandSummaryQuery,
     time_of_use_repository: TimeOfUseRepository,

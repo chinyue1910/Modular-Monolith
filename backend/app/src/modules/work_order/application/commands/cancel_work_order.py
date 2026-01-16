@@ -14,7 +14,7 @@ class CancelWorkOrderCommand(Command):
     message: str | None = field(default=None, metadata={"description": "取消原因"})
 
 
-@work_order_module.add_command_handler(CancelWorkOrderCommand)
+@work_order_module.register_handler(CancelWorkOrderCommand)
 async def cancel_work_order(
     command: CancelWorkOrderCommand,
     work_order_repository: WorkOrderRepository,

@@ -18,7 +18,7 @@ class UpdateRichMenuCommand(Command):
     rich_menu_type: RichMenuType = field(metadata={"description": "The type of the rich menu"})
 
 
-@notification_module.add_command_handler(UpdateRichMenuCommand)
+@notification_module.register_handler(UpdateRichMenuCommand)
 async def update_rich_menu(
     command: UpdateRichMenuCommand,
     line_bot_repository: LineBotRepository,

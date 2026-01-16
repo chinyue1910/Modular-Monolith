@@ -18,7 +18,7 @@ class GethourlyKwhUsageQuery(Query[list[HourlyKwhUsageDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.add_query_handler(GethourlyKwhUsageQuery)
+@time_of_use_module.register_handler(GethourlyKwhUsageQuery)
 async def get_hourly_kwh_usage(
     query: GethourlyKwhUsageQuery,
     plant_repository: PlantRepository,

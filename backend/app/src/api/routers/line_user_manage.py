@@ -33,7 +33,7 @@ router = APIRouter(
 )
 async def get_all_line_bots(application: ApplicationDep):
     query = GetLineBotsQuery()
-    line_bots = await application.execute_query(query)
+    line_bots = await application.execute(query)
     return [LineBotInfo(**asdict(line_bot)) for line_bot in line_bots]
 
 
@@ -49,7 +49,7 @@ async def get_line_accounts_by_line_bot(
     application: ApplicationDep,
 ):
     query = GetLineAccountsQuery(line_bot_id=line_bot_id)
-    total, line_accounts = await application.execute_query(query, pagination=pagination)
+    total, line_accounts = await application.execute(query, pagination=pagination)
     return PaginationResponse[LineAccountInfo](
         **asdict(pagination),
         total=total,
@@ -76,7 +76,7 @@ async def get_line_account(
     line_bot_id: GenericUUID, line_account_id: GenericUUID, application: ApplicationDep
 ):
     query = GetLineAccountQuery(line_bot_id=line_bot_id, line_account_id=line_account_id)
-    line_account = await application.execute_query(query)
+    line_account = await application.execute(query)
     return LineAccountInfo(
         id=line_account.id,
         line_user_id=line_account.line_id,

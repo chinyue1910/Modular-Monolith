@@ -31,7 +31,7 @@ async def get_sensor_tags_by_plant(
     application: ApplicationDep,
 ):
     query = GetPlantSensorTagsQuery(plant_id=plant_id)
-    total, sensor_tags = await application.execute_query(query, pagination)
+    total, sensor_tags = await application.execute(query, pagination)
     return PaginationResponse[SensorTagInfo](
         **asdict(pagination),
         total=total,
@@ -47,7 +47,7 @@ async def get_sensor_tags_by_plant(
 )
 async def get_single_sensor_tag(sensor_tag_id: GenericUUID, application: ApplicationDep):
     query = GetSensorTagQuery(sensor_tag_id=sensor_tag_id)
-    sensor_tag = await application.execute_query(query)
+    sensor_tag = await application.execute(query)
     return SensorTagResponse(**asdict(sensor_tag))
 
 

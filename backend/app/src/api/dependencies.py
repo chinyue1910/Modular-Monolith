@@ -64,7 +64,7 @@ async def get_current_user(
     request: Request, application: ApplicationDep, token: Annotated[str, Depends(oauth2_scheme)]
 ) -> CurrentUserDto:
     query = GetCurrentUserQuery(token=token)
-    current_user = await application.execute_query(query)
+    current_user = await application.execute(query)
     request.state.user_id = current_user.id
     return current_user
 
@@ -99,7 +99,7 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
                 )
             else:
                 query = GetPermissionsQuery(trigger_by_id=current_user.id)
-                current_user_permissions = await application.execute_query(query)
+                current_user_permissions = await application.execute(query)
                 module_item_permissions = set(
                     f"{permission.module_item_en_name}:{permission.operation_en_name}"
                     for permission in current_user_permissions
@@ -113,7 +113,7 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
                 )
         except Exception:
             query = GetPermissionsQuery(trigger_by_id=current_user.id)
-            current_user_permissions = await application.execute_query(query)
+            current_user_permissions = await application.execute(query)
             module_item_permissions = set(
                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
                 for permission in current_user_permissions

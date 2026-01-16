@@ -15,7 +15,7 @@ class GetLineAccountQuery(Query[LineAccountDTO]):
     line_account_id: GenericUUID = field(metadata={"description": "The ID of the Line account"})
 
 
-@notification_module.add_query_handler(GetLineAccountQuery)
+@notification_module.register_handler(GetLineAccountQuery)
 async def get_line_account(
     query: GetLineAccountQuery,
     access_policy_service: AccessPolicyService,

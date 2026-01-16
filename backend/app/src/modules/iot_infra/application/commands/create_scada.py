@@ -20,7 +20,7 @@ class CreateScadaCommand(Command):
     path: str = field(metadata={"description": "The path of the SCADA system"})
 
 
-@iot_infra_module.add_command_handler(CreateScadaCommand)
+@iot_infra_module.register_handler(CreateScadaCommand)
 async def create_scada(
     command: CreateScadaCommand,
     scada_repository: ScadaRepository,

@@ -6,7 +6,7 @@ from ...domain.value_object import PermissionMessage
 from ...domain.repositories import UserRepository
 
 
-@notification_module.add_domain_event_handler(UserPermissionChangedEvent)
+@notification_module.register_handler(UserPermissionChangedEvent)
 async def user_permission_changed(
     event: UserPermissionChangedEvent,
     user_repository: UserRepository,

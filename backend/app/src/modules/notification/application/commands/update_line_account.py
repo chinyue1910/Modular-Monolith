@@ -19,7 +19,7 @@ class UpdateLineAccountCommand(Command):
     )
 
 
-@notification_module.add_command_handler(UpdateLineAccountCommand)
+@notification_module.register_handler(UpdateLineAccountCommand)
 async def update_line_account(
     command: UpdateLineAccountCommand,
     line_bot_repository: LineBotRepository,

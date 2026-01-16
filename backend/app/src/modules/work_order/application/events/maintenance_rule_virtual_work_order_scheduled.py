@@ -5,7 +5,7 @@ from ...domain.repositories import MaintenanceRuleRepository, PlantRepository
 from ...domain.value_objects import MaintenanceRuleStatus
 
 
-@work_order_module.add_domain_event_handler(MaintenanceRuleVirtualWorkOrderScheduledEvent)
+@work_order_module.register_handler(MaintenanceRuleVirtualWorkOrderScheduledEvent)
 async def maintenance_rule_virtual_work_order_scheduled(
     event: MaintenanceRuleVirtualWorkOrderScheduledEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,

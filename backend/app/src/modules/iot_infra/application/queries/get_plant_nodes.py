@@ -20,7 +20,7 @@ class GetPlantNodesQuery(Query[list[NodeDto]]):
     )
 
 
-@iot_infra_module.add_query_handler(GetPlantNodesQuery)
+@iot_infra_module.register_handler(GetPlantNodesQuery)
 async def get_plant_nodes(
     query: GetPlantNodesQuery,
     pagination: PaginationQuery | None,

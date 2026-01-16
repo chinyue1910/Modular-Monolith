@@ -191,7 +191,7 @@ async def _get_virtual_work_orders(
     return virtual_work_orders
 
 
-@work_order_module.add_query_handler(GetPlantWorkOrdersQuery)
+@work_order_module.register_handler(GetPlantWorkOrdersQuery)
 async def get_plant_work_orders(
     query: GetPlantWorkOrdersQuery,
     pagination: PaginationQuery | None,

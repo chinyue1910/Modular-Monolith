@@ -16,7 +16,7 @@ class CompleteWorkOrderCommand(Command):
     picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
 
 
-@work_order_module.add_command_handler(CompleteWorkOrderCommand)
+@work_order_module.register_handler(CompleteWorkOrderCommand)
 async def complete_work_order(
     command: CompleteWorkOrderCommand,
     work_order_repository: WorkOrderRepository,

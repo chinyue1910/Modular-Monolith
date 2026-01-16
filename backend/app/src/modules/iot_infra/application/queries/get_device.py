@@ -14,7 +14,7 @@ class GetDeviceQuery(Query[DeviceDto]):
     device_id: GenericUUID = field(metadata={"description": "The ID of the device to retrieve"})
 
 
-@iot_infra_module.add_query_handler(GetDeviceQuery)
+@iot_infra_module.register_handler(GetDeviceQuery)
 async def get_device(
     query: GetDeviceQuery,
     device_assembler: DeviceAssembler,

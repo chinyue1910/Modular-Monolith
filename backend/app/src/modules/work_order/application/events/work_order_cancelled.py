@@ -5,7 +5,7 @@ from ...domain.repositories import PlantRepository, WorkOrderRepository
 from ...domain.value_objects import WorkOrderStatus
 
 
-@work_order_module.add_domain_event_handler(WorkOrderCancelledEvent)
+@work_order_module.register_handler(WorkOrderCancelledEvent)
 async def work_order_cancelled(
     event: WorkOrderCancelledEvent,
     work_order_repository: WorkOrderRepository,

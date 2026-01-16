@@ -16,7 +16,7 @@ class CreateSensorTagCommand(Command):
     topic: str = field(metadata={"description": "The MQTT topic associated with the sensor_tag"})
 
 
-@iot_infra_module.add_command_handler(CreateSensorTagCommand)
+@iot_infra_module.register_handler(CreateSensorTagCommand)
 async def create_sensor_tag(
     command: CreateSensorTagCommand,
     plant_repository: PlantRepository,

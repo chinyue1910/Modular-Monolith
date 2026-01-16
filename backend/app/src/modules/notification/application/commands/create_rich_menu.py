@@ -18,7 +18,7 @@ class CreateRichMenuCommand(Command):
     )
 
 
-@notification_module.add_command_handler(CreateRichMenuCommand)
+@notification_module.register_handler(CreateRichMenuCommand)
 async def create_rich_menu(
     command: CreateRichMenuCommand,
     line_bot_repository: LineBotRepository,

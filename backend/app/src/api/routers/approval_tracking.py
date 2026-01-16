@@ -61,7 +61,7 @@ router = APIRouter(
 )
 async def get_devices(application: ApplicationDep, plant_id: GenericUUID | None = None):
     query = GetPlantDevicesQuery(plant_id=plant_id)
-    devices = await application.execute_query(query)
+    devices = await application.execute(query)
     return [DeviceInfo(**asdict(device)) for device in devices]
 
 
@@ -93,7 +93,7 @@ async def get_under_review_maintenance_rules(
         recurrence_type=recurrence_type,
         search=search,
     )
-    total, maintenance_rules = await application.execute_query(query, pagination)
+    total, maintenance_rules = await application.execute(query, pagination)
     return PaginationResponse[UnderReviewMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
@@ -128,7 +128,7 @@ async def get_rejected_maintenance_rules(
         recurrence_type="recurring",
         search=search,
     )
-    total, maintenance_rules = await application.execute_query(query, pagination)
+    total, maintenance_rules = await application.execute(query, pagination)
     return PaginationResponse[RejectedMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
@@ -162,7 +162,7 @@ async def get_draft_maintenance_rules(
         recurrence_type=recurrence_type,
         search=search,
     )
-    total, maintenance_rules = await application.execute_query(query, pagination)
+    total, maintenance_rules = await application.execute(query, pagination)
     return PaginationResponse[DraftMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
@@ -198,7 +198,7 @@ async def get_approved_maintenance_rules(
         recurrence_type=recurrence_type,
         search=search,
     )
-    total, maintenance_rules = await application.execute_query(query, pagination)
+    total, maintenance_rules = await application.execute(query, pagination)
     return PaginationResponse[ApprovedMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
@@ -238,7 +238,7 @@ async def get_cancelled_maintenance_rules(
         end_datetime=end,
         search=search,
     )
-    total, maintenance_rules = await application.execute_query(query, pagination)
+    total, maintenance_rules = await application.execute(query, pagination)
     return PaginationResponse[CancelledMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
@@ -256,7 +256,7 @@ async def get_cancelled_maintenance_rule_detail(
     application: ApplicationDep, maintenance_rule_id: GenericUUID
 ):
     query = GetMaintenanceRuleCancelledInfoQuery(maintenance_rule_id=maintenance_rule_id)
-    cancelled_maintenance_rule = await application.execute_query(query)
+    cancelled_maintenance_rule = await application.execute(query)
     return CancelledMaintenanceRuleResponse(**asdict(cancelled_maintenance_rule))
 
 
@@ -270,7 +270,7 @@ async def get_maintenance_rule_detail(
     application: ApplicationDep, maintenance_rule_id: GenericUUID
 ):
     query = GetMaintenanceRuleQuery(maintenance_rule_id=maintenance_rule_id)
-    maintenance_rule = await application.execute_query(query)
+    maintenance_rule = await application.execute(query)
     return MaintenanceRuleResponse(**asdict(maintenance_rule))
 
 
@@ -284,7 +284,7 @@ async def get_maintenance_rule_audit_logs(
     application: ApplicationDep, maintenance_rule_id: GenericUUID
 ):
     query = GetMaintenanceRuleAuditLogsQuery(maintenance_rule_id=maintenance_rule_id)
-    audit_logs = await application.execute_query(query)
+    audit_logs = await application.execute(query)
     return [AuditLogResponse(**asdict(log)) for log in audit_logs]
 
 
@@ -388,7 +388,7 @@ async def delete_maintenance_rule(application: ApplicationDep, maintenance_rule_
 )
 async def get_plant_notification(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNotificationQuery(plant_id=plant_id)
-    plant_notification = await application.execute_query(query)
+    plant_notification = await application.execute(query)
     return PlantNotificationResponse(**asdict(plant_notification))
 
 

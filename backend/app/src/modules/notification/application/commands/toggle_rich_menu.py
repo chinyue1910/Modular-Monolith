@@ -14,7 +14,7 @@ class ToggleRichMenuCommand(Command):
     user_id: str = field(metadata={"description": "The user ID of the Line account"})
 
 
-@notification_module.add_command_handler(ToggleRichMenuCommand)
+@notification_module.register_handler(ToggleRichMenuCommand)
 async def toggle_rich_menu(
     command: ToggleRichMenuCommand,
     line_bot_api_provider: LineBotAPIProvider,

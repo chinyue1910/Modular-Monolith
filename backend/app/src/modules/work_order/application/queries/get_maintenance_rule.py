@@ -14,7 +14,7 @@ class GetMaintenanceRuleQuery(Query[MaintenanceRuleDto]):
     maintenance_rule_id: GenericUUID = field(metadata={"description": "維護規則 ID"})
 
 
-@work_order_module.add_query_handler(GetMaintenanceRuleQuery)
+@work_order_module.register_handler(GetMaintenanceRuleQuery)
 async def get_maintenance_rule(
     query: GetMaintenanceRuleQuery,
     access_policy_service: AccessPolicyService,

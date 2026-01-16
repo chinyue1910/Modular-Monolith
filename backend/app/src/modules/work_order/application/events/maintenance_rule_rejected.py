@@ -5,7 +5,7 @@ from ...domain.repositories import MaintenanceRuleRepository, PlantRepository
 from ...domain.value_objects import MaintenanceRuleStatus
 
 
-@work_order_module.add_domain_event_handler(MaintenanceRuleRejectedEvent)
+@work_order_module.register_handler(MaintenanceRuleRejectedEvent)
 async def maintenance_rule_rejected(
     event: MaintenanceRuleRejectedEvent,
     maintenance_rule_repository: MaintenanceRuleRepository,

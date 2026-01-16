@@ -15,7 +15,7 @@ class DeleteScadaCommand(Command):
     )
 
 
-@iot_infra_module.add_command_handler(DeleteScadaCommand)
+@iot_infra_module.register_handler(DeleteScadaCommand)
 async def delete_scada(
     command: DeleteScadaCommand,
     scada_repository: ScadaRepository,

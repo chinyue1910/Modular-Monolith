@@ -1,6 +1,13 @@
-from celery import Celery
-from src.seedwork.infrastructure import Application
+from collections.abc import Awaitable
 from importlib import import_module
+from typing import Any, Callable
+import inspect
+from src.seedwork.domain.events import DomainEvent
+from src.seedwork.domain.repositories import GenericRepository
+
+from celery import Celery
+
+from src.seedwork.infrastructure import Application, TransactionContext
 
 
 def create_application(celery_app: Celery) -> Application:
@@ -35,5 +42,23 @@ def create_application(celery_app: Celery) -> Application:
     application.include_module(notification_module)
     application.include_module(work_order_module)
     application.include_module(shared_module)
+
+    @application.on_create_transaction_context
+    async def on_create_transaction_context(context: TransactionContext) -> None:
+        pass
+
+    @application.on_enter_transaction_context
+    async def on_enter_transaction_context(context: TransactionContext) -> None:
+        pass
+
+    @application.on_exit_transaction_context
+    async def on_exit_transaction_context(context: TransactionContext) -> None:
+        pass
+
+    @application.transaction_middleware
+    async def event_collector_middleware(
+        context: TransactionContext, call_next: Callable[[], Awaitable[Any]]
+    ) -> None:
+        pass
 
     return application

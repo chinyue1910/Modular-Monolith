@@ -36,7 +36,7 @@ async def login(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()], application: ApplicationDep
 ):
     query = LoginQuery(account=form_data.username, password=form_data.password)
-    result = await application.execute_query(query)
+    result = await application.execute(query)
     return result
 
 
@@ -75,7 +75,7 @@ async def verify_two_factor(
     response_class=FileResponse,
 )
 async def get_two_factor_qrcode(application: ApplicationDep):
-    file_path = await application.execute_query(GetTwoFactorQRcodeQuery())
+    file_path = await application.execute(GetTwoFactorQRcodeQuery())
     return FileResponse(file_path)
 
 
@@ -120,7 +120,7 @@ async def verify_email(
 )
 async def get_plants(application: ApplicationDep):
     query = GetPlantsQuery()
-    plants = await application.execute_query(query)
+    plants = await application.execute(query)
     return [PlantInfo(id=plant.id, name=plant.name) for plant in plants]
 
 
@@ -132,7 +132,7 @@ async def get_plants(application: ApplicationDep):
 )
 async def get_permissions(application: ApplicationDep):
     query = GetPermissionsQuery()
-    permissions = await application.execute_query(query)
+    permissions = await application.execute(query)
     return [
         PermissionModuleItem(
             operation_en=permission.operation_en_name,

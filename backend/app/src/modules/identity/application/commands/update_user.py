@@ -29,7 +29,7 @@ class UpdateUserCommand(Command):
             raise ApplicationException("電子郵件格式不正確。", 400)
 
 
-@identity_module.add_command_handler(UpdateUserCommand)
+@identity_module.register_handler(UpdateUserCommand)
 async def update_user(
     command: UpdateUserCommand,
     user_repository: UserRepository,

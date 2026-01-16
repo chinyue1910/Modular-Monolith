@@ -44,7 +44,7 @@ async def get_plant_devices(
     pagination: PaginationQueryDep, application: ApplicationDep, plant_id: GenericUUID
 ):
     query = GetPlantDevicesQuery(plant_id=plant_id)
-    total, devices = await application.execute_query(query, pagination)
+    total, devices = await application.execute(query, pagination)
     return PaginationResponse[DeviceInfo](
         **asdict(pagination),
         total=total,
@@ -70,7 +70,7 @@ async def get_plant_devices(
 )
 async def get_device(application: ApplicationDep, device_id: GenericUUID):
     query = GetDeviceQuery(device_id=device_id)
-    device = await application.execute_query(query)
+    device = await application.execute(query)
     return DeviceResponse(
         id=device.id,
         name=device.name,
@@ -98,7 +98,7 @@ async def get_device(application: ApplicationDep, device_id: GenericUUID):
 )
 async def get_device_types(application: ApplicationDep):
     query = GetDeviceTypesQuery()
-    device_types = await application.execute_query(query)
+    device_types = await application.execute(query)
     return [
         DeviceTypeMetadata(
             en_name=device_type.en_name,

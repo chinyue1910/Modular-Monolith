@@ -40,7 +40,7 @@ router = APIRouter(
 )
 async def get_all_roles(application: ApplicationDep, pagination: PaginationQueryDep):
     query = GetCreatedRolesQuery()
-    total, created_roles = await application.execute_query(query, pagination)
+    total, created_roles = await application.execute(query, pagination)
     return PaginationResponse[RoleInfo](
         **asdict(pagination),
         total=total,
@@ -64,7 +64,7 @@ async def get_all_roles(application: ApplicationDep, pagination: PaginationQuery
 )
 async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
     query = GetRoleQuery(role_id=role_id)
-    role = await application.execute_query(query)
+    role = await application.execute(query)
     return RoleResponse(
         id=role.id,
         name=role.name,
@@ -94,7 +94,7 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
 )
 async def get_plants(application: ApplicationDep):
     query = GetPlantsQuery()
-    plants = await application.execute_query(query)
+    plants = await application.execute(query)
     return [PlantInfo(id=plant.id, name=plant.name) for plant in plants]
 
 
@@ -106,7 +106,7 @@ async def get_plants(application: ApplicationDep):
 )
 async def get_permissions(application: ApplicationDep):
     query = GetPermissionsQuery()
-    permissions = await application.execute_query(query)
+    permissions = await application.execute(query)
     return [
         PermissionModuleItem(
             operation_en=permission.operation_en_name,
@@ -128,7 +128,7 @@ async def get_permissions(application: ApplicationDep):
 )
 async def get_scadas(application: ApplicationDep):
     query = GetPlantScadasQuery()
-    scadas = await application.execute_query(query)
+    scadas = await application.execute(query)
     return [ScadaInfo(id=scada.id, name=scada.name) for scada in scadas]
 
 

@@ -5,7 +5,7 @@ from ...domain.repositories import PlantRepository, WorkOrderRepository
 from ...domain.value_objects import WorkOrderStatus
 
 
-@work_order_module.add_domain_event_handler(PlantOverdueNotificationUpdatedEvent)
+@work_order_module.register_handler(PlantOverdueNotificationUpdatedEvent)
 async def plant_overdue_notification_updated(
     event: PlantOverdueNotificationUpdatedEvent,
     work_order_repository: WorkOrderRepository,

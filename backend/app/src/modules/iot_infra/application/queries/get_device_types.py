@@ -10,6 +10,6 @@ from src.seedwork.domain.value_objects import DeviceCategory
 class GetDeviceTypesQuery(Query[list[DeviceCategory]]): ...
 
 
-@iot_infra_module.add_query_handler(GetDeviceTypesQuery)
+@iot_infra_module.register_handler(GetDeviceTypesQuery)
 async def get_device_types() -> list[DeviceCategory]:
     return DeviceTypeRegistry.get_all_device_types()

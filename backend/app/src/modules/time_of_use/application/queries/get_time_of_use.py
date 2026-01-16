@@ -14,7 +14,7 @@ class GetTimeOfUseQuery(Query[TimeOfUseDto]):
     date: "date" = field(metadata={"description": "日期"})
 
 
-@time_of_use_module.add_query_handler(GetTimeOfUseQuery)
+@time_of_use_module.register_handler(GetTimeOfUseQuery)
 async def get_time_of_use(
     query: GetTimeOfUseQuery, time_of_use_repository: TimeOfUseRepository
 ) -> TimeOfUseDto:

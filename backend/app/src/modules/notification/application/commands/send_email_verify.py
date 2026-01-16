@@ -15,7 +15,7 @@ class SendEmailVerifyCommand(Command):
     eta: datetime | None = field(default=datetime.now() + timedelta(minutes=5))
 
 
-@notification_module.add_command_handler(SendEmailVerifyCommand)
+@notification_module.register_handler(SendEmailVerifyCommand)
 async def send_email_verify(
     command: SendEmailVerifyCommand,
     cache_provider: CacheProvider,

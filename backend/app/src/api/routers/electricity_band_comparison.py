@@ -27,7 +27,7 @@ router = APIRouter(
 )
 async def get_tariffs(application: ApplicationDep, date: "date"):
     query = GetTariffsQuery(date=date)
-    tariffs = await application.execute_query(query)
+    tariffs = await application.execute(query)
     return [TariffInfo(**asdict(tariff)) for tariff in tariffs]
 
 
@@ -39,7 +39,7 @@ async def get_tariffs(application: ApplicationDep, date: "date"):
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute_query(query)
+    areas = await application.execute(query)
     return [AreaInfo(**asdict(area)) for area in areas]
 
 
@@ -56,7 +56,7 @@ async def get_band_summary(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetBandSummaryQuery(dates=dates, tariff_id=tariff_id, area_ids=area_ids)
-    band_summary = await application.execute_query(query)
+    band_summary = await application.execute(query)
     return [
         BandSummaryResponse(band=item.band, total_kwh=item.kwh, total_price=item.price)
         for item in band_summary

@@ -22,7 +22,7 @@ class UpdatePasswordCommand(Command):
             raise ApplicationException("新密碼必須至少包含8個字元，且包含字母和數字。", 400)
 
 
-@authentication_module.add_command_handler(UpdatePasswordCommand)
+@authentication_module.register_handler(UpdatePasswordCommand)
 async def update_password(
     command: UpdatePasswordCommand,
     password_provider: PasswordProvider,

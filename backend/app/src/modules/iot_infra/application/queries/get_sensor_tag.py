@@ -16,7 +16,7 @@ class GetSensorTagQuery(Query[SensorTagDto]):
     )
 
 
-@iot_infra_module.add_query_handler(GetSensorTagQuery)
+@iot_infra_module.register_handler(GetSensorTagQuery)
 async def get_sensor_tag(
     query: GetSensorTagQuery,
     sensor_tag_assembler: SensorTagAssembler,

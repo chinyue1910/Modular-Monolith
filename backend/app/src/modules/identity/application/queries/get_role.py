@@ -14,7 +14,7 @@ class GetRoleQuery(Query[RoleDto]):
     role_id: GenericUUID = field(metadata={"description": "The ID of the role to retrieve"})
 
 
-@identity_module.add_query_handler(GetRoleQuery)
+@identity_module.register_handler(GetRoleQuery)
 async def get_role(
     query: GetRoleQuery,
     role_assembler: RoleAssembler,

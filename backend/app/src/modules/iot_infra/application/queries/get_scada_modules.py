@@ -11,7 +11,7 @@ from ..dtos import ScadaModuleDto, ScadaModuleItemDto
 class GetScadaModulesQuery(Query[list["ScadaModuleDto"]]): ...
 
 
-@iot_infra_module.add_query_handler(GetScadaModulesQuery)
+@iot_infra_module.register_handler(GetScadaModulesQuery)
 async def get_scada_modules(scada_module_repository: ScadaModuleRepository) -> list[ScadaModuleDto]:
     scada_modules = await scada_module_repository.get_all()
     return [

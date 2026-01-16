@@ -63,7 +63,7 @@ class UpdatePlantNotificationCommand(Command):
             )
 
 
-@work_order_module.add_command_handler(UpdatePlantNotificationCommand)
+@work_order_module.register_handler(UpdatePlantNotificationCommand)
 async def update_plant_notification(
     command: UpdatePlantNotificationCommand,
     plant_repository: PlantRepository,

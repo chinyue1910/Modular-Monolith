@@ -14,7 +14,7 @@ class RejectMaintenanceRuleCommand(Command):
     message: str = field(metadata={"description": "拒絕原因"})
 
 
-@work_order_module.add_command_handler(RejectMaintenanceRuleCommand)
+@work_order_module.register_handler(RejectMaintenanceRuleCommand)
 async def reject_maintenance_rule(
     command: RejectMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,

@@ -12,7 +12,7 @@ from ..assemblers import LineBotAssembler
 class GetLineBotsQuery(Query[list[LineBotDTO]]): ...
 
 
-@notification_module.add_query_handler(GetLineBotsQuery)
+@notification_module.register_handler(GetLineBotsQuery)
 async def get_line_bots(
     query: GetLineBotsQuery,
     pagination: PaginationQuery | None,
