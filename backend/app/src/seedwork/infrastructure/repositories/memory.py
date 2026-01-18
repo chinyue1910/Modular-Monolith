@@ -47,7 +47,7 @@ class InMemoryRepository(GenericRepository[Entity]):
     async def get_event_history(self, entity_id: GenericUUID) -> list[DomainEvent]:
         entity = self.objects.get(entity_id, None)
         if entity is not None and isinstance(entity, EventSourced):
-            return [event for event in entity.collect_events() if isinstance(event, DomainEvent)]
+            return [event for event in entity.collect_events()]
         return []
 
     @override
@@ -76,3 +76,7 @@ class InMemoryRepository(GenericRepository[Entity]):
     @override
     async def restore(self, entity: Entity):
         self.objects[entity.id] = entity
+
+    @override
+    async def save(self, correlation_id: GenericUUID):
+        pass

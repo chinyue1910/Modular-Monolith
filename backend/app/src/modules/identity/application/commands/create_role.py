@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from src.modules.identity.application import identity_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException, NotFoundException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.entities import Role
 from ...domain.repositories import RoleRepository, UserRepository
@@ -29,13 +29,12 @@ async def create_role(
     command: CreateRoleCommand,
     role_repository: RoleRepository,
     user_repository: UserRepository,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
-
-    if (current_user := await user_repository.get_by_id(command.trigger_by_id)) is None:
+    if (user := await user_repository.get_by_id(current_user.id)) is None:
         raise NotFoundException("使用者不存在。", 404)
 
-    created_roles = await role_repository.get_by_creator_id(current_user.id)
+    created_roles = await role_repository.get_by_creator_id(user.id)
     if any(created_role.name == command.name for created_role in created_roles):
         raise ApplicationException("角色名稱已存在。", 400)
 

@@ -1,9 +1,11 @@
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
+from typing import Callable
 
 from src.modules.identity.application import identity_module
 from src.seedwork.application.commands import Command
-from src.seedwork.application.event_bus import EventBus
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.events import DomainEvent
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.events import RoleDeletedEvent
 from ...domain.repositories import RoleRepository
@@ -20,20 +22,18 @@ async def delete_role(
     command: DeleteRoleCommand,
     role_repository: RoleRepository,
     access_policy_service: AccessPolicyService,
-    event_bus: EventBus,
+    current_user: CurrentUser,
+    publish: Callable[[DomainEvent], Awaitable[None]],
 ):
-    assert command.trigger_by_id is not None
-
     role = await access_policy_service.can_access_role(
-        role_id=command.role_id, current_user_id=command.trigger_by_id
+        role_id=command.role_id, current_user_id=current_user.id
     )
 
     await role_repository.remove(role)
-    await event_bus.publish(
+    await publish(
         RoleDeletedEvent(
             aggregate_id=role.id,
             aggregate_type=role.__class__.__name__,
             event_type=RoleDeletedEvent.__name__,
-        ),
-        command.id,
+        )
     )

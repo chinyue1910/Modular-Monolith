@@ -1,5 +1,8 @@
+from collections.abc import Awaitable
+from typing import Callable
+
 from src.modules.work_order.application import work_order_module
-from src.seedwork.application.event_bus import EventBus
+from src.seedwork.application.commands import Command
 
 from ...domain.events import PlantDispatchNotificationUpdatedEvent
 from ...domain.repositories import MaintenanceRuleRepository, PlantRepository
@@ -12,7 +15,7 @@ async def plant_dispatch_notification_updated(
     event: PlantDispatchNotificationUpdatedEvent,
     plant_repository: PlantRepository,
     maintenance_rule_repository: MaintenanceRuleRepository,
-    event_bus: EventBus,
+    execute_command: Callable[[Command], Awaitable[None]],
 ) -> None:
     if (plant := await plant_repository.get_by_id(event.aggregate_id)) is None:
         return
@@ -26,6 +29,6 @@ async def plant_dispatch_notification_updated(
     )
 
     for maintenance_rule in maintenance_rules:
-        await event_bus.execute_command(
+        await execute_command(
             ScheduleVirtualWorkOrderCommand(maintenance_rule_id=maintenance_rule.id)
         )

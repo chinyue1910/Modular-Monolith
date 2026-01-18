@@ -4,7 +4,7 @@ from typing import Literal
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 from src.modules.shared.application.providers import TextAnalyzer
 
 from ...domain.entities import MaintenanceRule, MaintenanceRuleException
@@ -201,11 +201,11 @@ async def get_plant_work_orders(
     maintenance_rule_repository: MaintenanceRuleRepository,
     plant_repository: PlantRepository,
     text_analyzer: TextAnalyzer,
+    current_user: CurrentUser,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
-    assert query.trigger_by_id is not None
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=query.trigger_by_id
+            plant_id=query.plant_id, current_user_id=current_user.id
         )
 
     if pagination is None:
@@ -222,7 +222,7 @@ async def get_plant_work_orders(
             )
             if query.plant_id
             else await work_order_repository.get_by_user_id(
-                user_id=query.trigger_by_id,
+                user_id=current_user.id,
                 work_order_type=query.work_order_type,
                 status=query.status,
                 date_filter_type=query.date_filter_type,
@@ -248,7 +248,7 @@ async def get_plant_work_orders(
             )
             if query.plant_id
             else await maintenance_rule_repository.get_user_virtual_work_order_in_range(
-                user_id=query.trigger_by_id,
+                user_id=current_user.id,
                 work_order_type=query.work_order_type,
                 start_datetime=query.start_datetime,
             )
@@ -281,7 +281,7 @@ async def get_plant_work_orders(
         )
         if query.plant_id
         else await work_order_repository.get_by_user_id(
-            user_id=query.trigger_by_id,
+            user_id=current_user.id,
             work_order_type=query.work_order_type,
             status=query.status,
             date_filter_type=query.date_filter_type,
@@ -312,7 +312,7 @@ async def get_plant_work_orders(
             )
             if query.plant_id
             else await maintenance_rule_repository.get_user_virtual_work_order_in_range(
-                user_id=query.trigger_by_id,
+                user_id=current_user.id,
                 work_order_type=query.work_order_type,
                 start_datetime=query.start_datetime,
             )
@@ -337,7 +337,7 @@ async def get_plant_work_orders(
         )
         if query.plant_id
         else await maintenance_rule_repository.get_user_virtual_work_order_in_range(
-            user_id=query.trigger_by_id,
+            user_id=current_user.id,
             work_order_type=query.work_order_type,
             start_datetime=query.start_datetime,
         )

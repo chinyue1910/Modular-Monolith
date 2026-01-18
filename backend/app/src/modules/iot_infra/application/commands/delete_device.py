@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import SensorTagRepository, NodeRepository
 from ...domain.services import AccessPolicyService
@@ -19,10 +19,10 @@ async def delete_device(
     node_repository: NodeRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     device_node = await access_policy_service.can_access_node(
-        node_id=command.device_id, current_user_id=command.trigger_by_id
+        node_id=command.device_id, current_user_id=current_user.id
     )
     await node_repository.remove(device_node)
 

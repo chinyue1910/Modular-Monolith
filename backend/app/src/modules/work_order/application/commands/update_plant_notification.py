@@ -4,7 +4,7 @@ from datetime import time
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import PlantRepository
 from ...domain.services import AccessPolicyService
@@ -68,10 +68,10 @@ async def update_plant_notification(
     command: UpdatePlantNotificationCommand,
     plant_repository: PlantRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     plant = await access_policy_service.can_access_plant(
-        plant_id=command.plant_id, current_user_id=command.trigger_by_id
+        plant_id=command.plant_id, current_user_id=current_user.id
     )
 
     plant.update_notification(

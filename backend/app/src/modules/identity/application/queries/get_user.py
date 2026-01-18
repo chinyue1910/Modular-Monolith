@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.identity.application import identity_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..assemblers import UserAssembler
@@ -19,11 +19,10 @@ async def get_user(
     query: GetUserQuery,
     user_assembler: UserAssembler,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> UserDto:
-    assert query.trigger_by_id is not None
-
     user = await access_policy_service.can_access_user(
-        user_id=query.user_id, current_user_id=query.trigger_by_id
+        user_id=query.user_id, current_user_id=current_user.id
     )
 
     return await user_assembler.to_dto(user)

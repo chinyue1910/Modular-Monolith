@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import PlantRepository
 from ...domain.services import AccessPolicyService
@@ -40,9 +40,9 @@ async def update_plant(
     command: UpdatePlantCommand,
     plant_repository: PlantRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
-    plant = await access_policy_service.can_access_plant(command.plant_id, command.trigger_by_id)
+    plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
 
     plant.rename(command.name)
     plant.update_address(

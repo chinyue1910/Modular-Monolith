@@ -11,7 +11,6 @@ class Command:
     _registry: ClassVar[dict[str, type["Command"]]] = {}
 
     id: GenericUUID = field(default_factory=GenericUUID.next_id)
-    trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
     eta: datetime | None = field(default=None, metadata={"description": "事件觸發時間"})
 
     def __init_subclass__(cls, **kwargs: object) -> None:

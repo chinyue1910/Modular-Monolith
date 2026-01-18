@@ -287,8 +287,8 @@ class SqlAlchemyWorkOrderRepository(
                     id=audit_log.id,
                     event_type=audit_log.event_type,
                     occurred_on=audit_log.occurred_on,
-                    trigger_name=user_map.get(audit_log.trigger_by_id, None)
-                    if audit_log.trigger_by_id is not None
+                    trigger_name=user_map.get(audit_log.created_by_id, None)
+                    if audit_log.created_by_id is not None
                     else None,
                     message=getattr(audit_log, "message", None),
                 )

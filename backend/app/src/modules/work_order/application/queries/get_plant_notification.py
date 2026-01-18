@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..dtos import PlantNotificationDto
@@ -17,10 +17,10 @@ class GetPlantNotificationQuery(Query[PlantNotificationDto]):
 async def get_plant_notification(
     query: GetPlantNotificationQuery,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> PlantNotificationDto:
-    assert query.trigger_by_id is not None
     plant = await access_policy_service.can_access_plant(
-        plant_id=query.plant_id, current_user_id=query.trigger_by_id
+        plant_id=query.plant_id, current_user_id=current_user.id
     )
 
     return PlantNotificationDto(

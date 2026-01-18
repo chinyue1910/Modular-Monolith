@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import SensorTagRepository
 from ...domain.services import AccessPolicyService
@@ -24,10 +24,10 @@ async def update_sensor_tag(
     command: UpdateSensorTagCommand,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     sensor_tag = await access_policy_service.can_access_sensor_tag(
-        command.sensor_tag_id, command.trigger_by_id
+        command.sensor_tag_id, current_user.id
     )
     sensor_tag.rename(command.name)
     match command.control:

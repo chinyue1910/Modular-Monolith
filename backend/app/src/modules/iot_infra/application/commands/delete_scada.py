@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import ScadaRepository
 from ...domain.services import AccessPolicyService
@@ -20,9 +20,9 @@ async def delete_scada(
     command: DeleteScadaCommand,
     scada_repository: ScadaRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     scada = await access_policy_service.can_access_scada(
-        scada_id=command.scada_id, current_user_id=command.trigger_by_id
+        scada_id=command.scada_id, current_user_id=current_user.id
     )
     await scada_repository.remove(scada)

@@ -4,7 +4,7 @@ from src.modules.shared.domain.value_objects import FileObject
 from src.modules.notification.application import notification_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import LineBotRepository
 from ...domain.services import AccessPolicyService
@@ -28,10 +28,10 @@ async def upload_rich_menu_image(
     access_policy_service: AccessPolicyService,
     line_bot_api_provider: LineBotAPIProvider,
     line_bot_repository: LineBotRepository,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
     line_bot = await access_policy_service.can_access_line_bot(
-        line_bot_id=command.line_bot_id, current_user_id=command.trigger_by_id
+        line_bot_id=command.line_bot_id, current_user_id=current_user.id
     )
 
     if not line_bot.is_verified:

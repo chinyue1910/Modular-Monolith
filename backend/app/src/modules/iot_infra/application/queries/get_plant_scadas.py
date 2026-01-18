@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import PaginationQuery, Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...application.dtos import ScadaDto
 from ...domain.repositories import ScadaRepository
@@ -24,17 +24,17 @@ async def get_plant_scadas(
     scada_repository: ScadaRepository,
     access_policy_service: AccessPolicyService,
     scada_accembler: ScadaAssembler,
+    current_user: CurrentUser,
 ) -> list[ScadaDto] | tuple[int, list[ScadaDto]]:
-    assert query.trigger_by_id is not None
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=query.trigger_by_id
+            plant_id=query.plant_id, current_user_id=current_user.id
         )
     if pagination is None:
         scadas = (
             await scada_repository.get_by_plant_id(query.plant_id)
             if query.plant_id
-            else await scada_repository.get_by_user_id(query.trigger_by_id)
+            else await scada_repository.get_by_user_id(current_user.id)
         )
         return [await scada_accembler.to_dto(scada) for scada in scadas]
 
@@ -44,7 +44,7 @@ async def get_plant_scadas(
         )
         if query.plant_id
         else await scada_repository.get_by_user_id(
-            query.trigger_by_id, page=pagination.page, size=pagination.size
+            current_user.id, page=pagination.page, size=pagination.size
         )
     )
     return total, [await scada_accembler.to_dto(scada) for scada in scadas]

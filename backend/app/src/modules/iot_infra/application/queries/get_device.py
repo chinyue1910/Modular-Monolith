@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..assemblers import DeviceAssembler
@@ -19,10 +19,10 @@ async def get_device(
     query: GetDeviceQuery,
     device_assembler: DeviceAssembler,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> DeviceDto:
-    assert query.trigger_by_id is not None
     device_node = await access_policy_service.can_access_node(
-        node_id=query.device_id, current_user_id=query.trigger_by_id
+        node_id=query.device_id, current_user_id=current_user.id
     )
 
     return await device_assembler.to_dto(device_node)

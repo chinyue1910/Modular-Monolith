@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.events import DomainEvent
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.events import MaintenanceRuleVirtualWorkOrderMaterializedEvent
 from ...domain.repositories import MaintenanceRuleRepository
@@ -39,12 +39,11 @@ async def materialize_virtual_work_order(
     command: MaterializeVirtualWorkOrderCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
-
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
         maintenance_rule_id=command.maintenance_rule_id,
-        current_user_id=command.trigger_by_id,
+        current_user_id=current_user.id,
     )
 
     if maintenance_rule.status != MaintenanceRuleStatus.approved:

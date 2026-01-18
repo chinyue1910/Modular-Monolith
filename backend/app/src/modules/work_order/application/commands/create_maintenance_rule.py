@@ -3,7 +3,7 @@ from datetime import date, time
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.entities import MaintenanceRule
 from ...domain.repositories import MaintenanceRuleRepository
@@ -59,10 +59,10 @@ async def create_maintenance_rule(
     access_policy_service: AccessPolicyService,
     maintenance_rule_review_service: MaintenanceRuleReviewService,
     maintenance_rule_repository: MaintenanceRuleRepository,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     _ = await access_policy_service.can_access_device(
-        device_id=command.device_id, current_user_id=command.trigger_by_id
+        device_id=command.device_id, current_user_id=current_user.id
     )
     maintenance_rule = MaintenanceRule.create(
         work_order_type=command.work_order_type,
@@ -80,6 +80,6 @@ async def create_maintenance_rule(
     )
     await maintenance_rule_review_service.process_submission_approval(
         maintenance_rule=maintenance_rule,
-        current_user_id=command.trigger_by_id,
+        current_user_id=current_user.id,
     )
     await maintenance_rule_repository.add(maintenance_rule)

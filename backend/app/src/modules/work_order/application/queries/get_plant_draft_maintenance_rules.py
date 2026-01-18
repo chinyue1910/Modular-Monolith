@@ -4,7 +4,7 @@ from typing import Literal
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
@@ -43,11 +43,11 @@ async def get_plant_draft_maintenance_rules(
     maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
     maintenance_rule_assembler: MaintenanceRuleAssembler,
+    current_user: CurrentUser,
 ) -> list[MaintenanceRuleDto] | tuple[int, list[MaintenanceRuleDto]]:
-    assert query.trigger_by_id is not None
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=query.trigger_by_id
+            plant_id=query.plant_id, current_user_id=current_user.id
         )
 
     if pagination is None:
@@ -56,7 +56,7 @@ async def get_plant_draft_maintenance_rules(
                 plant_id=query.plant_id,
                 status=MaintenanceRuleStatus.draft,
                 device_ids=query.device_ids,
-                created_by_ids=[query.trigger_by_id],
+                created_by_ids=[current_user.id],
                 date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
@@ -66,10 +66,10 @@ async def get_plant_draft_maintenance_rules(
             )
             if query.plant_id
             else await maintenance_rule_repository.get_by_user_id(
-                user_id=query.trigger_by_id,
+                user_id=current_user.id,
                 status=MaintenanceRuleStatus.draft,
                 device_ids=query.device_ids,
-                created_by_ids=[query.trigger_by_id],
+                created_by_ids=[current_user.id],
                 date_filter_type="created_at",
                 start_datetime=query.start_datetime,
                 end_datetime=query.end_datetime,
@@ -88,7 +88,7 @@ async def get_plant_draft_maintenance_rules(
             plant_id=query.plant_id,
             status=MaintenanceRuleStatus.draft,
             device_ids=query.device_ids,
-            created_by_ids=[query.trigger_by_id],
+            created_by_ids=[current_user.id],
             date_filter_type="created_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,
@@ -100,10 +100,10 @@ async def get_plant_draft_maintenance_rules(
         )
         if query.plant_id
         else await maintenance_rule_repository.get_by_user_id(
-            user_id=query.trigger_by_id,
+            user_id=current_user.id,
             status=MaintenanceRuleStatus.draft,
             device_ids=query.device_ids,
-            created_by_ids=[query.trigger_by_id],
+            created_by_ids=[current_user.id],
             date_filter_type="created_at",
             start_datetime=query.start_datetime,
             end_datetime=query.end_datetime,

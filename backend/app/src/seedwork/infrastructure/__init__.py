@@ -1,51 +1,61 @@
 import inspect
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Generator
 from contextlib import AsyncExitStack
+from contextvars import ContextVar
+from functools import partial
+from logging import Logger
 from types import TracebackType, UnionType
-from typing import Annotated, Any, TypeVar, get_args, get_origin, overload, override
+from typing import Annotated, Any, Protocol, TypeVar, cast, get_args, get_origin, overload
 
 import pytz
 from celery import Celery
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, status
 from fastapi.dependencies.models import Dependant
 from fastapi.dependencies.utils import get_dependant, solve_dependencies
+from fastapi.requests import Request
 from sqlalchemy.orm import Session
 
 from ..application import ApplicationModule
 from ..application.commands import Command
-from ..application.event_bus import EventBus
 from ..application.exceptions import ApplicationException
 from ..application.queries import PaginationQuery, Query
 from ..domain.events import DomainEvent
-from ..domain.repositories import GenericRepository
 from ..domain.value_objects import GenericUUID
 from ..infrastructure.database import get_session
 from ..infrastructure.logging import logger
-from ..infrastructure.models import DomainEvent as DomainEventModel
-
 
 TResult = TypeVar("TResult")
 
 
-class TransactionContext:
-    def __init__(self, _app: "Application", session: Session):
-        self._app: "Application" = _app
-        self._session: Session = session
+class DependencyOverridesProvider:
+    def __init__(self, overrides: dict[Callable[..., Any], Callable[..., Any]]) -> None:
+        self.dependency_overrides: dict[Callable[..., Any], Callable[..., Any]] = overrides
+
+
+class DependencyProvider:
+    def __init__(
+        self,
+        active_request: ContextVar[Request],
+        annotations: dict[type, object],
+        dependency_overrides_provider: DependencyOverridesProvider | None = None,
+    ):
+        self._active_request: ContextVar[Request] = active_request
+        self._annotations: dict[type, object] = annotations
+        self._dependency_overrides_provider: DependencyOverridesProvider | None = (
+            dependency_overrides_provider
+        )
+
+        self._dependencies: dict[str | type, object] = {}
         self._dependency_cache: dict[tuple[Callable[..., Any], tuple[str]], Any] = {}
 
-    async def __aenter__(self) -> "TransactionContext":
-        return self
+    def register_dependency(self, key: str | type, value: object) -> None:
+        self._dependencies[key] = value
 
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_val: BaseException | None,
-        exc_tb: TracebackType | None,
-    ) -> None:
-        if exc_type is None:
-            self._session.commit()
-        else:
-            self._session.rollback()
+    def has_dependency(self, key: str | type) -> bool:
+        return key in self._dependencies
+
+    def get_dependency(self, key: str | type) -> object:
+        return self._dependencies[key]
 
     async def _proxy_handler_dependency(
         self,
@@ -55,8 +65,8 @@ class TransactionContext:
         sinature = inspect.signature(handler)
         new_params: list[inspect.Parameter] = []
         for param in sinature.parameters.values():
-            if param.annotation in self._app.annotations:
-                new_param = param.replace(annotation=self._app.annotations[param.annotation])
+            if param.annotation in self._annotations:
+                new_param = param.replace(annotation=self._annotations[param.annotation])
                 new_params.append(new_param)
 
         new_sinature = sinature.replace(parameters=new_params)
@@ -67,7 +77,7 @@ class TransactionContext:
         proxy.__signature__ = new_sinature  # pyright: ignore[reportFunctionMemberAccess]
         return proxy
 
-    async def _resolve_parameters(
+    async def resolve_parameters(
         self,
         handler: Callable[..., Awaitable[TResult]]
         | Callable[..., Awaitable[tuple[int, TResult]]]
@@ -83,17 +93,11 @@ class TransactionContext:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-        class DependencyOverridesProvider:
-            def __init__(self, overrides: dict[Callable[..., Any], Callable[..., Any]]) -> None:
-                self.dependency_overrides: dict[Callable[..., Any], Callable[..., Any]] = overrides
-
         async with AsyncExitStack() as stack:
             solved_result = await solve_dependencies(
-                request=Request({"type": "http", "headers": [], "query_string": ""}),
+                request=self._active_request.get(),
                 dependant=dependant,
-                dependency_overrides_provider=DependencyOverridesProvider(
-                    {get_session: lambda: self._session}
-                ),
+                dependency_overrides_provider=self._dependency_overrides_provider,
                 dependency_cache=self._dependency_cache,
                 async_exit_stack=stack,
                 embed_body_fields=True,
@@ -120,12 +124,11 @@ class TransactionContext:
                     continue
 
                 if issubclass(annotation, (Command, Query, DomainEvent)):
-                    message.trigger_by_id = self._session.info.get("user_id", None)
                     parameters[name] = message
                     continue
 
-                if issubclass(annotation, EventBus):
-                    parameters[name] = self
+                if name in self._dependencies:
+                    parameters[name] = self._dependencies[name]
                     continue
 
                 if name in solved_result.values:
@@ -133,6 +136,89 @@ class TransactionContext:
                     continue
 
             return parameters
+
+
+class HandlerIteratorProvider(Protocol):
+    @overload
+    def __call__(
+        self, message: Command
+    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
+
+    @overload
+    def __call__(
+        self, message: Query[Any]
+    ) -> Generator[Callable[..., Awaitable[Any]], None, None]: ...
+
+    @overload
+    def __call__(
+        self, message: DomainEvent
+    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
+
+
+class TransactionContext:
+    def __init__(
+        self,
+        session: Session,
+        dependency_provider: DependencyProvider,
+        handlers_iterator: HandlerIteratorProvider,
+    ):
+        self._session: Session = session
+        self._dependency_provider: DependencyProvider = dependency_provider
+        self._handlers_iterator: HandlerIteratorProvider = handlers_iterator
+
+        self.correlation_id: GenericUUID = GenericUUID.next_id()
+        self._on_enter_transaction_context: (
+            Callable[["TransactionContext"], Awaitable[None]] | None
+        ) = None
+        self._on_exit_transaction_context: (
+            Callable[["TransactionContext", BaseException | None], Awaitable[None]] | None
+        ) = None
+        self._middlewares: list[
+            Callable[["TransactionContext", Callable[[], Awaitable[Any]]], Awaitable[Any]]
+        ] = []
+
+    def configure(
+        self,
+        on_enter_transaction_context: Callable[["TransactionContext"], Awaitable[None]]
+        | None = None,
+        on_exit_transaction_context: Callable[
+            ["TransactionContext", BaseException | None], Awaitable[None]
+        ]
+        | None = None,
+        middlewares: list[
+            Callable[["TransactionContext", Callable[[], Awaitable[Any]]], Awaitable[Any]]
+        ]
+        | None = None,
+    ) -> None:
+        self._on_enter_transaction_context = on_enter_transaction_context
+        self._on_exit_transaction_context = on_exit_transaction_context
+        self._middlewares = middlewares or []
+
+    def set_dependency(self, key: str | type, value: object) -> None:
+        self._dependency_provider.register_dependency(key, value)
+
+    def commit(self) -> None:
+        self._session.commit()
+
+    def rollback(self) -> None:
+        self._session.rollback()
+
+    def close(self) -> None:
+        self._session.close()
+
+    async def __aenter__(self) -> "TransactionContext":
+        if self._on_enter_transaction_context:
+            await self._on_enter_transaction_context(self)
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
+        if self._on_exit_transaction_context:
+            await self._on_exit_transaction_context(self, exc_val)
 
     @overload
     async def call(
@@ -174,57 +260,29 @@ class TransactionContext:
         message: Command | Query[TResult] | DomainEvent,
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult] | None:
-        parameters = await self._resolve_parameters(handler, message, pagination)
-
-        result = await handler(**parameters)
-
-        if isinstance(message, Query):
-            return result
-
-        repository_dependencies: list[GenericRepository[Any]] = [
-            dependency
-            for dependency in parameters.values()
-            if isinstance(dependency, GenericRepository)
-        ]
-
-        domain_events = [
-            domain_event
-            for repository_dependency in repository_dependencies
-            for domain_event in await repository_dependency.collect_events()
-        ]
-
-        self.session.add_all(
-            [
-                DomainEventModel(
-                    id=domain_event.id,
-                    correlation_id=message.id,
-                    aggregate_id=domain_event.aggregate_id,
-                    aggregate_type=domain_event.aggregate_type,
-                    event_type=domain_event.event_type,
-                    occurred_on=domain_event.occurred_on,
-                    version=domain_event.version,
-                    payload=domain_event.payload,
-                )
-                for domain_event in domain_events
-            ]
+        parameters = await self._dependency_provider.resolve_parameters(
+            handler, message, pagination
         )
 
-        self.session.commit()
+        call_next = partial(handler, **parameters)
 
-        for domain_event in domain_events:
-            await self.publish(domain_event, message.id)
+        for middleware in self._middlewares:
+            call_next = partial(middleware, self, call_next)
+
+        return await call_next()
 
     async def execute_command(self, command: Command) -> None:
         try:
-            for handler in self._app.iterate_handlers(command):
+            for handler in self._handlers_iterator(command):
                 return await self.call(handler, command)
         except ApplicationException as ex:
-            logger.error(f"Executing command {command} failed with error: {ex.detail}")
-            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+            cast(Logger, self._dependency_provider.get_dependency("logger")).error(
+                f"Executing command {command} failed with error: {ex.detail}"
+            )
+            raise
 
-        raise HTTPException(
-            detail=f"No handler found for command: {command}",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        raise ApplicationException(
+            detail=f"No handler found for command: {command}", status_code=500
         )
 
     @overload
@@ -241,40 +299,39 @@ class TransactionContext:
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult] | None:
         try:
-            for handler in self._app.iterate_handlers(query):
-                return await handler(query, pagination)
+            for handler in self._handlers_iterator(query):
+                return await self.call(handler, query, pagination)
         except ApplicationException as ex:
-            logger.error(f"Executing query {query} failed with error: {ex.detail}")
-            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+            cast(Logger, self._dependency_provider.get_dependency("logger")).error(
+                f"Executing query {query} failed with error: {ex.detail}"
+            )
+            raise
 
-        raise HTTPException(
-            detail=f"No handler found for query: {query}",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+        raise ApplicationException(detail=f"No handler found for query: {query}", status_code=500)
 
-    async def publish(self, message: DomainEvent, correlation_id: GenericUUID) -> None:
-        message.correlation_id = correlation_id
+    async def publish(self, message: DomainEvent) -> None:
+        message.correlation_id = self.correlation_id
 
         try:
-            for handler in self._app.iterate_handlers(message):
-                return await self.call(handler, message)
+            for handler in self._handlers_iterator(message):
+                await self.call(handler, message)
         except ApplicationException as ex:
-            logger.error(f"Publishing event {message} failed with error: {ex.detail}")
-            raise HTTPException(detail=ex.detail, status_code=ex.status_code)
+            cast(Logger, self._dependency_provider.get_dependency("logger")).error(
+                f"Publishing event {message} failed with error: {ex.detail}"
+            )
+            raise
 
 
-class Application(ApplicationModule, EventBus):
-    def __init__(self, name: str, celery_app: Celery):
+class Application(ApplicationModule):
+    def __init__(self, name: str, celery_app: Celery, active_request: ContextVar[Request]):
         super().__init__(name=name)
         self._celery_app: Celery = celery_app
-        self._on_create_transaction_context: (
-            Callable[[TransactionContext], Awaitable[None]] | None
-        ) = None
+        self._active_request: ContextVar[Request] = active_request
         self._on_enter_transaction_context: (
             Callable[[TransactionContext], Awaitable[None]] | None
         ) = None
         self._on_exit_transaction_context: (
-            Callable[[TransactionContext], Awaitable[None]] | None
+            Callable[[TransactionContext, BaseException | None], Awaitable[None]] | None
         ) = None
         self._transaction_middleware: list[
             Callable[[TransactionContext, Callable[[], Awaitable[Any]]], Awaitable[Any]]
@@ -314,7 +371,6 @@ class Application(ApplicationModule, EventBus):
         self, message: Query[TResult], pagination: PaginationQuery
     ) -> tuple[int, TResult]: ...
 
-    @override
     async def execute(
         self,
         message: Command | Query[TResult],
@@ -329,7 +385,6 @@ class Application(ApplicationModule, EventBus):
 
             return await ctx.execute_query(message, pagination)
 
-    @override
     async def run_background_job(self, **kwargs: dict[str, Any]) -> None:
         try:
             message = (
@@ -337,24 +392,23 @@ class Application(ApplicationModule, EventBus):
                 if "command_type" in kwargs
                 else DomainEvent.deserialize(kwargs)
             )
-            logger.info(f"Running background job {message}")
-            for handler in self.iterate_handlers(message):
-                return await self.call(handler, message)
+            async with self.transaction_context() as ctx:
+                if isinstance(message, Command):
+                    return await ctx.execute_command(message)
+                return await ctx.publish(message)
         except ApplicationException as ex:
             logger.error(
                 f"Running background job {kwargs['command_type'] if 'command_type' in kwargs else kwargs['event_type']} failed with error: {ex.detail}"
             )
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
-    def on_create_transaction_context(self, func: Callable[[TransactionContext], Awaitable[None]]):
-        self._on_create_transaction_context = func
-        return func
-
     def on_enter_transaction_context(self, func: Callable[[TransactionContext], Awaitable[None]]):
         self._on_enter_transaction_context = func
         return func
 
-    def on_exit_transaction_context(self, func: Callable[[TransactionContext], Awaitable[None]]):
+    def on_exit_transaction_context(
+        self, func: Callable[[TransactionContext, BaseException | None], Awaitable[None]]
+    ):
         self._on_exit_transaction_context = func
         return func
 
@@ -366,5 +420,25 @@ class Application(ApplicationModule, EventBus):
         return func
 
     def transaction_context(self) -> TransactionContext:
-        with next(get_session()) as session:
-            return TransactionContext(self, session)
+        session = next(get_session())
+        session.info["user_id"] = self._active_request.get().state.current_user_id
+        dependency_provider = DependencyProvider(
+            active_request=self._active_request,
+            annotations=self.annotations,
+            dependency_overrides_provider=DependencyOverridesProvider(
+                {get_session: lambda: session}
+            ),
+        )
+        dependency_provider.register_dependency("logger", logger)
+
+        ctx = TransactionContext(
+            session=session,
+            dependency_provider=dependency_provider,
+            handlers_iterator=self.iterate_handlers,
+        )
+        ctx.configure(
+            on_enter_transaction_context=self._on_enter_transaction_context,
+            on_exit_transaction_context=self._on_exit_transaction_context,
+            middlewares=self._transaction_middleware,
+        )
+        return ctx

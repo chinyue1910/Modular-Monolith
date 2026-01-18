@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import StorageProvider
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 from src.modules.shared.domain.value_objects import FileObject
 
 from ...domain.services import AccessPolicyService
@@ -21,10 +21,10 @@ async def upload_scada_image(
     command: UploadScadaImageCommand,
     access_policy_service: AccessPolicyService,
     storage_provider: StorageProvider,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     scada = await access_policy_service.can_access_scada(
-        scada_id=command.scada_id, current_user_id=command.trigger_by_id
+        scada_id=command.scada_id, current_user_id=current_user.id
     )
     storage_provider.upload_file(
         bucket="scada", object_name=f"{scada.id}/{command.image_id}", file=command.file

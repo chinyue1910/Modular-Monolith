@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import NodeRepository
 from ...domain.services import AccessPolicyService
@@ -23,15 +23,15 @@ async def update_node(
     command: UpdateNodeCommand,
     node_repository: NodeRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     group_nodes = await node_repository.get_ancestors(command.node_id, include_self=True)
     if len(set(command.node_ids) & {group_node.id for group_node in group_nodes}) > 0:
         raise ApplicationException(
             detail="A node cannot contain its ancestor nodes as child nodes.", status_code=400
         )
 
-    group_node = await access_policy_service.can_access_node(command.node_id, command.trigger_by_id)
+    group_node = await access_policy_service.can_access_node(command.node_id, current_user.id)
     group_nodes = await node_repository.get_by_plant_id(plant_id=group_node.plant_id)
     if set(command.node_ids) - {group_node.id for group_node in group_nodes}:
         raise ApplicationException(

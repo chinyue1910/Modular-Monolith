@@ -5,7 +5,7 @@ from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import OtpProvider, PasswordProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.entities import User
 from ...domain.repositories import RoleRepository, UserRepository
@@ -36,14 +36,13 @@ async def create_user(
     role_repository: RoleRepository,
     password_provider: PasswordProvider,
     otp_provider: OtpProvider,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
-
     existing_user = await user_repository.get_by_account(command.account, skip_filter=True)
     if existing_user:
         raise ApplicationException("使用者帳號已存在。", 400)
 
-    created_roles = await role_repository.get_by_creator_id(command.trigger_by_id)
+    created_roles = await role_repository.get_by_creator_id(current_user.id)
     if set(command.role_ids) - {created_role.id for created_role in created_roles}:
         raise ApplicationException("包含無權限指派的角色。", 400)
 

@@ -4,7 +4,7 @@ from src.modules.iot_infra.application import iot_infra_module
 from src.modules.shared.application.providers import StorageProvider
 from src.modules.shared.domain.value_objects import FileObject
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 
@@ -20,9 +20,9 @@ async def get_scada_image(
     query: GetScadaImageQuery,
     access_policy_service: AccessPolicyService,
     storage_provider: StorageProvider,
+    current_user: CurrentUser,
 ) -> FileObject:
-    assert query.trigger_by_id is not None
     scada = await access_policy_service.can_access_scada(
-        scada_id=query.scada_id, current_user_id=query.trigger_by_id
+        scada_id=query.scada_id, current_user_id=current_user.id
     )
     return storage_provider.get_file(bucket="scada", file_path=f"{scada.id}/{query.image_id}")

@@ -3,7 +3,7 @@ from datetime import datetime
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
@@ -31,11 +31,11 @@ async def add_maintenance_rule_exception(
     command: AddMaintenanceRuleExceptionCommand,
     access_policy_service: AccessPolicyService,
     maintenance_rule_repository: MaintenanceRuleRepository,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
         maintenance_rule_id=command.maintenance_rule_id,
-        current_user_id=command.trigger_by_id,
+        current_user_id=current_user.id,
     )
 
     maintenance_rule.add_exception_onduplicate_key_update(

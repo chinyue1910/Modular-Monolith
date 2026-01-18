@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..assemblers import WorkOrderAssembler
@@ -18,9 +18,9 @@ async def get_work_order(
     query: GetWorkOrderQuery,
     access_policy_service: AccessPolicyService,
     work_order_assembler: WorkOrderAssembler,
+    current_user: CurrentUser,
 ) -> WorkOrderDto:
-    assert query.trigger_by_id is not None
     work_order = await access_policy_service.can_access_work_order(
-        work_order_id=query.work_order_id, current_user_id=query.trigger_by_id
+        work_order_id=query.work_order_id, current_user_id=current_user.id
     )
     return await work_order_assembler.to_dto(work_order)

@@ -32,7 +32,7 @@ class ApplicationModule:
 
     def register_handler(self, message_type: type[Command | DomainEvent | Query[TResult]]):
         def decorator(
-            func: Callable[..., Awaitable[None]],
+            func: Callable[..., Awaitable[None] | Awaitable[Any]],
         ):
             self._handlers[message_type].add(func)
             return func

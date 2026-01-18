@@ -71,3 +71,8 @@ class DeviceTypeEnum(StrEnum):
     power_meter = "power_meter"
     temperature_sensor = "temperature_sensor"
     other = "other"
+
+
+@dataclass(kw_only=True, frozen=True)
+class CurrentUser(ValueObject):
+    id: GenericUUID

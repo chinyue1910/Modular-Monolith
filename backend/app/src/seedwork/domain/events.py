@@ -21,7 +21,7 @@ class DomainEvent:
         default_factory=datetime.now, metadata={"description": "事件發生時間"}
     )
     version: int = field(default=0, metadata={"description": "事件版本"})
-    trigger_by_id: GenericUUID | None = field(default=None, metadata={"description": "觸發者 ID"})
+    created_by_id: GenericUUID | None = field(default=None, metadata={"description": "創建者 ID"})
     eta: datetime | None = field(default=None, metadata={"description": "事件觸發時間"})
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -54,7 +54,7 @@ class DomainEvent:
                 "event_type",
                 "occurred_on",
                 "version",
-                "trigger_by_id",
+                "created_by_id",
             ):
                 continue
 

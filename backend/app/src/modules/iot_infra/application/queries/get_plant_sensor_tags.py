@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.queries import PaginationQuery, Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import SensorTagRepository
 from ...domain.services import AccessPolicyService
@@ -24,11 +24,11 @@ async def get_plant_sensor_tags(
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     sensor_tag_assembler: SensorTagAssembler,
+    current_user: CurrentUser,
 ) -> list[SensorTagDto] | tuple[int, list[SensorTagDto]]:
-    assert query.trigger_by_id is not None
     plant = (
         await access_policy_service.can_access_plant(
-            plant_id=query.plant_id, current_user_id=query.trigger_by_id
+            plant_id=query.plant_id, current_user_id=current_user.id
         )
         if query.plant_id
         else None
@@ -38,7 +38,7 @@ async def get_plant_sensor_tags(
         sensor_tags = (
             await sensor_tag_repository.get_by_plant_uid(plant_uid=plant.plant_uid)
             if plant
-            else await sensor_tag_repository.get_by_user_id(query.trigger_by_id)
+            else await sensor_tag_repository.get_by_user_id(current_user.id)
         )
         return [await sensor_tag_assembler.to_dto(sensor_tag) for sensor_tag in sensor_tags]
 
@@ -48,7 +48,7 @@ async def get_plant_sensor_tags(
         )
         if plant
         else await sensor_tag_repository.get_by_user_id(
-            query.trigger_by_id, page=pagination.page, size=pagination.size
+            current_user.id, page=pagination.page, size=pagination.size
         )
     )
     return total, [await sensor_tag_assembler.to_dto(sensor_tag) for sensor_tag in sensor_tags]

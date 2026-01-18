@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import GatewayRepository
@@ -19,10 +19,10 @@ async def delete_gateway(
     command: DeleteGatewayCommand,
     gateway_repository: GatewayRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     gateway = await access_policy_service.can_access_gateway(
-        gateway_id=command.gateway_id, current_user_id=command.trigger_by_id
+        gateway_id=command.gateway_id, current_user_id=current_user.id
     )
     if len(gateway.sensor_tag_ids) > 0:
         raise ApplicationException("無法刪除 Gateway，因為它仍然有關聯的 SensorTag", 400)

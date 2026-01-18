@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.notification.application import notification_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import LineBotRepository
 from ...domain.services import AccessPolicyService
@@ -20,9 +20,9 @@ async def delete_line_bot(
     command: DeleteLineBotCommand,
     line_bot_repository: LineBotRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
     line_bot = await access_policy_service.can_access_line_bot(
-        line_bot_id=command.line_bot_id, current_user_id=command.trigger_by_id
+        line_bot_id=command.line_bot_id, current_user_id=current_user.id
     )
     await line_bot_repository.remove(line_bot)

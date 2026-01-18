@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.entities import Scada
 from ...domain.repositories import ScadaRepository
@@ -25,9 +25,9 @@ async def create_scada(
     command: CreateScadaCommand,
     scada_repository: ScadaRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
-    plant = await access_policy_service.can_access_plant(command.plant_id, command.trigger_by_id)
+    plant = await access_policy_service.can_access_plant(command.plant_id, current_user.id)
 
     scada = Scada.create(
         name=command.name,

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.identity.application import identity_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..assemblers import RoleAssembler
@@ -19,11 +19,10 @@ async def get_role(
     query: GetRoleQuery,
     role_assembler: RoleAssembler,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> RoleDto:
-    assert query.trigger_by_id is not None
-
     role = await access_policy_service.can_access_role(
-        role_id=query.role_id, current_user_id=query.trigger_by_id
+        role_id=query.role_id, current_user_id=current_user.id
     )
 
     return await role_assembler.to_dto(role)

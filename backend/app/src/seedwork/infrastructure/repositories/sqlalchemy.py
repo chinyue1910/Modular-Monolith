@@ -115,7 +115,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
                     "event_type": instance.event_type,
                     "occurred_on": instance.occurred_on.strftime("%Y-%m-%d %H:%M:%S"),
                     "version": instance.version,
-                    "trigger_by_id": instance.created_by_id.hex if instance.created_by_id else None,
+                    "created_by_id": instance.created_by_id.hex if instance.created_by_id else None,
                     **instance.payload,
                 },
             )
@@ -190,6 +190,25 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         instance.deleted_at = None
         self._identity_map[entity.id] = entity
         instance = self._session.merge(instance)
+
+    @override
+    async def save(self, correlation_id: GenericUUID):
+        domain_events = await self.collect_events()
+        self._session.add_all(
+            [
+                DomainEventModel(
+                    id=domain_event.id,
+                    correlation_id=correlation_id,
+                    aggregate_id=domain_event.aggregate_id,
+                    aggregate_type=domain_event.aggregate_type,
+                    event_type=domain_event.event_type,
+                    occurred_on=domain_event.occurred_on,
+                    version=domain_event.version,
+                    payload=domain_event.payload,
+                )
+                for domain_event in domain_events
+            ]
+        )
 
     async def _get_entity(self, instance: TModel) -> TEntity:
         entity = await self._model_to_entity(instance)

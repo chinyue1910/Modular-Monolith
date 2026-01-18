@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..assemblers import MaintenanceRuleAssembler
@@ -19,9 +19,9 @@ async def get_maintenance_rule(
     query: GetMaintenanceRuleQuery,
     access_policy_service: AccessPolicyService,
     maintenance_rule_assembler: MaintenanceRuleAssembler,
+    current_user: CurrentUser,
 ) -> MaintenanceRuleDto:
-    assert query.trigger_by_id is not None
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=query.maintenance_rule_id, current_user_id=query.trigger_by_id
+        maintenance_rule_id=query.maintenance_rule_id, current_user_id=current_user.id
     )
     return await maintenance_rule_assembler.to_dto(maintenance_rule)

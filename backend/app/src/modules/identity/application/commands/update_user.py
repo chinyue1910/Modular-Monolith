@@ -5,7 +5,7 @@ from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import CacheProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.services import AccessPolicyService
@@ -36,11 +36,10 @@ async def update_user(
     role_repository: RoleRepository,
     access_policy_service: AccessPolicyService,
     cache_provider: CacheProvider,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
-
     user = await access_policy_service.can_access_user(
-        user_id=command.user_id, current_user_id=command.trigger_by_id
+        user_id=command.user_id, current_user_id=current_user.id
     )
     created_roles = (
         await role_repository.get_by_creator_id(user.created_by_id) if user.created_by_id else []

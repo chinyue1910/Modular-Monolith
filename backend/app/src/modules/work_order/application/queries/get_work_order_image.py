@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from src.modules.shared.domain.value_objects import FileObject
@@ -19,10 +19,10 @@ async def get_work_order_image(
     query: GetWorkOrderImageQuery,
     access_policy_service: AccessPolicyService,
     storage_provider: StorageProvider,
+    current_user: CurrentUser,
 ) -> FileObject:
-    assert query.trigger_by_id is not None
     work_order = await access_policy_service.can_access_work_order(
-        work_order_id=query.work_order_id, current_user_id=query.trigger_by_id
+        work_order_id=query.work_order_id, current_user_id=current_user.id
     )
     return storage_provider.get_file(
         bucket="work_order", file_path=f"{work_order.id}/{query.image_id}"

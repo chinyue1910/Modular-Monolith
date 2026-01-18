@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
@@ -19,10 +19,10 @@ async def add_reject_message_to_maintenance_rule(
     command: AddRejectMessageToMaintenanceRuleCommand,
     maintenance_rule_repository: MaintenanceRuleRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=command.maintenance_rule_id, current_user_id=command.trigger_by_id
+        maintenance_rule_id=command.maintenance_rule_id, current_user_id=current_user.id
     )
     maintenance_rule.add_reject_message(message=command.message)
     await maintenance_rule_repository.persist(maintenance_rule)

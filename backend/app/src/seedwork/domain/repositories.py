@@ -68,3 +68,7 @@ class GenericRepository(Generic[TEntity], ABC):
     @abstractmethod
     async def restore(self, entity: TEntity) -> None:
         raise NotImplementedError()
+
+    @abstractmethod
+    async def save(self, correlation_id: GenericUUID) -> None:
+        raise NotImplementedError()

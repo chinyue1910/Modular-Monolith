@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.notification.application import notification_module
 from src.seedwork.application.queries import PaginationQuery, Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 from ..dtos import LineAccountDTO
@@ -18,10 +18,10 @@ async def get_line_accounts(
     query: GetLineAccountsQuery,
     pagination: PaginationQuery | None,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> list[LineAccountDTO] | tuple[int, list[LineAccountDTO]]:
-    assert query.trigger_by_id is not None
     line_bot = await access_policy_service.can_access_line_bot(
-        line_bot_id=query.line_bot_id, current_user_id=query.trigger_by_id
+        line_bot_id=query.line_bot_id, current_user_id=current_user.id
     )
 
     if pagination is None:

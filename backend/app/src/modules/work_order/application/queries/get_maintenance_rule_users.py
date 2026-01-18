@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
+from src.seedwork.domain.value_objects import CurrentUser
 
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.value_objects import MaintenanceRuleStatus
@@ -17,10 +18,10 @@ class GetMaintenanceRuleUsersQuery(Query[list[MaintenanceRuleUserDto]]):
 async def get_maintenance_rule_users(
     query: GetMaintenanceRuleUsersQuery,
     maintenance_rule_repository: MaintenanceRuleRepository,
+    current_user: CurrentUser,
 ) -> list[MaintenanceRuleUserDto]:
-    assert query.trigger_by_id is not None
     maintenance_rules = await maintenance_rule_repository.get_by_user_id(
-        user_id=query.trigger_by_id, status=query.maintenance_rule_status
+        user_id=current_user.id, status=query.maintenance_rule_status
     )
     match query.maintenance_rule_status:
         case (

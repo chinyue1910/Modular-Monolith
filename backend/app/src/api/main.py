@@ -1,4 +1,3 @@
-import os
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -109,6 +108,17 @@ async def add_process_time(request: Request, call_next: Callable[[Request], Awai
     process_time = time() - start_time
     response.headers["X-Process-Time"] = str(process_time)
     return response
+
+
+@app.middleware("http")
+async def request_context_middleware(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+):
+    token = request.app.container.active_request.set(request)
+    try:
+        return await call_next(request)
+    finally:
+        request.app.container.active_request.reset(token)
 
 
 @app.get("/")

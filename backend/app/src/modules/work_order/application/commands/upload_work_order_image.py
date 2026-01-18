@@ -4,7 +4,7 @@ from src.modules.shared.application.providers import StorageProvider
 from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
 
@@ -21,12 +21,11 @@ async def upload_work_order_image(
     command: UploadWorkOrderImageCommand,
     storage_provider: StorageProvider,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
     work_order = await access_policy_service.can_access_work_order(
         work_order_id=command.work_order_id,
-        current_user_id=command.trigger_by_id,
-        materialized=True,
+        current_user_id=current_user.id,
     )
 
     work_order.upload_image(image_id=command.image_id)

@@ -3,7 +3,7 @@ from typing import Literal
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import Query
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import WorkOrderRepository
 from ...domain.services import AccessPolicyService
@@ -21,10 +21,10 @@ async def get_maintenance_rule_cancelled_info(
     query: GetMaintenanceRuleCancelledInfoQuery,
     access_policy_service: AccessPolicyService,
     work_order_repository: WorkOrderRepository,
+    current_user: CurrentUser,
 ) -> CancelledMaintenanceRuleDto:
-    assert query.trigger_by_id is not None
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=query.maintenance_rule_id, current_user_id=query.trigger_by_id
+        maintenance_rule_id=query.maintenance_rule_id, current_user_id=current_user.id
     )
     work_orders = await work_order_repository.get_by_maintenance_rule_id(
         maintenance_rule_id=query.maintenance_rule_id

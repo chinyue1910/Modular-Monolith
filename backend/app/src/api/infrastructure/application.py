@@ -1,16 +1,18 @@
 from collections.abc import Awaitable
+from contextvars import ContextVar
+from functools import partial
 from importlib import import_module
 from typing import Any, Callable
-import inspect
-from src.seedwork.domain.events import DomainEvent
-from src.seedwork.domain.repositories import GenericRepository
 
+from fastapi import Request
 from celery import Celery
 
+from src.seedwork.domain.repositories import GenericRepository
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 from src.seedwork.infrastructure import Application, TransactionContext
 
 
-def create_application(celery_app: Celery) -> Application:
+def create_application(celery_app: Celery, active_request: ContextVar[Request]) -> Application:
     from src.modules.authentication.application import authentication_module
 
     import_module("src.modules.authentication.infrastructure")  # pyright: ignore[reportUnusedCallResult]
@@ -33,7 +35,9 @@ def create_application(celery_app: Celery) -> Application:
 
     import_module("src.modules.shared.infrastructure")  # pyright: ignore[reportUnusedCallResult]
 
-    application = Application(name="Application", celery_app=celery_app)
+    application = Application(
+        name="Application", celery_app=celery_app, active_request=active_request
+    )
 
     application.include_module(authentication_module)
     application.include_module(identity_module)
@@ -43,22 +47,48 @@ def create_application(celery_app: Celery) -> Application:
     application.include_module(work_order_module)
     application.include_module(shared_module)
 
-    @application.on_create_transaction_context
-    async def on_create_transaction_context(context: TransactionContext) -> None:
-        pass
-
     @application.on_enter_transaction_context
     async def on_enter_transaction_context(context: TransactionContext) -> None:
-        pass
+        context.set_dependency("publish", context.publish)
+        context.set_dependency("execute_command", context.execute_command)
 
     @application.on_exit_transaction_context
-    async def on_exit_transaction_context(context: TransactionContext) -> None:
-        pass
+    async def on_exit_transaction_context(
+        context: TransactionContext, exc_val: BaseException | None
+    ) -> None:
+        if exc_val:
+            context.rollback()
+        else:
+            context.commit()
+        context.close()
 
     @application.transaction_middleware
     async def event_collector_middleware(
         context: TransactionContext, call_next: Callable[[], Awaitable[Any]]
     ) -> None:
-        pass
+        await call_next()
+
+        if isinstance(call_next, partial):
+            repository_dependencies: list[GenericRepository[Any]] = [
+                dependency
+                for dependency in call_next.keywords.values()
+                if isinstance(dependency, GenericRepository)
+            ]
+
+            for repository_dependency in repository_dependencies:
+                await repository_dependency.save(context.correlation_id)
+
+            domain_events = [
+                domain_event
+                for repository_dependency in repository_dependencies
+                for domain_event in await repository_dependency.collect_events()
+            ]
+
+            for domain_event in domain_events:
+                await context.publish(domain_event)
+
+    @application.injectable(CurrentUser)
+    async def get_current_user(request: Request) -> CurrentUser:
+        return CurrentUser(id=GenericUUID(request.state.current_user_id))
 
     return application

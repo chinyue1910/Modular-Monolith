@@ -5,7 +5,7 @@ from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import PasswordProvider
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import UserRepository
 from ...domain.services import AccessPolicyService
@@ -29,11 +29,10 @@ async def reset_password(
     password_provider: PasswordProvider,
     user_repository: UserRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ):
-    assert command.trigger_by_id is not None
-
     user = await access_policy_service.can_access_user(
-        user_id=command.user_id, current_user_id=command.trigger_by_id
+        user_id=command.user_id, current_user_id=current_user.id
     )
     user.change_password(password_provider.hash_password(command.new_password))
     await user_repository.persist(user)

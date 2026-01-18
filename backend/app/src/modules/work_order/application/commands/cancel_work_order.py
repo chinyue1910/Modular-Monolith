@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import WorkOrderRepository
 from ...domain.services import AccessPolicyService
@@ -19,12 +19,11 @@ async def cancel_work_order(
     command: CancelWorkOrderCommand,
     work_order_repository: WorkOrderRepository,
     access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
 ) -> None:
-    assert command.trigger_by_id is not None
     work_order = await access_policy_service.can_access_work_order(
         work_order_id=command.work_order_id,
-        current_user_id=command.trigger_by_id,
-        materialized=True,
+        current_user_id=current_user.id,
     )
 
     work_order.cancel(message=command.message)
