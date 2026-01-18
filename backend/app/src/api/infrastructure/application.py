@@ -65,8 +65,8 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     @application.transaction_middleware
     async def event_collector_middleware(
         context: TransactionContext, call_next: Callable[[], Awaitable[Any]]
-    ) -> None:
-        await call_next()
+    ) -> Any:
+        result = await call_next()
 
         if isinstance(call_next, partial):
             repository_dependencies: list[GenericRepository[Any]] = [
@@ -87,8 +87,10 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
             for domain_event in domain_events:
                 await context.publish(domain_event)
 
+        return result
+
     @application.injectable(CurrentUser)
     async def get_current_user(request: Request) -> CurrentUser:
-        return CurrentUser(id=GenericUUID(request.state.current_user_id))
+        return CurrentUser(id=request.state.current_user_id)
 
     return application

@@ -297,7 +297,7 @@ class TransactionContext:
         self,
         query: Query[TResult],
         pagination: PaginationQuery | None = None,
-    ) -> TResult | tuple[int, TResult] | None:
+    ) -> TResult | tuple[int, TResult]:
         try:
             for handler in self._handlers_iterator(query):
                 return await self.call(handler, query, pagination)
@@ -421,7 +421,11 @@ class Application(ApplicationModule):
 
     def transaction_context(self) -> TransactionContext:
         session = next(get_session())
-        session.info["user_id"] = self._active_request.get().state.current_user_id
+        try:
+            session.info["user_id"] = self._active_request.get().state.current_user_id
+        except AttributeError:
+            session.info["user_id"] = None
+
         dependency_provider = DependencyProvider(
             active_request=self._active_request,
             annotations=self.annotations,

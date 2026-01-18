@@ -24,7 +24,7 @@ async def setup_authentication(
     command = CreateUserCommand(
         account="test", name="test", email="test@test.com", password="a1234567"
     )
-    await app.execute_command(command)
+    await app.execute(command)
 
     code = redis_cache_provider.get("email_verification:test@test.com")
 

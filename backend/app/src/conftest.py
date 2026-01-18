@@ -69,14 +69,14 @@ async def api_client(api: FastAPI) -> AsyncGenerator[AsyncClient, None]:
 
 
 @pytest.fixture(scope="module")
-async def app(api: FastAPI) -> Application:
-    fake_request = Request({"type": "http", "headers": [], "query_string": ""})
+async def app(api: FastAPI) -> AsyncGenerator[Application, None]:
     container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
-    container.application.set_request(fake_request)
+    fake_request = Request({"type": "http", "headers": [], "query_string": ""})
+    token = container.active_request.set(fake_request)
 
     access_token = JwtTokenProvider().create_access_token(subject="root")
     query = GetCurrentUserQuery(token=access_token)
 
-    current_user = await container.application.execute(query)
-    container.application.session.info["user_id"] = current_user.id
-    return container.application
+    _ = await container.application.execute(query)
+    yield container.application
+    container.active_request.reset(token)

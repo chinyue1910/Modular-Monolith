@@ -43,9 +43,7 @@ ProxyHeaderHostDep = Annotated[str, Depends(get_proxy_header_host)]
 
 
 def get_application(request: Request) -> Application:
-    application: Application = request.app.container.application
-    application.set_request(request)
-    return application
+    return request.app.container.application
 
 
 ApplicationDep = Annotated[Application, Depends(get_application)]
