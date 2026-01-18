@@ -40,5 +40,6 @@ def ddd_bridge_task(**kwargs: dict[str, Any]):
 
 async def _ddd_bridge_task_impl(**kwargs: dict[str, Any]):
     fake_request = Request({"type": "http", "headers": [], "query_string": ""})
-    container.application.set_request(request=fake_request)
+    token = container.active_request.set(fake_request)
     await container.application.run_background_job(**kwargs)
+    container.active_request.reset(token)
