@@ -130,7 +130,7 @@ async def create_device(plant_id: GenericUUID, application: ApplicationDep, data
             item.sensor_tag_id: item.attribute_name for item in data.sensor_tag_metadata
         },
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -141,7 +141,7 @@ async def create_device(plant_id: GenericUUID, application: ApplicationDep, data
 )
 async def update_device(device_id: GenericUUID, application: ApplicationDep, data: UpdateDevice):
     command = UpdateDeviceCommand(device_id=device_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -152,4 +152,4 @@ async def update_device(device_id: GenericUUID, application: ApplicationDep, dat
 )
 async def delete_device(device_id: GenericUUID, application: ApplicationDep):
     command = DeleteDeviceCommand(device_id=device_id)
-    await application.execute_command(command)
+    await application.execute(command)

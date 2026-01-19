@@ -56,7 +56,7 @@ async def get_single_gateway(gateway_id: GenericUUID, application: ApplicationDe
 )
 async def update_gateway(gateway_id: GenericUUID, data: UpdateGateway, application: ApplicationDep):
     command = UpdateGatewayCommand(gateway_id=gateway_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -69,4 +69,4 @@ async def update_gateway(gateway_id: GenericUUID, data: UpdateGateway, applicati
 )
 async def delete_gateway(gateway_id: GenericUUID, application: ApplicationDep):
     command = DeleteGatewayCommand(gateway_id=gateway_id)
-    await application.execute_command(command)
+    await application.execute(command)

@@ -142,7 +142,7 @@ async def get_user_plants(application: ApplicationDep):
 )
 async def create_line_bot(data: CreateLineBot, application: ApplicationDep):
     command = CreateLineBotCommand(**data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -155,7 +155,7 @@ async def update_line_bot(
     line_bot_id: GenericUUID, data: UpdateLineBot, application: ApplicationDep
 ):
     command = UpdateLineBotCommand(line_bot_id=line_bot_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -170,7 +170,7 @@ async def update_line_bot_plants(
     application: ApplicationDep,
 ):
     command = UpdateLineBotPlantsCommand(line_bot_id=line_bot_id, plant_ids=plant_ids)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -292,7 +292,7 @@ async def create_line_bot_rich_menu(
     application: ApplicationDep,
 ):
     command = CreateRichMenuCommand(line_bot_id=line_bot_id, rich_menu_setting=data)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -310,7 +310,7 @@ async def update_line_bot_rich_menu(
     command = UpdateRichMenuCommand(
         line_bot_id=line_bot_id, rich_menu_id=rich_menu_id, rich_menu_type=data.rich_menu_type
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -340,7 +340,7 @@ async def upload_line_bot_rich_menu_image(
             content_type=rich_menu_image.content_type,
         ),
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(
@@ -369,7 +369,7 @@ async def get_line_bot_rich_menu_image(
 )
 async def delete_line_bot(line_bot_id: GenericUUID, application: ApplicationDep):
     command = DeleteLineBotCommand(line_bot_id=line_bot_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post("/link", summary="LINE 帳號綁定")

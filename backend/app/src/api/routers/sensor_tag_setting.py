@@ -63,4 +63,4 @@ async def update_sensor_tag(
     sensor_tag_id: GenericUUID, data: UpdateSensorTag, application: ApplicationDep
 ):
     command = UpdateSensorTagCommand(sensor_tag_id=sensor_tag_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)

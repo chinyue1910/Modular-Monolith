@@ -268,7 +268,7 @@ async def get_maintenance_rule_audit_logs(
 )
 async def approve_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = ApproveMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -284,7 +284,7 @@ async def reject_maintenance_rule(
     message: Annotated[str, Body(description="拒絕維護規則的原因")],
 ):
     command = RejectMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id, message=message)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -302,7 +302,7 @@ async def cancel_maintenance_rule(
     command = CancelMaintenanceRuleCommand(
         maintenance_rule_id=maintenance_rule_id, message=data.message
     )
-    await application.execute_command(command)
+    await application.execute(command)
     for work_order in data.cancelled_work_orders:
         command = CancelWorkOrderCommand(work_order_id=work_order.id, message=work_order.message)
-        await application.execute_command(command)
+        await application.execute(command)

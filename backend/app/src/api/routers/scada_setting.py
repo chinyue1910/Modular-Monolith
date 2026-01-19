@@ -79,7 +79,7 @@ async def get_single_scada(scada_id: GenericUUID, application: ApplicationDep):
 )
 async def create_scada(plant_id: GenericUUID, application: ApplicationDep, data: CreateScada):
     command = CreateScadaCommand(**data.model_dump(), plant_id=plant_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -90,7 +90,7 @@ async def create_scada(plant_id: GenericUUID, application: ApplicationDep, data:
 )
 async def update_scada(scada_id: GenericUUID, application: ApplicationDep, data: UpdateScada):
     command = UpdateScadaCommand(**data.model_dump(), scada_id=scada_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -101,7 +101,7 @@ async def update_scada(scada_id: GenericUUID, application: ApplicationDep, data:
 )
 async def delete_scada(scada_id: GenericUUID, application: ApplicationDep):
     command = DeleteScadaCommand(scada_id=scada_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(
@@ -145,7 +145,7 @@ async def upload_scada_image(
             size=file.size or 0,
         ),
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(

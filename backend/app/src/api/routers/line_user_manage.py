@@ -106,7 +106,7 @@ async def update_line_account(
         active=data.active,
         remark=data.remark,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -121,4 +121,4 @@ async def delete_line_account(
     line_bot_id: GenericUUID, line_account_id: GenericUUID, application: ApplicationDep
 ):
     command = AccountUnlinkCommand(line_bot_id=line_bot_id, line_account_id=line_account_id)
-    await application.execute_command(command)
+    await application.execute(command)

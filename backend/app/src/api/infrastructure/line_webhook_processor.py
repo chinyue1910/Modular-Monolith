@@ -39,7 +39,7 @@ class LineBotWebhookProcessor:
         match Action(message.text):
             case Action.ToggleRichMenu:
                 command = ToggleRichMenuCommand(channel_id=channel_id, user_id=user_id)
-                await self._application.execute_command(command)
+                await self._application.execute(command)
             case Action.MaintenanceOverview:
                 pass
             case Action.WorkOrderList:
@@ -61,7 +61,7 @@ class LineBotWebhookProcessor:
                 command = ReplyIntroductionCommand(
                     channel_id=channel_id, reply_token=reply_token, host=self._host
                 )
-                await self._application.execute_command(command)
+                await self._application.execute(command)
             case Action.MemberBinding:
                 command = MemberBindingCommand(
                     channel_id=channel_id,
@@ -69,13 +69,13 @@ class LineBotWebhookProcessor:
                     reply_token=reply_token,
                     base_url=f"{self._host}/line_bot_setting",
                 )
-                await self._application.execute_command(command)
+                await self._application.execute(command)
             case _:
                 pass
 
     async def __process_follow(self, channel_id: str, user_id: str):
         command = SetFollowerRichMenuCommand(channel_id=channel_id, user_id=user_id)
-        await self._application.execute_command(command)
+        await self._application.execute(command)
 
     async def __process_account_link(self, channel_id: str, user_id: str, link: LinkContent):
         command = AccountLinkCommand(
@@ -84,7 +84,7 @@ class LineBotWebhookProcessor:
             success=(link.result == "ok"),
             two_factor_secret=base64.b64decode(link.nonce).decode("utf-8"),
         )
-        await self._application.execute_command(command)
+        await self._application.execute(command)
 
     async def __handle_event(self, channel_id: str, event: Event):
         if (
@@ -129,4 +129,4 @@ class LineBotWebhookProcessor:
                 await self.__handle_event(channel_id, webhook_event)
         else:
             command = VerifyLineBotCommand(channel_id=channel_id)
-            await self._application.execute_command(command)
+            await self._application.execute(command)

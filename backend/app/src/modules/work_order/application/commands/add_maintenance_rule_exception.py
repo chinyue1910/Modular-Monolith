@@ -11,10 +11,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class AddMaintenanceRuleExceptionCommand(Command):
-    maintenance_rule_id: GenericUUID = field(
-        metadata={"description": "The ID of the maintenance rule"}
-    )
-    recurrence_at: datetime = field(metadata={"description": "特例派工時間"})
+    work_order_id: GenericUUID = field(metadata={"description": "The ID of the work order"})
     info: str = field(metadata={"description": "特例資訊"})
     device_id: GenericUUID = field(metadata={"description": "特例相關設備"})
     dispatched_at: datetime = field(metadata={"description": "特例派工時間"})
@@ -33,13 +30,20 @@ async def add_maintenance_rule_exception(
     maintenance_rule_repository: MaintenanceRuleRepository,
     current_user: CurrentUser,
 ):
-    maintenance_rule = await access_policy_service.can_access_maintenance_rule(
-        maintenance_rule_id=command.maintenance_rule_id,
+    work_order = await access_policy_service.can_access_work_order(
+        work_order_id=command.work_order_id,
         current_user_id=current_user.id,
     )
 
+    maintenance_rule = await access_policy_service.can_access_maintenance_rule(
+        maintenance_rule_id=work_order.maintenance_rule_id,
+        current_user_id=current_user.id,
+    )
+
+    assert work_order.created_event is not None
+
     maintenance_rule.add_exception_onduplicate_key_update(
-        recurrence_at=command.recurrence_at,
+        recurrence_at=work_order.created_event.occurred_on,
         info=command.info,
         device_id=command.device_id,
         dispatched_at=command.dispatched_at,

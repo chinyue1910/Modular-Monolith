@@ -313,7 +313,7 @@ async def create_maintenance_rule(
         end_rule_type=create_maintenance_rule.end_rule_type,
         end_rule_value=create_maintenance_rule.end_rule_value,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -325,7 +325,7 @@ async def create_maintenance_rule(
 )
 async def revoke_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = RevokeMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -351,7 +351,7 @@ async def update_maintenance_rule(
         end_rule_type=data.end_rule_type,
         end_rule_value=data.end_rule_value,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -363,7 +363,7 @@ async def update_maintenance_rule(
 )
 async def resubmit_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = ResubmitMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -375,7 +375,7 @@ async def resubmit_maintenance_rule(application: ApplicationDep, maintenance_rul
 )
 async def delete_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = DeleteMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(
@@ -415,4 +415,4 @@ async def update_plant_notification(
         overdue_notify_at=data.overdue_notify_at,
         cancel_notify=data.cancel_notify,
     )
-    await application.execute_command(command)
+    await application.execute(command)

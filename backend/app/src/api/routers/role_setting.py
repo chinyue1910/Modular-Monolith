@@ -146,7 +146,7 @@ async def create_role(data: CreateRole, application: ApplicationDep):
         plant_ids=data.plant_ids,
         scada_ids=data.scada_ids,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -164,7 +164,7 @@ async def update_role(role_id: GenericUUID, data: UpdateRole, application: Appli
         plant_ids=data.plant_ids,
         scada_ids=data.scada_ids,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -175,4 +175,4 @@ async def update_role(role_id: GenericUUID, data: UpdateRole, application: Appli
 )
 async def delete_role(role_id: GenericUUID, application: ApplicationDep):
     command = DeleteRoleCommand(role_id=role_id)
-    await application.execute_command(command)
+    await application.execute(command)

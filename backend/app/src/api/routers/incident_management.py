@@ -111,7 +111,7 @@ async def assign_worker(
     work_order_id: GenericUUID, data: AssignWorker, application: ApplicationDep
 ):
     command = AssignWorkOrderCommand(work_order_id=work_order_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -131,7 +131,7 @@ async def start_work_order(
     command = StartWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -161,7 +161,7 @@ async def upload_work_order_image(
             size=file.size or 0,
         ),
     )
-    await application.execute_command(command)
+    await application.execute(command)
     return image_id
 
 
@@ -182,7 +182,7 @@ async def complete_work_order(
     command = CompleteWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -195,4 +195,4 @@ async def complete_work_order(
 )
 async def delete_work_order(work_order_id: GenericUUID, application: ApplicationDep):
     command = DeleteWorkOrderCommand(work_order_id=work_order_id)
-    await application.execute_command(command)
+    await application.execute(command)

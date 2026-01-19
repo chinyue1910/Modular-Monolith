@@ -60,7 +60,7 @@ async def get_node(application: ApplicationDep, node_id: GenericUUID):
 )
 async def create_node(plant_id: GenericUUID, application: ApplicationDep, data: CreateNode):
     command = CreateNodeCommand(plant_id=plant_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -71,7 +71,7 @@ async def create_node(plant_id: GenericUUID, application: ApplicationDep, data: 
 )
 async def update_node(node_id: GenericUUID, application: ApplicationDep, data: UpdateNode):
     command = UpdateNodeCommand(node_id=node_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -82,4 +82,4 @@ async def update_node(node_id: GenericUUID, application: ApplicationDep, data: U
 )
 async def delete_node(node_id: GenericUUID, application: ApplicationDep):
     command = DeleteNodeCommand(node_id=node_id)
-    await application.execute_command(command)
+    await application.execute(command)

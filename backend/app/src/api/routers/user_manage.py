@@ -105,7 +105,7 @@ async def create_user(data: CreateUser, application: ApplicationDep):
         password=data.password,
         role_ids=data.role_ids,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(
@@ -138,7 +138,7 @@ async def update_user(user_id: GenericUUID, data: UpdateUser, application: Appli
         email=data.email,
         role_ids=data.role_ids,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -149,7 +149,7 @@ async def update_user(user_id: GenericUUID, data: UpdateUser, application: Appli
 )
 async def reset_password(user_id: GenericUUID, data: ResetPassword, application: ApplicationDep):
     command = ResetPasswordCommand(user_id=user_id, new_password=data.password)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -160,4 +160,4 @@ async def reset_password(user_id: GenericUUID, data: ResetPassword, application:
 )
 async def delete_user(user_id: GenericUUID, application: ApplicationDep):
     command = DeleteUserCommand(user_id=user_id)
-    await application.execute_command(command)
+    await application.execute(command)

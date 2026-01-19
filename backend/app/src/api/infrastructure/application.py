@@ -8,7 +8,7 @@ from fastapi import Request
 from celery import Celery
 
 from src.seedwork.domain.repositories import GenericRepository
-from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
+from src.seedwork.domain.value_objects import CurrentUser
 from src.seedwork.infrastructure import Application, TransactionContext
 
 

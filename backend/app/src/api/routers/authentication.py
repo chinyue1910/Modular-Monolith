@@ -50,7 +50,7 @@ async def update_password(form_data: UpdatePassword, application: ApplicationDep
     command = UpdatePasswordCommand(
         old_password=form_data.old_password, new_password=form_data.new_password
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -65,7 +65,7 @@ async def verify_two_factor(
     application: ApplicationDep,
 ):
     command = VerifyTwoFactorCommand(code=code, ip=ip)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(
@@ -86,7 +86,7 @@ async def get_two_factor_qrcode(application: ApplicationDep):
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def forgot_two_factor(application: ApplicationDep):
-    await application.execute_command(ForgotTwoFactorCommand())
+    await application.execute(ForgotTwoFactorCommand())
 
 
 @router.post(
@@ -96,7 +96,7 @@ async def forgot_two_factor(application: ApplicationDep):
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def send_email_verify(application: ApplicationDep):
-    await application.execute_command(SendEmailVerifyCommand())
+    await application.execute(SendEmailVerifyCommand())
 
 
 @router.post(
@@ -109,7 +109,7 @@ async def verify_email(
     code: Annotated[str, Body(embed=True, min_length=6, max_length=6)], application: ApplicationDep
 ):
     command = VerifyEmailCommand(code=code)
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(

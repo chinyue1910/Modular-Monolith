@@ -1,8 +1,12 @@
+import json
+from datetime import datetime
+from src.modules.shared.application.providers import CacheProvider
 from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Device, MaintenanceRule, Plant, WorkOrder
+from .events import WorkOrderCreatedEvent
+from .entities import Device, MaintenanceRule, Plant, WorkOrder, AuditLog
 from .repositories import (
     MaintenanceRuleRepository,
     PlantRepository,
@@ -10,7 +14,7 @@ from .repositories import (
     WorkOrderRepository,
 )
 from .rules import OnlyUnderReviewMaintenanceRuleCanBeApprovedRule
-from .value_objects import WorkOrderType
+from .value_objects import WorkOrderInfo, WorkOrderStatus, WorkOrderType, ProcessLifeCycle
 
 
 class AccessPolicyService(DomainService):
@@ -19,10 +23,12 @@ class AccessPolicyService(DomainService):
         plant_repository: PlantRepository,
         work_order_repository: WorkOrderRepository,
         maintenance_rule_repository: MaintenanceRuleRepository,
+        cache_provider: CacheProvider,
     ):
         self._plant_repository: PlantRepository = plant_repository
         self._work_order_repository: WorkOrderRepository = work_order_repository
         self._maintenance_rule_repository: MaintenanceRuleRepository = maintenance_rule_repository
+        self._cache_provider: CacheProvider = cache_provider
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
@@ -53,6 +59,40 @@ class AccessPolicyService(DomainService):
     async def can_access_work_order(
         self, work_order_id: GenericUUID, current_user_id: GenericUUID
     ) -> WorkOrder:
+        if (cache_value := self._cache_provider.get(f"work_order:{work_order_id}")) is not None:
+            cache_value = json.loads(cache_value)
+            maintenance_rule = await self.can_access_maintenance_rule(
+                maintenance_rule_id=GenericUUID(cache_value["maintenance_rule_id"]),
+                current_user_id=current_user_id,
+            )
+
+            return WorkOrder(
+                id=work_order_id,
+                type=maintenance_rule.work_order_type,
+                device=maintenance_rule.device,
+                status=WorkOrderStatus.scheduled,
+                info=WorkOrderInfo(
+                    info=maintenance_rule.info.info,
+                    remark=maintenance_rule.info.remark,
+                ),
+                process_life_cycle=ProcessLifeCycle(
+                    dispatched_at=datetime.fromtimestamp(float(cache_value["dispatched_at"])),
+                ),
+                maintenance_rule_id=maintenance_rule.id,
+                audit_logs=[
+                    AuditLog(
+                        event_type=WorkOrderCreatedEvent.__name__,
+                        trigger_by_id=maintenance_rule.created_event.trigger_by_id
+                        if maintenance_rule.created_event
+                        else None,
+                        trigger_name=maintenance_rule.created_event.trigger_name
+                        if maintenance_rule.created_event
+                        else None,
+                        occurred_on=datetime.fromtimestamp(float(cache_value["recurrence_at"])),
+                    )
+                ],
+            )
+
         work_orders = await self._work_order_repository.get_by_user_id(current_user_id)
 
         work_order = next(

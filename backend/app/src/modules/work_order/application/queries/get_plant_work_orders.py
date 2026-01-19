@@ -1,21 +1,23 @@
+import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal
+from uuid import UUID, uuid5
 
+from src.modules.shared.application.providers import CacheProvider, TextAnalyzer
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
-from src.modules.shared.application.providers import TextAnalyzer
 
 from ...domain.entities import MaintenanceRule, MaintenanceRuleException
 from ...domain.repositories import MaintenanceRuleRepository, PlantRepository, WorkOrderRepository
 from ...domain.services import AccessPolicyService
 from ...domain.value_objects import (
+    IntervalDaysRule,
+    TimesEndRule,
+    UntilEndRule,
     WorkOrderStatus,
     WorkOrderType,
-    IntervalDaysRule,
-    UntilEndRule,
-    TimesEndRule,
 )
 from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
@@ -70,12 +72,31 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
 
 
 async def _convert_virtual_work_order_to_dto(
-    plant_repository: PlantRepository, maintenance_rule: MaintenanceRule, dispatched_at: datetime
+    cache_provider: CacheProvider,
+    plant_repository: PlantRepository,
+    maintenance_rule: MaintenanceRule,
+    recurrence_at: datetime,
+    dispatched_at: datetime,
 ) -> WorkOrderDto:
     plant = await plant_repository.get_by_device_id(maintenance_rule.device.id)
 
+    work_order_id = GenericUUID(
+        uuid5(UUID(maintenance_rule.id.hex), str(recurrence_at.timestamp())).hex
+    )
+
+    cache_provider.set_value(
+        f"work_order:{work_order_id}",
+        json.dumps(
+            {
+                "maintenance_rule_id": maintenance_rule.id.hex,
+                "recurrence_at": recurrence_at.timestamp(),
+                "dispatched_at": dispatched_at.timestamp(),
+            }
+        ),
+    )
+
     return WorkOrderDto(
-        id=GenericUUID.next_id(),
+        id=work_order_id,
         type=maintenance_rule.work_order_type,
         status=WorkOrderStatus.scheduled,
         info=maintenance_rule.info.info,
@@ -94,6 +115,7 @@ async def _convert_virtual_work_order_to_dto(
 
 
 async def _get_virtual_work_orders(
+    cache_provider: CacheProvider,
     plant_repository: PlantRepository,
     text_analyzer: TextAnalyzer,
     maintenance_rules: list[MaintenanceRule],
@@ -116,6 +138,7 @@ async def _get_virtual_work_orders(
         }
 
         if maintenance_rule.recurrence_rule is None:
+            recurrence_at = maintenance_rule.begin_at
             dispatched_at = maintenance_rule.begin_at
 
             if (exception := exception_mapping.get(maintenance_rule.begin_at)) is not None:
@@ -124,25 +147,37 @@ async def _get_virtual_work_orders(
 
                 dispatched_at = exception.dispatched_at
 
-            if start_datetime and dispatched_at < start_datetime:
+            if start_datetime and recurrence_at < start_datetime:
                 continue
 
-            if end_datetime and dispatched_at > end_datetime:
+            if end_datetime and recurrence_at > end_datetime:
                 continue
 
             virtual_work_orders.append(
                 await _convert_virtual_work_order_to_dto(
-                    plant_repository, maintenance_rule, dispatched_at
+                    cache_provider,
+                    plant_repository,
+                    maintenance_rule,
+                    recurrence_at,
+                    dispatched_at,
                 )
             )
 
         if isinstance(maintenance_rule.recurrence_rule, IntervalDaysRule):
+            recurrence_at = maintenance_rule.begin_at
             dispatched_at = maintenance_rule.begin_at
             if maintenance_rule.end_rule is None:
                 running_times = 0
                 while running_times < 10:
+                    if (exception := exception_mapping.get(recurrence_at)) is not None:
+                        if exception.is_cancelled:
+                            recurrence_at += maintenance_rule.recurrence_rule.delta
+                            continue
+
+                        dispatched_at = exception.dispatched_at
+
                     if start_datetime and dispatched_at < start_datetime:
-                        dispatched_at += maintenance_rule.recurrence_rule.delta
+                        recurrence_at += maintenance_rule.recurrence_rule.delta
                         continue
 
                     if end_datetime and dispatched_at > end_datetime:
@@ -150,16 +185,27 @@ async def _get_virtual_work_orders(
 
                     virtual_work_orders.append(
                         await _convert_virtual_work_order_to_dto(
-                            plant_repository, maintenance_rule, dispatched_at
+                            cache_provider,
+                            plant_repository,
+                            maintenance_rule,
+                            recurrence_at,
+                            dispatched_at,
                         )
                     )
                     running_times += 1
-                    dispatched_at += maintenance_rule.recurrence_rule.delta
+                    recurrence_at += maintenance_rule.recurrence_rule.delta
 
             if isinstance(maintenance_rule.end_rule, UntilEndRule):
                 while dispatched_at <= maintenance_rule.end_rule.end_at:
+                    if (exception := exception_mapping.get(recurrence_at)) is not None:
+                        if exception.is_cancelled:
+                            recurrence_at += maintenance_rule.recurrence_rule.delta
+                            continue
+
+                        dispatched_at = exception.dispatched_at
+
                     if start_datetime and dispatched_at < start_datetime:
-                        dispatched_at += maintenance_rule.recurrence_rule.delta
+                        recurrence_at += maintenance_rule.recurrence_rule.delta
                         continue
 
                     if end_datetime and dispatched_at > end_datetime:
@@ -167,15 +213,26 @@ async def _get_virtual_work_orders(
 
                     virtual_work_orders.append(
                         await _convert_virtual_work_order_to_dto(
-                            plant_repository, maintenance_rule, dispatched_at
+                            cache_provider,
+                            plant_repository,
+                            maintenance_rule,
+                            recurrence_at,
+                            dispatched_at,
                         )
                     )
-                    dispatched_at += maintenance_rule.recurrence_rule.delta
+                    recurrence_at += maintenance_rule.recurrence_rule.delta
 
             if isinstance(maintenance_rule.end_rule, TimesEndRule):
                 for _ in range(maintenance_rule.end_rule.times):
+                    if (exception := exception_mapping.get(recurrence_at)) is not None:
+                        if exception.is_cancelled:
+                            recurrence_at += maintenance_rule.recurrence_rule.delta
+                            continue
+
+                        dispatched_at = exception.dispatched_at
+
                     if start_datetime and dispatched_at < start_datetime:
-                        dispatched_at += maintenance_rule.recurrence_rule.delta
+                        recurrence_at += maintenance_rule.recurrence_rule.delta
                         continue
 
                     if end_datetime and dispatched_at > end_datetime:
@@ -183,10 +240,14 @@ async def _get_virtual_work_orders(
 
                     virtual_work_orders.append(
                         await _convert_virtual_work_order_to_dto(
-                            plant_repository, maintenance_rule, dispatched_at
+                            cache_provider,
+                            plant_repository,
+                            maintenance_rule,
+                            recurrence_at,
+                            dispatched_at,
                         )
                     )
-                    dispatched_at += maintenance_rule.recurrence_rule.delta
+                    recurrence_at += maintenance_rule.recurrence_rule.delta
 
     return virtual_work_orders
 
@@ -202,6 +263,7 @@ async def get_plant_work_orders(
     plant_repository: PlantRepository,
     text_analyzer: TextAnalyzer,
     current_user: CurrentUser,
+    cache_provider: CacheProvider,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
@@ -256,6 +318,7 @@ async def get_plant_work_orders(
 
         virtual_work_orders = await _get_virtual_work_orders(
             plant_repository=plant_repository,
+            cache_provider=cache_provider,
             text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
             start_datetime=query.start_datetime,
@@ -319,6 +382,7 @@ async def get_plant_work_orders(
         )
 
         virtual_work_orders = await _get_virtual_work_orders(
+            cache_provider=cache_provider,
             plant_repository=plant_repository,
             text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
@@ -344,6 +408,7 @@ async def get_plant_work_orders(
     )
 
     virtual_work_orders = await _get_virtual_work_orders(
+        cache_provider=cache_provider,
         plant_repository=plant_repository,
         text_analyzer=text_analyzer,
         maintenance_rules=maintenance_rules,

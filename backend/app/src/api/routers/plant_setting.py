@@ -56,7 +56,7 @@ async def get_single_plant(plant_id: GenericUUID, application: ApplicationDep):
 )
 async def create_plant(data: CreatePlant, application: ApplicationDep):
     command = CreatePlantCommand(**data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.patch(
@@ -66,7 +66,7 @@ async def create_plant(data: CreatePlant, application: ApplicationDep):
 )
 async def update_plant(plant_id: GenericUUID, data: UpdatePlant, application: ApplicationDep):
     command = UpdatePlantCommand(plant_id=plant_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.delete(
@@ -77,4 +77,4 @@ async def update_plant(plant_id: GenericUUID, data: UpdatePlant, application: Ap
 )
 async def delete_plant(plant_id: GenericUUID, application: ApplicationDep):
     command = DeletePlantCommand(plant_id=plant_id)
-    await application.execute_command(command)
+    await application.execute(command)

@@ -84,7 +84,7 @@ async def get_work_order(application: ApplicationDep, work_order_id: GenericUUID
 
 
 @router.patch(
-    "/maintenance_rules/{maintenance_rule_id}/work_orders",
+    "/work_orders/{work_order_id}",
     summary="編輯維護工單",
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
@@ -92,18 +92,17 @@ async def get_work_order(application: ApplicationDep, work_order_id: GenericUUID
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_work_order(
-    maintenance_rule_id: GenericUUID, data: UpdateCacheWorkOrder, application: ApplicationDep
+    work_order_id: GenericUUID, data: UpdateCacheWorkOrder, application: ApplicationDep
 ):
     command = AddMaintenanceRuleExceptionCommand(
-        maintenance_rule_id=maintenance_rule_id,
-        recurrence_at=data.recurrence_at,
+        work_order_id=work_order_id,
         info=data.info,
         device_id=data.device_id,
         dispatched_at=data.dispatched_at,
         is_cancelled=data.is_cancelled,
         remark=data.remark,
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.get(
@@ -136,7 +135,7 @@ async def assign_worker(
     work_order_id: GenericUUID, data: AssignWorker, application: ApplicationDep
 ):
     command = AssignWorkOrderCommand(work_order_id=work_order_id, **data.model_dump())
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -156,7 +155,7 @@ async def start_work_order(
     command = StartWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -186,7 +185,7 @@ async def upload_work_order_image(
             size=file.size or 0,
         ),
     )
-    await application.execute_command(command)
+    await application.execute(command)
     return image_id
 
 
@@ -207,7 +206,7 @@ async def complete_work_order(
     command = CompleteWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
     )
-    await application.execute_command(command)
+    await application.execute(command)
 
 
 @router.post(
@@ -222,4 +221,4 @@ async def cancel_work_order(
     work_order_id: GenericUUID, message: Annotated[str, Body()], application: ApplicationDep
 ):
     command = CancelWorkOrderCommand(work_order_id=work_order_id, message=message)
-    await application.execute_command(command)
+    await application.execute(command)
