@@ -18,9 +18,7 @@ redis_cache_provider = RedisCacheProvider(
 
 
 @pytest.fixture(scope="module")
-async def setup_authentication(
-    app: Application,
-) -> AsyncGenerator[dict[str, Any], None]:
+async def setup_authentication(app: Application) -> AsyncGenerator[dict[str, Any], None]:
     command = CreateUserCommand(
         account="test", name="test", email="test@test.com", password="a1234567"
     )
@@ -103,7 +101,17 @@ async def test_verify_email_with_wrong_code(
     authentication_api_client: AsyncClient, setup_authentication: dict[str, Any]
 ):
     response = await authentication_api_client.post(
-        "/authentication/verify-email",
-        data={"code": "wrong_code"},
+        "/authentication/verify_email", json={"code": "666666"}
     )
-    assert response.status_code == 401
+    assert response.status_code == 400
+
+
+@pytest.mark.integration
+async def test_verify_email_with_correct_code(
+    authentication_api_client: AsyncClient, setup_authentication: dict[str, Any]
+):
+    print(setup_authentication)
+    response = await authentication_api_client.post(
+        "/authentication/verify_email", json={"code": setup_authentication["code"]}
+    )
+    assert response.status_code == 204

@@ -78,5 +78,9 @@ class InMemoryRepository(GenericRepository[Entity]):
         self.objects[entity.id] = entity
 
     @override
-    async def save(self, correlation_id: GenericUUID):
-        pass
+    async def save_domain_events(self, correlation_id: GenericUUID) -> list[DomainEvent]:
+        events: list[DomainEvent] = []
+        for entity in self.objects.values():
+            if isinstance(entity, AggregateRoot):
+                events.extend(entity.collect_events())
+        return events

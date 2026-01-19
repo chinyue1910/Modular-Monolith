@@ -421,10 +421,12 @@ class Application(ApplicationModule):
 
     def transaction_context(self) -> TransactionContext:
         session = next(get_session())
-        try:
-            session.info["user_id"] = self._active_request.get().state.current_user_id
-        except AttributeError:
-            session.info["user_id"] = None
+        active_request = self._active_request.get()
+        session.info["user_id"] = (
+            active_request.state.current_user_id
+            if hasattr(active_request.state, "current_user_id")
+            else None
+        )
 
         dependency_provider = DependencyProvider(
             active_request=self._active_request,

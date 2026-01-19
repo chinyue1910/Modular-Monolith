@@ -26,7 +26,7 @@ redis_cache_provider = RedisCacheProvider(
 
 @pytest.fixture(scope="session")
 def engine() -> Generator[Engine, None, None]:
-    engine = create_engine(str(database_settings.SQLALCHEMY_DATABASE_URI), echo=True)
+    engine = create_engine(str(database_settings.SQLALCHEMY_DATABASE_URI))
     yield engine
     engine.dispose()
 
@@ -76,7 +76,8 @@ async def app(api: FastAPI) -> AsyncGenerator[Application, None]:
 
     access_token = JwtTokenProvider().create_access_token(subject="root")
     query = GetCurrentUserQuery(token=access_token)
+    current_user = await container.application.execute(query)
+    container.active_request.get().state.current_user_id = current_user.id
 
-    _ = await container.application.execute(query)
     yield container.application
     container.active_request.reset(token)

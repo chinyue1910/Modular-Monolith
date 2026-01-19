@@ -192,8 +192,8 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
         instance = self._session.merge(instance)
 
     @override
-    async def save(self, correlation_id: GenericUUID):
-        domain_events = await self.collect_events()
+    async def save_domain_events(self, correlation_id: GenericUUID) -> list[DomainEvent]:
+        events = await self.collect_events()
         self._session.add_all(
             [
                 DomainEventModel(
@@ -206,9 +206,10 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
                     version=domain_event.version,
                     payload=domain_event.payload,
                 )
-                for domain_event in domain_events
+                for domain_event in events
             ]
         )
+        return events
 
     async def _get_entity(self, instance: TModel) -> TEntity:
         entity = await self._model_to_entity(instance)

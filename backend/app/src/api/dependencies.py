@@ -59,10 +59,11 @@ LineBotWebhookProcessorDep = Annotated[LineBotWebhookProcessor, Depends(get_line
 
 
 async def get_current_user(
-    application: ApplicationDep, token: Annotated[str, Depends(oauth2_scheme)]
+    request: Request, application: ApplicationDep, token: Annotated[str, Depends(oauth2_scheme)]
 ) -> CurrentUserDto:
     query = GetCurrentUserQuery(token=token)
     current_user = await application.execute(query)
+    request.state.current_user_id = current_user.id
     return current_user
 
 
@@ -77,17 +78,15 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
         cache_provider: CacheProviderDep,
     ):
         if (
-            request.base_url.path
+            request.url.path
             not in (
                 "/authentication/login",
-                "/authentication/send-email-verify",
-                "/authentication/verify-email",
+                "/authentication/send_email_verify",
+                "/authentication/verify_email",
             )
             and not current_user.is_verified
         ):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email not verified")
-
-        request.state.current_user_id = current_user.id
 
         module_item_permissions: set[str] = set()
 

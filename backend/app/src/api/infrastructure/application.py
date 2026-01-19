@@ -75,13 +75,12 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
                 if isinstance(dependency, GenericRepository)
             ]
 
-            for repository_dependency in repository_dependencies:
-                await repository_dependency.save(context.correlation_id)
-
             domain_events = [
                 domain_event
                 for repository_dependency in repository_dependencies
-                for domain_event in await repository_dependency.collect_events()
+                for domain_event in await repository_dependency.save_domain_events(
+                    context.correlation_id
+                )
             ]
 
             for domain_event in domain_events:

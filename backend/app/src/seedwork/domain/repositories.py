@@ -70,5 +70,5 @@ class GenericRepository(Generic[TEntity], ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def save(self, correlation_id: GenericUUID) -> None:
+    async def save_domain_events(self, correlation_id: GenericUUID) -> list["DomainEvent"]:
         raise NotImplementedError()

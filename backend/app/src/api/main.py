@@ -15,6 +15,7 @@ from src.modules.notification.infrastructure import ConnectionProviderDep, Notif
 from src.modules.notification.infrastructure.models import *  # noqa: F403
 from src.modules.time_of_use.infrastructure.models import *  # noqa: F403
 from src.modules.work_order.infrastructure.models import *  # noqa: F403
+from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.exceptions import (
     BusinessRuleValidationException,
     DomainException,
@@ -81,6 +82,20 @@ def get_application() -> FastAPI:
     app.include_router(incident_management_router)
     app.include_router(maintenance_history_router)
 
+    @app.exception_handler(DomainException)
+    @app.exception_handler(EntityNotFoundException)
+    @app.exception_handler(BusinessRuleValidationException)
+    @app.exception_handler(ApplicationException)
+    async def service_exception_handler(
+        request: Request,  # pyright: ignore[reportUnusedParameter]
+        exc: DomainException
+        | EntityNotFoundException
+        | BusinessRuleValidationException
+        | ApplicationException,
+    ):
+        logger.error(f"Domain error occurred: {exc.detail}")
+        raise HTTPException(detail=exc.detail, status_code=exc.status_code)
+
     container = Container()
     app.container = container  # pyright: ignore[reportAttributeAccessIssue]
 
@@ -88,17 +103,6 @@ def get_application() -> FastAPI:
 
 
 app = get_application()
-
-
-@app.exception_handler(DomainException)
-@app.exception_handler(EntityNotFoundException)
-@app.exception_handler(BusinessRuleValidationException)
-async def service_exception_handler(
-    request: Request,  # pyright: ignore[reportUnusedParameter]
-    exc: DomainException | EntityNotFoundException | BusinessRuleValidationException,
-):
-    logger.error(f"Domain error occurred: {exc.detail}")
-    raise HTTPException(detail=exc.detail, status_code=exc.status_code)
 
 
 @app.middleware("http")
