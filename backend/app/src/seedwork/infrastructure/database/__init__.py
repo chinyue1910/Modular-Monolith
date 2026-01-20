@@ -1,12 +1,14 @@
 from .base import Base
-from .session import get_session, engine
+from .session import engine, DataBaseSession, SqlAlchemySession, get_generic_session
 from .mixin import SoftDeleteMixin, TimestampMixin, OperationMixin
 
 __all__ = [
     "Base",
-    "get_session",
     "engine",
     "SoftDeleteMixin",
     "TimestampMixin",
     "OperationMixin",
+    "DataBaseSession",
+    "SqlAlchemySession",
+    "get_generic_session",
 ]

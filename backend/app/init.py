@@ -7,7 +7,6 @@ from faker import Faker
 from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 from src.config import redis_settings
-from src.modules.shared.infrastructure.providers import PwdlibPasswordProvider, TotpProvider
 from src.modules.identity.infrastructure.models import (
     Role,
     RolePermission,
@@ -26,7 +25,6 @@ from src.modules.iot_infra.infrastructure.models import (
     SensorTag,
     TimeSeries,
 )
-from src.modules.shared.infrastructure.providers import RedisCacheProvider
 from src.modules.notification.infrastructure.models import (
     LineAccount,
     LineBot,
@@ -34,17 +32,21 @@ from src.modules.notification.infrastructure.models import (
     PlantLineBot,
     RichMenu,
 )
-from src.seedwork.infrastructure.models import DomainEvent
+from src.modules.shared.infrastructure.providers import (
+    PwdlibPasswordProvider,
+    RedisCacheProvider,
+    TotpProvider,
+)
+from src.modules.time_of_use.infrastructure.models import TimeOfUse
 from src.modules.work_order.infrastructure.models import (
     MaintenanceRule,
     MaintenanceRuleException,
     WorkOrder,
     WorkOrderPicture,
 )
-from src.modules.time_of_use.infrastructure.models import TimeOfUse
 from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
 from src.seedwork.domain.value_objects import GenericUUID
-from src.seedwork.infrastructure.database import Base, engine, get_session
+from src.seedwork.infrastructure.database import Base, engine
 
 fake = Faker()
 password_provider = PwdlibPasswordProvider()
@@ -592,7 +594,7 @@ async def main():
 
     redis_provider.flushall()
 
-    with next(get_session()) as session:
+    with Session(engine, expire_on_commit=False) as session:
         root_user_id = await init_platform(session=session)
         for _ in range(3):
             session.info["user_id"] = root_user_id

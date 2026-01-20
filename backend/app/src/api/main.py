@@ -21,7 +21,7 @@ from src.seedwork.domain.exceptions import (
     DomainException,
     EntityNotFoundException,
 )
-from src.seedwork.infrastructure.logging import LoggerFactory, logger
+from src.seedwork.infrastructure.logging import LoggerFactory
 from src.seedwork.infrastructure.models import *  # noqa: F403
 
 from .routers import (
@@ -93,8 +93,17 @@ def get_application() -> FastAPI:
         | BusinessRuleValidationException
         | ApplicationException,
     ):
-        logger.error(f"Domain error occurred: {exc.detail}")
         raise HTTPException(detail=exc.detail, status_code=exc.status_code)
+
+    @app.middleware("http")
+    async def request_context_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ):
+        token = request.app.container.active_request.set(request)
+        try:
+            return await call_next(request)
+        finally:
+            request.app.container.active_request.reset(token)
 
     container = Container()
     app.container = container  # pyright: ignore[reportAttributeAccessIssue]
@@ -112,17 +121,6 @@ async def add_process_time(request: Request, call_next: Callable[[Request], Awai
     process_time = time() - start_time
     response.headers["X-Process-Time"] = str(process_time)
     return response
-
-
-@app.middleware("http")
-async def request_context_middleware(
-    request: Request, call_next: Callable[[Request], Awaitable[Response]]
-):
-    token = request.app.container.active_request.set(request)
-    try:
-        return await call_next(request)
-    finally:
-        request.app.container.active_request.reset(token)
 
 
 @app.get("/")

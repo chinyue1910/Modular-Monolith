@@ -2,7 +2,7 @@ import os
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from smtplib import SMTP
-from typing import Literal, override
+from typing import override
 
 from jinja2 import Environment, FileSystemLoader
 

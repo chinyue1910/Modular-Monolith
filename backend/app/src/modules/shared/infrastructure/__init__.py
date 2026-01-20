@@ -21,7 +21,7 @@ from .providers import (
 )
 
 
-@shared_module.injectable(CacheProvider)
+@shared_module.register_dependency(CacheProvider)
 async def get_cache_provider() -> RedisCacheProvider:
     return RedisCacheProvider(
         host=redis_settings.REDIS_ADDRESS,
@@ -33,7 +33,7 @@ async def get_cache_provider() -> RedisCacheProvider:
 CacheProviderDep = Annotated[CacheProvider, Depends(get_cache_provider)]
 
 
-@shared_module.injectable(StorageProvider)
+@shared_module.register_dependency(StorageProvider)
 async def get_storage_provider() -> MinioStorageProvider:
     return MinioStorageProvider(
         endpoint=f"{minio_settings.MINIO_ADDRESS}:{minio_settings.MINIO_PORT}",
@@ -42,16 +42,16 @@ async def get_storage_provider() -> MinioStorageProvider:
     )
 
 
-@shared_module.injectable(PasswordProvider)
+@shared_module.register_dependency(PasswordProvider)
 async def get_password_provider() -> PwdlibPasswordProvider:
     return PwdlibPasswordProvider()
 
 
-@shared_module.injectable(OtpProvider)
+@shared_module.register_dependency(OtpProvider)
 async def get_otp_provider() -> TotpProvider:
     return TotpProvider()
 
 
-@shared_module.injectable(TextAnalyzer)
+@shared_module.register_dependency(TextAnalyzer)
 async def get_text_analyzer() -> JiebaTextAnalyzer:
     return JiebaTextAnalyzer()

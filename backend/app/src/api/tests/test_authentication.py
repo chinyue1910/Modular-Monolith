@@ -1,93 +1,133 @@
-from collections.abc import AsyncGenerator
-from typing import Any
+import re
+from collections.abc import AsyncGenerator, Callable
+from typing import Any, cast
 
+import pyotp
 import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-from src.config import redis_settings
-from src.modules.authentication.infrastructure.providers import JwtTokenProvider
+import random
+from httpx import AsyncClient
+from src.conftest import FakeEmailProvider
 from src.modules.identity.application.commands import CreateUserCommand
-from src.modules.shared.infrastructure.providers import RedisCacheProvider
+from src.modules.identity.application.queries import GetCreatedRolesQuery
+from src.modules.notification.application.providers import EmailProvider
 from src.seedwork.infrastructure import Application
-
-redis_cache_provider = RedisCacheProvider(
-    host=redis_settings.REDIS_ADDRESS,
-    port=redis_settings.REDIS_PORT,
-    db=redis_settings.REDIS_DB,
-)
+from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 
 
 @pytest.fixture(scope="module")
-async def setup_authentication(app: Application) -> AsyncGenerator[dict[str, Any], None]:
+async def setup_authentication(root_app: Application) -> AsyncGenerator[dict[str, Any], None]:
+    role = random.choice(await root_app.execute(GetCreatedRolesQuery()))
     command = CreateUserCommand(
-        account="test", name="test", email="test@test.com", password="a1234567"
+        account="test",
+        name="test",
+        email="test@test.com",
+        password="a1234567",
+        two_factor=pyotp.random_base32(),
+        role_ids=[role.id],
     )
-    await app.execute(command)
-
-    code = redis_cache_provider.get("email_verification:test@test.com")
+    await root_app.execute(command)
 
     yield {
         "account": "test",
         "name": "test",
         "email": "test@test.com",
         "password": "a1234567",
-        "code": code,
+        "two_factor_secret": command.two_factor,
+        "plants": [{"id": str(plant.id), "name": plant.name} for plant in role.plants],
+        "permissions": [
+            {
+                "operation_en": permission.operation_en_name,
+                "operation_zh": permission.operation_zh_name,
+                "item_en_name": permission.module_item_en_name,
+                "item_zh_name": permission.module_item_zh_name,
+                "module_en_name": permission.module_en_name,
+                "module_zh_name": permission.module_zh_name,
+            }
+            for permission in role.permissions
+        ],
     }
 
 
 @pytest.fixture(scope="module")
 async def authentication_api_client(
-    api: FastAPI, setup_authentication: dict[str, Any]
+    create_api_client: Callable[[str], AsyncClient], setup_authentication: dict[str, Any]
 ) -> AsyncGenerator[AsyncClient, None]:
-    token_provider = JwtTokenProvider()
-    access_token = token_provider.create_access_token(subject=setup_authentication["account"])
-    async with AsyncClient(
-        transport=ASGITransport(app=api),
-        base_url="http://test",
-        headers={"Authorization": f"bearer {access_token}"},
-    ) as async_client:
-        yield async_client
+    async with create_api_client(setup_authentication["account"]) as api_client:
+        yield api_client
+
+
+@pytest.mark.integration
+async def test_verify_email_with_wrong_code(
+    authentication_api_client: AsyncClient, setup_authentication: dict[str, Any]
+):
+    response = await authentication_api_client.post(
+        "/authentication/verify_email", json={"code": "error!"}
+    )
+    assert response.status_code == 400
+
+
+@pytest.mark.integration
+async def test_verify_email_with_correct_code(
+    authentication_api_client: AsyncClient,
+    fake_email_provider: EmailProvider,
+    setup_authentication: dict[str, Any],
+):
+    fake_email_provider = cast(FakeEmailProvider, fake_email_provider)
+    email_verification_code: str = fake_email_provider.sent_emails[setup_authentication["email"]][
+        "message"
+    ]
+    match = re.search(r"\d+", email_verification_code)
+    assert match is not None
+
+    response = await authentication_api_client.post(
+        "/authentication/verify_email",
+        json={"code": match.group(), "ip": "127.0.0.1"},
+    )
+    assert response.status_code == 204
 
 
 @pytest.mark.integration
 async def test_login_with_wrong_account(
-    api_client: AsyncClient, setup_authentication: dict[str, Any]
+    create_api_client: Callable[[str], AsyncClient], setup_authentication: dict[str, Any]
 ):
-    response = await api_client.post(
-        "/authentication/login",
-        data={
-            "username": "wrong_account",
-            "password": setup_authentication["password"],
-        },
-    )
+    async with create_api_client("") as api_client:
+        response = await api_client.post(
+            "/authentication/login",
+            data={
+                "username": "wrong_account",
+                "password": setup_authentication["password"],
+            },
+        )
     assert response.status_code == 401
 
 
 @pytest.mark.integration
 async def test_login_with_wrong_password(
-    api_client: AsyncClient, setup_authentication: dict[str, Any]
+    create_api_client: Callable[[str], AsyncClient], setup_authentication: dict[str, Any]
 ):
-    response = await api_client.post(
-        "/authentication/login",
-        data={
-            "username": setup_authentication["account"],
-            "password": "wrong_password",
-        },
-    )
+    async with create_api_client("") as api_client:
+        response = await api_client.post(
+            "/authentication/login",
+            data={
+                "username": setup_authentication["account"],
+                "password": "wrong_password",
+            },
+        )
     assert response.status_code == 401
 
 
 @pytest.mark.integration
 async def test_login_with_access_token(
-    api_client: AsyncClient, setup_authentication: dict[str, Any]
+    create_api_client: Callable[[str], AsyncClient], setup_authentication: dict[str, Any]
 ):
-    response = await api_client.post(
-        "/authentication/login",
-        data={
-            "username": setup_authentication["account"],
-            "password": setup_authentication["password"],
-        },
-    )
+    async with create_api_client("") as api_client:
+        response = await api_client.post(
+            "/authentication/login",
+            data={
+                "username": setup_authentication["account"],
+                "password": setup_authentication["password"],
+            },
+        )
     assert response.status_code == 200
     assert response.json()["account"] == setup_authentication["account"]
     assert response.json()["name"] == setup_authentication["name"]
@@ -97,21 +137,110 @@ async def test_login_with_access_token(
 
 
 @pytest.mark.integration
-async def test_verify_email_with_wrong_code(
+async def test_get_two_factor_qrcode(
+    authentication_api_client: AsyncClient, setup_authentication: dict[str, Any]
+):
+    response = await authentication_api_client.get("/authentication/two_factor_qrcode")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert len(response.content) > 0
+
+
+@pytest.mark.integration
+async def test_verify_two_factor_with_wrong_code(
     authentication_api_client: AsyncClient, setup_authentication: dict[str, Any]
 ):
     response = await authentication_api_client.post(
-        "/authentication/verify_email", json={"code": "666666"}
+        "/authentication/verify_two_factor", json={"code": "error!", "ip": "127.0.0.1"}
     )
     assert response.status_code == 400
 
 
 @pytest.mark.integration
-async def test_verify_email_with_correct_code(
+async def test_verify_two_factor_with_correct_code(
     authentication_api_client: AsyncClient, setup_authentication: dict[str, Any]
 ):
-    print(setup_authentication)
+    totp = pyotp.TOTP(setup_authentication["two_factor_secret"])
     response = await authentication_api_client.post(
-        "/authentication/verify_email", json={"code": setup_authentication["code"]}
+        "/authentication/verify_two_factor",
+        json={"code": totp.now(), "ip": "127.0.0.1"},
     )
     assert response.status_code == 204
+
+
+@pytest.mark.integration
+async def test_forgot_two_factor(
+    authentication_api_client: AsyncClient,
+    fake_email_provider: EmailProvider,
+    setup_authentication: dict[str, Any],
+):
+    response = await authentication_api_client.post("/authentication/forgot_two_factor")
+    assert response.status_code == 204
+
+    fake_email_provider = cast(FakeEmailProvider, fake_email_provider)
+    two_factor_code: str = fake_email_provider.sent_emails[setup_authentication["email"]]["message"]
+    match = re.search(r"\d+", two_factor_code)
+    assert match is not None
+
+    response = await authentication_api_client.post(
+        "/authentication/verify_two_factor",
+        json={"code": match.group(), "ip": "127.0.0.1"},
+    )
+    assert response.status_code == 204
+
+
+@pytest.mark.integration
+async def test_update_password_with_wrong_old_password(
+    authentication_api_client: AsyncClient,
+    setup_authentication: dict[str, Any],
+):
+    response = await authentication_api_client.patch(
+        "/authentication/update_password",
+        json={
+            "old_password": "error1234567",
+            "new_password": "a12345678",
+            "confirm_password": "a12345678",
+        },
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.integration
+async def test_update_password_with_correct_old_password(
+    authentication_api_client: AsyncClient,
+    setup_authentication: dict[str, Any],
+):
+    response = await authentication_api_client.patch(
+        "/authentication/update_password",
+        json={
+            "old_password": setup_authentication["password"],
+            "new_password": "a12345678",
+            "confirm_password": "a12345678",
+        },
+    )
+    assert response.status_code == 204
+
+
+@pytest.mark.integration
+async def test_get_plants(
+    authentication_api_client: AsyncClient,
+    setup_authentication: dict[str, Any],
+):
+    response = await authentication_api_client.get("/authentication/plants")
+    assert response.status_code == 200
+    actual_sorted = sorted(response.json(), key=lambda x: x["id"])
+    expected_sorted = sorted(setup_authentication["plants"], key=lambda x: x["id"])
+    assert actual_sorted == expected_sorted
+
+
+@pytest.mark.integration
+async def test_get_permissions(
+    authentication_api_client: AsyncClient,
+    setup_authentication: dict[str, Any],
+):
+    response = await authentication_api_client.get("/authentication/permissions")
+    assert response.status_code == 200
+
+    actual_sorted = sorted(response.json(), key=lambda x: x["operation_en"])
+    expected_sorted = sorted(setup_authentication["permissions"], key=lambda x: x["operation_en"])
+    assert actual_sorted == expected_sorted

@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from functools import partial
 from logging import Logger
 from types import TracebackType, UnionType
-from typing import Annotated, Any, Protocol, TypeVar, cast, get_args, get_origin, overload
+from typing import Annotated, Any, Protocol, TypeVar, get_args, get_origin, overload
 
 import pytz
 from celery import Celery
@@ -21,121 +21,16 @@ from ..application.exceptions import ApplicationException
 from ..application.queries import PaginationQuery, Query
 from ..domain.events import DomainEvent
 from ..domain.value_objects import GenericUUID
-from ..infrastructure.database import get_session
+from ..infrastructure.database import get_generic_session, DataBaseSession
 from ..infrastructure.logging import logger
 
 TResult = TypeVar("TResult")
+TDependency = TypeVar("TDependency")
 
 
 class DependencyOverridesProvider:
     def __init__(self, overrides: dict[Callable[..., Any], Callable[..., Any]]) -> None:
         self.dependency_overrides: dict[Callable[..., Any], Callable[..., Any]] = overrides
-
-
-class DependencyProvider:
-    def __init__(
-        self,
-        active_request: ContextVar[Request],
-        annotations: dict[type, object],
-        dependency_overrides_provider: DependencyOverridesProvider | None = None,
-    ):
-        self._active_request: ContextVar[Request] = active_request
-        self._annotations: dict[type, object] = annotations
-        self._dependency_overrides_provider: DependencyOverridesProvider | None = (
-            dependency_overrides_provider
-        )
-
-        self._dependencies: dict[str | type, object] = {}
-        self._dependency_cache: dict[tuple[Callable[..., Any], tuple[str]], Any] = {}
-
-    def register_dependency(self, key: str | type, value: object) -> None:
-        self._dependencies[key] = value
-
-    def has_dependency(self, key: str | type) -> bool:
-        return key in self._dependencies
-
-    def get_dependency(self, key: str | type) -> object:
-        return self._dependencies[key]
-
-    async def _proxy_handler_dependency(
-        self,
-        handler: Callable[..., Awaitable[TResult | tuple[int, TResult]]]
-        | Callable[..., Awaitable[None]],
-    ):
-        sinature = inspect.signature(handler)
-        new_params: list[inspect.Parameter] = []
-        for param in sinature.parameters.values():
-            if param.annotation in self._annotations:
-                new_param = param.replace(annotation=self._annotations[param.annotation])
-                new_params.append(new_param)
-
-        new_sinature = sinature.replace(parameters=new_params)
-
-        async def proxy(*args: object, **kwargs: object) -> TResult | tuple[int, TResult] | None:
-            return await handler(*args, **kwargs)
-
-        proxy.__signature__ = new_sinature  # pyright: ignore[reportFunctionMemberAccess]
-        return proxy
-
-    async def resolve_parameters(
-        self,
-        handler: Callable[..., Awaitable[TResult]]
-        | Callable[..., Awaitable[tuple[int, TResult]]]
-        | Callable[..., Awaitable[None]],
-        message: Command | Query[TResult] | DomainEvent,
-        pagination: PaginationQuery | None = None,
-    ) -> dict[str, object]:
-        proxy_handler = await self._proxy_handler_dependency(handler)
-        dependant: Dependant = get_dependant(path="message", call=proxy_handler)
-        if dependant.call is None or not callable(dependant.call):
-            raise HTTPException(
-                detail=f"Handler {proxy_handler} is not callable",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
-        async with AsyncExitStack() as stack:
-            solved_result = await solve_dependencies(
-                request=self._active_request.get(),
-                dependant=dependant,
-                dependency_overrides_provider=self._dependency_overrides_provider,
-                dependency_cache=self._dependency_cache,
-                async_exit_stack=stack,
-                embed_body_fields=True,
-            )
-
-            self._dependency_cache = solved_result.dependency_cache
-
-            if len(solved_result.errors) > 0:
-                error_details = "\n".join([str(error) for error in solved_result.errors])
-                logger.info(f"Dependency resolution errors: {error_details}")
-
-            sinature = inspect.signature(handler)
-            parameters: dict[str, object] = {}
-            for name, param in sinature.parameters.items():
-                annotation = param.annotation
-
-                if annotation == inspect.Parameter.empty:
-                    continue
-
-                if get_origin(annotation) is UnionType and any(
-                    issubclass(arg, PaginationQuery) for arg in get_args(annotation)
-                ):
-                    parameters[name] = pagination
-                    continue
-
-                if issubclass(annotation, (Command, Query, DomainEvent)):
-                    parameters[name] = message
-                    continue
-
-                if name in self._dependencies:
-                    parameters[name] = self._dependencies[name]
-                    continue
-
-                if name in solved_result.values:
-                    parameters[name] = solved_result.values[name]
-                    continue
-
-            return parameters
 
 
 class HandlerIteratorProvider(Protocol):
@@ -158,15 +53,21 @@ class HandlerIteratorProvider(Protocol):
 class TransactionContext:
     def __init__(
         self,
-        session: Session,
-        dependency_provider: DependencyProvider,
+        active_request: ContextVar[Request],
         handlers_iterator: HandlerIteratorProvider,
+        dependencies: dict[type, object] | None = None,
+        dependency_overrides_provider: DependencyOverridesProvider | None = None,
     ):
-        self._session: Session = session
-        self._dependency_provider: DependencyProvider = dependency_provider
+        self._active_request: ContextVar[Request] = active_request
         self._handlers_iterator: HandlerIteratorProvider = handlers_iterator
+        self._dependencies: dict[type, object] = dependencies or {}
+        self._dependency_overrides_provider: DependencyOverridesProvider | None = (
+            dependency_overrides_provider
+        )
 
         self.correlation_id: GenericUUID = GenericUUID.next_id()
+        self._solved_dependencies: dict[type | str, Any] = {}
+        self._dependency_cache: dict[tuple[Callable[..., Any], tuple[str]], Any] = {}
         self._on_enter_transaction_context: (
             Callable[["TransactionContext"], Awaitable[None]] | None
         ) = None
@@ -194,17 +95,11 @@ class TransactionContext:
         self._on_exit_transaction_context = on_exit_transaction_context
         self._middlewares = middlewares or []
 
-    def set_dependency(self, key: str | type, value: object) -> None:
-        self._dependency_provider.register_dependency(key, value)
+    def set_dependency(self, key: type[TDependency] | str, value: TDependency) -> None:
+        self._solved_dependencies[key] = value
 
-    def commit(self) -> None:
-        self._session.commit()
-
-    def rollback(self) -> None:
-        self._session.rollback()
-
-    def close(self) -> None:
-        self._session.close()
+    def get_dependency(self, key: type[TDependency] | str) -> TDependency:
+        return self._solved_dependencies[key]
 
     async def __aenter__(self) -> "TransactionContext":
         if self._on_enter_transaction_context:
@@ -219,6 +114,104 @@ class TransactionContext:
     ) -> None:
         if self._on_exit_transaction_context:
             await self._on_exit_transaction_context(self, exc_val)
+
+    async def _proxy_handler_dependency(
+        self,
+        handler: Callable[..., Awaitable[TResult | tuple[int, TResult]]]
+        | Callable[..., Awaitable[None]],
+    ):
+        sinature = inspect.signature(handler)
+        new_params: list[inspect.Parameter] = []
+        for param in sinature.parameters.values():
+            if param.annotation in self._dependencies:
+                new_param = param.replace(annotation=self._dependencies[param.annotation])
+                new_params.append(new_param)
+
+        forced_session_param = inspect.Parameter(
+            name="__forced_session",
+            kind=inspect.Parameter.KEYWORD_ONLY,
+            annotation=Annotated[DataBaseSession, Depends(get_generic_session)],
+        )
+
+        if "__forced_session" not in [p.name for p in new_params]:
+            new_params.append(forced_session_param)
+
+        new_sinature = sinature.replace(parameters=new_params)
+
+        async def proxy(*args: object, **kwargs: object) -> TResult | tuple[int, TResult] | None:
+            return await handler(*args, **kwargs)
+
+        proxy.__signature__ = new_sinature  # pyright: ignore[reportFunctionMemberAccess]
+        return proxy
+
+    async def _resolve_parameters(
+        self,
+        handler: Callable[..., Awaitable[TResult]]
+        | Callable[..., Awaitable[tuple[int, TResult]]]
+        | Callable[..., Awaitable[None]],
+        message: Command | Query[TResult] | DomainEvent,
+        pagination: PaginationQuery | None = None,
+    ) -> dict[str, object]:
+        proxy_handler = await self._proxy_handler_dependency(handler)
+        dependant: Dependant = get_dependant(path="message", call=proxy_handler)
+        if dependant.call is None or not callable(dependant.call):
+            raise HTTPException(
+                detail=f"Handler {proxy_handler} is not callable",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        async with AsyncExitStack() as stack:
+            solved_result = await solve_dependencies(
+                request=self._active_request.get(),
+                dependant=dependant,
+                dependency_overrides_provider=self._dependency_overrides_provider,
+                dependency_cache=self._dependency_cache,
+                async_exit_stack=stack,
+                embed_body_fields=True,
+            )
+
+            if len(solved_result.errors) > 0:
+                error_details = "\n".join([str(error) for error in solved_result.errors])
+                logger.info(f"Dependency resolution errors: {error_details}")
+
+            self._dependency_cache = solved_result.dependency_cache
+
+            if "__forced_session" in solved_result.values:
+                self._solved_dependencies[DataBaseSession] = solved_result.values[
+                    "__forced_session"
+                ]
+
+            sinature = inspect.signature(handler)
+            parameters: dict[str, object] = {}
+            for name, param in sinature.parameters.items():
+                annotation = param.annotation
+
+                if annotation == inspect.Parameter.empty:
+                    continue
+
+                if get_origin(annotation) is UnionType and any(
+                    issubclass(arg, PaginationQuery) for arg in get_args(annotation)
+                ):
+                    parameters[name] = pagination
+                    continue
+
+                if issubclass(annotation, (Command, Query, DomainEvent)):
+                    parameters[name] = message
+                    continue
+
+                if annotation in self._solved_dependencies:
+                    parameters[name] = self._solved_dependencies[annotation]
+                    continue
+
+                if name in self._solved_dependencies:
+                    parameters[name] = self._solved_dependencies[name]
+                    continue
+
+                if name in solved_result.values:
+                    parameters[name] = solved_result.values[name]
+                    continue
+
+            return parameters
 
     @overload
     async def call(
@@ -260,9 +253,7 @@ class TransactionContext:
         message: Command | Query[TResult] | DomainEvent,
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult] | None:
-        parameters = await self._dependency_provider.resolve_parameters(
-            handler, message, pagination
-        )
+        parameters = await self._resolve_parameters(handler, message, pagination)
 
         call_next = partial(handler, **parameters)
 
@@ -276,9 +267,7 @@ class TransactionContext:
             for handler in self._handlers_iterator(command):
                 return await self.call(handler, command)
         except ApplicationException as ex:
-            cast(Logger, self._dependency_provider.get_dependency("logger")).error(
-                f"Executing command {command} failed with error: {ex.detail}"
-            )
+            logger.error(f"Executing command {command} failed with error: {ex.detail}")
             raise
 
         raise ApplicationException(
@@ -302,9 +291,7 @@ class TransactionContext:
             for handler in self._handlers_iterator(query):
                 return await self.call(handler, query, pagination)
         except ApplicationException as ex:
-            cast(Logger, self._dependency_provider.get_dependency("logger")).error(
-                f"Executing query {query} failed with error: {ex.detail}"
-            )
+            logger.error(f"Executing query {query} failed with error: {ex.detail}")
             raise
 
         raise ApplicationException(detail=f"No handler found for query: {query}", status_code=500)
@@ -316,9 +303,7 @@ class TransactionContext:
             for handler in self._handlers_iterator(message):
                 await self.call(handler, message)
         except ApplicationException as ex:
-            cast(Logger, self._dependency_provider.get_dependency("logger")).error(
-                f"Publishing event {message} failed with error: {ex.detail}"
-            )
+            logger.error(f"Publishing event {message} failed with error: {ex.detail}")
             raise
 
 
@@ -338,16 +323,16 @@ class Application(ApplicationModule):
         ] = []
 
     @property
-    def annotations(self) -> dict[type, object]:
+    def dependencies(self) -> dict[type, object]:
         def collect_recursive(module: ApplicationModule) -> dict[type, object]:
-            annotations: dict[type, object] = {
+            dependencies: dict[type, object] = {
                 annotation: Annotated[annotation, Depends(func)]
-                for annotation, func in module._injectables.items()
+                for annotation, func in module._dependencies.items()
             }
             for sub_module in module._sub_modules:
-                annotations.update(collect_recursive(sub_module))
+                dependencies.update(collect_recursive(sub_module))
 
-            return annotations
+            return dependencies
 
         return collect_recursive(self)
 
@@ -420,28 +405,16 @@ class Application(ApplicationModule):
         return func
 
     def transaction_context(self) -> TransactionContext:
-        session = next(get_session())
-        active_request = self._active_request.get()
-        session.info["user_id"] = (
-            active_request.state.current_user_id
-            if hasattr(active_request.state, "current_user_id")
-            else None
-        )
-
-        dependency_provider = DependencyProvider(
+        ctx = TransactionContext(
             active_request=self._active_request,
-            annotations=self.annotations,
+            handlers_iterator=self.iterate_handlers,
+            dependencies=self.dependencies,
             dependency_overrides_provider=DependencyOverridesProvider(
-                {get_session: lambda: session}
+                # 測試環境需要
+                self._active_request.get().app.dependency_overrides
             ),
         )
-        dependency_provider.register_dependency("logger", logger)
-
-        ctx = TransactionContext(
-            session=session,
-            dependency_provider=dependency_provider,
-            handlers_iterator=self.iterate_handlers,
-        )
+        ctx.set_dependency(Logger, logger)
         ctx.configure(
             on_enter_transaction_context=self._on_enter_transaction_context,
             on_exit_transaction_context=self._on_exit_transaction_context,

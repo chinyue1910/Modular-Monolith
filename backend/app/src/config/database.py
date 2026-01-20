@@ -1,4 +1,5 @@
 from functools import cache
+from typing import Literal
 
 from pydantic import PostgresDsn, computed_field
 from pydantic_core import MultiHostUrl
@@ -6,6 +7,8 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
+    DATABASE_TYPE: Literal["postgres", "mongodb"] = "postgres"
+
     POSTGRES_SERVER: str = "postgres"
     POSTGRES_PORT: int = 5432
     POSTGRES_USER: str = "acmepoint"

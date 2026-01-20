@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Awaitable, Generator
+from collections.abc import Awaitable, AsyncGenerator, Generator
 from typing import Any, Callable, TypeVar, overload
 
 from ..domain.events import DomainEvent
@@ -18,14 +18,18 @@ class ApplicationModule:
             set[Callable[..., Awaitable[None]]],
         ] = defaultdict(set)
         self._sub_modules: set["ApplicationModule"] = set()
-        self._injectables: dict[type[Any], Callable[..., Awaitable[Any]]] = {}
+        self._dependencies: dict[
+            type[Any], Callable[..., Awaitable[Any] | AsyncGenerator[Any, None]]
+        ] = {}
 
     def include_module(self, module: "ApplicationModule"):
         self._sub_modules.add(module)
 
-    def injectable(self, interface: type[TInterface]):
-        def decorator(func: Callable[..., Awaitable[TInterface]]):
-            self._injectables[interface] = func
+    def register_dependency(self, interface: type[TInterface]):
+        def decorator(
+            func: Callable[..., Awaitable[TInterface] | AsyncGenerator[TInterface, None]],
+        ):
+            self._dependencies[interface] = func
             return func
 
         return decorator

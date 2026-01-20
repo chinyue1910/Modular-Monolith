@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from src.config import email_settings
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 from src.modules.notification.application import notification_module
-from src.seedwork.infrastructure.database import get_session
+from src.seedwork.infrastructure.database import get_generic_session, DataBaseSession
 
 from ..application.assemblers import LineBotAssembler
 from ..application.providers import (
@@ -26,26 +26,26 @@ from .providers import (
 from .repositories import SqlAlchemyLineBotRepository, SqlAlchemyUserRepository
 
 
-@notification_module.injectable(LineBotRepository)
+@notification_module.register_dependency(LineBotRepository)
 async def get_line_bot_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyLineBotRepository:
-    return SqlAlchemyLineBotRepository(session)
+    return SqlAlchemyLineBotRepository(session.connection)
 
 
-@notification_module.injectable(UserRepository)
+@notification_module.register_dependency(UserRepository)
 async def get_user_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyUserRepository:
-    return SqlAlchemyUserRepository(session)
+    return SqlAlchemyUserRepository(session.connection)
 
 
-@notification_module.injectable(LineBotAPIProvider)
+@notification_module.register_dependency(LineBotAPIProvider)
 async def get_line_bot_api_provider() -> LineBotSDKProvider:
     return LineBotSDKProvider()
 
 
-@notification_module.injectable(EmailProvider)
+@notification_module.register_dependency(EmailProvider)
 async def get_email_provider() -> SMTPEmailProvider:
     return SMTPEmailProvider(
         host=email_settings.SMTP_HOST,
@@ -55,7 +55,7 @@ async def get_email_provider() -> SMTPEmailProvider:
     )
 
 
-@notification_module.injectable(NotifyProvider)
+@notification_module.register_dependency(NotifyProvider)
 async def get_notify_provider() -> WebSocketNotifyProvider:
     return WebSocketNotifyProvider(JwtTokenProvider())
 
@@ -63,7 +63,7 @@ async def get_notify_provider() -> WebSocketNotifyProvider:
 NotifyProviderDep = Annotated[NotifyProvider, Depends(get_notify_provider)]
 
 
-@notification_module.injectable(ConnectionProvider)
+@notification_module.register_dependency(ConnectionProvider)
 async def get_connection_provider(websocket: WebSocket) -> WebSocketConnectionProvider:
     return WebSocketConnectionProvider(websocket)
 
@@ -71,14 +71,14 @@ async def get_connection_provider(websocket: WebSocket) -> WebSocketConnectionPr
 ConnectionProviderDep = Annotated[ConnectionProvider, Depends(get_connection_provider)]
 
 
-@notification_module.injectable(LineBotAssembler)
+@notification_module.register_dependency(LineBotAssembler)
 async def get_lint_bot_assembler(
     user_repository: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> LineBotAssembler:
     return LineBotAssembler(user_repository=user_repository)
 
 
-@notification_module.injectable(AccessPolicyService)
+@notification_module.register_dependency(AccessPolicyService)
 async def get_access_policy_service(
     line_bot_repository: Annotated[LineBotRepository, Depends(get_line_bot_repository)],
 ) -> AccessPolicyService:

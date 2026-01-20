@@ -31,64 +31,6 @@ router = APIRouter(
 )
 
 
-@router.post("/login", summary="登入", response_model=LoginResponse)
-async def login(
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()], application: ApplicationDep
-):
-    query = LoginQuery(account=form_data.username, password=form_data.password)
-    result = await application.execute(query)
-    return result
-
-
-@router.patch(
-    "/update_password",
-    summary="更新帳號密碼",
-    dependencies=[Depends(authenticate(module_item=module_item))],
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def update_password(form_data: UpdatePassword, application: ApplicationDep):
-    command = UpdatePasswordCommand(
-        old_password=form_data.old_password, new_password=form_data.new_password
-    )
-    await application.execute(command)
-
-
-@router.post(
-    "/two_factor",
-    summary="兩階段驗證",
-    dependencies=[Depends(authenticate(module_item=module_item))],
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def verify_two_factor(
-    code: Annotated[str, Body(embed=True, min_length=6, max_length=6)],
-    ip: NginxDep,
-    application: ApplicationDep,
-):
-    command = VerifyTwoFactorCommand(code=code, ip=ip)
-    await application.execute(command)
-
-
-@router.get(
-    "/two_factor",
-    summary="兩階段驗證 QRCODE",
-    dependencies=[Depends(authenticate(module_item=module_item))],
-    response_class=FileResponse,
-)
-async def get_two_factor_qrcode(application: ApplicationDep):
-    file_path = await application.execute(GetTwoFactorQRcodeQuery())
-    return FileResponse(file_path)
-
-
-@router.post(
-    "/forgot_two_factor",
-    summary="忘記兩階段驗證",
-    dependencies=[Depends(authenticate(module_item=module_item))],
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def forgot_two_factor(application: ApplicationDep):
-    await application.execute(ForgotTwoFactorCommand())
-
-
 @router.post(
     "/send_email_verify",
     summary="發送信箱驗證信",
@@ -109,6 +51,65 @@ async def verify_email(
     code: Annotated[str, Body(embed=True, min_length=6, max_length=6)], application: ApplicationDep
 ):
     command = VerifyEmailCommand(code=code)
+    await application.execute(command)
+
+
+@router.post("/login", summary="登入", response_model=LoginResponse)
+async def login(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()], application: ApplicationDep
+):
+    query = LoginQuery(account=form_data.username, password=form_data.password)
+    result = await application.execute(query)
+    return result
+
+
+@router.get(
+    "/two_factor_qrcode",
+    summary="兩階段驗證 QRCODE",
+    dependencies=[Depends(authenticate(module_item=module_item))],
+    response_class=FileResponse,
+)
+async def get_two_factor_qrcode(application: ApplicationDep):
+    file_path = await application.execute(GetTwoFactorQRcodeQuery())
+    return FileResponse(file_path)
+
+
+@router.post(
+    "/verify_two_factor",
+    summary="兩階段驗證",
+    dependencies=[Depends(authenticate(module_item=module_item))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def verify_two_factor(
+    code: Annotated[str, Body(embed=True, min_length=6, max_length=6)],
+    ip: NginxDep,
+    application: ApplicationDep,
+):
+    command = VerifyTwoFactorCommand(code=code, ip=ip)
+    await application.execute(command)
+
+
+@router.post(
+    "/forgot_two_factor",
+    summary="忘記兩階段驗證",
+    dependencies=[Depends(authenticate(module_item=module_item))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def forgot_two_factor(application: ApplicationDep):
+    await application.execute(ForgotTwoFactorCommand())
+
+
+@router.patch(
+    "/update_password",
+    summary="更新帳號密碼",
+    dependencies=[Depends(authenticate(module_item=module_item))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def update_password(form_data: UpdatePassword, application: ApplicationDep):
+    print(form_data)
+    command = UpdatePasswordCommand(
+        old_password=form_data.old_password, new_password=form_data.new_password
+    )
     await application.execute(command)
 
 

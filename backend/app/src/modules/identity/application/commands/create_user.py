@@ -17,6 +17,9 @@ class CreateUserCommand(Command):
     name: str = field(metadata={"description": "The name of the user"})
     email: str = field(metadata={"description": "The email of the user"})
     password: str = field(metadata={"description": "The password of the user"})
+    two_factor: str | None = field(
+        default=None, metadata={"description": "The two-factor authentication secret"}
+    )
     role_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "List of role IDs"}
     )
@@ -50,7 +53,7 @@ async def create_user(
         account=command.account,
         name=command.name,
         email=command.email,
-        two_factor=otp_provider.create_secret(),
+        two_factor=command.two_factor or otp_provider.create_secret(),
         password=password_provider.hash_password(command.password),
         role_ids=command.role_ids,
     )

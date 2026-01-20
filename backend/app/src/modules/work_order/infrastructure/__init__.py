@@ -1,10 +1,11 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.orm import Session
 
+from src.modules.shared.application.providers import CacheProvider
+from src.modules.shared.infrastructure import get_cache_provider
 from src.modules.work_order.application import work_order_module
-from src.seedwork.infrastructure.database import get_session
+from src.seedwork.infrastructure.database import get_generic_session, DataBaseSession
 
 from ..application.services import RawDataService
 from ..application.assemblers import MaintenanceRuleAssembler, WorkOrderAssembler
@@ -24,50 +25,52 @@ from .repositories import (
 from .services import TimeSeriesService
 
 
-@work_order_module.injectable(UserRepository)
+@work_order_module.register_dependency(UserRepository)
 async def get_user_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyUserRepository:
-    return SqlAlchemyUserRepository(session)
+    return SqlAlchemyUserRepository(session.connection)
 
 
-@work_order_module.injectable(PlantRepository)
+@work_order_module.register_dependency(PlantRepository)
 async def get_plant_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyPlantRepository:
-    return SqlAlchemyPlantRepository(session)
+    return SqlAlchemyPlantRepository(session.connection)
 
 
-@work_order_module.injectable(MaintenanceRuleRepository)
+@work_order_module.register_dependency(MaintenanceRuleRepository)
 async def get_maintenance_rule_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyMaintenanceRuleRepository:
-    return SqlAlchemyMaintenanceRuleRepository(session)
+    return SqlAlchemyMaintenanceRuleRepository(session.connection)
 
 
-@work_order_module.injectable(WorkOrderRepository)
+@work_order_module.register_dependency(WorkOrderRepository)
 async def get_work_order_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyWorkOrderRepository:
-    return SqlAlchemyWorkOrderRepository(session)
+    return SqlAlchemyWorkOrderRepository(session.connection)
 
 
-@work_order_module.injectable(AccessPolicyService)
+@work_order_module.register_dependency(AccessPolicyService)
 async def get_access_policy_service(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
     maintenance_rule_repository: Annotated[
         MaintenanceRuleRepository, Depends(get_maintenance_rule_repository)
     ],
     work_order_repository: Annotated[WorkOrderRepository, Depends(get_work_order_repository)],
+    cache_provider: Annotated[CacheProvider, Depends(get_cache_provider)],
 ) -> AccessPolicyService:
     return AccessPolicyService(
         plant_repository=plant_repository,
         maintenance_rule_repository=maintenance_rule_repository,
         work_order_repository=work_order_repository,
+        cache_provider=cache_provider,
     )
 
 
-@work_order_module.injectable(MaintenanceRuleReviewService)
+@work_order_module.register_dependency(MaintenanceRuleReviewService)
 async def get_maintenance_rule_review_service(
     maintenance_rule_repository: Annotated[
         MaintenanceRuleRepository, Depends(get_maintenance_rule_repository)
@@ -82,7 +85,7 @@ async def get_maintenance_rule_review_service(
     )
 
 
-@work_order_module.injectable(WorkOrderAssembler)
+@work_order_module.register_dependency(WorkOrderAssembler)
 async def get_work_order_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
     maintenance_rule_repository: Annotated[
@@ -95,7 +98,7 @@ async def get_work_order_assembler(
     )
 
 
-@work_order_module.injectable(MaintenanceRuleAssembler)
+@work_order_module.register_dependency(MaintenanceRuleAssembler)
 async def get_maintenance_rule_assembler(
     work_order_repository: Annotated[WorkOrderRepository, Depends(get_work_order_repository)],
     maintenance_rule_repository: Annotated[
@@ -112,8 +115,8 @@ async def get_maintenance_rule_assembler(
     )
 
 
-@work_order_module.injectable(RawDataService)
+@work_order_module.register_dependency(RawDataService)
 async def get_raw_data_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> TimeSeriesService:
-    return TimeSeriesService(session=session)
+    return TimeSeriesService(session=session.connection)

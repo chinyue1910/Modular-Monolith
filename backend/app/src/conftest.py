@@ -1,27 +1,85 @@
-from typing import cast
+from collections.abc import AsyncGenerator, Callable, Generator
+from typing import Any, cast, override
 
 import pytest
 from fastapi import FastAPI, Request
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from init import init_admin, init_platform, link_all_to_root_role
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
-from collections.abc import Generator, AsyncGenerator
 
 from src.api.main import get_application
-from src.config import database_settings, redis_settings
+from src.config import database_settings
 from src.config.container import Container
 from src.modules.authentication.application.queries import GetCurrentUserQuery
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
-from src.modules.shared.infrastructure.providers import RedisCacheProvider
+from src.modules.notification.application.providers import EmailProvider
+from src.modules.notification.infrastructure import get_email_provider
+from src.modules.shared.application.providers import CacheProvider
+from src.modules.shared.infrastructure import get_cache_provider
 from src.seedwork.infrastructure import Application
 from src.seedwork.infrastructure.database import Base
 
-redis_cache_provider = RedisCacheProvider(
-    host=redis_settings.REDIS_ADDRESS,
-    port=redis_settings.REDIS_PORT,
-    db=redis_settings.REDIS_DB,
-)
+
+class FakeEmailProvider(EmailProvider):
+    def __init__(self) -> None:
+        self.sent_emails: dict[str, Any] = {}
+
+    @override
+    def send_email(
+        self,
+        to: str,
+        subject: str,
+        message: str | None = None,
+        template: str | None = None,
+        **kwargs: object,
+    ) -> None:
+        self.sent_emails[to] = {
+            "to": to,
+            "subject": subject,
+            "message": message,
+            "template": template,
+            "kwargs": kwargs,
+        }
+
+
+class FakeCacheProvider(CacheProvider):
+    def __init__(self) -> None:
+        self.cache: dict[str, object] = {}
+
+    @override
+    def get(self, key: str) -> str | None:
+        value = self.cache.get(key)
+        return value if isinstance(value, str) else None
+
+    @override
+    def set_value(self, key: str, value: str, expire: int | None = None) -> None:
+        self.cache[key] = value
+
+    @override
+    def ttl(self, key: str) -> int:
+        return 0
+
+    @override
+    def get_set(self, key: str) -> set[str]:
+        value = cast(set[str] | None, self.cache.get(key))
+        return value if isinstance(value, set) else set()
+
+    @override
+    def add_to_set(self, key: str, *values: str) -> None:
+        value = cast(set[str] | None, self.cache.get(key))
+        if value is None:
+            self.cache[key] = set(values)
+        else:
+            value.update(values)
+
+    @override
+    def expire(self, key: str, expire: int) -> None:
+        pass
+
+    @override
+    def delete(self, key: str) -> None:
+        del self.cache[key]
 
 
 @pytest.fixture(scope="session")
@@ -31,14 +89,68 @@ def engine() -> Generator[Engine, None, None]:
     engine.dispose()
 
 
+@pytest.fixture(scope="session")
+def fake_email_provider() -> EmailProvider:
+    return FakeEmailProvider()
+
+
+@pytest.fixture(scope="session")
+def fake_cache_provider() -> CacheProvider:
+    return FakeCacheProvider()
+
+
+@pytest.fixture(scope="session")
+def api(fake_email_provider: EmailProvider, fake_cache_provider: CacheProvider) -> FastAPI:
+    app = get_application()
+    app.dependency_overrides[get_email_provider] = lambda: fake_email_provider
+    app.dependency_overrides[get_cache_provider] = lambda: fake_cache_provider
+
+    return app
+
+
+@pytest.fixture(scope="session")
+def create_api_client(api: FastAPI) -> Callable[[str], AsyncClient]:
+    def _make_client(account: str):
+        access_token = JwtTokenProvider().create_access_token(subject=account)
+        return AsyncClient(
+            transport=ASGITransport(app=api),
+            base_url="http://test",
+            headers={"Authorization": f"bearer {access_token}"},
+        )
+
+    return _make_client
+
+
+@pytest.fixture(scope="session")
+def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None]]:
+    async def _make_app(account: str):
+        container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
+        fake_request = Request({"type": "http", "headers": [], "query_string": "", "app": api})
+        token = container.active_request.set(fake_request)
+        access_token = JwtTokenProvider().create_access_token(subject=account)
+        query = GetCurrentUserQuery(token=access_token)
+        current_user = await container.application.execute(query)
+        container.active_request.get().state.current_user_id = current_user.id
+        yield container.application
+        container.active_request.reset(token)
+
+    return _make_app
+
+
+@pytest.fixture(scope="module")
+async def root_app(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
+) -> AsyncGenerator[Application, None]:
+    async for app in create_app("root"):
+        yield app
+
+
 @pytest.fixture(scope="module", autouse=True)
 async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
         _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
         Base.metadata.create_all(conn)
-
-    redis_cache_provider.flushall()
 
     with Session(engine) as session:
         root_user_id = await init_platform(session=session)
@@ -47,37 +159,3 @@ async def setup(engine: Engine):
             await init_admin(session=session)
         await link_all_to_root_role(session=session)
         session.commit()
-
-
-@pytest.fixture
-def db_session(engine: Engine):
-    with Session(engine) as session:
-        yield session
-
-
-@pytest.fixture(scope="session")
-def api() -> FastAPI:
-    return get_application()
-
-
-@pytest.fixture(scope="session")
-async def api_client(api: FastAPI) -> AsyncGenerator[AsyncClient, None]:
-    async with AsyncClient(
-        transport=ASGITransport(app=api), base_url="http://test"
-    ) as async_client:
-        yield async_client
-
-
-@pytest.fixture(scope="module")
-async def app(api: FastAPI) -> AsyncGenerator[Application, None]:
-    container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
-    fake_request = Request({"type": "http", "headers": [], "query_string": ""})
-    token = container.active_request.set(fake_request)
-
-    access_token = JwtTokenProvider().create_access_token(subject="root")
-    query = GetCurrentUserQuery(token=access_token)
-    current_user = await container.application.execute(query)
-    container.active_request.get().state.current_user_id = current_user.id
-
-    yield container.application
-    container.active_request.reset(token)

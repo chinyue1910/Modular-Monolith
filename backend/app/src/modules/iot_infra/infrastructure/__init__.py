@@ -1,10 +1,9 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.orm import Session
 
 from src.modules.iot_infra.application import iot_infra_module
-from src.seedwork.infrastructure.database import get_session
+from src.seedwork.infrastructure.database import get_generic_session, DataBaseSession
 
 from ..application.assemblers import (
     DeviceAssembler,
@@ -33,49 +32,49 @@ from .repositories import (
 )
 
 
-@iot_infra_module.injectable(GatewayRepository)
+@iot_infra_module.register_dependency(GatewayRepository)
 async def get_gateway_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyGatewayRepository:
-    return SqlAlchemyGatewayRepository(session)
+    return SqlAlchemyGatewayRepository(session.connection)
 
 
-@iot_infra_module.injectable(NodeRepository)
+@iot_infra_module.register_dependency(NodeRepository)
 async def get_node_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyNodeRepository:
-    return SqlAlchemyNodeRepository(session)
+    return SqlAlchemyNodeRepository(session.connection)
 
 
-@iot_infra_module.injectable(PlantRepository)
+@iot_infra_module.register_dependency(PlantRepository)
 async def get_plant_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyPlantRepository:
-    return SqlAlchemyPlantRepository(session)
+    return SqlAlchemyPlantRepository(session.connection)
 
 
-@iot_infra_module.injectable(ScadaRepository)
+@iot_infra_module.register_dependency(ScadaRepository)
 async def get_scada_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyScadaRepository:
-    return SqlAlchemyScadaRepository(session)
+    return SqlAlchemyScadaRepository(session.connection)
 
 
-@iot_infra_module.injectable(ScadaModuleRepository)
+@iot_infra_module.register_dependency(ScadaModuleRepository)
 async def get_scada_module_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyScadaModuleRepository:
-    return SqlAlchemyScadaModuleRepository(session)
+    return SqlAlchemyScadaModuleRepository(session.connection)
 
 
-@iot_infra_module.injectable(SensorTagRepository)
+@iot_infra_module.register_dependency(SensorTagRepository)
 async def get_sensor_tag_repository(
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemySensorTagRepository:
-    return SqlAlchemySensorTagRepository(session)
+    return SqlAlchemySensorTagRepository(session.connection)
 
 
-@iot_infra_module.injectable(AccessPolicyService)
+@iot_infra_module.register_dependency(AccessPolicyService)
 async def get_access_policy_service(
     gateway_repository: Annotated[GatewayRepository, Depends(get_gateway_repository)],
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
@@ -92,26 +91,26 @@ async def get_access_policy_service(
     )
 
 
-@iot_infra_module.injectable(PlantAssembler)
+@iot_infra_module.register_dependency(PlantAssembler)
 async def get_plant_assembler() -> PlantAssembler:
     return PlantAssembler()
 
 
-@iot_infra_module.injectable(GatewayAssembler)
+@iot_infra_module.register_dependency(GatewayAssembler)
 async def get_gateway_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
 ) -> GatewayAssembler:
     return GatewayAssembler(plant_repository=plant_repository)
 
 
-@iot_infra_module.injectable(ScadaAssembler)
+@iot_infra_module.register_dependency(ScadaAssembler)
 async def get_scada_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
 ) -> ScadaAssembler:
     return ScadaAssembler(plant_repository=plant_repository)
 
 
-@iot_infra_module.injectable(SensorTagAssembler)
+@iot_infra_module.register_dependency(SensorTagAssembler)
 async def get_sensor_tag_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
     gateway_repository: Annotated[GatewayRepository, Depends(get_gateway_repository)],
@@ -121,7 +120,7 @@ async def get_sensor_tag_assembler(
     )
 
 
-@iot_infra_module.injectable(DeviceAssembler)
+@iot_infra_module.register_dependency(DeviceAssembler)
 async def get_device_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
@@ -136,7 +135,7 @@ async def get_device_assembler(
     )
 
 
-@iot_infra_module.injectable(NodeAssembler)
+@iot_infra_module.register_dependency(NodeAssembler)
 async def get_node_assembler(
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],

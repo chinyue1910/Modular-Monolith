@@ -4,12 +4,13 @@ from functools import partial
 from importlib import import_module
 from typing import Any, Callable
 
-from fastapi import Request
 from celery import Celery
+from fastapi import Request
 
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import CurrentUser
 from src.seedwork.infrastructure import Application, TransactionContext
+from src.seedwork.infrastructure.database import DataBaseSession
 
 
 def create_application(celery_app: Celery, active_request: ContextVar[Request]) -> Application:
@@ -48,22 +49,23 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     application.include_module(shared_module)
 
     @application.on_enter_transaction_context
-    async def on_enter_transaction_context(context: TransactionContext) -> None:
+    async def on_enter_transaction_context(context: TransactionContext) -> None:  # pyright: ignore[reportUnusedFunction]
         context.set_dependency("publish", context.publish)
         context.set_dependency("execute_command", context.execute_command)
 
     @application.on_exit_transaction_context
-    async def on_exit_transaction_context(
+    async def on_exit_transaction_context(  # pyright: ignore[reportUnusedFunction]
         context: TransactionContext, exc_val: BaseException | None
     ) -> None:
+        session = context.get_dependency(DataBaseSession)
         if exc_val:
-            context.rollback()
+            session.rollback()
         else:
-            context.commit()
-        context.close()
+            session.commit()
+        session.close()
 
     @application.transaction_middleware
-    async def event_collector_middleware(
+    async def event_collector_middleware(  # pyright: ignore[reportUnusedFunction]
         context: TransactionContext, call_next: Callable[[], Awaitable[Any]]
     ) -> Any:
         result = await call_next()
@@ -88,8 +90,8 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
 
         return result
 
-    @application.injectable(CurrentUser)
-    async def get_current_user(request: Request) -> CurrentUser:
+    @application.register_dependency(CurrentUser)
+    async def get_current_user(request: Request) -> CurrentUser:  # pyright: ignore[reportUnusedFunction]
         return CurrentUser(id=request.state.current_user_id)
 
     return application
