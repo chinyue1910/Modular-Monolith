@@ -58,6 +58,7 @@ async def setup_user_manage_create(
     yield {
         "account": "test1",
         "name": "test1",
+        "email": "test1@example.com",
         "plants": [{"id": str(plant.id), "name": plant.name} for plant in roles],
         "roles": [{"id": str(role.id), "name": role.name} for role in roles],
     }
@@ -96,12 +97,15 @@ async def test_get_all_users(
 async def test_get_user_by_id(
     user_manage_client: AsyncClient, setup_user_manage_create: dict[str, Any]
 ):
-    response = await user_manage_client.get(
-        f"/user_manage/users/{setup_user_manage_create['account']}"
-    )
+    response = await user_manage_client.get("/user_manage/users")
+    user_id = response.json()["items"][0]["id"]
+
+    response = await user_manage_client.get(f"/user_manage/users/{user_id}")
     assert response.status_code == 200
+    assert response.json()["id"] == user_id
     assert response.json()["account"] == setup_user_manage_create["account"]
     assert response.json()["name"] == setup_user_manage_create["name"]
+    assert response.json()["email"] == setup_user_manage_create["email"]
 
     actual_sorted = sorted(response.json()["plants"], key=lambda x: x["id"])
     expected_sorted = sorted(setup_user_manage_create["plants"], key=lambda x: x["id"])
