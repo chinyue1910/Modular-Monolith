@@ -1,17 +1,13 @@
-import re
 from collections.abc import AsyncGenerator, Callable
-from typing import Any, cast
+from typing import Any
 
-import pyotp
 import pytest
-import random
 from httpx import AsyncClient
-from src.conftest import FakeEmailProvider
+from src.conftest import FakeCacheProvider
 from src.modules.identity.application.commands import CreateUserCommand
+from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.queries import GetCreatedRolesQuery
-from src.modules.notification.application.providers import EmailProvider
 from src.seedwork.infrastructure import Application
-from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 
 
 @pytest.fixture(scope="module")
@@ -26,15 +22,22 @@ async def setup_user_manage(root_app: Application) -> AsyncGenerator[dict[str, A
     )
     await root_app.execute(command)
 
-    yield {"account": "test"}
+    yield {"account": "test", "email": "test@example.com"}
 
 
 @pytest.fixture(scope="module")
 async def user_manage_app(
     create_app: Callable[[str], AsyncGenerator[Application, None]],
+    fake_cache_provider: FakeCacheProvider,
     setup_user_manage: dict[str, Any],
 ) -> AsyncGenerator[Application, None]:
     async for app in create_app(setup_user_manage["account"]):
+        email_verification_code = fake_cache_provider.get(
+            f"email_verification:{setup_user_manage['email']}"
+        )
+        assert email_verification_code is not None
+        command = VerifyEmailCommand(code=email_verification_code)
+        await app.execute(command)
         yield app
 
 
@@ -52,7 +55,12 @@ async def setup_user_manage_create(
     )
     await user_manage_app.execute(command)
 
-    yield {"account": "test1"}
+    yield {
+        "account": "test1",
+        "name": "test1",
+        "plants": [{"id": str(plant.id), "name": plant.name} for plant in roles],
+        "roles": [{"id": str(role.id), "name": role.name} for role in roles],
+    }
 
 
 @pytest.fixture(scope="module")
@@ -67,9 +75,38 @@ async def user_manage_client(
 async def test_get_all_users(
     user_manage_client: AsyncClient, setup_user_manage_create: dict[str, Any]
 ):
-    response = await user_manage_client.get("/users")
+    response = await user_manage_client.get("/user_manage/users")
     assert response.status_code == 200
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
     assert response.json()["total"] == 1
-    assert response.json()["items"][0]["account"] == "test1"
+    assert response.json()["items"][0]["account"] == setup_user_manage_create["account"]
+    assert response.json()["items"][0]["name"] == setup_user_manage_create["name"]
+
+    actual_sorted = sorted(response.json()["items"][0]["plants"], key=lambda x: x["id"])
+    expected_sorted = sorted(setup_user_manage_create["plants"], key=lambda x: x["id"])
+    assert actual_sorted == expected_sorted
+
+    actual_sorted = sorted(response.json()["items"][0]["roles"], key=lambda x: x["id"])
+    expected_sorted = sorted(setup_user_manage_create["roles"], key=lambda x: x["id"])
+    assert actual_sorted == expected_sorted
+
+
+@pytest.mark.asyncio
+async def test_get_user_by_id(
+    user_manage_client: AsyncClient, setup_user_manage_create: dict[str, Any]
+):
+    response = await user_manage_client.get(
+        f"/user_manage/users/{setup_user_manage_create['account']}"
+    )
+    assert response.status_code == 200
+    assert response.json()["account"] == setup_user_manage_create["account"]
+    assert response.json()["name"] == setup_user_manage_create["name"]
+
+    actual_sorted = sorted(response.json()["plants"], key=lambda x: x["id"])
+    expected_sorted = sorted(setup_user_manage_create["plants"], key=lambda x: x["id"])
+    assert actual_sorted == expected_sorted
+
+    actual_sorted = sorted(response.json()["roles"], key=lambda x: x["id"])
+    expected_sorted = sorted(setup_user_manage_create["roles"], key=lambda x: x["id"])
+    assert actual_sorted == expected_sorted

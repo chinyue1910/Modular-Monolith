@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from functools import partial
 from logging import Logger
 from types import TracebackType, UnionType
-from typing import Annotated, Any, Protocol, TypeVar, get_args, get_origin, overload
+from typing import Annotated, Any, Protocol, TypeVar, get_args, get_origin, overload, cast
 
 import pytz
 from celery import Celery
@@ -13,7 +13,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.dependencies.models import Dependant
 from fastapi.dependencies.utils import get_dependant, solve_dependencies
 from fastapi.requests import Request
-from sqlalchemy.orm import Session
 
 from ..application import ApplicationModule
 from ..application.commands import Command
@@ -177,9 +176,13 @@ class TransactionContext:
             self._dependency_cache = solved_result.dependency_cache
 
             if "__forced_session" in solved_result.values:
-                self._solved_dependencies[DataBaseSession] = solved_result.values[
-                    "__forced_session"
-                ]
+                database_session = cast(DataBaseSession, solved_result.values["__forced_session"])
+                database_session.connection.info["user_id"] = (
+                    getattr(self._active_request.get().state, "current_user_id")
+                    if hasattr(self._active_request.get().state, "current_user_id")
+                    else None
+                )
+                self._solved_dependencies[DataBaseSession] = database_session
 
             sinature = inspect.signature(handler)
             parameters: dict[str, object] = {}

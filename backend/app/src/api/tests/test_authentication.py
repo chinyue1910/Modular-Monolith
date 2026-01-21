@@ -1,6 +1,6 @@
 import re
 from collections.abc import AsyncGenerator, Callable
-from typing import Any, cast
+from typing import Any
 
 import pyotp
 import pytest
@@ -9,7 +9,6 @@ from httpx import AsyncClient
 from src.conftest import FakeEmailProvider
 from src.modules.identity.application.commands import CreateUserCommand
 from src.modules.identity.application.queries import GetCreatedRolesQuery
-from src.modules.notification.application.providers import EmailProvider
 from src.seedwork.infrastructure import Application
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 
@@ -69,10 +68,9 @@ async def test_verify_email_with_wrong_code(
 @pytest.mark.integration
 async def test_verify_email_with_correct_code(
     authentication_api_client: AsyncClient,
-    fake_email_provider: EmailProvider,
+    fake_email_provider: FakeEmailProvider,
     setup_authentication: dict[str, Any],
 ):
-    fake_email_provider = cast(FakeEmailProvider, fake_email_provider)
     email_verification_code: str = fake_email_provider.sent_emails[setup_authentication["email"]][
         "message"
     ]
@@ -171,13 +169,12 @@ async def test_verify_two_factor_with_correct_code(
 @pytest.mark.integration
 async def test_forgot_two_factor(
     authentication_api_client: AsyncClient,
-    fake_email_provider: EmailProvider,
+    fake_email_provider: FakeEmailProvider,
     setup_authentication: dict[str, Any],
 ):
     response = await authentication_api_client.post("/authentication/forgot_two_factor")
     assert response.status_code == 204
 
-    fake_email_provider = cast(FakeEmailProvider, fake_email_provider)
     two_factor_code: str = fake_email_provider.sent_emails[setup_authentication["email"]]["message"]
     match = re.search(r"\d+", two_factor_code)
     assert match is not None
