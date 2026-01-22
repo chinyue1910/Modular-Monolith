@@ -96,9 +96,28 @@ class SqlAlchemyGatewayRepository(
         stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
         sensor_tags = self._session.scalars(stmt).all()
 
-        return GatewayModel(
-            **entity.to_dict(exclude={"sensor_tag_ids", "timestamp"}), sensor_tags=sensor_tags
-        )
+        if (instance := self._session.get(GatewayModel, entity.id)) is None:
+            instance = GatewayModel(
+                id=entity.id,
+                name=entity.name,
+                vendor=entity.vendor,
+                description=entity.description,
+                client_id=entity.client_id,
+                connection_status_updated_at=entity.connection_status_updated_at,
+                plant_id=entity.plant_id,
+                sensor_tags=sensor_tags,
+            )
+        else:
+            instance.name = entity.name
+            instance.vendor = entity.vendor
+            instance.description = entity.description
+            instance.client_id = entity.client_id
+            instance.connection_status_updated_at = entity.connection_status_updated_at
+            instance.plant_id = entity.plant_id
+            instance.sensor_tags.clear()
+            instance.sensor_tags.extend(sensor_tags)
+
+        return instance
 
     @override
     async def _model_to_entity(self, model: GatewayModel) -> GatewayEntity:

@@ -34,17 +34,29 @@ class SqlAlchemyTimeOfUseRepository(
 
     @override
     async def _entity_to_model(self, entity: TimeOfUseEntity) -> TimeOfUseModel:
-        return TimeOfUseModel(
-            version=entity.version,
-            currency=entity.currency,
-            start_date=entity.start_date,
-            summer_start=entity.summer_start,
-            summer_end=entity.summer_end,
-            config={
+        if (instance := self._session.get(TimeOfUseModel, entity.id)) is None:
+            instance = TimeOfUseModel(
+                version=entity.version,
+                currency=entity.currency,
+                start_date=entity.start_date,
+                summer_start=entity.summer_start,
+                summer_end=entity.summer_end,
+                config={
+                    "basic_fee": asdict(entity.basic_fee),
+                    "tariffs": [asdict(tariff) for tariff in entity.tariffs],
+                },
+            )
+        else:
+            instance.version = entity.version
+            instance.currency = entity.currency
+            instance.start_date = entity.start_date
+            instance.summer_start = entity.summer_start
+            instance.summer_end = entity.summer_end
+            instance.config = {
                 "basic_fee": asdict(entity.basic_fee),
                 "tariffs": [asdict(tariff) for tariff in entity.tariffs],
-            },
-        )
+            }
+        return instance
 
     @override
     async def _model_to_entity(self, model: TimeOfUseModel) -> TimeOfUseEntity:

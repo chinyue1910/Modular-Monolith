@@ -85,31 +85,67 @@ class SqlAlchemyLineBotRepository(
         )
         plants = self._session.scalars(stmt).all()
 
-        return LineBotModel(
-            **entity.to_dict(exclude={"credentials", "plants", "rich_menus", "line_accounts"}),
-            channel_id=entity.credentials.channel_id,
-            channel_name=entity.credentials.channel_name,
-            channel_secret=entity.credentials.channel_secret,
-            channel_access_token=entity.credentials.channel_access_token,
-            plants=plants,
-            rich_menus=[RichMenuModel(**rich_menu.to_dict()) for rich_menu in entity.rich_menus],
-            line_account_links=[
-                LineBotAccountModel(
-                    line_bot_id=entity.id.hex,
-                    line_account_id=line_account.id.hex,
-                    active=line_account.active,
-                    line_account=LineAccountModel(
-                        id=line_account.id.hex,
-                        line_id=line_account.line_id,
-                        name=line_account.name,
+        if (instance := self._session.get(LineBotModel, entity.id)) is None:
+            instance = LineBotModel(
+                id=entity.id,
+                channel_id=entity.credentials.channel_id,
+                channel_name=entity.credentials.channel_name,
+                channel_secret=entity.credentials.channel_secret,
+                channel_access_token=entity.credentials.channel_access_token,
+                verified_at=entity.verified_at,
+                plants=plants,
+                rich_menus=[
+                    RichMenuModel(**rich_menu.to_dict()) for rich_menu in entity.rich_menus
+                ],
+                line_account_links=[
+                    LineBotAccountModel(
+                        line_bot_id=entity.id,
+                        line_account_id=line_account.id,
                         active=line_account.active,
-                        remark=line_account.remark,
-                        user_id=line_account.user_id.hex,
-                    ),
-                )
-                for line_account in entity.line_accounts
-            ],
-        )
+                        line_account=LineAccountModel(
+                            id=line_account.id,
+                            line_id=line_account.line_id,
+                            name=line_account.name,
+                            active=line_account.active,
+                            remark=line_account.remark,
+                            user_id=line_account.user_id,
+                        ),
+                    )
+                    for line_account in entity.line_accounts
+                ],
+            )
+        else:
+            instance.channel_id = entity.credentials.channel_id
+            instance.channel_name = entity.credentials.channel_name
+            instance.channel_secret = entity.credentials.channel_secret
+            instance.channel_access_token = entity.credentials.channel_access_token
+            instance.verified_at = entity.verified_at
+            instance.plants.clear()
+            instance.plants.extend(plants)
+            instance.rich_menus.clear()
+            instance.rich_menus.extend(
+                [RichMenuModel(**rich_menu.to_dict()) for rich_menu in entity.rich_menus]
+            )
+            instance.line_account_links.clear()
+            instance.line_account_links.extend(
+                [
+                    LineBotAccountModel(
+                        line_bot_id=entity.id,
+                        line_account_id=line_account.id,
+                        active=line_account.active,
+                        line_account=LineAccountModel(
+                            id=line_account.id,
+                            line_id=line_account.line_id,
+                            name=line_account.name,
+                            active=line_account.active,
+                            remark=line_account.remark,
+                            user_id=line_account.user_id,
+                        ),
+                    )
+                    for line_account in entity.line_accounts
+                ]
+            )
+        return instance
 
     @override
     async def _model_to_entity(self, model: LineBotModel) -> LineBotEntity:

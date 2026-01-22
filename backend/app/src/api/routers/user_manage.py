@@ -109,7 +109,7 @@ async def create_user(data: CreateUser, application: ApplicationDep):
 
 
 @router.get(
-    "users/{user_id}/assignable_roles",
+    "/users/{user_id}/assignable_roles",
     summary="取得帳號可授權的角色",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_user"]))],
     response_model=list[RoleInfo],

@@ -46,8 +46,6 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     rejected_message: Mapped[str | None] = mapped_column(nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(nullable=True)
     cancelled_message: Mapped[str | None] = mapped_column(nullable=True)
-    last_triggered_at: Mapped[datetime | None] = mapped_column(nullable=True)
-    occurrences: Mapped[int] = mapped_column(nullable=False, default=0)
     recurrence_type: Mapped[RecurrenceType | None] = mapped_column(
         Enum(RecurrenceType), nullable=True
     )

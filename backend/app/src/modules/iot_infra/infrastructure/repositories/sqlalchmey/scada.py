@@ -81,11 +81,24 @@ class SqlAlchemyScadaRepository(
 
     @override
     async def _entity_to_model(self, entity: ScadaEntity) -> ScadaModel:
-        return ScadaModel(
-            **entity.to_dict(exclude={"route", "creator", "timestamp"}),
-            page=entity.route.page,
-            path=entity.route.path,
-        )
+        if (instance := self._session.get(ScadaModel, entity.id)) is None:
+            instance = ScadaModel(
+                id=entity.id,
+                name=entity.name,
+                active=entity.active,
+                json_setting=entity.json_setting,
+                page=entity.route.page,
+                path=entity.route.path,
+                plant_id=entity.plant_id,
+            )
+        else:
+            instance.name = entity.name
+            instance.active = entity.active
+            instance.json_setting = entity.json_setting
+            instance.page = entity.route.page
+            instance.path = entity.route.path
+            instance.plant_id = entity.plant_id
+        return instance
 
     @override
     async def _model_to_entity(self, model: ScadaModel) -> ScadaEntity:

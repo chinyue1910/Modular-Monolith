@@ -128,13 +128,31 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:
         stmt = select(RoleModel).where(RoleModel.id.in_(entity.role_ids))
         roles = self._session.scalars(stmt).all()
-        return UserModel(
-            **entity.to_dict(exclude={"profile", "two_factor", "role_ids"}),
-            name=entity.profile.name,
-            email=entity.profile.email,
-            two_factor=entity.two_factor.secret,
-            roles=roles,
-        )
+
+        if (instance := self._session.get(UserModel, entity.id)) is None:
+            instance = UserModel(
+                id=entity.id,
+                account=entity.account,
+                password=entity.password,
+                name=entity.profile.name,
+                ip=str(entity.profile.ip) if entity.profile.ip else None,
+                email=entity.profile.email,
+                two_factor=entity.two_factor.secret,
+                alarm_level=entity.alarm_level,
+                roles=roles,
+            )
+        else:
+            instance.account = entity.account
+            instance.password = entity.password
+            instance.name = entity.profile.name
+            instance.ip = str(entity.profile.ip) if entity.profile.ip else None
+            instance.email = entity.profile.email
+            instance.two_factor = entity.two_factor.secret
+            instance.alarm_level = entity.alarm_level
+            instance.roles.clear()
+            instance.roles.extend(roles)
+
+        return instance
 
     @override
     async def _model_to_entity(self, model: UserModel) -> UserEntity:

@@ -189,7 +189,6 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
         instance.deleted_at = None
         self._identity_map[entity.id] = entity
-        instance = self._session.merge(instance)
 
     @override
     async def save_domain_events(self, correlation_id: GenericUUID) -> list[DomainEvent]:

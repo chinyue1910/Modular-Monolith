@@ -16,7 +16,7 @@ async def user_permission_changed(
     if user is None:
         return
 
-    await notify_provider.send_personal_message(
+    await notify_provider.send_broadcast_message(
         account=user.account,
         message=PermissionMessage(
             message=f"角色 {event.aggregate_id} 已更新",

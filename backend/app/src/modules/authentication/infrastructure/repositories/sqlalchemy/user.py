@@ -28,13 +28,27 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
     @override
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:
-        return UserModel(
-            **entity.to_dict(exclude={"profile", "permissions", "two_factor"}),
-            ip=str(entity.profile.ip) if entity.profile.ip else None,
-            name=entity.profile.name,
-            email=entity.profile.email,
-            two_factor=entity.two_factor.secret,
-        )
+        if (instance := self._session.get(UserModel, entity.id)) is None:
+            instance = UserModel(
+                id=entity.id,
+                account=entity.account,
+                password=entity.password,
+                name=entity.profile.name,
+                ip=str(entity.profile.ip) if entity.profile.ip else None,
+                email=entity.profile.email,
+                two_factor=entity.two_factor.secret,
+                verified_at=entity.verified_at,
+            )
+        else:
+            instance.account = entity.account
+            instance.password = entity.password
+            instance.name = entity.profile.name
+            instance.ip = str(entity.profile.ip) if entity.profile.ip else None
+            instance.email = entity.profile.email
+            instance.two_factor = entity.two_factor.secret
+            instance.verified_at = entity.verified_at
+
+        return instance
 
     @override
     async def _model_to_entity(self, model: UserModel) -> UserEntity:

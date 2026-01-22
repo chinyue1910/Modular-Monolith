@@ -228,32 +228,55 @@ class SqlAlchemyWorkOrderRepository(
     async def _entity_to_model(self, entity: WorkOrderEntity) -> WorkOrderModel:
         content_to_cut = f"{entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.created_event.trigger_name if entity.created_event else ''}"
         segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-        return WorkOrderModel(
-            **entity.to_dict(
-                include={
-                    "id",
-                    "type",
-                    "status",
-                    "assignee",
-                    "maintenance_rule_id",
-                }
-            ),
-            device_id=entity.device.id,
-            info=entity.info.info,
-            remark=entity.info.remark,
-            dispatched_at=entity.process_life_cycle.dispatched_at,
-            started_at=entity.process_life_cycle.started_at,
-            expect_completed_at=entity.process_life_cycle.expect_completed_at,
-            completed_at=entity.process_life_cycle.completed_at,
-            cancelled_at=entity.process_life_cycle.cancelled_at,
-            cancelled_message=entity.process_life_cycle.cancelled_message,
-            search_vector=to_tsvector(
+        if (
+            instance := self._session.get(
+                WorkOrderModel, entity.id, execution_options={"skip_filter": False}
+            )
+        ) is None:
+            instance = WorkOrderModel(
+                id=entity.id,
+                type=entity.type,
+                status=entity.status,
+                device_id=entity.device.id,
+                info=entity.info.info,
+                remark=entity.info.remark,
+                dispatched_at=entity.process_life_cycle.dispatched_at,
+                started_at=entity.process_life_cycle.started_at,
+                expect_completed_at=entity.process_life_cycle.expect_completed_at,
+                completed_at=entity.process_life_cycle.completed_at,
+                cancelled_at=entity.process_life_cycle.cancelled_at,
+                cancelled_message=entity.process_life_cycle.cancelled_message,
+                assignee=entity.assignee,
+                search_vector=to_tsvector(
+                    "simple", f"{segmented_content} {entity.id} {entity.maintenance_rule_id}"
+                ),
+                maintenance_rule_id=entity.maintenance_rule_id,
+                pictures=[
+                    WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids or []
+                ],
+            )
+        else:
+            instance.id = entity.id
+            instance.type = entity.type
+            instance.status = entity.status
+            instance.device_id = entity.device.id
+            instance.info = entity.info.info
+            instance.remark = entity.info.remark
+            instance.dispatched_at = entity.process_life_cycle.dispatched_at
+            instance.started_at = entity.process_life_cycle.started_at
+            instance.expect_completed_at = entity.process_life_cycle.expect_completed_at
+            instance.completed_at = entity.process_life_cycle.completed_at
+            instance.cancelled_at = entity.process_life_cycle.cancelled_at
+            instance.cancelled_message = entity.process_life_cycle.cancelled_message
+            instance.assignee = entity.assignee
+            instance.search_vector = to_tsvector(
                 "simple", f"{segmented_content} {entity.id} {entity.maintenance_rule_id}"
-            ),
-            pictures=[
+            )
+            instance.maintenance_rule_id = entity.maintenance_rule_id
+            instance.pictures = [
                 WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids or []
-            ],
-        )
+            ]
+        return instance
 
     @override
     async def _model_to_entity(self, model: WorkOrderModel) -> WorkOrderEntity:

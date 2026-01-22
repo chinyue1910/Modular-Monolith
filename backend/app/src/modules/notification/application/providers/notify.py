@@ -14,9 +14,9 @@ class NotifyProvider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    async def send_personal_message(self, account: str, message: NotifyMessage) -> None:
+    async def send_personal_message(self, access_token: str, message: NotifyMessage) -> None:
         raise NotImplementedError()
 
     @abstractmethod
-    async def send_broadcast_message(self, message: NotifyMessage) -> None:
+    async def send_broadcast_message(self, account: str, message: NotifyMessage) -> None:
         raise NotImplementedError()

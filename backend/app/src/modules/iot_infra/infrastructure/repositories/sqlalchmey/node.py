@@ -168,14 +168,27 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
         sensor_tags = self._session.scalars(stmt).all()
 
-        return NodeModel(
-            **entity.to_dict(
-                exclude={"device_type", "node_ids", "sensor_tag_ids", "creator", "timestamp"}
-            ),
-            device_type=entity.device_type.en_name if entity.device_type else None,
-            children=nodes,
-            sensor_tags=sensor_tags,
-        )
+        if (instance := self._session.get(NodeModel, entity.id)) is None:
+            instance = NodeModel(
+                id=entity.id,
+                name=entity.name,
+                device_type=entity.device_type.en_name if entity.device_type else None,
+                plant_id=entity.plant_id,
+                parent_id=entity.parent_id,
+                children=nodes,
+                sensor_tags=sensor_tags,
+            )
+        else:
+            instance.name = entity.name
+            instance.device_type = entity.device_type.en_name if entity.device_type else None
+            instance.plant_id = entity.plant_id
+            instance.parent_id = entity.parent_id
+            instance.children.clear()
+            instance.children.extend(nodes)
+            instance.sensor_tags.clear()
+            instance.sensor_tags.extend(sensor_tags)
+
+        return instance
 
     @override
     async def _model_to_entity(self, model: NodeModel) -> NodeEntity:

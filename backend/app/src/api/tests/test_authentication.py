@@ -17,9 +17,9 @@ from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 async def setup_authentication(root_app: Application) -> AsyncGenerator[dict[str, Any], None]:
     role = random.choice(await root_app.execute(GetCreatedRolesQuery()))
     command = CreateUserCommand(
-        account="test",
-        name="test",
-        email="test@test.com",
+        account="user1",
+        name="user1",
+        email="user1@example.com",
         password="a1234567",
         two_factor=pyotp.random_base32(),
         role_ids=[role.id],
@@ -27,9 +27,9 @@ async def setup_authentication(root_app: Application) -> AsyncGenerator[dict[str
     await root_app.execute(command)
 
     yield {
-        "account": "test",
-        "name": "test",
-        "email": "test@test.com",
+        "account": "user1",
+        "name": "user1",
+        "email": "user1@example.com",
         "password": "a1234567",
         "two_factor_secret": command.two_factor,
         "plants": [{"id": str(plant.id), "name": plant.name} for plant in role.plants],

@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass, field
-from enum import IntEnum, StrEnum
+from enum import StrEnum
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
@@ -10,13 +10,7 @@ if TYPE_CHECKING:
     from .entities import Plant, Scada
 
 
-class AlarmLevel(IntEnum):
-    LOW = 1
-    MEDIUM = 2
-    HIGH = 3
-
-
-class AlarmLevelMapper(StrEnum):
+class AlarmLevel(StrEnum):
     LOW = "低級告警"
     MEDIUM = "中級告警"
     HIGH = "高級告警"

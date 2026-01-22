@@ -453,34 +453,88 @@ class SqlAlchemyMaintenanceRuleRepository(
             f"{entity.info.title or ''} {entity.info.info or ''} {entity.info.remark or ''}"
         )
         segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-        return MaintenanceRuleModel(
-            **entity.to_dict(
-                include={"id", "work_order_type", "status", "start_at", "dispatched_at"}
-            ),
-            title=entity.info.title,
-            info=entity.info.info,
-            remark=entity.info.remark,
-            approved_at=entity.review_life_cycle.approved_at,
-            rejected_at=entity.review_life_cycle.rejected_at,
-            rejected_message=entity.review_life_cycle.rejected_message,
-            cancelled_at=entity.review_life_cycle.cancelled_at,
-            cancelled_message=entity.review_life_cycle.cancelled_message,
-            recurrence_type=entity.recurrence_rule.type if entity.recurrence_rule else None,
-            recurrence_period=entity.recurrence_rule.period
-            if isinstance(entity.recurrence_rule, IntervalDaysRule)
-            else None,
-            recurrence_unit=entity.recurrence_rule.unit
-            if isinstance(entity.recurrence_rule, IntervalDaysRule)
-            else None,
-            end_rule_type=entity.end_rule.type if entity.end_rule else None,
-            end_rule_value=entity.end_rule.times
-            if isinstance(entity.end_rule, TimesEndRule)
-            else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
-            if isinstance(entity.end_rule, UntilEndRule)
-            else None,
-            search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
-            device_id=entity.device.id,
-            maintenance_rule_exceptions=[
+        if (
+            instance := self._session.get(
+                MaintenanceRuleModel, entity.id, execution_options={"skip_filter": False}
+            )
+        ) is None:
+            instance = MaintenanceRuleModel(
+                id=entity.id,
+                work_order_type=entity.work_order_type,
+                status=entity.status,
+                title=entity.info.title,
+                info=entity.info.info,
+                remark=entity.info.remark,
+                start_at=entity.start_at,
+                dispatched_at=entity.dispatched_at,
+                approved_at=entity.review_life_cycle.approved_at,
+                rejected_at=entity.review_life_cycle.rejected_at,
+                rejected_message=entity.review_life_cycle.rejected_message,
+                cancelled_at=entity.review_life_cycle.cancelled_at,
+                cancelled_message=entity.review_life_cycle.cancelled_message,
+                recurrence_type=entity.recurrence_rule.type if entity.recurrence_rule else None,
+                recurrence_period=entity.recurrence_rule.period
+                if isinstance(entity.recurrence_rule, IntervalDaysRule)
+                else None,
+                recurrence_unit=entity.recurrence_rule.unit
+                if isinstance(entity.recurrence_rule, IntervalDaysRule)
+                else None,
+                end_rule_type=entity.end_rule.type if entity.end_rule else None,
+                end_rule_value=entity.end_rule.times
+                if isinstance(entity.end_rule, TimesEndRule)
+                else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
+                if isinstance(entity.end_rule, UntilEndRule)
+                else None,
+                search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
+                device_id=entity.device.id,
+                maintenance_rule_exceptions=[
+                    MaintenanceRuleExceptionModel(
+                        **exception.to_dict(exclude={"info", "device"}),
+                        info=exception.info.info,
+                        remark=exception.info.remark,
+                        device_id=exception.device.id,
+                    )
+                    for exception in entity.maintenance_rule_exceptions
+                ],
+                deleted_at=datetime.now() if entity.is_deleted else None,
+            )
+        else:
+            instance.work_order_type = entity.work_order_type
+            instance.status = entity.status
+            instance.title = entity.info.title
+            instance.info = entity.info.info
+            instance.remark = entity.info.remark
+            instance.start_at = entity.start_at
+            instance.dispatched_at = entity.dispatched_at
+            instance.approved_at = entity.review_life_cycle.approved_at
+            instance.rejected_at = entity.review_life_cycle.rejected_at
+            instance.rejected_message = entity.review_life_cycle.rejected_message
+            instance.cancelled_at = entity.review_life_cycle.cancelled_at
+            instance.cancelled_message = entity.review_life_cycle.cancelled_message
+            instance.recurrence_type = (
+                entity.recurrence_rule.type if entity.recurrence_rule else None
+            )
+            instance.recurrence_period = (
+                entity.recurrence_rule.period
+                if isinstance(entity.recurrence_rule, IntervalDaysRule)
+                else None
+            )
+            instance.recurrence_unit = (
+                entity.recurrence_rule.unit
+                if isinstance(entity.recurrence_rule, IntervalDaysRule)
+                else None
+            )
+            instance.end_rule_type = entity.end_rule.type if entity.end_rule else None
+            instance.end_rule_value = (
+                entity.end_rule.times
+                if isinstance(entity.end_rule, TimesEndRule)
+                else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
+                if isinstance(entity.end_rule, UntilEndRule)
+                else None
+            )
+            instance.search_vector = to_tsvector("simple", f"{segmented_content} {entity.id}")
+            instance.device_id = entity.device.id
+            instance.maintenance_rule_exceptions = [
                 MaintenanceRuleExceptionModel(
                     **exception.to_dict(exclude={"info", "device"}),
                     info=exception.info.info,
@@ -488,9 +542,9 @@ class SqlAlchemyMaintenanceRuleRepository(
                     device_id=exception.device.id,
                 )
                 for exception in entity.maintenance_rule_exceptions
-            ],
-            deleted_at=datetime.now() if entity.is_deleted else None,
-        )
+            ]
+            instance.deleted_at = datetime.now() if entity.is_deleted else None
+        return instance
 
     @override
     async def _model_to_entity(self, model: MaintenanceRuleModel) -> MaintenanceRuleEntity:

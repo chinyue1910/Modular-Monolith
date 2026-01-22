@@ -13,8 +13,13 @@ from src.config import database_settings
 from src.config.container import Container
 from src.modules.authentication.application.queries import GetCurrentUserQuery
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
-from src.modules.notification.application.providers import EmailProvider
-from src.modules.notification.infrastructure import get_email_provider
+from src.modules.notification.application.providers import (
+    EmailProvider,
+    NotifyProvider,
+    ConnectionProvider,
+)
+from src.modules.notification.domain.value_object import NotifyMessage
+from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
 from src.modules.shared.application.providers import CacheProvider
 from src.modules.shared.infrastructure import get_cache_provider
 from src.seedwork.infrastructure import Application
@@ -79,7 +84,29 @@ class FakeCacheProvider(CacheProvider):
 
     @override
     def delete(self, key: str) -> None:
-        del self.cache[key]
+        if key in self.cache:
+            del self.cache[key]
+
+
+class FakeNotifyProvider(NotifyProvider):
+    def __init__(self) -> None:
+        self.sent_messages: dict[str, Any] = {}
+
+    @override
+    async def connect(self, access_token: str, connection: ConnectionProvider) -> None:
+        pass
+
+    @override
+    def disconnect(self, connection: ConnectionProvider) -> None:
+        pass
+
+    @override
+    async def send_personal_message(self, access_token: str, message: NotifyMessage) -> None:
+        self.sent_messages[access_token] = message
+
+    @override
+    async def send_broadcast_message(self, account: str, message: NotifyMessage) -> None:
+        self.sent_messages[account] = message
 
 
 @pytest.fixture(scope="session")
@@ -100,11 +127,20 @@ def fake_cache_provider() -> CacheProvider:
 
 
 @pytest.fixture(scope="session")
-def api(fake_email_provider: EmailProvider, fake_cache_provider: CacheProvider) -> FastAPI:
+def fake_notify_provider() -> NotifyProvider:
+    return FakeNotifyProvider()
+
+
+@pytest.fixture(scope="session")
+def api(
+    fake_email_provider: EmailProvider,
+    fake_cache_provider: CacheProvider,
+    fake_notify_provider: NotifyProvider,
+) -> FastAPI:
     app = get_application()
     app.dependency_overrides[get_email_provider] = lambda: fake_email_provider
     app.dependency_overrides[get_cache_provider] = lambda: fake_cache_provider
-
+    app.dependency_overrides[get_notify_provider] = lambda: fake_notify_provider
     return app
 
 

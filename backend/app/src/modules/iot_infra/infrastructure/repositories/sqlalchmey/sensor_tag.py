@@ -99,9 +99,22 @@ class SqlAlchemySensorTagRepository(
 
     @override
     async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:
-        return SensorTagModel(
-            **entity.to_dict(exclude={"timestamp", "topic"}), topic=entity.topic.topic
-        )
+        if (instance := self._session.get(SensorTagModel, entity.id)) is None:
+            instance = SensorTagModel(
+                id=entity.id,
+                name=entity.name,
+                data_type=entity.data_type,
+                topic=entity.topic.topic,
+                control=entity.control,
+                gateway_id=entity.gateway_id,
+            )
+        else:
+            instance.name = entity.name
+            instance.data_type = entity.data_type
+            instance.topic = entity.topic.topic
+            instance.control = entity.control
+            instance.gateway_id = entity.gateway_id
+        return instance
 
     @override
     async def _model_to_entity(self, model: SensorTagModel) -> SensorTagEntity:

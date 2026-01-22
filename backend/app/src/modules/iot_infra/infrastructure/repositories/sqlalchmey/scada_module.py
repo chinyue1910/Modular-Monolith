@@ -21,12 +21,37 @@ class SqlAlchemyScadaModuleRepository(
 
     @override
     async def _entity_to_model(self, entity: ScadaModuleEntity) -> ScadaModuleModel:
-        return ScadaModuleModel(
-            **entity.to_dict(),
-            scada_module_items=[
-                ScadaModuleItemModel(**item.to_dict()) for item in entity.module_items
-            ],
-        )
+        if (instance := self._session.get(ScadaModuleModel, entity.id)) is None:
+            instance = ScadaModuleModel(
+                id=entity.id,
+                module_en_name=entity.en_name,
+                module_zh_name=entity.zh_name,
+                scada_module_items=[
+                    ScadaModuleItemModel(
+                        id=item.id,
+                        item_en_name=item.en_name,
+                        item_zh_name=item.zh_name,
+                        image_name=item.image_name,
+                    )
+                    for item in entity.module_items
+                ],
+            )
+        else:
+            instance.module_en_name = entity.en_name
+            instance.module_zh_name = entity.zh_name
+            instance.scada_module_items.clear()
+            instance.scada_module_items.extend(
+                [
+                    ScadaModuleItemModel(
+                        id=item.id,
+                        item_en_name=item.en_name,
+                        item_zh_name=item.zh_name,
+                        image_name=item.image_name,
+                    )
+                    for item in entity.module_items
+                ]
+            )
+        return instance
 
     @override
     async def _model_to_entity(self, model: ScadaModuleModel) -> ScadaModuleEntity:

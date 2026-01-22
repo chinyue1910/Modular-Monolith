@@ -88,27 +88,35 @@ class SqlAlchemyPlantRepository(
         nodes = self._session.scalars(stmt).all()
         stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
         gateways = self._session.scalars(stmt).all()
-        return PlantModel(
-            **entity.to_dict(
-                exclude={
-                    "address",
-                    "location",
-                    "node_ids",
-                    "gateway_ids",
-                    "sensor_tag_ids",
-                    "creator",
-                    "timestamp",
-                }
-            ),
-            country=entity.address.country,
-            state=entity.address.state,
-            city=entity.address.city,
-            address=entity.address.address,
-            longitude=entity.location.longitude,
-            latitude=entity.location.latitude,
-            nodes=nodes,
-            gateways=gateways,
-        )
+
+        if (instance := self._session.get(PlantModel, entity.id)) is None:
+            instance = PlantModel(
+                id=entity.id,
+                plant_uid=entity.plant_uid,
+                name=entity.name,
+                country=entity.address.country,
+                state=entity.address.state,
+                city=entity.address.city,
+                address=entity.address.address,
+                longitude=entity.location.longitude,
+                latitude=entity.location.latitude,
+                nodes=nodes,
+                gateways=gateways,
+            )
+        else:
+            instance.name = entity.name
+            instance.country = entity.address.country
+            instance.state = entity.address.state
+            instance.city = entity.address.city
+            instance.address = entity.address.address
+            instance.longitude = entity.location.longitude
+            instance.latitude = entity.location.latitude
+            instance.nodes.clear()
+            instance.nodes.extend(nodes)
+            instance.gateways.clear()
+            instance.gateways.extend(gateways)
+
+        return instance
 
     @override
     async def _model_to_entity(self, model: PlantModel) -> PlantEntity:

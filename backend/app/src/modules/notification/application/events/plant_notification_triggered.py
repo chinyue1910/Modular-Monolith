@@ -50,7 +50,7 @@ async def plant_notification_triggered(
                     text=event.notify_message,
                 )
         case "notify":
-            await notify_provider.send_personal_message(
+            await notify_provider.send_broadcast_message(
                 account=user.account,
                 message=WorkOrderMessage(message=event.notify_message),
             )

@@ -54,38 +54,36 @@ class SqlAlchemyPlantRepository(
 
     @override
     async def _entity_to_model(self, entity: PlantEntity) -> PlantModel:
-        stmt = select(PlantModel).where(PlantModel.id == entity.id)
-        model = self._session.scalar(stmt)
-        if model is None:
-            raise EntityNotFoundException(
-                repository_name=self.__class__.__name__, entity_id=entity.id
-            )
-        model.work_order_notifications = [
-            WorkOrderNotificationModel(
-                id=GenericUUID(entity.notification.id.hex),
-                email_notify=entity.notification.channels is not None
-                and "email" in entity.notification.channels,
-                line_notify=entity.notification.channels is not None
-                and "line" in entity.notification.channels,
-                reject_notify=entity.notification.reject_notify,
-                dispatch_notify=entity.notification.dispatch_notify is not None,
-                dispatch_offset_minutes=entity.notification.dispatch_notify.offset_minutes
-                if entity.notification.dispatch_notify is not None
-                else None,
-                dispatch_notify_at=entity.notification.dispatch_notify.notify_at
-                if entity.notification.dispatch_notify is not None
-                else None,
-                overdue_notify=entity.notification.overdue_notify is not None,
-                overdue_offset_minutes=entity.notification.overdue_notify.offset_minutes
-                if entity.notification.overdue_notify is not None
-                else None,
-                overdue_notify_at=entity.notification.overdue_notify.notify_at
-                if entity.notification.overdue_notify is not None
-                else None,
-                cancel_notify=entity.notification.cancel_notify,
-            )
-        ]
-        return model
+        assert (instance := self._session.get(PlantModel, entity.id)) is not None
+        instance.work_order_notifications.clear()
+        instance.work_order_notifications.extend(
+            [
+                WorkOrderNotificationModel(
+                    id=GenericUUID(entity.notification.id.hex),
+                    email_notify=entity.notification.channels is not None
+                    and "email" in entity.notification.channels,
+                    line_notify=entity.notification.channels is not None
+                    and "line" in entity.notification.channels,
+                    reject_notify=entity.notification.reject_notify,
+                    dispatch_notify=entity.notification.dispatch_notify is not None,
+                    dispatch_offset_minutes=entity.notification.dispatch_notify.offset_minutes
+                    if entity.notification.dispatch_notify is not None
+                    else None,
+                    dispatch_notify_at=entity.notification.dispatch_notify.notify_at
+                    if entity.notification.dispatch_notify is not None
+                    else None,
+                    overdue_notify=entity.notification.overdue_notify is not None,
+                    overdue_offset_minutes=entity.notification.overdue_notify.offset_minutes
+                    if entity.notification.overdue_notify is not None
+                    else None,
+                    overdue_notify_at=entity.notification.overdue_notify.notify_at
+                    if entity.notification.overdue_notify is not None
+                    else None,
+                    cancel_notify=entity.notification.cancel_notify,
+                )
+            ]
+        )
+        return instance
 
     @override
     async def _model_to_entity(self, model: PlantModel) -> PlantEntity:

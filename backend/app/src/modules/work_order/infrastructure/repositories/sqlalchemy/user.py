@@ -20,13 +20,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
     @override
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:
-        stmt = select(UserModel).where(UserModel.id == entity.id)
-        model = self._session.scalar(stmt)
-        if model is None:
+        if (instance := self._session.get(UserModel, entity.id)) is None:
             raise EntityNotFoundException(
                 repository_name=self.__class__.__name__, entity_id=entity.id
             )
-        return model
+        return instance
 
     @override
     async def _model_to_entity(self, model: UserModel) -> UserEntity:

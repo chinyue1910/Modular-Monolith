@@ -63,15 +63,33 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
             ScadaModel.id.in_([scada.id for scada in entity.scope.scadas])
         )
         scadas = self._session.scalars(stmt).unique().all()
-        return RoleModel(
-            **entity.to_dict(exclude={"scope"}),
-            permission_links=[
+
+        if (instance := self._session.get(RoleModel, entity.id)) is None:
+            instance = RoleModel(
+                id=entity.id,
+                name=entity.name,
+                active=entity.active,
+                permission_links=[
+                    RolePermissionModel(role_id=entity.id, name=permission_name)
+                    for permission_name in entity.scope.permissions
+                ],
+                plants=plants,
+                scadas=scadas,
+            )
+        else:
+            instance.name = entity.name
+            instance.active = entity.active
+            instance.permission_links.clear()
+            instance.permission_links = [
                 RolePermissionModel(role_id=entity.id, name=permission_name)
                 for permission_name in entity.scope.permissions
-            ],
-            plants=plants,
-            scadas=scadas,
-        )
+            ]
+            instance.plants.clear()
+            instance.plants.extend(plants)
+            instance.scadas.clear()
+            instance.scadas.extend(scadas)
+
+        return instance
 
     @override
     async def _model_to_entity(self, model: RoleModel) -> RoleEntity:

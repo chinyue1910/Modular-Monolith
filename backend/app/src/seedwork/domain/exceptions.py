@@ -19,10 +19,10 @@ class BusinessRuleValidationException(DomainException):
     status_code: int
 
     def __init__(self, rule: BusinessRule):
-        super().__init__(self.detail, self.status_code)
         self.rule = rule
         self.detail = f"Business rule violated: {str(rule)}"
         self.status_code = 400
+        super().__init__(self.detail, self.status_code)
 
     @override
     def __str__(self):
