@@ -1,49 +1,46 @@
+import random
 import re
 from collections.abc import AsyncGenerator, Callable
 from typing import Any
 
 import pyotp
 import pytest
-import random
 from httpx import AsyncClient
 from src.conftest import FakeEmailProvider
+from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 from src.modules.identity.application.commands import CreateUserCommand
+from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery
 from src.seedwork.infrastructure import Application
-from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 
 
 @pytest.fixture(scope="module")
-async def setup_authentication(root_app: Application) -> AsyncGenerator[dict[str, Any], None]:
-    role = random.choice(await root_app.execute(GetCreatedRolesQuery()))
-    command = CreateUserCommand(
-        account="user1",
-        name="user1",
-        email="user1@example.com",
-        password="a1234567",
-        two_factor=pyotp.random_base32(),
-        role_ids=[role.id],
-    )
-    await root_app.execute(command)
+async def setup_authentication(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
+) -> AsyncGenerator[dict[str, Any], None]:
+    two_factor_secret = pyotp.random_base32()
+    role: RoleDto | None = None
+    async for app in create_app("root"):
+        role = random.choice(await app.execute(GetCreatedRolesQuery()))
+        command = CreateUserCommand(
+            account="user1",
+            name="user1",
+            email="user1@example.com",
+            password="a1234567",
+            two_factor=two_factor_secret,
+            role_ids=[role.id],
+        )
+        await app.execute(command)
 
+    assert role is not None
     yield {
         "account": "user1",
         "name": "user1",
         "email": "user1@example.com",
         "password": "a1234567",
-        "two_factor_secret": command.two_factor,
-        "plants": [{"id": str(plant.id), "name": plant.name} for plant in role.plants],
-        "permissions": [
-            {
-                "operation_en": permission.operation_en_name,
-                "operation_zh": permission.operation_zh_name,
-                "item_en_name": permission.module_item_en_name,
-                "item_zh_name": permission.module_item_zh_name,
-                "module_en_name": permission.module_en_name,
-                "module_zh_name": permission.module_zh_name,
-            }
-            for permission in role.permissions
-        ],
+        "two_factor_secret": two_factor_secret,
+        "plants": [{"id": plant.id, "name": plant.name} for plant in role.plants],
+        "permissions": role.permissions,
     }
 
 
@@ -226,7 +223,15 @@ async def test_get_plants(
     response = await authentication_api_client.get("/authentication/plants")
     assert response.status_code == 200
     actual_sorted = sorted(response.json(), key=lambda x: x["id"])
-    expected_sorted = sorted(setup_authentication["plants"], key=lambda x: x["id"])
+    expected_sorted = sorted(
+        [
+            {"id": str(plant["id"]), "name": plant["name"]}
+            for plant in setup_authentication["plants"]
+        ],
+        key=lambda x: x["id"],
+    )
+    print(actual_sorted)
+    print(expected_sorted)
     assert actual_sorted == expected_sorted
 
 
@@ -239,5 +244,18 @@ async def test_get_permissions(
     assert response.status_code == 200
 
     actual_sorted = sorted(response.json(), key=lambda x: x["operation_en"])
-    expected_sorted = sorted(setup_authentication["permissions"], key=lambda x: x["operation_en"])
+    expected_sorted = sorted(
+        [
+            {
+                "operation_en": permission.operation_en_name,
+                "operation_zh": permission.operation_zh_name,
+                "item_en_name": permission.module_item_en_name,
+                "item_zh_name": permission.module_item_zh_name,
+                "module_en_name": permission.module_en_name,
+                "module_zh_name": permission.module_zh_name,
+            }
+            for permission in setup_authentication["permissions"]
+        ],
+        key=lambda x: x["operation_en"],
+    )
     assert actual_sorted == expected_sorted

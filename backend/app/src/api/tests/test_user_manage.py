@@ -5,10 +5,8 @@ import pytest
 from httpx import AsyncClient
 from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
-from src.modules.authentication.application.queries import GetCurrentUserQuery
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetDescendantsQuery
-from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.seedwork.infrastructure import Application
 from src.seedwork.domain.value_objects import GenericUUID
@@ -19,6 +17,7 @@ from src.modules.identity.domain.value_objects import AlarmLevel
 @pytest.fixture(scope="module")
 async def setup_user_manage(
     create_app: Callable[[str], AsyncGenerator[Application, None]],
+    fake_cache_provider: FakeCacheProvider,
 ) -> AsyncGenerator[dict[str, Any], None]:
     user1: UserDto | None = None
 
@@ -35,41 +34,24 @@ async def setup_user_manage(
         created_users = await app.execute(GetDescendantsQuery())
         user1 = next((user for user in created_users if user.account == "user1"))
 
-    assert user1 is not None
-    yield {"id": str(user1.id), "account": "user1", "email": "user1@example.com"}
-
-
-@pytest.fixture(scope="module")
-async def user_manage_app(
-    create_app: Callable[[str], AsyncGenerator[Application, None]],
-    fake_cache_provider: FakeCacheProvider,
-    setup_user_manage: dict[str, Any],
-) -> AsyncGenerator[Application, None]:
-    async for app in create_app(setup_user_manage["account"]):
-        email_verification_code = fake_cache_provider.get(
-            f"email_verification:{setup_user_manage['email']}"
-        )
+    async for app in create_app("user1"):
+        email_verification_code = fake_cache_provider.get("email_verification:user1@example.com")
         assert email_verification_code is not None
         command = VerifyEmailCommand(code=email_verification_code)
         await app.execute(command)
-        yield app
+
+    assert user1 is not None
+    yield {"id": user1.id, "account": user1.account, "email": user1.email}
 
 
 @pytest.fixture(scope="module")
 async def setup_user_manage_create(
     create_app: Callable[[str], AsyncGenerator[Application, None]],
-    fake_cache_provider: FakeCacheProvider,
     setup_user_manage: dict[str, Any],
 ) -> AsyncGenerator[dict[str, Any], None]:
     user2: UserDto | None = None
 
     async for app in create_app(setup_user_manage["account"]):
-        email_verification_code = fake_cache_provider.get(
-            f"email_verification:{setup_user_manage['email']}"
-        )
-        assert email_verification_code is not None
-        command = VerifyEmailCommand(code=email_verification_code)
-        await app.execute(command)
         plants = await app.execute(GetPlantsQuery())
         command = CreateRoleCommand(name="role2", plant_ids=[plants[0].id])
         await app.execute(command)
@@ -87,12 +69,12 @@ async def setup_user_manage_create(
 
     assert user2 is not None
     yield {
-        "id": str(user2.id),
-        "account": "user2",
-        "name": "user2",
-        "email": "user2@example.com",
-        "plants": [{"id": str(plants.id), "name": plants.name} for plants in user2.plants],
-        "roles": [{"id": str(role.id), "name": role.name} for role in user2.roles],
+        "id": user2.id,
+        "account": user2.account,
+        "name": user2.name,
+        "email": user2.email,
+        "plants": user2.plants,
+        "roles": user2.roles,
     }
 
 
@@ -113,16 +95,22 @@ async def test_get_all_users(
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
     assert response.json()["total"] == 1
-    assert response.json()["items"][0]["id"] == setup_user_manage_create["id"]
+    assert response.json()["items"][0]["id"] == str(setup_user_manage_create["id"])
     assert response.json()["items"][0]["account"] == setup_user_manage_create["account"]
     assert response.json()["items"][0]["name"] == setup_user_manage_create["name"]
 
     actual_sorted = sorted(response.json()["items"][0]["plants"], key=lambda x: x["id"])
-    expected_sorted = sorted(setup_user_manage_create["plants"], key=lambda x: x["id"])
+    expected_sorted = sorted(
+        [{"id": str(plant.id), "name": plant.name} for plant in setup_user_manage_create["plants"]],
+        key=lambda x: x["id"],
+    )
     assert actual_sorted == expected_sorted
 
     actual_sorted = sorted(response.json()["items"][0]["roles"], key=lambda x: x["id"])
-    expected_sorted = sorted(setup_user_manage_create["roles"], key=lambda x: x["id"])
+    expected_sorted = sorted(
+        [{"id": str(role.id), "name": role.name} for role in setup_user_manage_create["roles"]],
+        key=lambda x: x["id"],
+    )
     assert actual_sorted == expected_sorted
 
 
@@ -130,7 +118,7 @@ async def test_get_all_users(
 async def test_get_user_out_of_descendants(
     user_manage_client: AsyncClient, setup_user_manage_create: dict[str, Any]
 ):
-    response = await user_manage_client.get(f"/user_manage/users/{str(GenericUUID.next_id())}")
+    response = await user_manage_client.get(f"/user_manage/users/{GenericUUID.next_id()}")
     assert response.status_code == 400
 
 
@@ -140,17 +128,23 @@ async def test_get_user_by_id(
 ):
     response = await user_manage_client.get(f"/user_manage/users/{setup_user_manage_create['id']}")
     assert response.status_code == 200
-    assert response.json()["id"] == setup_user_manage_create["id"]
+    assert response.json()["id"] == str(setup_user_manage_create["id"])
     assert response.json()["account"] == setup_user_manage_create["account"]
     assert response.json()["name"] == setup_user_manage_create["name"]
     assert response.json()["email"] == setup_user_manage_create["email"]
 
     actual_sorted = sorted(response.json()["plants"], key=lambda x: x["id"])
-    expected_sorted = sorted(setup_user_manage_create["plants"], key=lambda x: x["id"])
+    expected_sorted = sorted(
+        [{"id": str(plant.id), "name": plant.name} for plant in setup_user_manage_create["plants"]],
+        key=lambda x: x["id"],
+    )
     assert actual_sorted == expected_sorted
 
     actual_sorted = sorted(response.json()["roles"], key=lambda x: x["id"])
-    expected_sorted = sorted(setup_user_manage_create["roles"], key=lambda x: x["id"])
+    expected_sorted = sorted(
+        [{"id": str(role.id), "name": role.name} for role in setup_user_manage_create["roles"]],
+        key=lambda x: x["id"],
+    )
     assert actual_sorted == expected_sorted
 
 
@@ -160,8 +154,8 @@ async def test_get_created_roles(
 ):
     response = await user_manage_client.get("/user_manage/created_roles")
     assert response.status_code == 200
-    assert response.json()[0]["id"] == setup_user_manage_create["roles"][0]["id"]
-    assert response.json()[0]["name"] == setup_user_manage_create["roles"][0]["name"]
+    assert response.json()[0]["id"] == str(setup_user_manage_create["roles"][0].id)
+    assert response.json()[0]["name"] == setup_user_manage_create["roles"][0].name
 
 
 @pytest.mark.asyncio
@@ -175,7 +169,7 @@ async def test_create_user_with_duplicate_account(
             "name": "user2",
             "email": "user2@example.com",
             "password": "a1234567",
-            "role_ids": [setup_user_manage_create["roles"][0]["id"]],
+            "role_ids": [str(setup_user_manage_create["roles"][0].id)],
         },
     )
     assert response.status_code == 400
@@ -200,8 +194,10 @@ async def test_create_user_with_invalid_role_ids(
 
 @pytest.mark.asyncio
 async def test_create_user(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
     user_manage_client: AsyncClient,
     fake_email_provider: FakeEmailProvider,
+    setup_user_manage: dict[str, Any],
     setup_user_manage_create: dict[str, Any],
 ):
     response = await user_manage_client.post(
@@ -211,12 +207,21 @@ async def test_create_user(
             "name": "user3",
             "email": "user3@example.com",
             "password": "a1234567",
-            "role_ids": [setup_user_manage_create["roles"][0]["id"]],
+            "role_ids": [str(setup_user_manage_create["roles"][0].id)],
         },
     )
     assert response.status_code == 201
 
     assert "user3@example.com" in fake_email_provider.sent_emails
+
+    async for app in create_app(setup_user_manage["account"]):
+        descendants = await app.execute(GetDescendantsQuery())
+        user = next((user for user in descendants if user.account == "user3"))
+        assert user.name == "user3"
+        assert user.email == "user3@example.com"
+        assert set([str(role.id) for role in user.roles]) == set(
+            [str(setup_user_manage_create["roles"][0].id)]
+        )
 
 
 @pytest.mark.asyncio
@@ -227,8 +232,8 @@ async def test_get_assignable_roles(
         f"/user_manage/users/{setup_user_manage_create['id']}/assignable_roles"
     )
     assert response.status_code == 200
-    assert response.json()[0]["id"] == setup_user_manage_create["roles"][0]["id"]
-    assert response.json()[0]["name"] == setup_user_manage_create["roles"][0]["name"]
+    assert response.json()[0]["id"] == str(setup_user_manage_create["roles"][0].id)
+    assert response.json()[0]["name"] == setup_user_manage_create["roles"][0].name
 
 
 @pytest.mark.asyncio
@@ -249,8 +254,10 @@ async def test_update_user_with_invalid_role_ids(
 
 @pytest.mark.asyncio
 async def test_update_user(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
     user_manage_client: AsyncClient,
     fake_notify_provider: FakeNotifyProvider,
+    setup_user_manage: dict[str, Any],
     setup_user_manage_create: dict[str, Any],
 ):
     response = await user_manage_client.patch(
@@ -259,17 +266,23 @@ async def test_update_user(
             "name": "user3_updated",
             "email": "user3_updated@example.com",
             "alarm_level": AlarmLevel.MEDIUM,
-            "role_ids": [setup_user_manage_create["roles"][0]["id"]],
+            "role_ids": [str(setup_user_manage_create["roles"][0].id)],
         },
     )
     assert response.status_code == 204
 
-    response = await user_manage_client.get(f"/user_manage/users/{setup_user_manage_create['id']}")
-    assert response.json()["id"] == setup_user_manage_create["id"]
-    assert response.json()["name"] == "user3_updated"
-    assert response.json()["email"] == "user3_updated@example.com"
-
     assert setup_user_manage_create["account"] in fake_notify_provider.sent_messages
+
+    async for app in create_app(setup_user_manage["account"]):
+        descendants = await app.execute(GetDescendantsQuery())
+        user = next(
+            (user for user in descendants if user.account == setup_user_manage_create["account"])
+        )
+        assert user.name == "user3_updated"
+        assert user.email == "user3_updated@example.com"
+        assert set([str(role.id) for role in user.roles]) == set(
+            [str(setup_user_manage_create["roles"][0].id)]
+        )
 
 
 @pytest.mark.asyncio
@@ -310,7 +323,6 @@ async def test_delete_manager(
 
 @pytest.mark.asyncio
 async def test_delete_user(root_api_client: AsyncClient, setup_user_manage: dict[str, Any]):
-    print(setup_user_manage)
     response = await root_api_client.delete(f"/user_manage/users/{setup_user_manage['id']}")
     assert response.status_code == 204
 

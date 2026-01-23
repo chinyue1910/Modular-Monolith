@@ -150,7 +150,7 @@ async def upload_work_order_image(
     if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
 
-    image_id = GenericUUID().next_id()
+    image_id = GenericUUID.next_id()
     command = UploadWorkOrderImageCommand(
         work_order_id=work_order_id,
         image_id=image_id,

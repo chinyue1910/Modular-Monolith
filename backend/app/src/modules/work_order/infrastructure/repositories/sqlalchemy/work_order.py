@@ -74,7 +74,7 @@ class SqlAlchemyWorkOrderRepository(
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
         stmt = select(WorkOrderModel).where(
-            WorkOrderModel.device.has(DeviceModel.plant_id == plant_id.hex)
+            WorkOrderModel.device.has(DeviceModel.plant_id == plant_id)
         )
 
         if work_order_type is not None:
@@ -168,7 +168,7 @@ class SqlAlchemyWorkOrderRepository(
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
             .where(
-                RoleModel.users.any(UserModel.id == user_id.hex),
+                RoleModel.users.any(UserModel.id == user_id),
                 RoleModel.active.is_(True),
             )
         )
@@ -219,7 +219,7 @@ class SqlAlchemyWorkOrderRepository(
         self, maintenance_rule_id: GenericUUID
     ) -> list[WorkOrderEntity]:
         stmt = select(WorkOrderModel).where(
-            WorkOrderModel.maintenance_rule_id == maintenance_rule_id.hex
+            WorkOrderModel.maintenance_rule_id == maintenance_rule_id
         )
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]

@@ -73,7 +73,7 @@ class SqlAlchemySensorTagRepository(
             .join(SensorTagModel.plant)
             .join(PlantModel.roles)
             .where(
-                RoleModel.users.any(UserModel.id == user_id.hex),
+                RoleModel.users.any(UserModel.id == user_id),
                 RoleModel.active.is_(True),
             )
         )
