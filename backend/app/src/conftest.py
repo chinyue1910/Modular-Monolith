@@ -158,6 +158,14 @@ def create_api_client(api: FastAPI) -> Callable[[str], AsyncClient]:
 
 
 @pytest.fixture(scope="session")
+async def root_api_client(
+    create_api_client: Callable[[str], AsyncClient],
+) -> AsyncGenerator[AsyncClient, None]:
+    async with create_api_client("root") as client:
+        yield client
+
+
+@pytest.fixture(scope="session")
 def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None]]:
     async def _make_app(account: str):
         container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
@@ -171,14 +179,6 @@ def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None
         container.active_request.reset(token)
 
     return _make_app
-
-
-@pytest.fixture(scope="module")
-async def root_app(
-    create_app: Callable[[str], AsyncGenerator[Application, None]],
-) -> AsyncGenerator[Application, None]:
-    async for app in create_app("root"):
-        yield app
 
 
 @pytest.fixture(scope="module", autouse=True)

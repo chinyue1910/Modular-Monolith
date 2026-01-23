@@ -77,6 +77,10 @@ class TransactionContext:
             Callable[["TransactionContext", Callable[[], Awaitable[Any]]], Awaitable[Any]]
         ] = []
 
+    @property
+    def active_request(self) -> Request:
+        return self._active_request.get()
+
     def configure(
         self,
         on_enter_transaction_context: Callable[["TransactionContext"], Awaitable[None]]
@@ -161,7 +165,7 @@ class TransactionContext:
 
         async with AsyncExitStack() as stack:
             solved_result = await solve_dependencies(
-                request=self._active_request.get(),
+                request=self.active_request,
                 dependant=dependant,
                 dependency_overrides_provider=self._dependency_overrides_provider,
                 dependency_cache=self._dependency_cache,
@@ -178,8 +182,8 @@ class TransactionContext:
             if "__forced_session" in solved_result.values:
                 database_session = cast(DataBaseSession, solved_result.values["__forced_session"])
                 database_session.connection.info["user_id"] = (
-                    getattr(self._active_request.get().state, "current_user_id")
-                    if hasattr(self._active_request.get().state, "current_user_id")
+                    getattr(self.active_request.state, "current_user_id")
+                    if hasattr(self.active_request.state, "current_user_id")
                     else None
                 )
                 self._solved_dependencies[DataBaseSession] = database_session
@@ -326,6 +330,10 @@ class Application(ApplicationModule):
         ] = []
 
     @property
+    def active_request(self) -> Request:
+        return self._active_request.get()
+
+    @property
     def dependencies(self) -> dict[type, object]:
         def collect_recursive(module: ApplicationModule) -> dict[type, object]:
             dependencies: dict[type, object] = {
@@ -414,7 +422,7 @@ class Application(ApplicationModule):
             dependencies=self.dependencies,
             dependency_overrides_provider=DependencyOverridesProvider(
                 # 測試環境需要
-                self._active_request.get().app.dependency_overrides
+                self.active_request.app.dependency_overrides
             ),
         )
         ctx.set_dependency(Logger, logger)

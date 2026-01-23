@@ -5,6 +5,8 @@ from sqlalchemy.orm import ORMExecuteState, with_loader_criteria, Session
 from sqlalchemy.sql import ColumnElement
 from sqlalchemy.sql.schema import SchemaItem
 
+from src.modules.identity.domain.entities import User
+
 from .mixin import OperationMixin, SoftDeleteMixin
 from .base import Base
 
@@ -41,8 +43,8 @@ def do_orm_execute(orm_execute_state: ORMExecuteState):
     skip_filter = cast(bool, orm_execute_state.execution_options.get("skip_filter", False))
 
     def _soft_delete_criteria(cls: type) -> ColumnElement[bool]:
-        if issubclass(cls, SoftDeleteMixin):
-            return cls.deleted_at.is_(None)
+        if hasattr(cls, "deleted_at"):
+            return getattr(cls, "deleted_at").is_(None)
         return true()
 
     if orm_execute_state.is_select and not skip_filter:

@@ -5,27 +5,38 @@ import pytest
 from httpx import AsyncClient
 from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
+from src.modules.authentication.application.queries import GetCurrentUserQuery
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetDescendantsQuery
+from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.seedwork.infrastructure import Application
 from src.seedwork.domain.value_objects import GenericUUID
+from src.modules.identity.application.dtos import UserDto
 from src.modules.identity.domain.value_objects import AlarmLevel
 
 
 @pytest.fixture(scope="module")
-async def setup_user_manage(root_app: Application) -> AsyncGenerator[dict[str, Any], None]:
-    roles = await root_app.execute(GetCreatedRolesQuery())
-    command = CreateUserCommand(
-        account="user1",
-        name="user1",
-        email="user1@example.com",
-        password="a1234567",
-        role_ids=[role.id for role in roles],
-    )
-    await root_app.execute(command)
+async def setup_user_manage(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
+) -> AsyncGenerator[dict[str, Any], None]:
+    user1: UserDto | None = None
 
-    yield {"account": "user1", "email": "user1@example.com"}
+    async for app in create_app("root"):
+        roles = await app.execute(GetCreatedRolesQuery())
+        command = CreateUserCommand(
+            account="user1",
+            name="user1",
+            email="user1@example.com",
+            password="a1234567",
+            role_ids=[role.id for role in roles],
+        )
+        await app.execute(command)
+        created_users = await app.execute(GetDescendantsQuery())
+        user1 = next((user for user in created_users if user.account == "user1"))
+
+    assert user1 is not None
+    yield {"id": str(user1.id), "account": "user1", "email": "user1@example.com"}
 
 
 @pytest.fixture(scope="module")
@@ -46,25 +57,35 @@ async def user_manage_app(
 
 @pytest.fixture(scope="module")
 async def setup_user_manage_create(
-    user_manage_app: Application, setup_user_manage: dict[str, Any]
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
+    fake_cache_provider: FakeCacheProvider,
+    setup_user_manage: dict[str, Any],
 ) -> AsyncGenerator[dict[str, Any], None]:
-    plants = await user_manage_app.execute(GetPlantsQuery())
-    command = CreateRoleCommand(name="role2", plant_ids=[plants[0].id])
-    await user_manage_app.execute(command)
-    created_roles = await user_manage_app.execute(GetCreatedRolesQuery())
-    print(created_roles)
-    command = CreateUserCommand(
-        account="user2",
-        name="user2",
-        email="user2@example.com",
-        password="a1234567",
-        role_ids=[role.id for role in created_roles],
-    )
-    await user_manage_app.execute(command)
-    created_users = await user_manage_app.execute(GetDescendantsQuery())
-    user2 = next((user for user in created_users if user.account == "user2"), None)
-    assert user2 is not None
+    user2: UserDto | None = None
 
+    async for app in create_app(setup_user_manage["account"]):
+        email_verification_code = fake_cache_provider.get(
+            f"email_verification:{setup_user_manage['email']}"
+        )
+        assert email_verification_code is not None
+        command = VerifyEmailCommand(code=email_verification_code)
+        await app.execute(command)
+        plants = await app.execute(GetPlantsQuery())
+        command = CreateRoleCommand(name="role2", plant_ids=[plants[0].id])
+        await app.execute(command)
+        created_roles = await app.execute(GetCreatedRolesQuery())
+        command = CreateUserCommand(
+            account="user2",
+            name="user2",
+            email="user2@example.com",
+            password="a1234567",
+            role_ids=[role.id for role in created_roles],
+        )
+        await app.execute(command)
+        created_users = await app.execute(GetDescendantsQuery())
+        user2 = next((user for user in created_users if user.account == "user2"))
+
+    assert user2 is not None
     yield {
         "id": str(user2.id),
         "account": "user2",
@@ -269,3 +290,29 @@ async def test_reset_password(
             data={"username": setup_user_manage_create["account"], "password": "a123456789"},
         )
         assert response.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_delete_manager(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
+    root_api_client: AsyncClient,
+):
+    root_user_id: GenericUUID | None = None
+
+    async for app in create_app("root"):
+        root_user_id = app.active_request.state.current_user_id
+
+    assert root_user_id is not None
+
+    response = await root_api_client.delete(f"/user_manage/users/{root_user_id}")
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_delete_user(root_api_client: AsyncClient, setup_user_manage: dict[str, Any]):
+    print(setup_user_manage)
+    response = await root_api_client.delete(f"/user_manage/users/{setup_user_manage['id']}")
+    assert response.status_code == 204
+
+    response = await root_api_client.get(f"/user_manage/users/{setup_user_manage['id']}")
+    assert response.status_code == 400
