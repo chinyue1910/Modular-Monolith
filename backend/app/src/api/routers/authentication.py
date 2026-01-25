@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Body, Depends, status, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -37,8 +37,8 @@ router = APIRouter(
     dependencies=[Depends(authenticate(module_item=module_item))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
-async def send_email_verify(application: ApplicationDep):
-    await application.execute(SendEmailVerifyCommand())
+async def send_email_verify(application: ApplicationDep, background_tasks: BackgroundTasks):
+    background_tasks.add_task(application.execute, SendEmailVerifyCommand())
 
 
 @router.post(
@@ -95,8 +95,8 @@ async def verify_two_factor(
     dependencies=[Depends(authenticate(module_item=module_item))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
-async def forgot_two_factor(application: ApplicationDep):
-    await application.execute(ForgotTwoFactorCommand())
+async def forgot_two_factor(application: ApplicationDep, background_tasks: BackgroundTasks):
+    background_tasks.add_task(application.execute, ForgotTwoFactorCommand())
 
 
 @router.patch(

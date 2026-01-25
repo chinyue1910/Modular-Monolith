@@ -4,7 +4,7 @@ from typing import Any, cast, override
 import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
-from init import init_admin, init_platform, link_all_to_root_role
+from init import init_platform
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
@@ -14,15 +14,15 @@ from src.config.container import Container
 from src.modules.authentication.application.queries import GetCurrentUserQuery
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
 from src.modules.notification.application.providers import (
+    ConnectionProvider,
     EmailProvider,
     NotifyProvider,
-    ConnectionProvider,
 )
 from src.modules.notification.domain.value_object import NotifyMessage
 from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
 from src.modules.shared.application.providers import CacheProvider
 from src.modules.shared.infrastructure import get_cache_provider
-from src.seedwork.infrastructure import Application
+from src.seedwork.infrastructure import Application, TransactionContext
 from src.seedwork.infrastructure.database import Base
 
 
@@ -165,7 +165,7 @@ async def root_api_client(
         yield client
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None]]:
     async def _make_app(account: str):
         container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
@@ -181,7 +181,19 @@ def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None
     return _make_app
 
 
-@pytest.fixture(scope="module", autouse=True)
+@pytest.fixture(scope="function")
+async def create_transaction_context(
+    create_app: Callable[[str], AsyncGenerator[Application, None]],
+) -> Callable[[str], AsyncGenerator[TransactionContext, None]]:
+    async def _make_transaction_context(account: str):
+        async for app in create_app(account):
+            async with app.transaction_context() as ctx:
+                yield ctx
+
+    return _make_transaction_context
+
+
+@pytest.fixture(scope="session", autouse=True)
 async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
@@ -189,9 +201,5 @@ async def setup(engine: Engine):
         Base.metadata.create_all(conn)
 
     with Session(engine) as session:
-        root_user_id = await init_platform(session=session)
-        for _ in range(3):
-            session.info["user_id"] = root_user_id
-            await init_admin(session=session)
-        await link_all_to_root_role(session=session)
+        await init_platform(session=session)
         session.commit()

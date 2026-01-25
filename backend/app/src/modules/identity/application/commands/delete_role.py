@@ -23,14 +23,14 @@ async def delete_role(
     role_repository: RoleRepository,
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
-    publish: Callable[[DomainEvent], Awaitable[None]],
+    publish_event: Callable[[DomainEvent], Awaitable[None]],
 ):
     role = await access_policy_service.can_access_role(
         role_id=command.role_id, current_user_id=current_user.id
     )
 
     await role_repository.remove(role)
-    await publish(
+    await publish_event(
         RoleDeletedEvent(
             aggregate_id=role.id,
             aggregate_type=role.__class__.__name__,

@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field, fields
-from datetime import datetime
 from typing import Any, ClassVar
 
 from ..domain.value_objects import GenericUUID
@@ -11,7 +10,6 @@ class Command:
     _registry: ClassVar[dict[str, type["Command"]]] = {}
 
     id: GenericUUID = field(default_factory=GenericUUID.next_id)
-    eta: datetime | None = field(default=None, metadata={"description": "事件觸發時間"})
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)

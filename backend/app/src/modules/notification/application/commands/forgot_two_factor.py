@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from src.modules.notification.application import notification_module
@@ -12,8 +12,7 @@ from ..providers import EmailProvider
 
 
 @dataclass
-class ForgotTwoFactorCommand(Command):
-    eta: datetime | None = field(default=datetime.now() + timedelta(minutes=5))
+class ForgotTwoFactorCommand(Command): ...
 
 
 @notification_module.register_handler(ForgotTwoFactorCommand)

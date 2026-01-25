@@ -12,8 +12,7 @@ from ..providers import EmailProvider
 
 
 @dataclass
-class SendEmailVerifyCommand(Command):
-    eta: datetime | None = field(default=datetime.now() + timedelta(minutes=5))
+class SendEmailVerifyCommand(Command): ...
 
 
 @notification_module.register_handler(SendEmailVerifyCommand)

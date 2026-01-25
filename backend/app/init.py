@@ -58,7 +58,7 @@ redis_provider = RedisCacheProvider(
 otp_provider = TotpProvider()
 
 
-async def init_time_of_use(session: Session):
+async def _init_time_of_use(session: Session):
     session.add(
         TimeOfUse(
             id=GenericUUID.next_id(),
@@ -302,7 +302,7 @@ async def init_time_of_use(session: Session):
     )
 
 
-async def init_scada_modules(session: Session):
+async def _init_scada_modules(session: Session):
     session.add_all(
         [
             ScadaModule(
@@ -346,9 +346,9 @@ async def init_scada_modules(session: Session):
     )
 
 
-async def init_platform(session: Session) -> UUID:
-    await init_time_of_use(session=session)
-    await init_scada_modules(session=session)
+async def init_platform(session: Session) -> None:
+    await _init_time_of_use(session=session)
+    await _init_scada_modules(session=session)
 
     root_role = Role(
         id=GenericUUID.next_id(),
@@ -371,60 +371,10 @@ async def init_platform(session: Session) -> UUID:
     )
     session.add(root_user)
     session.flush()
-    return root_user.id
+    session.info["user_id"] = root_user.id
 
 
-async def init_admin(session: Session):
-    admin_role = Role(
-        id=GenericUUID.next_id(),
-        name=fake.user_name(),
-        permission_links=[
-            RolePermission(name=f"{permission.module_item.en_name}:{permission.en_name}")
-            for permission in PermissionRegistry.get_all_permissions()
-        ],
-    )
-
-    admin_user = User(
-        id=GenericUUID.next_id(),
-        account=fake.user_name(),
-        password=password_provider.hash_password("a1234567"),
-        name=fake.name(),
-        email=fake.email(),
-        two_factor=otp_provider.create_secret(),
-        roles=[admin_role],
-    )
-
-    session.add(admin_user)
-    session.flush()
-    session.info["user_id"] = admin_user.id
-
-    await init_fake_data(user=admin_user, role=admin_role, session=session)
-
-
-async def init_fake_data(user: User, role: Role, session: Session):
-    await init_plants(role=role, session=session)
-    await init_roles(role=role, session=session)
-
-    session.refresh(user)
-    session.add_all(
-        [
-            User(
-                id=GenericUUID.next_id(),
-                account=fake.user_name(),
-                password=password_provider.hash_password("a1234567"),
-                name=fake.name(),
-                email=fake.email(),
-                two_factor=otp_provider.create_secret(),
-                roles=user.role_children,
-            )
-            for _ in range(3)
-        ]
-    )
-
-    session.flush()
-
-
-async def init_devices(plants: list[Plant], session: Session):
+async def _init_devices(plants: list[Plant], session: Session):
     session.add_all(
         [
             Node(
@@ -456,7 +406,7 @@ async def init_devices(plants: list[Plant], session: Session):
     session.flush()
 
 
-async def init_group_nodes(plants: list[Plant], session: Session):
+async def _init_group_nodes(plants: list[Plant], session: Session):
     with session.no_autoflush:
         session.add_all(
             [
@@ -474,7 +424,7 @@ async def init_group_nodes(plants: list[Plant], session: Session):
     session.flush()
 
 
-async def init_plants(role: Role, session: Session):
+async def _init_plants(role: Role, session: Session):
     plants = [
         Plant(
             id=GenericUUID.next_id(),
@@ -518,11 +468,11 @@ async def init_plants(role: Role, session: Session):
         for scada in plant.scadas:
             role.scadas.append(scada)
 
-    await init_devices(plants=plants, session=session)
-    await init_group_nodes(plants=plants, session=session)
+    await _init_devices(plants=plants, session=session)
+    await _init_group_nodes(plants=plants, session=session)
 
 
-async def init_roles(role: Role, session: Session):
+async def _init_roles(role: Role, session: Session):
     session.add_all(
         [
             Role(
@@ -542,15 +492,14 @@ async def init_roles(role: Role, session: Session):
     session.flush()
 
 
-async def link_all_to_root_role(session: Session):
+async def _link_all_to_root_role(session: Session):
     root_user = session.scalar(select(User).where(User.account == "root"))
     if not root_user:
         raise Exception("Root user not found")
 
     session.info["user_id"] = root_user.id
 
-    root_role = session.scalars(select(Role).where(Role.name == "root")).first()
-    if not root_role:
+    if (root_role := session.scalars(select(Role).where(Role.name == "root")).first()) is None:
         raise Exception("Root role not found")
 
     plants = session.scalars(select(Plant)).all()
@@ -559,6 +508,52 @@ async def link_all_to_root_role(session: Session):
         root_role.plants.append(plant)
         for scada in plant.scadas:
             root_role.scadas.append(scada)
+
+
+async def init_tenant(session: Session) -> None:
+    admin_role = Role(
+        id=GenericUUID.next_id(),
+        name=fake.user_name(),
+        permission_links=[
+            RolePermission(name=f"{permission.module_item.en_name}:{permission.en_name}")
+            for permission in PermissionRegistry.get_all_permissions()
+        ],
+    )
+
+    admin_user = User(
+        id=GenericUUID.next_id(),
+        account=fake.user_name(),
+        password=password_provider.hash_password("a1234567"),
+        name=fake.name(),
+        email=fake.email(),
+        two_factor=otp_provider.create_secret(),
+        roles=[admin_role],
+    )
+
+    session.add(admin_user)
+    session.flush()
+    session.info["user_id"] = admin_user.id
+
+    await _init_plants(role=admin_role, session=session)
+    await _init_roles(role=admin_role, session=session)
+
+    session.refresh(admin_user)
+    session.add_all(
+        [
+            User(
+                id=GenericUUID.next_id(),
+                account=fake.user_name(),
+                password=password_provider.hash_password("a1234567"),
+                name=fake.name(),
+                email=fake.email(),
+                two_factor=otp_provider.create_secret(),
+                roles=admin_user.role_children,
+            )
+            for _ in range(3)
+        ]
+    )
+
+    session.flush()
 
 
 async def init_time_series(session: Session):
@@ -595,12 +590,10 @@ async def main():
     redis_provider.flushall()
 
     with Session(engine, expire_on_commit=False) as session:
-        root_user_id = await init_platform(session=session)
+        await init_platform(session=session)
         for _ in range(3):
-            session.info["user_id"] = root_user_id
-            await init_admin(session=session)
-        await link_all_to_root_role(session=session)
-
+            await init_tenant(session=session)
+        await _link_all_to_root_role(session=session)
         session.commit()
 
         if fake_confirm:

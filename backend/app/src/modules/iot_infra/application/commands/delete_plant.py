@@ -24,7 +24,7 @@ async def delete_plant(
     command: DeletePlantCommand,
     plant_repository: PlantRepository,
     access_policy_service: AccessPolicyService,
-    publish: Callable[[DomainEvent], Awaitable[None]],
+    publish_event: Callable[[DomainEvent], Awaitable[None]],
     current_user: CurrentUser,
 ) -> None:
     plant = await access_policy_service.can_access_plant(
@@ -34,7 +34,7 @@ async def delete_plant(
     if len(plant.gateway_ids) > 0 or len(plant.sensor_tag_ids) > 0:
         raise ApplicationException("無法刪除案場，因為它仍然有關聯的 Gateway 或 SensorTag", 400)
 
-    await publish(
+    await publish_event(
         PlantDeletedEvent(
             aggregate_id=plant.id,
             aggregate_type=Plant.__name__,

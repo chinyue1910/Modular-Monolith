@@ -70,6 +70,7 @@ class TransactionContext:
         self._on_enter_transaction_context: (
             Callable[["TransactionContext"], Awaitable[None]] | None
         ) = None
+        self._on_publish_scheduled_event: Callable[[DomainEvent], Awaitable[None]] | None = None
         self._on_exit_transaction_context: (
             Callable[["TransactionContext", BaseException | None], Awaitable[None]] | None
         ) = None
@@ -85,6 +86,7 @@ class TransactionContext:
         self,
         on_enter_transaction_context: Callable[["TransactionContext"], Awaitable[None]]
         | None = None,
+        on_publish_scheduled_event: Callable[[DomainEvent], Awaitable[None]] | None = None,
         on_exit_transaction_context: Callable[
             ["TransactionContext", BaseException | None], Awaitable[None]
         ]
@@ -95,6 +97,7 @@ class TransactionContext:
         | None = None,
     ) -> None:
         self._on_enter_transaction_context = on_enter_transaction_context
+        self._on_publish_scheduled_event = on_publish_scheduled_event
         self._on_exit_transaction_context = on_exit_transaction_context
         self._middlewares = middlewares or []
 
@@ -202,7 +205,9 @@ class TransactionContext:
                     parameters[name] = pagination
                     continue
 
-                if issubclass(annotation, (Command, Query, DomainEvent)):
+                if isinstance(annotation, type) and issubclass(
+                    annotation, (Command, Query, DomainEvent)
+                ):
                     parameters[name] = message
                     continue
 
@@ -303,8 +308,11 @@ class TransactionContext:
 
         raise ApplicationException(detail=f"No handler found for query: {query}", status_code=500)
 
-    async def publish(self, message: DomainEvent) -> None:
+    async def publish_event(self, message: DomainEvent) -> None:
         message.correlation_id = self.correlation_id
+
+        if message.eta is not None and self._on_publish_scheduled_event:
+            return await self._on_publish_scheduled_event(message)
 
         try:
             for handler in self._handlers_iterator(message):
@@ -322,6 +330,7 @@ class Application(ApplicationModule):
         self._on_enter_transaction_context: (
             Callable[[TransactionContext], Awaitable[None]] | None
         ) = None
+        self._on_publish_scheduled_event: Callable[[DomainEvent], Awaitable[None]] | None = None
         self._on_exit_transaction_context: (
             Callable[[TransactionContext, BaseException | None], Awaitable[None]] | None
         ) = None
@@ -347,13 +356,15 @@ class Application(ApplicationModule):
 
         return collect_recursive(self)
 
-    async def _send_task(self, message: Command | DomainEvent) -> None:
-        assert message.eta is not None
+    async def send_task(self, domain_event: DomainEvent) -> None:
+        assert domain_event.eta is not None
 
         tz = pytz.timezone("Asia/Taipei")
 
         _ = self._celery_app.send_task(
-            name="ddd_bridge_task", kwargs=message.serialize(), eta=tz.localize(message.eta)
+            name="ddd_bridge_task",
+            kwargs=domain_event.serialize(),
+            eta=tz.localize(domain_event.eta),
         )
 
     @overload
@@ -372,9 +383,6 @@ class Application(ApplicationModule):
         message: Command | Query[TResult],
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult] | None:
-        if isinstance(message, Command) and message.eta is not None:
-            return await self._send_task(message)
-
         async with self.transaction_context() as ctx:
             if isinstance(message, Command):
                 return await ctx.execute_command(message)
@@ -385,21 +393,25 @@ class Application(ApplicationModule):
         try:
             message = (
                 Command.deserialize(kwargs)
-                if "command_type" in kwargs
+                if kwargs.get("eta") is None
                 else DomainEvent.deserialize(kwargs)
             )
             async with self.transaction_context() as ctx:
                 if isinstance(message, Command):
                     return await ctx.execute_command(message)
-                return await ctx.publish(message)
+                return await ctx.publish_event(message)
         except ApplicationException as ex:
             logger.error(
-                f"Running background job {kwargs['command_type'] if 'command_type' in kwargs else kwargs['event_type']} failed with error: {ex.detail}"
+                f"Running background job {kwargs['event_type']} failed with error: {ex.detail}"
             )
             raise HTTPException(detail=ex.detail, status_code=ex.status_code)
 
     def on_enter_transaction_context(self, func: Callable[[TransactionContext], Awaitable[None]]):
         self._on_enter_transaction_context = func
+        return func
+
+    def on_publish_scheduled_event(self, func: Callable[[DomainEvent], Awaitable[None]]):
+        self._on_publish_scheduled_event = func
         return func
 
     def on_exit_transaction_context(
@@ -428,6 +440,7 @@ class Application(ApplicationModule):
         ctx.set_dependency(Logger, logger)
         ctx.configure(
             on_enter_transaction_context=self._on_enter_transaction_context,
+            on_publish_scheduled_event=self._on_publish_scheduled_event,
             on_exit_transaction_context=self._on_exit_transaction_context,
             middlewares=self._transaction_middleware,
         )
