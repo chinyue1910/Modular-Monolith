@@ -410,7 +410,11 @@ class Application(ApplicationModule):
         self._on_enter_transaction_context = func
         return func
 
-    def on_publish_scheduled_event(self, func: Callable[[DomainEvent], Awaitable[None]]):
+    def on_publish_scheduled_event(self, func: Callable[[DomainEvent], Awaitable[None]] | None):
+        if func is None:
+            self._on_publish_scheduled_event = None
+            return None
+
         self._on_publish_scheduled_event = func
         return func
 

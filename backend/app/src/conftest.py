@@ -175,6 +175,7 @@ def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None
         query = GetCurrentUserQuery(token=access_token)
         current_user = await container.application.execute(query)
         container.active_request.get().state.current_user_id = current_user.id
+        _ = container.application.on_publish_scheduled_event(None)
         yield container.application
         container.active_request.reset(token)
 

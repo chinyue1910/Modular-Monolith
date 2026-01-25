@@ -1,6 +1,5 @@
 import re
 from collections.abc import AsyncGenerator, Callable
-from typing import Any
 
 import pyotp
 import pytest
@@ -13,42 +12,8 @@ from src.modules.identity.application.queries import GetCreatedRolesQuery
 from src.modules.iot_infra.application.commands import CreatePlantCommand
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.seedwork.infrastructure import TransactionContext
-
-
-# async def setup_user_verified(root_app: Application) -> dict[str, Any]:
-#     async with root_app.transaction_context() as ctx:
-#         await ctx.execute_command(
-#             CreatePlantCommand(plant_uid="test_plant_uid", name="test_plant_name")
-#         )
-#         plants = await ctx.execute_query(GetPlantsQuery())
-#         await ctx.execute_command(
-#             CreateRoleCommand(
-#                 name="test_role_name",
-#                 permissions=["overview:custom_overview"],
-#                 plant_ids=[plant.id for plant in plants],
-#             )
-#         )
-#         roles = await ctx.execute_query(GetCreatedRolesQuery())
-#         two_factor_secret = pyotp.random_base32()
-#         command = CreateUserCommand(
-#             account="test_user_account",
-#             name="test_user_name",
-#             email="test_user_email@example.com",
-#             password="a1234567",
-#             two_factor=two_factor_secret,
-#             role_ids=[role.id for role in roles],
-#         )
-#         await ctx.execute_command(command)
-
-#     return {
-#         "account": "test_user_account",
-#         "name": "test_user_name",
-#         "email": "test_user_email@example.com",
-#         "password": "a1234567",
-#         "two_factor_secret": two_factor_secret,
-#         "plants": plants,
-#         "permissions": ["overview:custom_overview"],
-#     }
+from src.modules.iot_infra.application.dtos import PlantDto
+from src.seedwork.domain.registries import PermissionRegistry
 
 
 @pytest.mark.integration
@@ -384,47 +349,93 @@ async def test_update_password_with_correct_old_password(
     assert response.status_code == 204
 
 
-# @pytest.mark.integration
-# async def test_get_plants(
-#     authentication_api_client: AsyncClient,
-#     setup_authentication: dict[str, Any],
-# ):
-#     response = await authentication_api_client.get("/authentication/plants")
-#     assert response.status_code == 200
-#     actual_sorted = sorted(response.json(), key=lambda x: x["id"])
-#     expected_sorted = sorted(
-#         [
-#             {"id": str(plant["id"]), "name": plant["name"]}
-#             for plant in setup_authentication["plants"]
-#         ],
-#         key=lambda x: x["id"],
-#     )
-#     print(actual_sorted)
-#     print(expected_sorted)
-#     assert actual_sorted == expected_sorted
+@pytest.mark.integration
+async def test_get_plants(
+    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
+    create_api_client: Callable[[str], AsyncClient],
+    fake_cache_provider: FakeCacheProvider,
+):
+    plant: PlantDto | None = None
+
+    async for ctx in create_transaction_context("root"):
+        await ctx.execute_command(
+            CreatePlantCommand(plant_uid="test_get_plants_plant_uid", name="test_get_plants_name")
+        )
+        plants = await ctx.execute_query(GetPlantsQuery())
+        plant = next((plant for plant in plants if plant.name == "test_get_plants_name"), None)
+        await ctx.execute_command(
+            CreateRoleCommand(
+                name="test_get_plants_role_name",
+                plant_ids=[plant.id for plant in plants],
+            )
+        )
+        roles = await ctx.execute_query(GetCreatedRolesQuery())
+        await ctx.execute_command(
+            CreateUserCommand(
+                account="test_get_plants_account",
+                name="test_get_plants_name",
+                email="test_get_plants_email@example.com",
+                password="a1234567",
+                role_ids=[role.id for role in roles],
+            )
+        )
+    assert (
+        email_verification_code := fake_cache_provider.get(
+            "email_verification:test_get_plants_email@example.com"
+        )
+    ) is not None
+    async for ctx in create_transaction_context("test_get_plants_account"):
+        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+
+    async with create_api_client("test_get_plants_account") as api_client:
+        response = await api_client.get("/authentication/plants")
+    assert response.status_code == 200
+    assert plant is not None
+    assert response.json()[0] == {"id": str(plant.id), "name": plant.name}
 
 
-# @pytest.mark.integration
-# async def test_get_permissions(
-#     authentication_api_client: AsyncClient,
-#     setup_authentication: dict[str, Any],
-# ):
-#     response = await authentication_api_client.get("/authentication/permissions")
-#     assert response.status_code == 200
+@pytest.mark.integration
+async def test_get_permissions(
+    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
+    create_api_client: Callable[[str], AsyncClient],
+    fake_cache_provider: FakeCacheProvider,
+):
+    async for ctx in create_transaction_context("root"):
+        await ctx.execute_command(
+            CreateRoleCommand(
+                name="test_get_permissions_role_name",
+                permissions=["custom_overview:view_page"],
+            )
+        )
+        roles = await ctx.execute_query(GetCreatedRolesQuery())
+        await ctx.execute_command(
+            CreateUserCommand(
+                account="test_get_permissions_account",
+                name="test_get_permissions_name",
+                email="test_get_permissions_email@example.com",
+                password="a1234567",
+                role_ids=[role.id for role in roles],
+            )
+        )
+    assert (
+        email_verification_code := fake_cache_provider.get(
+            "email_verification:test_get_permissions_email@example.com"
+        )
+    ) is not None
+    async for ctx in create_transaction_context("test_get_permissions_account"):
+        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
 
-#     actual_sorted = sorted(response.json(), key=lambda x: x["operation_en"])
-#     expected_sorted = sorted(
-#         [
-#             {
-#                 "operation_en": permission.operation_en_name,
-#                 "operation_zh": permission.operation_zh_name,
-#                 "item_en_name": permission.module_item_en_name,
-#                 "item_zh_name": permission.module_item_zh_name,
-#                 "module_en_name": permission.module_en_name,
-#                 "module_zh_name": permission.module_zh_name,
-#             }
-#             for permission in setup_authentication["permissions"]
-#         ],
-#         key=lambda x: x["operation_en"],
-#     )
-#     assert actual_sorted == expected_sorted
+    async with create_api_client("test_get_permissions_account") as api_client:
+        response = await api_client.get("/authentication/permissions")
+    assert response.status_code == 200
+    assert (
+        permission := PermissionRegistry.get_by_permission("custom_overview:view_page")
+    ) is not None
+    assert response.json()[0] == {
+        "operation_en": permission.en_name,
+        "operation_zh": permission.zh_name,
+        "item_en_name": permission.module_item.en_name,
+        "item_zh_name": permission.module_item.zh_name,
+        "module_en_name": permission.module_item.module.en_name,
+        "module_zh_name": permission.module_item.module.zh_name,
+    }

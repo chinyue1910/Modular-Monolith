@@ -360,6 +360,11 @@ class PermissionRegistry:
     }
 
     _permissions: dict[str, Permission] = {
+        "custom_overview:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["custom_overview"],
+        ),
         "user_manage:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
