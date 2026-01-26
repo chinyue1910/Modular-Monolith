@@ -409,95 +409,205 @@ async def test_get_assignable_roles(
     assert response.json()[0] == {"id": str(test_role.id), "name": test_role.name}
 
 
-# @pytest.mark.asyncio
-# async def test_update_user_with_invalid_role_ids(
-#     api_client: AsyncClient, setup_user_manage_create: dict[str, Any]
-# ):
-#     response = await api_client.patch(
-#         f"/user_manage/users/{setup_user_manage_create['id']}",
-#         json={
-#             "name": "user3_updated",
-#             "email": "user3_updated@example.com",
-#             "alarm_level": AlarmLevel.MEDIUM,
-#             "role_ids": [str(GenericUUID.next_id())],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_update_user_with_invalid_role_ids(
+    setup_user_for_user_manage: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] | None = None
+
+    test_id: GenericUUID | None = None
+    test_account = faker.user_name()
+
+    async with setup_user_for_user_manage() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role := next(
+                (role for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+        await ctx.execute_command(
+            CreateUserCommand(
+                account=test_account,
+                name=faker.user_name(),
+                email=faker.email(),
+                password="a1234567",
+                role_ids=[test_role.id],
+            )
+        )
+        users = await ctx.execute_query(GetDescendantsQuery())
+        assert (
+            test_id := next((user.id for user in users if user.account == test_account), None)
+        ) is not None
+
+    with create_api_client(metadata["account"]) as api_client:
+        response = await api_client.patch(
+            f"/user_manage/users/{test_id}",
+            json={
+                "name": faker.user_name(),
+                "email": faker.email(),
+                "alarm_level": AlarmLevel.MEDIUM,
+                "role_ids": [str(GenericUUID.next_id())],
+            },
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_update_user(
-#     create_app: Callable[[str], AsyncGenerator[Application, None]],
-#     api_client: AsyncClient,
-#     fake_notify_provider: FakeNotifyProvider,
-#     setup_user_manage: dict[str, Any],
-#     setup_user_manage_create: dict[str, Any],
-# ):
-#     response = await api_client.patch(
-#         f"/user_manage/users/{setup_user_manage_create['id']}",
-#         json={
-#             "name": "user3_updated",
-#             "email": "user3_updated@example.com",
-#             "alarm_level": AlarmLevel.MEDIUM,
-#             "role_ids": [str(setup_user_manage_create["roles"][0].id)],
-#         },
-#     )
-#     assert response.status_code == 204
+@pytest.mark.asyncio
+async def test_update_user(
+    setup_user_for_user_manage: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+    fake_notify_provider: FakeNotifyProvider,
+):
+    metadata: dict[str, Any] | None = None
 
-#     assert setup_user_manage_create["account"] in fake_notify_provider.sent_messages
+    test_id: GenericUUID | None = None
+    test_account = faker.user_name()
+    test_role: RoleDto | None = None
 
-#     async for app in create_app(setup_user_manage["account"]):
-#         descendants = await app.execute(GetDescendantsQuery())
-#         user = next(
-#             (user for user in descendants if user.account == setup_user_manage_create["account"])
-#         )
-#         assert user.name == "user3_updated"
-#         assert user.email == "user3_updated@example.com"
-#         assert set([str(role.id) for role in user.roles]) == set(
-#             [str(setup_user_manage_create["roles"][0].id)]
-#         )
+    async with setup_user_for_user_manage() as ctx:
+        metadata = ctx.metadata
 
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role := next(
+                (role for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
 
-# @pytest.mark.asyncio
-# async def test_reset_password(
-#     api_client: AsyncClient,
-#     setup_user_manage_create: dict[str, Any],
-#     create_api_client: Callable[[str], AsyncClient],
-# ):
-#     response = await api_client.patch(
-#         f"/user_manage/reset_password/{setup_user_manage_create['id']}",
-#         json={"password": "a123456789"},
-#     )
-#     assert response.status_code == 204
+        await ctx.execute_command(
+            CreateUserCommand(
+                account=test_account,
+                name=faker.user_name(),
+                email=faker.email(),
+                password="a1234567",
+                role_ids=[test_role.id],
+            )
+        )
+        users = await ctx.execute_query(GetDescendantsQuery())
+        assert (
+            test_id := next((user.id for user in users if user.account == test_account), None)
+        ) is not None
 
-#     async with create_api_client("") as client:
-#         response = await client.post(
-#             "/authentication/login",
-#             data={"username": setup_user_manage_create["account"], "password": "a123456789"},
-#         )
-#         assert response.status_code == 200
+    with create_api_client(metadata["account"]) as api_client:
+        response = await api_client.patch(
+            f"/user_manage/users/{test_id}",
+            json={
+                "name": faker.user_name(),
+                "email": faker.email(),
+                "alarm_level": AlarmLevel.MEDIUM,
+                "role_ids": [str(test_role.id)],
+            },
+        )
+    assert response.status_code == 204
 
-
-# @pytest.mark.asyncio
-# async def test_delete_manager(
-#     create_app: Callable[[str], AsyncGenerator[Application, None]],
-#     root_api_client: AsyncClient,
-# ):
-#     root_user_id: GenericUUID | None = None
-
-#     async for app in create_app("root"):
-#         root_user_id = app.active_request.state.current_user_id
-
-#     assert root_user_id is not None
-
-#     response = await root_api_client.delete(f"/user_manage/users/{root_user_id}")
-#     assert response.status_code == 400
+    assert test_account in fake_notify_provider.sent_messages
 
 
-# @pytest.mark.asyncio
-# async def test_delete_user(root_api_client: AsyncClient, setup_user_manage: dict[str, Any]):
-#     response = await root_api_client.delete(f"/user_manage/users/{setup_user_manage['id']}")
-#     assert response.status_code == 204
+@pytest.mark.asyncio
+async def test_reset_password(
+    setup_user_for_user_manage: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] | None = None
 
-#     response = await root_api_client.get(f"/user_manage/users/{setup_user_manage['id']}")
-#     assert response.status_code == 400
+    test_id: GenericUUID | None = None
+    test_account = faker.user_name()
+
+    async with setup_user_for_user_manage() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role := next(
+                (role for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+        await ctx.execute_command(
+            CreateUserCommand(
+                account=test_account,
+                name=faker.user_name(),
+                email=faker.email(),
+                password="a1234567",
+                role_ids=[test_role.id],
+            )
+        )
+        users = await ctx.execute_query(GetDescendantsQuery())
+        assert (
+            test_id := next((user.id for user in users if user.account == test_account), None)
+        ) is not None
+
+    with create_api_client(metadata["account"]) as api_client:
+        response = await api_client.patch(
+            f"/user_manage/reset_password/{test_id}",
+            json={"password": "a123456789"},
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_delete_manager(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    root_user_id: GenericUUID | None = None
+
+    async with create_transaction_context("root") as ctx:
+        root_user_id = ctx.active_request.state.current_user_id
+
+    assert root_user_id is not None
+
+    with create_api_client("root") as api_client:
+        response = await api_client.delete(f"/user_manage/users/{root_user_id}")
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_delete_user(
+    setup_user_for_user_manage: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] | None = None
+
+    test_id: GenericUUID | None = None
+    test_account = faker.user_name()
+
+    async with setup_user_for_user_manage() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role := next(
+                (role for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+        await ctx.execute_command(
+            CreateUserCommand(
+                account=test_account,
+                name=faker.user_name(),
+                email=faker.email(),
+                password="a1234567",
+                role_ids=[test_role.id],
+            )
+        )
+        users = await ctx.execute_query(GetDescendantsQuery())
+        assert (
+            test_id := next((user.id for user in users if user.account == test_account), None)
+        ) is not None
+
+    with create_api_client("root") as api_client:
+        response = await api_client.delete(f"/user_manage/users/{test_id}")
+    assert response.status_code == 204
