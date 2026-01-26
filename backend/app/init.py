@@ -1,6 +1,5 @@
 import asyncio
 from datetime import date, datetime, timedelta
-from uuid import UUID
 
 import click
 from faker import Faker

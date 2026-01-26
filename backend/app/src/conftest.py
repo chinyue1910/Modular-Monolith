@@ -1,7 +1,8 @@
 from collections.abc import AsyncGenerator, Callable, Generator
-from typing import Any, cast, override
+from typing import Any, cast, override, AsyncContextManager, ContextManager
 
 import pytest
+from contextlib import asynccontextmanager, contextmanager
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from init import init_platform
@@ -145,56 +146,43 @@ def api(
 
 
 @pytest.fixture(scope="session")
-def create_api_client(api: FastAPI) -> Callable[[str], AsyncClient]:
-    def _make_client(account: str):
+def create_api_client(api: FastAPI) -> Callable[[str], ContextManager[AsyncClient]]:
+    @contextmanager
+    def _make_client(account: str) -> Generator[AsyncClient, None, None]:
         access_token = JwtTokenProvider().create_access_token(subject=account)
-        return AsyncClient(
+        client = AsyncClient(
             transport=ASGITransport(app=api),
             base_url="http://test",
             headers={"Authorization": f"bearer {access_token}"},
         )
+        yield client
 
     return _make_client
 
 
 @pytest.fixture(scope="session")
-async def root_api_client(
-    create_api_client: Callable[[str], AsyncClient],
-) -> AsyncGenerator[AsyncClient, None]:
-    async with create_api_client("root") as client:
-        yield client
-
-
-@pytest.fixture(scope="function")
-def create_app(api: FastAPI) -> Callable[[str], AsyncGenerator[Application, None]]:
-    async def _make_app(account: str):
+def create_transaction_context(
+    api: FastAPI,
+) -> Callable[[str], AsyncContextManager[TransactionContext]]:
+    @asynccontextmanager
+    async def _make_transaction_context(account: str) -> AsyncGenerator[TransactionContext, None]:
         container = cast(Container, api.container)  # pyright: ignore[reportAttributeAccessIssue]
         fake_request = Request({"type": "http", "headers": [], "query_string": "", "app": api})
         token = container.active_request.set(fake_request)
-        access_token = JwtTokenProvider().create_access_token(subject=account)
-        query = GetCurrentUserQuery(token=access_token)
-        current_user = await container.application.execute(query)
-        container.active_request.get().state.current_user_id = current_user.id
-        _ = container.application.on_publish_scheduled_event(None)
-        yield container.application
-        container.active_request.reset(token)
-
-    return _make_app
-
-
-@pytest.fixture(scope="function")
-async def create_transaction_context(
-    create_app: Callable[[str], AsyncGenerator[Application, None]],
-) -> Callable[[str], AsyncGenerator[TransactionContext, None]]:
-    async def _make_transaction_context(account: str):
-        async for app in create_app(account):
-            async with app.transaction_context() as ctx:
+        try:
+            access_token = JwtTokenProvider().create_access_token(subject=account)
+            _ = container.application.on_publish_scheduled_event(None)
+            async with container.application.transaction_context() as ctx:
+                current_user = await ctx.execute_query(GetCurrentUserQuery(token=access_token))
+                container.active_request.get().state.current_user_id = current_user.id
                 yield ctx
+        finally:
+            container.active_request.reset(token)
 
     return _make_transaction_context
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="module", autouse=True)
 async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))

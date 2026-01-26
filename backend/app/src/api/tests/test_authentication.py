@@ -1,62 +1,137 @@
 import re
 from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
+from typing import Any, AsyncContextManager, ContextManager
 
 import pyotp
 import pytest
+from faker import Faker
 from httpx import AsyncClient
-from src.conftest import FakeEmailProvider, FakeCacheProvider
-from src.modules.authentication.infrastructure.providers import JwtTokenProvider
+from src.conftest import FakeCacheProvider, FakeEmailProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
-from src.modules.identity.application.commands import CreateUserCommand, CreateRoleCommand
+from src.modules.authentication.infrastructure.providers import JwtTokenProvider
+from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
+from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery
 from src.modules.iot_infra.application.commands import CreatePlantCommand
-from src.modules.iot_infra.application.queries import GetPlantsQuery
-from src.seedwork.infrastructure import TransactionContext
 from src.modules.iot_infra.application.dtos import PlantDto
+from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.seedwork.domain.registries import PermissionRegistry
+from src.seedwork.infrastructure import TransactionContext
+
+faker = Faker()
+
+
+@pytest.fixture(scope="module")
+async def setup_plant_for_authentication(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+) -> PlantDto:
+    async with create_transaction_context("root") as ctx:
+        create_plant_command = CreatePlantCommand(
+            plant_uid=faker.word().upper(), name=faker.unique.city()
+        )
+        await ctx.execute_command(create_plant_command)
+        plants = await ctx.execute_query(GetPlantsQuery())
+        plant = next((plant for plant in plants if plant.name == create_plant_command.name))
+        return plant
+
+
+@pytest.fixture(scope="module")
+async def setup_role_for_authentication(
+    setup_plant_for_authentication: PlantDto,
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+) -> RoleDto:
+    async with create_transaction_context("root") as ctx:
+        create_role_command = CreateRoleCommand(
+            name=faker.user_name(),
+            permissions=["custom_overview:view_page"],
+            plant_ids=[setup_plant_for_authentication.id],
+        )
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        role = next((role for role in created_roles if role.name == create_role_command.name))
+        return role
+
+
+@pytest.fixture(scope="module")
+async def setup_user_for_authentication(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    fake_cache_provider: FakeCacheProvider,
+    setup_plant_for_authentication: PlantDto,
+    setup_role_for_authentication: RoleDto,
+) -> Callable[[bool], AsyncContextManager[TransactionContext]]:
+    @asynccontextmanager
+    async def _make_transaction_context(
+        verify_email: bool = True,
+    ) -> AsyncGenerator[TransactionContext, None]:
+        account = faker.user_name()
+        name = faker.user_name()
+        email = faker.email()
+        two_factor_secret = pyotp.random_base32()
+        async with create_transaction_context("root") as ctx:
+            command = CreateUserCommand(
+                account=account,
+                name=name,
+                email=email,
+                password="a1234567",
+                two_factor=two_factor_secret,
+                role_ids=[setup_role_for_authentication.id],
+            )
+            await ctx.execute_command(command)
+
+        async with create_transaction_context(account) as ctx:
+            if verify_email:
+                assert (
+                    email_verification_code := fake_cache_provider.get(
+                        "email_verification:" + email
+                    )
+                ) is not None
+                await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+            ctx.metadata = {
+                "account": account,
+                "name": name,
+                "email": email,
+                "password": "a1234567",
+                "two_factor_secret": two_factor_secret,
+                "permission": "custom_overview:view_page",
+                "plant": setup_plant_for_authentication,
+            }
+            yield ctx
+
+    return _make_transaction_context
 
 
 @pytest.mark.integration
 async def test_verify_email_with_wrong_code(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        command = CreateUserCommand(
-            account="test_verify_email_with_wrong_code_account",
-            name="test_verify_email_with_wrong_code_name",
-            email="test_verify_email_with_wrong_code_email@example.com",
-            password="a1234567",
-        )
-        await ctx.execute_command(command)
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("test_verify_email_with_wrong_code_account") as api_client:
+    async with setup_user_for_authentication(False) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post("/authentication/verify_email", json={"code": "error!"})
     assert response.status_code == 400
 
 
 @pytest.mark.integration
 async def test_verify_email_with_correct_code(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
     fake_email_provider: FakeEmailProvider,
 ):
-    async for ctx in create_transaction_context("root"):
-        command = CreateUserCommand(
-            account="test_verify_email_with_correct_code_account",
-            name="test_verify_email_with_correct_code_name",
-            email="test_verify_email_with_correct_code_email@example.com",
-            password="a1234567",
-        )
-        await ctx.execute_command(command)
+    metadata: dict[str, Any] = {}
 
-    email_verification_code: str = fake_email_provider.sent_emails[
-        "test_verify_email_with_correct_code_email@example.com"
-    ]["message"]
+    async with setup_user_for_authentication(False) as user:
+        metadata = user.metadata
+
+    email_verification_code: str = fake_email_provider.sent_emails[metadata["email"]]["message"]
     match = re.search(r"\d+", email_verification_code)
     assert match is not None
 
-    async with create_api_client("test_verify_email_with_correct_code_account") as api_client:
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post(
             "/authentication/verify_email",
             json={"code": match.group(), "ip": "127.0.0.1"},
@@ -66,25 +141,20 @@ async def test_verify_email_with_correct_code(
 
 @pytest.mark.integration
 async def test_login_with_wrong_account(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_login_with_wrong_account_account",
-                name="test_login_with_wrong_account_name",
-                email="test_login_with_wrong_account_email@example.com",
-                password="a1234567",
-            )
-        )
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("") as api_client:
+    async with setup_user_for_authentication(False) as user:
+        metadata = user.metadata
+
+    with create_api_client("") as api_client:
         response = await api_client.post(
             "/authentication/login",
             data={
                 "username": "wrong_account",
-                "password": "a1234567",
+                "password": metadata["password"],
             },
         )
     assert response.status_code == 401
@@ -92,24 +162,19 @@ async def test_login_with_wrong_account(
 
 @pytest.mark.integration
 async def test_login_with_wrong_password(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_login_with_wrong_password_account",
-                name="test_login_with_wrong_password_name",
-                email="test_login_with_wrong_password_email@example.com",
-                password="a1234567",
-            )
-        )
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("") as api_client:
+    async with setup_user_for_authentication(False) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post(
             "/authentication/login",
             data={
-                "username": "test_login_with_wrong_password_account",
+                "username": metadata["account"],
                 "password": "wrong_password",
             },
         )
@@ -118,59 +183,41 @@ async def test_login_with_wrong_password(
 
 @pytest.mark.integration
 async def test_login_with_access_token(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_login_with_access_token_account",
-                name="test_login_with_access_token_name",
-                email="test_login_with_access_token_email@example.com",
-                password="a1234567",
-            )
-        )
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("") as api_client:
+    async with setup_user_for_authentication(False) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post(
             "/authentication/login",
             data={
-                "username": "test_login_with_access_token_account",
-                "password": "a1234567",
+                "username": metadata["account"],
+                "password": metadata["password"],
             },
         )
     assert response.status_code == 200
-    assert response.json()["account"] == "test_login_with_access_token_account"
-    assert response.json()["name"] == "test_login_with_access_token_name"
+    assert response.json()["account"] == metadata["account"]
+    assert response.json()["name"] == metadata["name"]
     assert response.json()["access_token"] == JwtTokenProvider().create_access_token(
-        subject="test_login_with_access_token_account"
+        subject=metadata["account"]
     )
 
 
 @pytest.mark.integration
 async def test_get_two_factor_qrcode(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_get_two_factor_qrcode_account",
-                name="test_get_two_factor_qrcode_name",
-                email="test_get_two_factor_qrcode_email@example.com",
-                password="a1234567",
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_get_two_factor_qrcode_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context("test_get_two_factor_qrcode_account"):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("test_get_two_factor_qrcode_account") as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.get("/authentication/two_factor_qrcode")
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
@@ -179,28 +226,15 @@ async def test_get_two_factor_qrcode(
 
 @pytest.mark.integration
 async def test_verify_two_factor_with_wrong_code(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_verify_two_factor_with_wrong_code_account",
-                name="test_verify_two_factor_with_wrong_code_name",
-                email="test_verify_two_factor_with_wrong_code_email@example.com",
-                password="a1234567",
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_verify_two_factor_with_wrong_code_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context("test_verify_two_factor_with_wrong_code_account"):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("test_verify_two_factor_with_wrong_code_account") as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post(
             "/authentication/verify_two_factor", json={"code": "error!", "ip": "127.0.0.1"}
         )
@@ -209,31 +243,16 @@ async def test_verify_two_factor_with_wrong_code(
 
 @pytest.mark.integration
 async def test_verify_two_factor_with_correct_code(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    two_factor_secret = pyotp.random_base32()
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_verify_two_factor_with_correct_code_account",
-                name="test_verify_two_factor_with_correct_code_name",
-                email="test_verify_two_factor_with_correct_code_email@example.com",
-                password="a1234567",
-                two_factor=two_factor_secret,
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_verify_two_factor_with_correct_code_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context("test_verify_two_factor_with_correct_code_account"):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    totp = pyotp.TOTP(two_factor_secret)
-    async with create_api_client("test_verify_two_factor_with_correct_code_account") as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    totp = pyotp.TOTP(metadata["two_factor_secret"])
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post(
             "/authentication/verify_two_factor",
             json={"code": totp.now(), "ip": "127.0.0.1"},
@@ -243,62 +262,32 @@ async def test_verify_two_factor_with_correct_code(
 
 @pytest.mark.integration
 async def test_forgot_two_factor(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
     fake_email_provider: FakeEmailProvider,
-    fake_cache_provider: FakeCacheProvider,
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_forgot_two_factor_account",
-                name="test_forgot_two_factor_name",
-                email="test_forgot_two_factor_email@example.com",
-                password="a1234567",
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_forgot_two_factor_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context("test_forgot_two_factor_account"):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("test_forgot_two_factor_account") as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post("/authentication/forgot_two_factor")
     assert response.status_code == 204
-    assert "test_forgot_two_factor_email@example.com" in fake_email_provider.sent_emails
+    assert metadata["email"] in fake_email_provider.sent_emails
 
 
 @pytest.mark.integration
 async def test_update_password_with_wrong_old_password(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_update_password_with_wrong_old_password_account",
-                name="test_update_password_with_wrong_old_password_name",
-                email="test_update_password_with_wrong_old_password_email@example.com",
-                password="a1234567",
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_update_password_with_wrong_old_password_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context(
-        "test_update_password_with_wrong_old_password_account"
-    ):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client(
-        "test_update_password_with_wrong_old_password_account"
-    ) as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.patch(
             "/authentication/update_password",
             json={
@@ -312,36 +301,19 @@ async def test_update_password_with_wrong_old_password(
 
 @pytest.mark.integration
 async def test_update_password_with_correct_old_password(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_update_password_with_correct_old_password_account",
-                name="test_update_password_with_correct_old_password_name",
-                email="test_update_password_with_correct_old_password_email@example.com",
-                password="a1234567",
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_update_password_with_correct_old_password_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context(
-        "test_update_password_with_correct_old_password_account"
-    ):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client(
-        "test_update_password_with_correct_old_password_account"
-    ) as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.patch(
             "/authentication/update_password",
             json={
-                "old_password": "a1234567",
+                "old_password": metadata["password"],
                 "new_password": "a12345678",
                 "confirm_password": "a12345678",
             },
@@ -351,86 +323,34 @@ async def test_update_password_with_correct_old_password(
 
 @pytest.mark.integration
 async def test_get_plants(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    plant: PlantDto | None = None
+    metadata: dict[str, Any] = {}
 
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreatePlantCommand(plant_uid="test_get_plants_plant_uid", name="test_get_plants_name")
-        )
-        plants = await ctx.execute_query(GetPlantsQuery())
-        plant = next((plant for plant in plants if plant.name == "test_get_plants_name"), None)
-        await ctx.execute_command(
-            CreateRoleCommand(
-                name="test_get_plants_role_name",
-                plant_ids=[plant.id for plant in plants],
-            )
-        )
-        roles = await ctx.execute_query(GetCreatedRolesQuery())
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_get_plants_account",
-                name="test_get_plants_name",
-                email="test_get_plants_email@example.com",
-                password="a1234567",
-                role_ids=[role.id for role in roles],
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_get_plants_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context("test_get_plants_account"):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
 
-    async with create_api_client("test_get_plants_account") as api_client:
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.get("/authentication/plants")
     assert response.status_code == 200
-    assert plant is not None
-    assert response.json()[0] == {"id": str(plant.id), "name": plant.name}
+    assert response.json()[0] == {"id": str(metadata["plant"].id), "name": metadata["plant"].name}
 
 
 @pytest.mark.integration
 async def test_get_permissions(
-    create_transaction_context: Callable[[str], AsyncGenerator[TransactionContext, None]],
-    create_api_client: Callable[[str], AsyncClient],
-    fake_cache_provider: FakeCacheProvider,
+    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async for ctx in create_transaction_context("root"):
-        await ctx.execute_command(
-            CreateRoleCommand(
-                name="test_get_permissions_role_name",
-                permissions=["custom_overview:view_page"],
-            )
-        )
-        roles = await ctx.execute_query(GetCreatedRolesQuery())
-        await ctx.execute_command(
-            CreateUserCommand(
-                account="test_get_permissions_account",
-                name="test_get_permissions_name",
-                email="test_get_permissions_email@example.com",
-                password="a1234567",
-                role_ids=[role.id for role in roles],
-            )
-        )
-    assert (
-        email_verification_code := fake_cache_provider.get(
-            "email_verification:test_get_permissions_email@example.com"
-        )
-    ) is not None
-    async for ctx in create_transaction_context("test_get_permissions_account"):
-        await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+    metadata: dict[str, Any] = {}
 
-    async with create_api_client("test_get_permissions_account") as api_client:
+    async with setup_user_for_authentication(True) as user:
+        metadata = user.metadata
+
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.get("/authentication/permissions")
     assert response.status_code == 200
-    assert (
-        permission := PermissionRegistry.get_by_permission("custom_overview:view_page")
-    ) is not None
+    assert (permission := PermissionRegistry.get_by_permission(metadata["permission"])) is not None
     assert response.json()[0] == {
         "operation_en": permission.en_name,
         "operation_zh": permission.zh_name,

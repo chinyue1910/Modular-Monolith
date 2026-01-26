@@ -65,6 +65,7 @@ class TransactionContext:
         )
 
         self.correlation_id: GenericUUID = GenericUUID.next_id()
+        self.metadata: dict[str, Any] = {}
         self._solved_dependencies: dict[type | str, Any] = {}
         self._dependency_cache: dict[tuple[Callable[..., Any], tuple[str]], Any] = {}
         self._on_enter_transaction_context: (

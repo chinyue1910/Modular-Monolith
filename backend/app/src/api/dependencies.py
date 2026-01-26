@@ -80,7 +80,6 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
         if (
             request.url.path
             not in (
-                "/authentication/login",
                 "/authentication/send_email_verify",
                 "/authentication/verify_email",
             )
