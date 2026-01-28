@@ -47,9 +47,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
 
     @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[RoleEntity]:
-        stmt = select(RoleModel).where(
-            RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True)
-        )
+        stmt = select(RoleModel).where(RoleModel.users.any(UserModel.id == user_id))
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 

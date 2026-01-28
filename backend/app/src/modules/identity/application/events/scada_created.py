@@ -20,9 +20,15 @@ async def scada_created(
     for user in users:
         roles = await role_repository.get_by_user_id(user.id)
         roles_having_permission = [
-            role for role in roles if role.has_permission(SCADA_SETTING_CREATE_PERMISSION)
+            role
+            for role in roles
+            if role.active and role.has_permission(SCADA_SETTING_CREATE_PERMISSION)
         ]
         for role in roles_having_permission:
-            role.attach_scada(event.aggregate_id)
+            role.assign_scope(
+                permissions=role.scope.permissions,
+                plant_ids=[plant.id for plant in role.scope.plants],
+                scada_ids=[scada.id for scada in role.scope.scadas] + [event.aggregate_id],
+            )
 
     await role_repository.persist_all()

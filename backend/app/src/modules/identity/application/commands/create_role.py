@@ -39,10 +39,16 @@ async def create_role(
         raise ApplicationException("角色名稱已存在。", 400)
 
     roles = await role_repository.get_by_user_id(current_user.id)
-    permissions = {permission for role in roles for permission in role.scope.permissions}
-    plant_ids = {plant.id for role in roles for plant in role.scope.plants}
+    permissions = {
+        permission for role in roles if role.active for permission in role.scope.permissions
+    }
+    plant_ids = {plant.id for role in roles if role.active for plant in role.scope.plants}
     scada_ids = {
-        scada.id for role in roles for scada in role.scope.scadas if scada.plant_id in plant_ids
+        scada.id
+        for role in roles
+        if role.active
+        for scada in role.scope.scadas
+        if scada.plant_id in plant_ids
     }
 
     if set(command.permissions) - permissions:

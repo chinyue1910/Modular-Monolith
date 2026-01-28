@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..events import RoleUpdatedEvent
 from ..value_objects import RoleScope
 from .plant import Plant
 from .scada import Scada
@@ -34,36 +33,13 @@ class Role(AggregateRoot):
         scada_ids: list[GenericUUID],
     ) -> None:
         self.scope = RoleScope(
-            permissions=permissions,
-            plants=[Plant(id=plant_id) for plant_id in plant_ids],
-            scadas=[Scada(id=scada_id) for scada_id in scada_ids],
-        )
-        self.register_event(
-            RoleUpdatedEvent(
-                aggregate_id=self.id,
-                aggregate_type=self.__class__.__name__,
-                event_type=RoleUpdatedEvent.__name__,
-            )
+            permissions=list(set(permissions)),
+            plants=[Plant(id=plant_id) for plant_id in set(plant_ids)],
+            scadas=[Scada(id=scada_id) for scada_id in set(scada_ids)],
         )
 
     def has_permission(self, permission: str) -> bool:
         return permission in self.scope.permissions
-
-    def attach_plant(self, plant_id: GenericUUID) -> None:
-        if all(plant.id != plant_id for plant in self.scope.plants):
-            self.scope = RoleScope(
-                permissions=self.scope.permissions,
-                plants=self.scope.plants + [Plant(id=plant_id)],
-                scadas=self.scope.scadas,
-            )
-
-    def attach_scada(self, scada_id: GenericUUID) -> None:
-        if all(scada.id != scada_id for scada in self.scope.scadas):
-            self.scope = RoleScope(
-                permissions=self.scope.permissions,
-                plants=self.scope.plants,
-                scadas=self.scope.scadas + [Scada(id=scada_id)],
-            )
 
     @staticmethod
     def create(

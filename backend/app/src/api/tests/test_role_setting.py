@@ -1,23 +1,21 @@
 from collections.abc import AsyncGenerator, Callable
-from typing import Any, AsyncContextManager, ContextManager
 from contextlib import asynccontextmanager
+from typing import Any, AsyncContextManager, ContextManager
 
 import pytest
 from faker import Faker
 from httpx import AsyncClient
-from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
+from src.conftest import FakeCacheProvider, FakeNotifyProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
-from src.modules.identity.application.dtos import RoleDto, UserDto
-from src.modules.identity.application.queries import GetCreatedRolesQuery, GetRoleQuery
-from src.modules.identity.domain.value_objects import AlarmLevel
-from src.modules.iot_infra.application.dtos import PlantDto, ScadaDto
-from src.modules.iot_infra.application.queries import GetPlantsQuery, GetPlantScadasQuery
-from src.seedwork.domain.exceptions import BusinessRuleValidationException
-from src.seedwork.domain.value_objects import GenericUUID
-from src.seedwork.infrastructure import Application, TransactionContext
+from src.modules.identity.application.dtos import RoleDto
+from src.modules.identity.application.queries import GetCreatedRolesQuery
 from src.modules.iot_infra.application.commands import CreatePlantCommand, CreateScadaCommand
+from src.modules.iot_infra.application.dtos import PlantDto, ScadaDto
+from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetPlantsQuery
 from src.seedwork.domain.registries import PermissionRegistry
+from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.infrastructure import TransactionContext
 
 faker = Faker()
 
@@ -282,300 +280,336 @@ async def test_get_assignable_permissions(
     assert actual_sorted == expected_sorted
 
 
-# @pytest.mark.asyncio
-# async def test_get_assignable_scadas(
-#     role_setting_client: AsyncClient, setup_role_setting: dict[str, Any]
-# ):
-#     response = await role_setting_client.get("/role_setting/scadas")
-#     assert response.status_code == 200
+@pytest.mark.asyncio
+async def test_get_assignable_scadas(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_scada_for_role_setting: ScadaDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
 
-#     actual_sorted = sorted(response.json(), key=lambda x: x["id"])
-#     expected_sorted = sorted(
-#         {
-#             scada.id: {"id": str(scada.id), "name": scada.name}
-#             for role in setup_role_setting["roles"]
-#             for scada in role["scadas"]
-#         }.values(),
-#         key=lambda x: x["id"],
-#     )
-#     assert actual_sorted == expected_sorted
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
 
-
-# @pytest.mark.asyncio
-# async def test_create_role_with_duplicate_name(
-#     role_setting_client: AsyncClient, setup_role_setting: dict[str, Any]
-# ):
-#     response = await role_setting_client.post(
-#         "/role_setting/roles",
-#         json={
-#             "name": "role1",
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting["roles"][0]["permissions"]
-#             ],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting["roles"][0]["plants"]],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting["roles"][0]["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 400
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.get("/role_setting/scadas")
+    assert response.status_code == 200
+    assert response.json()[0] == {
+        "id": str(setup_scada_for_role_setting.id),
+        "name": setup_scada_for_role_setting.name,
+    }
 
 
-# @pytest.mark.asyncio
-# async def test_create_role_with_invalid_permission(
-#     role_setting_client: AsyncClient, setup_role_setting: dict[str, Any]
-# ):
-#     response = await role_setting_client.post(
-#         "/role_setting/roles",
-#         json={
-#             "name": "role2",
-#             "active": True,
-#             "permissions": ["invalid_permission"],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting["roles"][0]["plants"]],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting["roles"][0]["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_create_role_with_duplicate_name(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    test_role_name = faker.user_name()
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=test_role_name)
+        await ctx.execute_command(create_role_command)
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.post(
+            "/role_setting/roles", json={"name": test_role_name}
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_create_role_with_invalid_plant_id(
-#     role_setting_client: AsyncClient, setup_role_setting: dict[str, Any]
-# ):
-#     response = await role_setting_client.post(
-#         "/role_setting/roles",
-#         json={
-#             "name": "role2",
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting["roles"][0]["permissions"]
-#             ],
-#             "plant_ids": [str(GenericUUID.next_id())],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting["roles"][0]["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_create_role_with_invalid_permission(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.post(
+            "/role_setting/roles",
+            json={"name": faker.user_name(), "permissions": ["invalid_permission"]},
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_create_role_with_invalid_scada_id(
-#     role_setting_client: AsyncClient, setup_role_setting: dict[str, Any]
-# ):
-#     response = await role_setting_client.post(
-#         "/role_setting/roles",
-#         json={
-#             "name": "role2",
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting["roles"][0]["permissions"]
-#             ],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting["roles"][0]["plants"]],
-#             "scada_ids": [str(GenericUUID.next_id())],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_create_role_with_invalid_plant_id(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.post(
+            "/role_setting/roles",
+            json={"name": faker.user_name(), "plant_ids": [str(GenericUUID.next_id())]},
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_create_role(
-#     create_app: Callable[[str], AsyncGenerator[Application, None]],
-#     role_setting_client: AsyncClient,
-#     setup_role_setting: dict[str, Any],
-# ):
-#     response = await role_setting_client.post(
-#         "/role_setting/roles",
-#         json={
-#             "name": "role2",
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting["roles"][0]["permissions"]
-#             ],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting["roles"][0]["plants"]],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting["roles"][0]["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 201
+@pytest.mark.asyncio
+async def test_create_role_with_invalid_scada_id(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
 
-#     async for app in create_app(setup_role_setting["account"]):
-#         created_roles = await app.execute(GetCreatedRolesQuery())
-#         role = next((role for role in created_roles if role.name == "role2"))
-#         assert role.active is True
-#         assert set(
-#             [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in role.permissions
-#             ]
-#         ) == set(
-#             [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting["roles"][0]["permissions"]
-#             ]
-#         )
-#         assert set([str(plant.id) for plant in role.plants]) == set(
-#             [str(plant.id) for plant in setup_role_setting["roles"][0]["plants"]]
-#         )
-#         assert set([str(scada.id) for scada in role.scadas]) == set(
-#             [str(scada.id) for scada in setup_role_setting["roles"][0]["scadas"]]
-#         )
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.post(
+            "/role_setting/roles",
+            json={"name": faker.user_name(), "scada_ids": [str(GenericUUID.next_id())]},
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_update_role_with_duplicate_name(
-#     create_app: Callable[[str], AsyncGenerator[Application, None]],
-#     role_setting_client: AsyncClient,
-#     setup_role_setting: dict[str, Any],
-#     setup_role_setting_create: dict[str, Any],
-# ):
-#     async for app in create_app(setup_role_setting["account"]):
-#         command = CreateRoleCommand(
-#             name="role3",
-#             active=True,
-#             permissions=[
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting_create["permissions"]
-#             ],
-#             plant_ids=[plant.id for plant in setup_role_setting_create["plants"]],
-#             scada_ids=[scada.id for scada in setup_role_setting_create["scadas"]],
-#         )
-#         await app.execute(command)
+@pytest.mark.asyncio
+async def test_create_role(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_role_for_role_setting: RoleDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
 
-#     response = await role_setting_client.patch(
-#         f"/role_setting/roles/{setup_role_setting_create['id']}",
-#         json={
-#             "name": "role3",
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting_create["permissions"]
-#             ],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting_create["plants"]],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting_create["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 400
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.post(
+            "/role_setting/roles",
+            json={
+                "name": faker.user_name(),
+                "permissions": [
+                    f"{permission.module_item_en_name}:{permission.operation_en_name}"
+                    for permission in setup_role_for_role_setting.permissions
+                ],
+                "plant_ids": [str(plant.id) for plant in setup_role_for_role_setting.plants],
+                "scada_ids": [str(scada.id) for scada in setup_role_for_role_setting.scadas],
+            },
+        )
+    assert response.status_code == 201
 
 
-# @pytest.mark.asyncio
-# async def test_update_role_with_invalid_permission(
-#     role_setting_client: AsyncClient,
-#     setup_role_setting: dict[str, Any],
-#     setup_role_setting_create: dict[str, Any],
-# ):
-#     response = await role_setting_client.patch(
-#         f"/role_setting/roles/{setup_role_setting_create['id']}",
-#         json={
-#             "name": setup_role_setting_create["name"],
-#             "active": True,
-#             "permissions": ["invalid_permission"],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting["roles"][1]["plants"]],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting["roles"][1]["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_update_role_with_duplicate_name(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    test_role_id: GenericUUID | None = None
+    test_role_name = faker.user_name()
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role_id := next(
+                (role.id for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+        create_role_command = CreateRoleCommand(name=test_role_name)
+        await ctx.execute_command(create_role_command)
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.patch(
+            f"/role_setting/roles/{test_role_id}",
+            json={"name": test_role_name},
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_update_role_with_invalid_plant_id(
-#     role_setting_client: AsyncClient,
-#     setup_role_setting_create: dict[str, Any],
-# ):
-#     response = await role_setting_client.patch(
-#         f"/role_setting/roles/{setup_role_setting_create['id']}",
-#         json={
-#             "name": setup_role_setting_create["name"],
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting_create["permissions"]
-#             ],
-#             "plant_ids": [str(GenericUUID.next_id())],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting_create["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_update_role_with_invalid_permission(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    test_role_id: GenericUUID | None = None
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role_id := next(
+                (role.id for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.patch(
+            f"/role_setting/roles/{test_role_id}",
+            json={"name": faker.user_name(), "permissions": ["invalid_permission"]},
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_update_role_with_invalid_scada_id(
-#     role_setting_client: AsyncClient,
-#     setup_role_setting_create: dict[str, Any],
-# ):
-#     response = await role_setting_client.patch(
-#         f"/role_setting/roles/{setup_role_setting_create['id']}",
-#         json={
-#             "name": setup_role_setting_create["name"],
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting_create["permissions"]
-#             ],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting_create["plants"]],
-#             "scada_ids": [str(GenericUUID.next_id())],
-#         },
-#     )
-#     assert response.status_code == 400
+@pytest.mark.asyncio
+async def test_update_role_with_invalid_plant_id(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    test_role_id: GenericUUID | None = None
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role_id := next(
+                (role.id for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.patch(
+            f"/role_setting/roles/{test_role_id}",
+            json={
+                "name": faker.user_name(),
+                "plant_ids": [str(GenericUUID.next_id())],
+            },
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_update_role(
-#     create_app: Callable[[str], AsyncGenerator[Application, None]],
-#     role_setting_client: AsyncClient,
-#     setup_role_setting: dict[str, Any],
-#     setup_role_setting_create: dict[str, Any],
-# ):
-#     response = await role_setting_client.patch(
-#         f"/role_setting/roles/{setup_role_setting_create['id']}",
-#         json={
-#             "name": setup_role_setting_create["name"],
-#             "active": True,
-#             "permissions": [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting_create["permissions"]
-#             ],
-#             "plant_ids": [str(plant.id) for plant in setup_role_setting_create["plants"]],
-#             "scada_ids": [str(scada.id) for scada in setup_role_setting_create["scadas"]],
-#         },
-#     )
-#     assert response.status_code == 204
+@pytest.mark.asyncio
+async def test_update_role_with_invalid_scada_id(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
 
-#     async for app in create_app(setup_role_setting["account"]):
-#         updated_role = await app.execute(GetRoleQuery(setup_role_setting_create["id"]))
-#         assert updated_role.name == setup_role_setting_create["name"]
-#         assert updated_role.active is True
-#         assert set(
-#             [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in updated_role.permissions
-#             ]
-#         ) == set(
-#             [
-#                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
-#                 for permission in setup_role_setting_create["permissions"]
-#             ]
-#         )
-#         assert set([str(plant.id) for plant in updated_role.plants]) == set(
-#             [str(plant.id) for plant in setup_role_setting_create["plants"]]
-#         )
-#         assert set([str(scada.id) for scada in updated_role.scadas]) == set(
-#             [str(scada.id) for scada in setup_role_setting_create["scadas"]]
-#         )
+    test_role_id: GenericUUID | None = None
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role_id := next(
+                (role.id for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.patch(
+            f"/role_setting/roles/{test_role_id}",
+            json={"name": faker.user_name(), "scada_ids": [str(GenericUUID.next_id())]},
+        )
+    assert response.status_code == 400
 
 
-# @pytest.mark.asyncio
-# async def test_delete_role(
-#     create_app: Callable[[str], AsyncGenerator[Application, None]],
-#     role_setting_client: AsyncClient,
-#     setup_role_setting: dict[str, Any],
-#     setup_role_setting_create: dict[str, Any],
-# ):
-#     response = await role_setting_client.delete(
-#         f"/role_setting/roles/{setup_role_setting_create['id']}"
-#     )
-#     assert response.status_code == 204
+@pytest.mark.asyncio
+async def test_update_role(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_role_for_role_setting: RoleDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+    fake_notify_provider: FakeNotifyProvider,
+):
+    metadata: dict[str, Any] = {}
 
-#     async for app in create_app(setup_role_setting["account"]):
-#         with pytest.raises(BusinessRuleValidationException):
-#             _ = await app.execute(GetRoleQuery(setup_role_setting_create["id"]))
+    test_role_id: GenericUUID | None = None
+    test_account = faker.user_name()
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role_id := next(
+                (role.id for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+        create_user_command = CreateUserCommand(
+            account=test_account,
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role_id],
+        )
+        await ctx.execute_command(create_user_command)
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.patch(
+            f"/role_setting/roles/{test_role_id}",
+            json={
+                "name": faker.user_name(),
+                "active": True,
+                "permissions": [
+                    f"{permission.module_item_en_name}:{permission.operation_en_name}"
+                    for permission in setup_role_for_role_setting.permissions
+                ],
+                "plant_ids": [str(plant.id) for plant in setup_role_for_role_setting.plants],
+                "scada_ids": [str(scada.id) for scada in setup_role_for_role_setting.scadas],
+            },
+        )
+    assert response.status_code == 204
+
+    assert test_account in fake_notify_provider.sent_messages
+
+
+@pytest.mark.asyncio
+async def test_delete_role(
+    setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+    fake_notify_provider: FakeNotifyProvider,
+):
+    metadata: dict[str, Any] = {}
+
+    test_role_id: GenericUUID | None = None
+    test_account = faker.user_name()
+
+    async with setup_user_for_role_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_role_command = CreateRoleCommand(name=faker.user_name())
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            test_role_id := next(
+                (role.id for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+        create_user_command = CreateUserCommand(
+            account=test_account,
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role_id],
+        )
+        await ctx.execute_command(create_user_command)
+
+    with create_api_client(metadata["account"]) as role_setting_client:
+        response = await role_setting_client.delete(f"/role_setting/roles/{test_role_id}")
+    assert response.status_code == 204
+
+    assert test_account in fake_notify_provider.sent_messages

@@ -7,7 +7,6 @@ from logging import Logger
 from types import TracebackType, UnionType
 from typing import Annotated, Any, Protocol, TypeVar, get_args, get_origin, overload, cast
 
-import pytz
 from celery import Celery
 from fastapi import Depends, HTTPException, status
 from fastapi.dependencies.models import Dependant
@@ -360,12 +359,8 @@ class Application(ApplicationModule):
     async def send_task(self, domain_event: DomainEvent) -> None:
         assert domain_event.eta is not None
 
-        tz = pytz.timezone("Asia/Taipei")
-
         _ = self._celery_app.send_task(
-            name="ddd_bridge_task",
-            kwargs=domain_event.serialize(),
-            eta=tz.localize(domain_event.eta),
+            name="ddd_bridge_task", kwargs=domain_event.serialize(), eta=domain_event.eta
         )
 
     @overload

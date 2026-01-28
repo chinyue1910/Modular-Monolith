@@ -1,5 +1,6 @@
 from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import CacheProvider
+
 from ...domain.events import RoleUpdatedEvent, UserPermissionChangedEvent
 from ...domain.repositories import RoleRepository, UserRepository
 
@@ -14,10 +15,17 @@ async def role_updated(
     users = await user_repository.get_by_role_id(event.aggregate_id)
     for user in users:
         roles = await role_repository.get_by_user_id(user.id)
-
-        allow_permissions = {permission for role in roles for permission in role.scope.permissions}
-        allow_plant_ids = {plant.id for role in roles for plant in role.scope.plants}
-        allow_scada_ids = {scada.id for role in roles for scada in role.scope.scadas}
+        allow_permissions = {
+            permission for role in roles if role.active for permission in role.scope.permissions
+        }
+        allow_plant_ids = {plant.id for role in roles if role.active for plant in role.scope.plants}
+        allow_scada_ids = {
+            scada.id
+            for role in roles
+            if role.active
+            for scada in role.scope.scadas
+            if scada.plant_id in allow_plant_ids
+        }
 
         descendants = await user_repository.get_descendants(
             user.id, include_self=True, skip_filter=True
