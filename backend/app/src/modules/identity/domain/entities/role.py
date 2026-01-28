@@ -57,6 +57,14 @@ class Role(AggregateRoot):
                 scadas=self.scope.scadas,
             )
 
+    def attach_scada(self, scada_id: GenericUUID) -> None:
+        if all(scada.id != scada_id for scada in self.scope.scadas):
+            self.scope = RoleScope(
+                permissions=self.scope.permissions,
+                plants=self.scope.plants,
+                scadas=self.scope.scadas + [Scada(id=scada_id)],
+            )
+
     @staticmethod
     def create(
         name: str,

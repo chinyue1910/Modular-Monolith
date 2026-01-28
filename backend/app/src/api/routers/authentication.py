@@ -106,7 +106,6 @@ async def forgot_two_factor(application: ApplicationDep, background_tasks: Backg
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_password(form_data: UpdatePassword, application: ApplicationDep):
-    print(form_data)
     command = UpdatePasswordCommand(
         old_password=form_data.old_password, new_password=form_data.new_password
     )

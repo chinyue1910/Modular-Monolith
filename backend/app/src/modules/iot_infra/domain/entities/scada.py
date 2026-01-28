@@ -4,6 +4,7 @@ from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
+from ..events import ScadaCreatedEvent
 from ..value_objects import UiRoute
 from .creator import Creator
 
@@ -49,5 +50,12 @@ class Scada(AggregateRoot):
     ) -> "Scada":
         scada = Scada(
             name=name, route=UiRoute(page=page, path=path), plant_id=plant_id, active=active
+        )
+        scada.register_event(
+            ScadaCreatedEvent(
+                aggregate_id=scada.id,
+                aggregate_type=scada.__class__.__name__,
+                event_type=ScadaCreatedEvent.__name__,
+            )
         )
         return scada

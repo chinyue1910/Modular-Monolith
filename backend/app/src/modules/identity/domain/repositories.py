@@ -16,6 +16,10 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_creator_by_plant_id(self, plant_id: GenericUUID) -> User | None:
         raise NotImplementedError()
 
+    @abstractmethod
+    async def get_creator_by_scada_id(self, scada_id: GenericUUID) -> User | None:
+        raise NotImplementedError()
+
     @overload
     async def get_descendants(
         self,

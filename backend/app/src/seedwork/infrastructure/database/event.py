@@ -5,8 +5,6 @@ from sqlalchemy.orm import ORMExecuteState, with_loader_criteria, Session
 from sqlalchemy.sql import ColumnElement
 from sqlalchemy.sql.schema import SchemaItem
 
-from src.modules.identity.domain.entities import User
-
 from .mixin import OperationMixin, SoftDeleteMixin
 from .base import Base
 

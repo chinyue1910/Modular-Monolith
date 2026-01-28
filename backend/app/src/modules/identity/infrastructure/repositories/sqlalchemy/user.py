@@ -1,10 +1,11 @@
 from ipaddress import IPv4Address
 from typing import overload, override
 
-from sqlalchemy import over, select
+from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import Scada as ScadaModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -32,6 +33,16 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     @override
     async def get_creator_by_plant_id(self, plant_id: GenericUUID) -> UserEntity | None:
         stmt = select(PlantModel).where(PlantModel.id == plant_id)
+        instance = self._session.scalar(stmt)
+        return (
+            await self._get_entity(instance.created_by)
+            if instance and instance.created_by
+            else None
+        )
+
+    @override
+    async def get_creator_by_scada_id(self, scada_id: GenericUUID) -> UserEntity | None:
+        stmt = select(ScadaModel).where(ScadaModel.id == scada_id)
         instance = self._session.scalar(stmt)
         return (
             await self._get_entity(instance.created_by)

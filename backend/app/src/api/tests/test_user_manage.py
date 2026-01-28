@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
-from src.modules.identity.application.dtos import RoleDto, UserDto
+from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetDescendantsQuery
 from src.modules.identity.domain.value_objects import AlarmLevel
 from src.modules.iot_infra.application.commands import CreatePlantCommand
@@ -608,6 +608,6 @@ async def test_delete_user(
             test_id := next((user.id for user in users if user.account == test_account), None)
         ) is not None
 
-    with create_api_client("root") as api_client:
+    with create_api_client(metadata["account"]) as api_client:
         response = await api_client.delete(f"/user_manage/users/{test_id}")
     assert response.status_code == 204

@@ -213,14 +213,14 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
     async def _get_entity(self, instance: TModel) -> TEntity:
         entity = await self._model_to_entity(instance)
         if entity.id in self._identity_map:
-            if isinstance(self._identity_map[entity.id], Removed):
+            cached_entity = self._identity_map[entity.id]
+            if isinstance(cached_entity, Removed):
                 raise EntityNotFoundException(
                     repository_name=self.__class__.__name__, entity_id=entity.id
                 )
-
-            cached_entity = self._identity_map[entity.id]
-            if not isinstance(cached_entity, Removed):
-                return cached_entity
+            for domain_event in cached_entity.collect_events():
+                entity.register_event(domain_event)
+            return entity
 
         self._identity_map[entity.id] = entity
         return entity
