@@ -62,9 +62,7 @@ async def update_gateway(gateway_id: GenericUUID, data: UpdateGateway, applicati
 @router.delete(
     "/gateways/{gateway_id}",
     summary="刪除Gateway",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["update_system_setting"]))
-    ],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["delete_gateway"]))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_gateway(gateway_id: GenericUUID, application: ApplicationDep):

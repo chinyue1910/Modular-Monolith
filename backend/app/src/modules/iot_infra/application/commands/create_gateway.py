@@ -33,9 +33,7 @@ async def create_gateway(
         raise ApplicationException("指定的案場不存在", 400)
     _ = await access_policy_service.can_access_plant(plant.id, current_user.id)
 
-    if gateway := await gateway_repository.get_by_client_id(command.client_id):
-        await gateway_repository.persist(gateway)
-    else:
+    if (gateway := await gateway_repository.get_by_client_id(command.client_id)) is None:
         gateway = Gateway.create(
             client_id=command.client_id, plant_id=plant.id, name=command.name, vendor=command.vendor
         )

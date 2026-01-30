@@ -16,6 +16,8 @@ async def user_permission_changed(
     if user is None:
         return
 
+    # TODO: 實做避免重複發放通知
+
     await notify_provider.send_broadcast_message(
         account=user.account,
         message=PermissionMessage(

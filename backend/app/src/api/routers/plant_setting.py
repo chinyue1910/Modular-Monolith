@@ -63,6 +63,7 @@ async def create_plant(data: CreatePlant, application: ApplicationDep):
     "/plants/{plant_id}",
     summary="更新案場設定",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_plant"]))],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_plant(plant_id: GenericUUID, data: UpdatePlant, application: ApplicationDep):
     command = UpdatePlantCommand(plant_id=plant_id, **data.model_dump())

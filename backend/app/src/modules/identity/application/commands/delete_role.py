@@ -29,7 +29,6 @@ async def delete_role(
         role_id=command.role_id, current_user_id=current_user.id
     )
 
-    await role_repository.remove(role)
     await publish_event(
         RoleDeletedEvent(
             aggregate_id=role.id,
@@ -37,3 +36,4 @@ async def delete_role(
             event_type=RoleDeletedEvent.__name__,
         )
     )
+    await role_repository.remove(role)

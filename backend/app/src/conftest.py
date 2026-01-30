@@ -23,7 +23,7 @@ from src.modules.notification.domain.value_object import NotifyMessage
 from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
 from src.modules.shared.application.providers import CacheProvider
 from src.modules.shared.infrastructure import get_cache_provider
-from src.seedwork.infrastructure import Application, TransactionContext
+from src.seedwork.infrastructure import TransactionContext
 from src.seedwork.infrastructure.database import Base
 
 
@@ -182,7 +182,7 @@ def create_transaction_context(
     return _make_transaction_context
 
 
-@pytest.fixture(scope="module", autouse=True)
+@pytest.fixture(scope="session", autouse=True)
 async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))

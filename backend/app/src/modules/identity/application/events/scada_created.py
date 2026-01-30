@@ -26,6 +26,7 @@ async def scada_created(
         ]
         for role in roles_having_permission:
             role.assign_scope(
+                active=role.active,
                 permissions=role.scope.permissions,
                 plant_ids=[plant.id for plant in role.scope.plants],
                 scada_ids=[scada.id for scada in role.scope.scadas] + [event.aggregate_id],

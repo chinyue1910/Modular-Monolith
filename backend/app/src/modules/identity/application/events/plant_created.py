@@ -29,9 +29,11 @@ async def plant_created(
         ]
         for role in roles_having_permission:
             role.assign_scope(
+                active=role.active,
                 permissions=role.scope.permissions,
                 plant_ids=[plant.id for plant in role.scope.plants] + [event.aggregate_id],
                 scada_ids=[scada.id for scada in role.scope.scadas],
+                trigger_event=False,
             )
 
         if len(roles_having_permission) > 0:

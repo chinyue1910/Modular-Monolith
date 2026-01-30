@@ -1,0 +1,216 @@
+import random
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
+from typing import Any, AsyncContextManager, ContextManager
+
+import pytest
+from faker import Faker
+from httpx import AsyncClient
+from src.conftest import FakeCacheProvider
+from src.modules.authentication.application.commands import VerifyEmailCommand
+from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
+from src.modules.identity.application.dtos import RoleDto
+from src.modules.identity.application.queries import GetCreatedRolesQuery
+from src.modules.iot_infra.application.commands import (
+    CreateDeviceCommand,
+    CreateGatewayCommand,
+    CreateSensorTagCommand,
+    CreatePlantCommand,
+    CreateNodeCommand,
+)
+from src.modules.iot_infra.application.dtos import PlantDto, NodeDto, DeviceDto
+from src.modules.iot_infra.application.queries import (
+    GetPlantSensorTagsQuery,
+    GetPlantsQuery,
+    GetPlantDevicesQuery,
+    GetPlantNodesQuery,
+)
+from src.seedwork.domain.registries import DeviceTypeRegistry
+from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
+from src.seedwork.infrastructure import TransactionContext
+
+faker = Faker()
+
+
+@pytest.fixture(scope="module")
+async def setup_plant_for_group_node(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+) -> PlantDto:
+    async with create_transaction_context("root") as ctx:
+        create_plant_command = CreatePlantCommand(
+            plant_uid=faker.word().upper(), name=faker.unique.city()
+        )
+        await ctx.execute_command(create_plant_command)
+        plants = await ctx.execute_query(GetPlantsQuery())
+        assert (
+            plant := next(
+                (plant for plant in plants if plant.name == create_plant_command.name), None
+            )
+        ) is not None
+
+        return plant
+
+
+@pytest.fixture(scope="module")
+async def setup_device_for_group_node(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+) -> DeviceDto:
+    async with create_transaction_context("root") as ctx:
+        create_gateway_command = CreateGatewayCommand(
+            client_id=faker.uuid4(),
+            name=faker.unique.city(),
+            vendor=faker.company(),
+            topic=f"{setup_plant_for_group_node.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+        )
+        await ctx.execute_command(create_gateway_command)
+
+        create_sensor_tag_command = CreateSensorTagCommand(
+            client_id=faker.uuid4(), topic=create_gateway_command.topic
+        )
+        await ctx.execute_command(create_sensor_tag_command)
+        sensor_tags = await ctx.execute_query(
+            GetPlantSensorTagsQuery(plant_id=setup_plant_for_group_node.id)
+        )
+        assert (
+            test_sensor_tag := next(
+                (
+                    sensor_tag
+                    for sensor_tag in sensor_tags
+                    if sensor_tag.topic == create_gateway_command.topic
+                ),
+                None,
+            )
+        ) is not None
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                test_sensor_tag.id: random.choice(
+                    list(
+                        DeviceTypeRegistry.get_by_type(
+                            DeviceTypeEnum.power_meter
+                        ).required_attributes.keys()
+                    )
+                )
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_group_node.id)
+        )
+        assert (
+            device := next(
+                (device for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+        return device
+
+
+@pytest.fixture(scope="module")
+async def setup_role_for_group_node(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+) -> RoleDto:
+    async with create_transaction_context("root") as ctx:
+        create_role_command = CreateRoleCommand(
+            name=faker.user_name(),
+            permissions=[
+                "group_node:view_page",
+                "group_node:create_node",
+                "group_node:update_node",
+                "group_node:delete_node",
+            ],
+            plant_ids=[setup_plant_for_group_node.id],
+        )
+        await ctx.execute_command(create_role_command)
+        created_roles = await ctx.execute_query(GetCreatedRolesQuery())
+        assert (
+            role := next(
+                (role for role in created_roles if role.name == create_role_command.name), None
+            )
+        ) is not None
+        return role
+
+
+@pytest.fixture(scope="module")
+def setup_user_for_group_node(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_role_for_group_node: RoleDto,
+    fake_cache_provider: FakeCacheProvider,
+) -> Callable[[], AsyncContextManager[TransactionContext]]:
+    @asynccontextmanager
+    async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
+        account = faker.user_name()
+        email = faker.email()
+        async with create_transaction_context("root") as ctx:
+            command = CreateUserCommand(
+                account=account,
+                name=faker.user_name(),
+                email=email,
+                password="a1234567",
+                role_ids=[setup_role_for_group_node.id],
+            )
+            await ctx.execute_command(command)
+
+        async with create_transaction_context(account) as ctx:
+            assert (
+                email_verification_code := fake_cache_provider.get("email_verification:" + email)
+            ) is not None
+            await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
+            ctx.metadata = {"account": account}
+            yield ctx
+
+    return _make_transaction_context
+
+
+@pytest.mark.asyncio
+async def test_get_plant_nodes(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    setup_device_for_group_node: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    metadata: dict[str, Any] = {}
+
+    test_node: NodeDto | None = None
+
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            node_ids=[setup_device_for_group_node.id],
+        )
+        await ctx.execute_command(create_node_command)
+
+    async with create_transaction_context(metadata["account"]) as ctx:
+        query = GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id)
+        nodes = await ctx.execute_query(query)
+        assert (
+            test_node := next(
+                (node for node in nodes if node.name == create_node_command.name),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.get(
+            f"/group_node/plants/{setup_plant_for_group_node.id}/nodes"
+        )
+    assert response.status_code == 200
+    assert response.json()["page"] == 1
+    assert response.json()["size"] == 10
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0] == {
+        "id": str(test_node.id),
+        "name": test_node.name,
+        "plant_id": str(test_node.plant_id),
+        "plant_name": test_node.plant_name,
+        "creator": test_node.creator,
+    }

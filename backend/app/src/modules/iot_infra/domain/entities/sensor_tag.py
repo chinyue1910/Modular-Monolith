@@ -39,3 +39,8 @@ class SensorTag(AggregateRoot):
 
     def detach_from_device(self) -> None:
         self.data_type = None
+
+    @staticmethod
+    def create(name: str, topic: str, gateway_id: GenericUUID) -> "SensorTag":
+        sensor_tag = SensorTag(name=name, topic=MQTTTopic(topic=topic), gateway_id=gateway_id)
+        return sensor_tag

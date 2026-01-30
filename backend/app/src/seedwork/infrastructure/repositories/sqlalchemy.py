@@ -218,9 +218,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
                 raise EntityNotFoundException(
                     repository_name=self.__class__.__name__, entity_id=entity.id
                 )
-            for domain_event in cached_entity.collect_events():
-                entity.register_event(domain_event)
-            return entity
+            return cached_entity
 
         self._identity_map[entity.id] = entity
         return entity

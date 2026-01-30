@@ -34,9 +34,9 @@ class EntityNotFoundException(DomainException):
     status_code: int
 
     def __init__(self, repository_name: str, **kwargs: object):
-        super().__init__(self.detail, self.status_code)
         self.detail = f"Entity {kwargs} not found in {repository_name}"
         self.status_code = 404
+        super().__init__(self.detail, self.status_code)
 
 
 class SoftDeleteException(DomainException):
@@ -44,6 +44,6 @@ class SoftDeleteException(DomainException):
     status_code: int
 
     def __init__(self, repository_name: str, **kwargs: object):
-        super().__init__(self.detail, self.status_code)
         self.detail = f"The entity's ORM model does not support soft delete in {repository_name}"
         self.status_code = 400
+        super().__init__(self.detail, self.status_code)

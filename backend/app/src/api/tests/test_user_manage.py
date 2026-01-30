@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
-from src.modules.identity.application.dtos import RoleDto
+from src.modules.identity.application.dtos import RoleDto, UserDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetDescendantsQuery
 from src.modules.identity.domain.value_objects import AlarmLevel
 from src.modules.iot_infra.application.commands import CreatePlantCommand
@@ -73,24 +73,26 @@ def setup_user_for_user_manage(
 ) -> Callable[[], AsyncContextManager[TransactionContext]]:
     @asynccontextmanager
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
-        account = faker.user_name()
-        email = faker.email()
+        test_account = faker.user_name()
+        test_email = faker.email()
         async with create_transaction_context("root") as ctx:
             command = CreateUserCommand(
-                account=account,
+                account=test_account,
                 name=faker.user_name(),
-                email=email,
+                email=test_email,
                 password="a1234567",
                 role_ids=[setup_role_for_user_manage.id],
             )
             await ctx.execute_command(command)
 
-        async with create_transaction_context(account) as ctx:
+        async with create_transaction_context(test_account) as ctx:
             assert (
-                email_verification_code := fake_cache_provider.get("email_verification:" + email)
+                email_verification_code := fake_cache_provider.get(
+                    "email_verification:" + test_email
+                )
             ) is not None
             await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
-            ctx.metadata = {"account": account}
+            ctx.metadata = {"account": test_account}
             yield ctx
 
     return _make_transaction_context
@@ -104,10 +106,7 @@ async def test_get_all_users(
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
-    test_name = faker.user_name()
-    test_role: RoleDto | None = None
+    test_user: UserDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
         metadata = ctx.metadata
@@ -123,18 +122,19 @@ async def test_get_all_users(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=test_name,
-                email=faker.email(),
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
@@ -143,9 +143,9 @@ async def test_get_all_users(
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
     assert response.json()["total"] == 1
-    assert response.json()["items"][0]["id"] == str(test_id)
-    assert response.json()["items"][0]["account"] == test_account
-    assert response.json()["items"][0]["name"] == test_name
+    assert response.json()["items"][0]["id"] == str(test_user.id)
+    assert response.json()["items"][0]["account"] == test_user.account
+    assert response.json()["items"][0]["name"] == test_user.name
     assert response.json()["items"][0]["plants"][0] == {
         "id": str(setup_plant_for_user_manage.id),
         "name": setup_plant_for_user_manage.name,
@@ -172,18 +172,14 @@ async def test_get_user_out_of_descendants(
 
 
 @pytest.mark.asyncio
-async def test_get_user_by_id(
+async def test_get_single_user(
     setup_user_for_user_manage: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_user_manage: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
-    test_name = faker.user_name()
-    test_email = faker.email()
-    test_role: RoleDto | None = None
+    test_user: UserDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
         metadata = ctx.metadata
@@ -199,27 +195,28 @@ async def test_get_user_by_id(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=test_name,
-                email=test_email,
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get(f"/user_manage/users/{test_id}")
+        response = await api_client.get(f"/user_manage/users/{test_user.id}")
     assert response.status_code == 200
-    assert response.json()["id"] == str(test_id)
-    assert response.json()["account"] == test_account
-    assert response.json()["name"] == test_name
-    assert response.json()["email"] == test_email
+    assert response.json()["id"] == str(test_user.id)
+    assert response.json()["account"] == test_user.account
+    assert response.json()["name"] == test_user.name
+    assert response.json()["email"] == test_user.email
     assert response.json()["plants"][0] == {
         "id": str(setup_plant_for_user_manage.id),
         "name": setup_plant_for_user_manage.name,
@@ -373,8 +370,7 @@ async def test_get_assignable_roles(
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
+    test_user: UserDto | None = None
     test_role: RoleDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
@@ -389,22 +385,23 @@ async def test_get_assignable_roles(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=faker.user_name(),
-                email=faker.email(),
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get(f"/user_manage/users/{test_id}/assignable_roles")
+        response = await api_client.get(f"/user_manage/users/{test_user.id}/assignable_roles")
     assert response.status_code == 200
     assert response.json()[0] == {"id": str(test_role.id), "name": test_role.name}
 
@@ -416,8 +413,7 @@ async def test_update_user_with_invalid_role_ids(
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
+    test_user: UserDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
         metadata = ctx.metadata
@@ -431,23 +427,24 @@ async def test_update_user_with_invalid_role_ids(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=faker.user_name(),
-                email=faker.email(),
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
         response = await api_client.patch(
-            f"/user_manage/users/{test_id}",
+            f"/user_manage/users/{test_user.id}",
             json={
                 "name": faker.user_name(),
                 "email": faker.email(),
@@ -466,8 +463,7 @@ async def test_update_user(
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
+    test_user: UserDto | None = None
     test_role: RoleDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
@@ -482,23 +478,24 @@ async def test_update_user(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=faker.user_name(),
-                email=faker.email(),
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
         response = await api_client.patch(
-            f"/user_manage/users/{test_id}",
+            f"/user_manage/users/{test_user.id}",
             json={
                 "name": faker.user_name(),
                 "email": faker.email(),
@@ -508,7 +505,7 @@ async def test_update_user(
         )
     assert response.status_code == 204
 
-    assert test_account in fake_notify_provider.sent_messages
+    assert test_user.account in fake_notify_provider.sent_messages
 
 
 @pytest.mark.asyncio
@@ -518,8 +515,7 @@ async def test_reset_password(
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
+    test_user: UserDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
         metadata = ctx.metadata
@@ -533,23 +529,24 @@ async def test_reset_password(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=faker.user_name(),
-                email=faker.email(),
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
         response = await api_client.patch(
-            f"/user_manage/reset_password/{test_id}",
+            f"/user_manage/reset_password/{test_user.id}",
             json={"password": "a123456789"},
         )
     assert response.status_code == 204
@@ -579,8 +576,7 @@ async def test_delete_user(
 ):
     metadata: dict[str, Any] | None = None
 
-    test_id: GenericUUID | None = None
-    test_account = faker.user_name()
+    test_user: UserDto | None = None
 
     async with setup_user_for_user_manage() as ctx:
         metadata = ctx.metadata
@@ -594,20 +590,21 @@ async def test_delete_user(
             )
         ) is not None
 
-        await ctx.execute_command(
-            CreateUserCommand(
-                account=test_account,
-                name=faker.user_name(),
-                email=faker.email(),
-                password="a1234567",
-                role_ids=[test_role.id],
-            )
+        create_user_command = CreateUserCommand(
+            account=faker.user_name(),
+            name=faker.user_name(),
+            email=faker.email(),
+            password="a1234567",
+            role_ids=[test_role.id],
         )
+        await ctx.execute_command(create_user_command)
         users = await ctx.execute_query(GetDescendantsQuery())
         assert (
-            test_id := next((user.id for user in users if user.account == test_account), None)
+            test_user := next(
+                (user for user in users if user.account == create_user_command.account), None
+            )
         ) is not None
 
     with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.delete(f"/user_manage/users/{test_id}")
+        response = await api_client.delete(f"/user_manage/users/{test_user.id}")
     assert response.status_code == 204
