@@ -18,7 +18,6 @@ class NodeInfo(BaseModel):
 
 class NodeResponse(NodeInfo):
     nodes: list["NodeInfo"] = Field(..., description="節點列表")
-    devices: list[DeviceInfo] = Field(..., description="設備 ID 列表")
 
 
 class CreateNode(BaseModel):

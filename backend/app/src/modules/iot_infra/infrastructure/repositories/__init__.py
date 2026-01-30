@@ -5,6 +5,7 @@ from .sqlalchmey import (
     SqlAlchemyNodeRepository,
     SqlAlchemySensorTagRepository,
     SqlAlchemyScadaModuleRepository,
+    SqlAlchemyDeviceRepository,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "SqlAlchemyNodeRepository",
     "SqlAlchemySensorTagRepository",
     "SqlAlchemyScadaModuleRepository",
+    "SqlAlchemyDeviceRepository",
 ]

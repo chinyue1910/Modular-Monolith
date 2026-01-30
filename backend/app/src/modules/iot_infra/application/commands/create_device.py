@@ -6,8 +6,8 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import CurrentUser, DeviceTypeEnum, GenericUUID
 
-from ...domain.entities import Node
-from ...domain.repositories import NodeRepository, SensorTagRepository
+from ...domain.entities import Device
+from ...domain.repositories import DeviceRepository, SensorTagRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -27,19 +27,20 @@ class CreateDeviceCommand(Command):
         if len(self.sensor_tag_metadata) != len(set(self.sensor_tag_metadata.values())):
             raise ApplicationException(detail="關聯的感測標籤屬性名稱不可重複。", status_code=400)
 
-        device_category = DeviceTypeRegistry.get_by_type(self.device_type)
-        for required_attribute in device_category.required_attributes.keys():
-            if required_attribute not in self.sensor_tag_metadata.values():
-                raise ApplicationException(
-                    detail=f"Device type '{self.device_type}' requires sensor tag with attribute '{required_attribute}'.",
-                    status_code=400,
-                )
+        required_attributes = DeviceTypeRegistry.get_by_type(
+            self.device_type
+        ).required_attributes.keys()
+        if set(self.sensor_tag_metadata.values()) - set(required_attributes):
+            raise ApplicationException(
+                detail=f"Device type '{self.device_type}' requires sensor tag with attribute '{set(self.sensor_tag_metadata.values()) - set(required_attributes)}'.",
+                status_code=400,
+            )
 
 
 @iot_infra_module.register_handler(CreateDeviceCommand)
 async def create_device(
     command: CreateDeviceCommand,
-    node_repository: NodeRepository,
+    device_repository: DeviceRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
@@ -52,13 +53,13 @@ async def create_device(
             detail="Some sensor tags do not belong to the specified plant.", status_code=400
         )
 
-    device_node = Node.create_device_node(
+    device = Device.create(
         name=command.name,
         device_type=command.device_type,
         plant_id=command.plant_id,
         sensor_tag_ids=list(command.sensor_tag_metadata.keys()),
     )
-    await node_repository.add(device_node)
+    await device_repository.add(device)
 
     for sensor_tag in sensor_tags:
         if sensor_tag.id in command.sensor_tag_metadata:

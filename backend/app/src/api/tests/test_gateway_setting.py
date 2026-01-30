@@ -107,29 +107,27 @@ async def test_get_plant_gateways(
     setup_plant_for_gateway_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_gateway: GatewayDto | None = None
-
     async with setup_user_for_gateway_setting() as ctx:
         metadata = ctx.metadata
 
-        test_client_id = faker.uuid4()
-        test_topic = f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}"
-
         create_gateway_command = CreateGatewayCommand(
-            client_id=test_client_id,
+            client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=test_topic,
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
         query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
         gateways = await ctx.execute_query(query)
         assert (
-            test_gateway := next(
-                (gateway for gateway in gateways if gateway.client_id == test_client_id), None
+            test_gateway_id := next(
+                (
+                    gateway.id
+                    for gateway in gateways
+                    if gateway.client_id == create_gateway_command.client_id
+                ),
+                None,
             )
         ) is not None
 
@@ -142,11 +140,11 @@ async def test_get_plant_gateways(
     assert response.json()["size"] == 10
     assert response.json()["total"] == 1
     assert response.json()["items"][0] == {
-        "id": str(test_gateway.id),
-        "name": test_gateway.name,
-        "vendor": test_gateway.vendor,
-        "description": test_gateway.description,
-        "client_id": test_gateway.client_id,
+        "id": str(test_gateway_id),
+        "name": create_gateway_command.name,
+        "vendor": create_gateway_command.vendor,
+        "description": None,
+        "client_id": create_gateway_command.client_id,
     }
 
 
@@ -155,8 +153,6 @@ async def test_get_gateway_with_invalid_id(
     setup_user_for_gateway_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_gateway_setting() as ctx:
         metadata = ctx.metadata
 
@@ -173,21 +169,14 @@ async def test_get_single_gateway(
     setup_plant_for_gateway_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_gateway: GatewayDto | None = None
-
     async with setup_user_for_gateway_setting() as ctx:
         metadata = ctx.metadata
 
-        test_client_id = faker.uuid4()
-        test_topic = f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}"
-
         create_gateway_command = CreateGatewayCommand(
-            client_id=test_client_id,
+            client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=test_topic,
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
@@ -195,7 +184,12 @@ async def test_get_single_gateway(
         gateways = await ctx.execute_query(query)
         assert (
             test_gateway := next(
-                (gateway for gateway in gateways if gateway.client_id == test_client_id), None
+                (
+                    gateway
+                    for gateway in gateways
+                    if gateway.client_id == create_gateway_command.client_id
+                ),
+                None,
             )
         ) is not None
 
@@ -204,12 +198,12 @@ async def test_get_single_gateway(
     assert response.status_code == 200
     assert response.json() == {
         "id": str(test_gateway.id),
-        "name": test_gateway.name,
-        "vendor": test_gateway.vendor,
-        "description": test_gateway.description,
-        "client_id": test_gateway.client_id,
-        "plant_id": str(test_gateway.plant_id),
-        "plant_name": test_gateway.plant_name,
+        "name": create_gateway_command.name,
+        "vendor": create_gateway_command.vendor,
+        "description": None,
+        "client_id": create_gateway_command.client_id,
+        "plant_id": str(setup_plant_for_gateway_setting.id),
+        "plant_name": setup_plant_for_gateway_setting.name,
         "created_at": test_gateway.created_at.strftime("%Y-%m-%d %H:%M:%S"),
     }
 
@@ -220,35 +214,33 @@ async def test_update_gateway(
     setup_plant_for_gateway_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_gateway: GatewayDto | None = None
-
     async with setup_user_for_gateway_setting() as ctx:
         metadata = ctx.metadata
 
-        test_client_id = faker.uuid4()
-        test_topic = f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}"
-
         create_gateway_command = CreateGatewayCommand(
-            client_id=test_client_id,
+            client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=test_topic,
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
         query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
         gateways = await ctx.execute_query(query)
         assert (
-            test_gateway := next(
-                (gateway for gateway in gateways if gateway.client_id == test_client_id), None
+            test_gateway_id := next(
+                (
+                    gateway.id
+                    for gateway in gateways
+                    if gateway.client_id == create_gateway_command.client_id
+                ),
+                None,
             )
         ) is not None
 
     with create_api_client(metadata["account"]) as gateway_setting_client:
         response = await gateway_setting_client.patch(
-            f"/gateway_setting/gateways/{test_gateway.id}",
+            f"/gateway_setting/gateways/{test_gateway_id}",
             json={"description": faker.sentence()},
         )
     assert response.status_code == 204
@@ -260,40 +252,39 @@ async def test_delete_gateway_with_sensor_tag_binding(
     setup_plant_for_gateway_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_gateway: GatewayDto | None = None
-
     async with setup_user_for_gateway_setting() as ctx:
         metadata = ctx.metadata
 
-        test_client_id = faker.uuid4()
-        test_topic = f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}"
-
         create_gateway_command = CreateGatewayCommand(
-            client_id=test_client_id,
+            client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=test_topic,
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
         query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
         gateways = await ctx.execute_query(query)
         assert (
-            test_gateway := next(
-                (gateway for gateway in gateways if gateway.client_id == test_client_id), None
+            test_gateway_id := next(
+                (
+                    gateway.id
+                    for gateway in gateways
+                    if gateway.client_id == create_gateway_command.client_id
+                ),
+                None,
             )
         ) is not None
 
         create_sensor_tag_command = CreateSensorTagCommand(
-            client_id=test_client_id, topic=test_topic
+            client_id=create_gateway_command.client_id,
+            topic=create_gateway_command.topic,
         )
         await ctx.execute_command(create_sensor_tag_command)
 
     with create_api_client(metadata["account"]) as gateway_setting_client:
         response = await gateway_setting_client.delete(
-            f"/gateway_setting/gateways/{test_gateway.id}"
+            f"/gateway_setting/gateways/{test_gateway_id}"
         )
     assert response.status_code == 400
 
@@ -304,34 +295,32 @@ async def test_delete_gateway(
     setup_plant_for_gateway_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_gateway: GatewayDto | None = None
-
     async with setup_user_for_gateway_setting() as ctx:
         metadata = ctx.metadata
 
-        test_client_id = faker.uuid4()
-        test_topic = f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}"
-
         create_gateway_command = CreateGatewayCommand(
-            client_id=test_client_id,
+            client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=test_topic,
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
         query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
         gateways = await ctx.execute_query(query)
         assert (
-            test_gateway := next(
-                (gateway for gateway in gateways if gateway.client_id == test_client_id), None
+            test_gateway_id := next(
+                (
+                    gateway.id
+                    for gateway in gateways
+                    if gateway.client_id == create_gateway_command.client_id
+                ),
+                None,
             )
         ) is not None
 
     with create_api_client(metadata["account"]) as gateway_setting_client:
         response = await gateway_setting_client.delete(
-            f"/gateway_setting/gateways/{test_gateway.id}"
+            f"/gateway_setting/gateways/{test_gateway_id}"
         )
     assert response.status_code == 204

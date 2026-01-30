@@ -17,9 +17,7 @@ class SensorTag(AggregateRoot):
     control: bool | None = field(
         default=None, metadata={"description": "Is control enabled for the sensor_tag"}
     )
-    plant_uid: str | None = field(
-        default=None, metadata={"description": "Plant UID associated with the sensor_tag"}
-    )
+    plant_uid: str = field(metadata={"description": "Plant UID associated with the sensor_tag"})
     gateway_id: GenericUUID = field(metadata={"description": "ID of the associated gateway"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
@@ -41,6 +39,12 @@ class SensorTag(AggregateRoot):
         self.data_type = None
 
     @staticmethod
-    def create(name: str, topic: str, gateway_id: GenericUUID) -> "SensorTag":
-        sensor_tag = SensorTag(name=name, topic=MQTTTopic(topic=topic), gateway_id=gateway_id)
+    def create(topic: str, gateway_id: GenericUUID) -> "SensorTag":
+        mqtt_topic = MQTTTopic(topic=topic)
+        sensor_tag = SensorTag(
+            name=mqtt_topic.data_type,
+            plant_uid=mqtt_topic.plant_uid,
+            topic=mqtt_topic,
+            gateway_id=gateway_id,
+        )
         return sensor_tag

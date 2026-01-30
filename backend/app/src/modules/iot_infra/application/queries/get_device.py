@@ -21,8 +21,8 @@ async def get_device(
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
 ) -> DeviceDto:
-    device_node = await access_policy_service.can_access_node(
-        node_id=query.device_id, current_user_id=current_user.id
+    device = await access_policy_service.can_access_device(
+        device_id=query.device_id, current_user_id=current_user.id
     )
 
-    return await device_assembler.to_dto(device_node)
+    return await device_assembler.to_dto(device)

@@ -14,6 +14,7 @@ from ..application.assemblers import (
     SensorTagAssembler,
 )
 from ..domain.repositories import (
+    DeviceRepository,
     GatewayRepository,
     NodeRepository,
     PlantRepository,
@@ -23,6 +24,7 @@ from ..domain.repositories import (
 )
 from ..domain.services import AccessPolicyService
 from .repositories import (
+    SqlAlchemyDeviceRepository,
     SqlAlchemyGatewayRepository,
     SqlAlchemyNodeRepository,
     SqlAlchemyPlantRepository,
@@ -37,6 +39,13 @@ async def get_gateway_repository(
     session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyGatewayRepository:
     return SqlAlchemyGatewayRepository(session.connection)
+
+
+@iot_infra_module.register_dependency(DeviceRepository)
+async def get_device_repository(
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
+) -> SqlAlchemyDeviceRepository:
+    return SqlAlchemyDeviceRepository(session.connection)
 
 
 @iot_infra_module.register_dependency(NodeRepository)
@@ -78,6 +87,7 @@ async def get_sensor_tag_repository(
 async def get_access_policy_service(
     gateway_repository: Annotated[GatewayRepository, Depends(get_gateway_repository)],
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
+    device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
     scada_repository: Annotated[ScadaRepository, Depends(get_scada_repository)],
     sensor_tag_repository: Annotated[SensorTagRepository, Depends(get_sensor_tag_repository)],
@@ -85,6 +95,7 @@ async def get_access_policy_service(
     return AccessPolicyService(
         gateway_repository=gateway_repository,
         node_repository=node_repository,
+        device_repository=device_repository,
         plant_repository=plant_repository,
         scada_repository=scada_repository,
         sensor_tag_repository=sensor_tag_repository,
@@ -123,13 +134,13 @@ async def get_sensor_tag_assembler(
 @iot_infra_module.register_dependency(DeviceAssembler)
 async def get_device_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
-    node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
+    device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
     sensor_tag_repository: Annotated[SensorTagRepository, Depends(get_sensor_tag_repository)],
     sensor_tag_assembler: Annotated[SensorTagAssembler, Depends(get_sensor_tag_assembler)],
 ) -> DeviceAssembler:
     return DeviceAssembler(
         plant_repository=plant_repository,
-        node_repository=node_repository,
+        device_repository=device_repository,
         sensor_tag_repository=sensor_tag_repository,
         sensor_tag_assembler=sensor_tag_assembler,
     )

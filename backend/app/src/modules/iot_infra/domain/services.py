@@ -1,13 +1,14 @@
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Plant, Gateway, SensorTag, Scada, Node
+from .entities import Plant, Gateway, SensorTag, Scada, Node, Device
 from .repositories import (
     PlantRepository,
     GatewayRepository,
     SensorTagRepository,
     ScadaRepository,
     NodeRepository,
+    DeviceRepository,
 )
 from src.seedwork.domain.exceptions import EntityNotFoundException
 
@@ -20,12 +21,14 @@ class AccessPolicyService(DomainService):
         sensor_tag_repository: SensorTagRepository,
         scada_repository: ScadaRepository,
         node_repository: NodeRepository,
+        device_repository: DeviceRepository,
     ):
         self._plant_repository: PlantRepository = plant_repository
         self._gateway_repository: GatewayRepository = gateway_repository
         self._sensor_tag_repository: SensorTagRepository = sensor_tag_repository
         self._scada_repository: ScadaRepository = scada_repository
         self._node_repository: NodeRepository = node_repository
+        self._device_repository: DeviceRepository = device_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
@@ -76,6 +79,19 @@ class AccessPolicyService(DomainService):
             )
 
         return scada
+
+    async def can_access_device(
+        self, device_id: GenericUUID, current_user_id: GenericUUID
+    ) -> Device:
+        devices = await self._device_repository.get_by_user_id(current_user_id)
+
+        device = next((device for device in devices if device.id == device_id), None)
+        if not device:
+            raise EntityNotFoundException(
+                self._node_repository.__class__.__name__, entity_id=device_id
+            )
+
+        return device
 
     async def can_access_node(self, node_id: GenericUUID, current_user_id: GenericUUID) -> Node:
         nodes = await self._node_repository.get_by_user_id(current_user_id)

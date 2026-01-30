@@ -23,7 +23,9 @@ class RoleAssembler:
         )
 
         return RoleDto(
-            **role.to_dict(include={"id", "name", "active"}),
+            id=role.id,
+            name=role.name,
+            active=role.active,
             creator=creator.profile.name if creator else None,
             permissions=[
                 PermissionDto(
@@ -36,10 +38,6 @@ class RoleAssembler:
                 )
                 for permission in permissions
             ],
-            plants=[
-                PlantDto(**plant.to_dict(include={"id", "name"})) for plant in role.scope.plants
-            ],
-            scadas=[
-                ScadaDto(**scada.to_dict(include={"id", "name"})) for scada in role.scope.scadas
-            ],
+            plants=[PlantDto(id=plant.id, name=plant.name) for plant in role.scope.plants],
+            scadas=[ScadaDto(id=scada.id, name=scada.name) for scada in role.scope.scadas],
         )

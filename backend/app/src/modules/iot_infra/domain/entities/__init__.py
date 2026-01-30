@@ -1,6 +1,7 @@
 from .creator import Creator
 from .gateway import Gateway
 from .node import Node
+from .device import Device
 from .plant import Plant
 from .scada import Scada
 from .scada_module import ScadaModule
@@ -11,6 +12,7 @@ __all__ = [
     "Creator",
     "Gateway",
     "Node",
+    "Device",
     "Plant",
     "ScadaModuleItem",
     "ScadaModule",

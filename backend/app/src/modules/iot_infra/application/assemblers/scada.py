@@ -11,10 +11,14 @@ class ScadaAssembler:
         plant = await self._plant_repository.get_by_id(scada.plant_id)
 
         return ScadaDto(
-            **scada.to_dict(include={"id", "name", "active", "json_setting", "plant_id"}),
+            id=scada.id,
+            name=scada.name,
+            active=scada.active,
+            json_setting=scada.json_setting,
             page=scada.route.page,
             path=scada.route.path,
             creator=scada.creator.name if scada.creator else None,
             created_at=scada.timestamp.created_at,
+            plant_id=scada.plant_id,
             plant_name=plant.name if plant else None,
         )

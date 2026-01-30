@@ -1,4 +1,4 @@
-from typing import overload, override
+from typing import overload, override, Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
@@ -87,30 +87,19 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
 
     @overload
     async def get_by_plant_id(
-        self,
-        plant_id: GenericUUID,
-        only_device_node: bool = False,
-        page: None = None,
-        size: None = None,
+        self, plant_id: GenericUUID, page: None = None, size: None = None
     ) -> list[NodeEntity]: ...
 
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, only_device_node: bool = False, page: int = 1, size: int = 10
+        self, plant_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[NodeEntity]]: ...
 
     @override
     async def get_by_plant_id(
-        self,
-        plant_id: GenericUUID,
-        only_device_node: bool = False,
-        page: int | None = None,
-        size: int | None = None,
+        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
         stmt = select(NodeModel).where(NodeModel.plant_id == plant_id)
-
-        if only_device_node:
-            stmt = stmt.where(NodeModel.device_type.is_not(None))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -121,25 +110,17 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
 
     @overload
     async def get_by_user_id(
-        self,
-        user_id: GenericUUID,
-        only_device_node: bool = False,
-        page: None = None,
-        size: None = None,
+        self, user_id: GenericUUID, page: None = None, size: None = None
     ) -> list[NodeEntity]: ...
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, only_device_node: bool = False, page: int = 1, size: int = 10
+        self, user_id: GenericUUID, page: int = 1, size: int = 10
     ) -> tuple[int, list[NodeEntity]]: ...
 
     @override
     async def get_by_user_id(
-        self,
-        user_id: GenericUUID,
-        only_device_node: bool = False,
-        page: int | None = None,
-        size: int | None = None,
+        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
         stmt = (
             select(NodeModel)
@@ -150,9 +131,6 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
                 RoleModel.active.is_(True),
             )
         )
-
-        if only_device_node:
-            stmt = stmt.where(NodeModel.device_type.is_not(None))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -165,28 +143,21 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
     async def _entity_to_model(self, entity: NodeEntity) -> NodeModel:
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
-        stmt = select(SensorTagModel).where(SensorTagModel.id.in_(entity.sensor_tag_ids))
-        sensor_tags = self._session.scalars(stmt).all()
 
         if (instance := self._session.get(NodeModel, entity.id)) is None:
             instance = NodeModel(
                 id=entity.id,
                 name=entity.name,
-                device_type=entity.device_type.en_name if entity.device_type else None,
                 plant_id=entity.plant_id,
                 parent_id=entity.parent_id,
                 children=nodes,
-                sensor_tags=sensor_tags,
             )
         else:
             instance.name = entity.name
-            instance.device_type = entity.device_type.en_name if entity.device_type else None
             instance.plant_id = entity.plant_id
             instance.parent_id = entity.parent_id
             instance.children.clear()
             instance.children.extend(nodes)
-            instance.sensor_tags.clear()
-            instance.sensor_tags.extend(sensor_tags)
 
         return instance
 
@@ -195,15 +166,9 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         return NodeEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
-            device_type=(
-                DeviceTypeRegistry.get_by_type(DeviceTypeEnum(model.device_type))
-                if model.device_type
-                else None
-            ),
             plant_id=GenericUUID(model.plant_id.hex),
             parent_id=GenericUUID(model.parent_id.hex) if model.parent_id else None,
             node_ids=[GenericUUID(node.id.hex) for node in model.children],
-            sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             creator=(
                 CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
                 if model.created_by and model.created_by_id

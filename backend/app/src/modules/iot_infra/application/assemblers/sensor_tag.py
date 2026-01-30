@@ -20,7 +20,9 @@ class SensorTagAssembler:
         )
 
         return SensorTagDto(
-            **sensor_tag.to_dict(exclude={"plant_uid", "gateway_id", "timestamp", "topic"}),
+            id=sensor_tag.id,
+            name=sensor_tag.name,
+            data_type=sensor_tag.data_type,
             topic=sensor_tag.topic.topic,
             plant_id=plant.id if plant else None,
             plant_name=plant.name if plant else None,

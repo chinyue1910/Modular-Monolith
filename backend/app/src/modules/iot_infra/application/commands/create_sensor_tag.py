@@ -36,7 +36,5 @@ async def create_sensor_tag(
         return
 
     if (sensor_tag := await sensor_tag_repository.get_by_topic(command.topic)) is None:
-        sensor_tag = SensorTag.create(
-            name=mqtt_topic.data_type, topic=command.topic, gateway_id=gateway.id
-        )
+        sensor_tag = SensorTag.create(topic=command.topic, gateway_id=gateway.id)
         await sensor_tag_repository.add(sensor_tag)

@@ -85,10 +85,6 @@ async def test_get_all_plants(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_plant: PlantDto | None = None
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
@@ -98,8 +94,8 @@ async def test_get_all_plants(
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
-            test_plant := next(
-                (plant for plant in plants if plant.name == create_plant_command.name), None
+            test_plant_id := next(
+                (plant.id for plant in plants if plant.name == create_plant_command.name), None
             )
         ) is not None
 
@@ -110,9 +106,9 @@ async def test_get_all_plants(
     assert response.json()["size"] == 10
     assert response.json()["total"] == 1
     assert response.json()["items"][0] == {
-        "id": str(test_plant.id),
-        "name": test_plant.name,
-        "city": test_plant.city,
+        "id": str(test_plant_id),
+        "name": create_plant_command.name,
+        "city": create_plant_command.city,
     }
 
 
@@ -121,8 +117,6 @@ async def test_get_plant_with_invalid_id(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
@@ -136,10 +130,6 @@ async def test_get_single_plant(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_plant: PlantDto | None = None
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
@@ -149,37 +139,36 @@ async def test_get_single_plant(
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
-            test_plant := next(
-                (plant for plant in plants if plant.name == create_plant_command.name), None
+            test_plant_id := next(
+                (plant.id for plant in plants if plant.name == create_plant_command.name), None
             )
         ) is not None
 
     with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.get(f"/plant_setting/plants/{test_plant.id}")
+        response = await plant_setting_client.get(f"/plant_setting/plants/{test_plant_id}")
     assert response.status_code == 200
-    assert response.json()["id"] == str(test_plant.id)
-    assert response.json()["name"] == test_plant.name
-    assert response.json()["city"] == test_plant.city
+    assert response.json()["id"] == str(test_plant_id)
+    assert response.json()["name"] == create_plant_command.name
+    assert response.json()["city"] == create_plant_command.city
 
 
 @pytest.mark.asyncio
 async def test_create_plant_with_duplicate_plant_uid(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    setup_plant_for_plant_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
+
+        create_plant_command = CreatePlantCommand(
+            plant_uid=faker.word().upper(), name=faker.unique.city()
+        )
+        await ctx.execute_command(create_plant_command)
 
     with create_api_client(metadata["account"]) as plant_setting_client:
         response = await plant_setting_client.post(
             "/plant_setting/plants",
-            json={
-                "plant_uid": setup_plant_for_plant_setting.plant_uid,
-                "name": faker.unique.city(),
-            },
+            json={"plant_uid": create_plant_command.plant_uid, "name": faker.unique.city()},
         )
     assert response.status_code == 400
 
@@ -190,8 +179,6 @@ async def test_create_plant(
     fake_notify_provider: FakeNotifyProvider,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
@@ -212,17 +199,25 @@ async def test_create_plant(
 @pytest.mark.asyncio
 async def test_update_plant(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    setup_plant_for_plant_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
+        create_plant_command = CreatePlantCommand(
+            plant_uid=faker.word().upper(), name=faker.unique.city()
+        )
+        await ctx.execute_command(create_plant_command)
+        plants = await ctx.execute_query(GetPlantsQuery())
+        assert (
+            plant_id := next(
+                (plant.id for plant in plants if plant.name == create_plant_command.name), None
+            )
+        ) is not None
+
     with create_api_client(metadata["account"]) as plant_setting_client:
         response = await plant_setting_client.patch(
-            f"/plant_setting/plants/{setup_plant_for_plant_setting.id}",
+            f"/plant_setting/plants/{plant_id}",
             json={"name": faker.unique.city()},
         )
     assert response.status_code == 204
@@ -233,10 +228,6 @@ async def test_delete_plant_with_gateway_or_sensor_tag_binding(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_plant: PlantDto | None = None
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
@@ -246,29 +237,27 @@ async def test_delete_plant_with_gateway_or_sensor_tag_binding(
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
-            test_plant := next(
-                (plant for plant in plants if plant.name == create_plant_command.name), None
+            test_plant_id := next(
+                (plant.id for plant in plants if plant.name == create_plant_command.name), None
             )
         ) is not None
 
-        test_client_id = faker.uuid4()
-        test_topic = f"{test_plant.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}"
-
         create_gateway_command = CreateGatewayCommand(
-            client_id=test_client_id,
+            client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=test_topic,
+            topic=f"{create_plant_command.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
         create_sensor_tag_command = CreateSensorTagCommand(
-            client_id=test_client_id, topic=test_topic
+            client_id=create_gateway_command.client_id,
+            topic=create_gateway_command.topic,
         )
         await ctx.execute_command(create_sensor_tag_command)
 
     with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.delete(f"/plant_setting/plants/{test_plant.id}")
+        response = await plant_setting_client.delete(f"/plant_setting/plants/{test_plant_id}")
     assert response.status_code == 400
 
 
@@ -279,10 +268,6 @@ async def test_delete_plant(
     fake_notify_provider: FakeNotifyProvider,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    test_plant: PlantDto | None = None
-
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
@@ -292,13 +277,13 @@ async def test_delete_plant(
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
-            test_plant := next(
-                (plant for plant in plants if plant.name == create_plant_command.name), None
+            test_plant_id := next(
+                (plant.id for plant in plants if plant.name == create_plant_command.name), None
             )
         ) is not None
 
     with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.delete(f"/plant_setting/plants/{test_plant.id}")
+        response = await plant_setting_client.delete(f"/plant_setting/plants/{test_plant_id}")
     assert response.status_code == 204
 
     assert metadata["account"] in fake_notify_provider.sent_messages

@@ -5,7 +5,9 @@ from ..dtos import PlantDto
 class PlantAssembler:
     async def to_dto(self, plant: Plant) -> PlantDto:
         return PlantDto(
-            **plant.to_dict(include={"id", "plant_uid", "name"}),
+            id=plant.id,
+            plant_uid=plant.plant_uid,
+            name=plant.name,
             city=plant.address.city,
             country=plant.address.country,
             state=plant.address.state,

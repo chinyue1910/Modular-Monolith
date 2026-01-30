@@ -11,9 +11,12 @@ class GatewayAssembler:
         plant = await self._plant_repository.get_by_id(gateway.plant_id)
 
         return GatewayDto(
-            **gateway.to_dict(
-                exclude={"ip", "sensor_tag_ids", "connection_status_updated_at", "timestamp"}
-            ),
+            id=gateway.id,
+            name=gateway.name,
+            vendor=gateway.vendor,
+            description=gateway.description,
+            client_id=gateway.client_id,
+            plant_id=gateway.plant_id,
             plant_name=plant.name if plant else None,
             created_at=gateway.timestamp.created_at,
         )

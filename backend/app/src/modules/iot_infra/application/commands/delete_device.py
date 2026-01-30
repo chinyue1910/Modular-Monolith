@@ -4,7 +4,7 @@ from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
-from ...domain.repositories import SensorTagRepository, NodeRepository
+from ...domain.repositories import SensorTagRepository, DeviceRepository
 from ...domain.services import AccessPolicyService
 
 
@@ -16,17 +16,17 @@ class DeleteDeviceCommand(Command):
 @iot_infra_module.register_handler(DeleteDeviceCommand)
 async def delete_device(
     command: DeleteDeviceCommand,
-    node_repository: NodeRepository,
+    device_repository: DeviceRepository,
     sensor_tag_repository: SensorTagRepository,
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
 ) -> None:
-    device_node = await access_policy_service.can_access_node(
-        node_id=command.device_id, current_user_id=current_user.id
+    device = await access_policy_service.can_access_device(
+        device_id=command.device_id, current_user_id=current_user.id
     )
-    await node_repository.remove(device_node)
+    await device_repository.remove(device)
 
-    sensor_tags = await sensor_tag_repository.get_by_ids(device_node.sensor_tag_ids)
+    sensor_tags = await sensor_tag_repository.get_by_ids(device.sensor_tag_ids)
     for sensor_tag in sensor_tags:
         sensor_tag.detach_from_device()
     await sensor_tag_repository.persist_all()

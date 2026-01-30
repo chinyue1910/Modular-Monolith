@@ -16,13 +16,13 @@ class PermissionDto:
 @dataclass(kw_only=True)
 class PlantDto:
     id: GenericUUID
-    name: str
+    name: str | None = None
 
 
 @dataclass(kw_only=True)
 class ScadaDto:
     id: GenericUUID
-    name: str
+    name: str | None = None
 
 
 @dataclass(kw_only=True)

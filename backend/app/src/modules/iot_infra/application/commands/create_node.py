@@ -36,7 +36,7 @@ async def create_node(
             detail="Some nodes do not belong to the specified plant.", status_code=400
         )
 
-    group_node = Node.create_group_node(
+    group_node = Node.create(
         name=command.name, plant_id=command.plant_id, node_ids=command.node_ids
     )
     await node_repository.add(group_node)

@@ -1,7 +1,7 @@
 import re
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Any, AsyncContextManager, ContextManager
+from typing import AsyncContextManager, ContextManager
 
 import pyotp
 import pytest
@@ -64,35 +64,31 @@ async def setup_user_for_authentication(
     async def _make_transaction_context(
         verify_email: bool = True,
     ) -> AsyncGenerator[TransactionContext, None]:
-        account = faker.user_name()
-        name = faker.user_name()
-        email = faker.email()
-        two_factor_secret = pyotp.random_base32()
         async with create_transaction_context("root") as ctx:
-            command = CreateUserCommand(
-                account=account,
-                name=name,
-                email=email,
+            create_user_command = CreateUserCommand(
+                account=faker.user_name(),
+                name=faker.user_name(),
+                email=faker.email(),
                 password="a1234567",
-                two_factor=two_factor_secret,
+                two_factor=pyotp.random_base32(),
                 role_ids=[setup_role_for_authentication.id],
             )
-            await ctx.execute_command(command)
+            await ctx.execute_command(create_user_command)
 
-        async with create_transaction_context(account) as ctx:
+        async with create_transaction_context(create_user_command.account) as ctx:
             if verify_email:
                 assert (
                     email_verification_code := fake_cache_provider.get(
-                        "email_verification:" + email
+                        "email_verification:" + create_user_command.email
                     )
                 ) is not None
                 await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
             ctx.metadata = {
-                "account": account,
-                "name": name,
-                "email": email,
+                "account": create_user_command.account,
+                "name": create_user_command.name,
+                "email": create_user_command.email,
                 "password": "a1234567",
-                "two_factor_secret": two_factor_secret,
+                "two_factor_secret": create_user_command.two_factor,
                 "permission": "custom_overview:view_page",
                 "plant": setup_plant_for_authentication,
             }
@@ -106,8 +102,6 @@ async def test_verify_email_with_wrong_code(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
@@ -122,8 +116,6 @@ async def test_verify_email_with_correct_code(
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
     fake_email_provider: FakeEmailProvider,
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
@@ -144,8 +136,6 @@ async def test_login_with_wrong_account(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
@@ -165,8 +155,6 @@ async def test_login_with_wrong_password(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
@@ -186,8 +174,6 @@ async def test_login_with_access_token(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
@@ -212,8 +198,6 @@ async def test_get_two_factor_qrcode(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
@@ -229,8 +213,6 @@ async def test_verify_two_factor_with_wrong_code(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
@@ -246,8 +228,6 @@ async def test_verify_two_factor_with_correct_code(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
@@ -266,14 +246,13 @@ async def test_forgot_two_factor(
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
     fake_email_provider: FakeEmailProvider,
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
     with create_api_client(metadata["account"]) as api_client:
         response = await api_client.post("/authentication/forgot_two_factor")
     assert response.status_code == 204
+
     assert metadata["email"] in fake_email_provider.sent_emails
 
 
@@ -282,8 +261,6 @@ async def test_update_password_with_wrong_old_password(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
@@ -304,8 +281,6 @@ async def test_update_password_with_correct_old_password(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
@@ -326,10 +301,8 @@ async def test_get_plants(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
-    async with setup_user_for_authentication(True) as user:
-        metadata = user.metadata
+    async with setup_user_for_authentication(True) as ctx:
+        metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as api_client:
         response = await api_client.get("/authentication/plants")
@@ -342,8 +315,6 @@ async def test_get_permissions(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    metadata: dict[str, Any] = {}
-
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 

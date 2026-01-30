@@ -24,13 +24,15 @@ class UserAssembler:
         )
 
         return UserDto(
-            **user.to_dict(include={"id", "account", "created_by_id"}),
+            id=user.id,
+            account=user.account,
             name=user.profile.name,
             email=user.profile.email,
+            created_by_id=user.created_by_id,
             creator=creator.profile.name if creator else None,
             roles=[await self._role_assembler.to_dto(role) for role in roles],
             plants=[
-                PlantDto(**plant.to_dict(include={"id", "name"}))
+                PlantDto(id=plant.id, name=plant.name)
                 for role in roles
                 for plant in role.scope.plants
             ],
