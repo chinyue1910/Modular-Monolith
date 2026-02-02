@@ -1,7 +1,7 @@
 import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Any, AsyncContextManager, ContextManager
+from typing import AsyncContextManager, ContextManager
 
 import pytest
 from faker import Faker
@@ -18,7 +18,7 @@ from src.modules.iot_infra.application.commands import (
     CreatePlantCommand,
     CreateNodeCommand,
 )
-from src.modules.iot_infra.application.dtos import PlantDto, NodeDto, DeviceDto
+from src.modules.iot_infra.application.dtos import PlantDto, DeviceDto
 from src.modules.iot_infra.application.queries import (
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
@@ -57,43 +57,39 @@ async def setup_device_for_group_node(
     setup_plant_for_group_node: PlantDto,
 ) -> DeviceDto:
     async with create_transaction_context("root") as ctx:
+        sensor_tag_attributes = list(
+            DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()
+        )
+
+        topic_prefix = f"{setup_plant_for_group_node.plant_uid}/{random.randint(1, 100)}"
+
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{setup_plant_for_group_node.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{topic_prefix}/{random.choice(sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
-        create_sensor_tag_command = CreateSensorTagCommand(
-            client_id=create_gateway_command.client_id, topic=create_gateway_command.topic
-        )
-        await ctx.execute_command(create_sensor_tag_command)
+
+        for sensor_tag_attribute in sensor_tag_attributes:
+            create_sensor_tag_command = CreateSensorTagCommand(
+                client_id=create_gateway_command.client_id,
+                topic=f"{topic_prefix}/{sensor_tag_attribute}",
+            )
+            await ctx.execute_command(create_sensor_tag_command)
         sensor_tags = await ctx.execute_query(
             GetPlantSensorTagsQuery(plant_id=setup_plant_for_group_node.id)
         )
-        assert (
-            test_sensor_tag_id := next(
-                (
-                    sensor_tag.id
-                    for sensor_tag in sensor_tags
-                    if sensor_tag.topic == create_gateway_command.topic
-                ),
-                None,
-            )
-        ) is not None
+        sensor_tags = [
+            sensor_tag for sensor_tag in sensor_tags if sensor_tag.topic.startswith(topic_prefix)
+        ]
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_group_node.id,
             name=faker.word(),
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
-                test_sensor_tag_id: random.choice(
-                    list(
-                        DeviceTypeRegistry.get_by_type(
-                            DeviceTypeEnum.power_meter
-                        ).required_attributes.keys()
-                    )
-                )
+                sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
             },
         )
         await ctx.execute_command(create_device_command)
@@ -260,7 +256,7 @@ async def test_get_node(
         ) is not None
 
     with create_api_client(metadata["account"]) as group_node_client:
-        response = await group_node_client.get(f"/nodes/{test_node_id}")
+        response = await group_node_client.get(f"/group_node/nodes/{test_node_id}")
     assert response.status_code == 200
     assert response.json()["id"] == str(test_node_id)
     assert response.json()["name"] == create_node_command.name
@@ -274,3 +270,177 @@ async def test_get_node(
         "plant_name": setup_plant_for_group_node.name,
         "creator": setup_device_for_group_node.creator,
     }
+
+
+@pytest.mark.asyncio
+async def test_create_node_with_invalid_node_id(
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.post(
+            f"/group_node/plants/{setup_plant_for_group_node.id}/nodes",
+            json={"name": faker.word(), "node_ids": [str(GenericUUID.next_id())]},
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_create_node(
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    setup_device_for_group_node: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.post(
+            f"/group_node/plants/{setup_plant_for_group_node.id}/nodes",
+            json={"name": faker.word(), "node_ids": [str(setup_device_for_group_node.id)]},
+        )
+    assert response.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_update_node_with_ancestor_node_id(
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    setup_device_for_group_node: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            node_ids=[setup_device_for_group_node.id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
+        assert (
+            test_node_id := next(
+                (node.id for node in nodes if node.name == create_node_command.name),
+                None,
+            )
+        ) is not None
+
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            node_ids=[test_node_id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
+        assert (
+            ancestor_node_id := next(
+                (node.id for node in nodes if node.name == create_node_command.name),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.patch(
+            f"/group_node/nodes/{test_node_id}",
+            json={"name": faker.word(), "node_ids": [str(ancestor_node_id)]},
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_update_node_with_invalid_node_id(
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    setup_device_for_group_node: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            node_ids=[setup_device_for_group_node.id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
+        assert (
+            test_node_id := next(
+                (node.id for node in nodes if node.name == create_node_command.name),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.patch(
+            f"/group_node/nodes/{test_node_id}",
+            json={"name": faker.word(), "node_ids": [str(GenericUUID.next_id())]},
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_update_node(
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    setup_device_for_group_node: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            node_ids=[setup_device_for_group_node.id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
+        assert (
+            test_node_id := next(
+                (node.id for node in nodes if node.name == create_node_command.name),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.patch(
+            f"/group_node/nodes/{test_node_id}",
+            json={"name": faker.word(), "node_ids": [str(setup_device_for_group_node.id)]},
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_delete_node(
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_group_node: PlantDto,
+    setup_device_for_group_node: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_group_node() as ctx:
+        metadata = ctx.metadata
+
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_group_node.id,
+            name=faker.word(),
+            node_ids=[setup_device_for_group_node.id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
+        assert (
+            test_node_id := next(
+                (node.id for node in nodes if node.name == create_node_command.name),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.delete(f"/group_node/nodes/{test_node_id}")
+    assert response.status_code == 204

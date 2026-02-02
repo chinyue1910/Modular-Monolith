@@ -23,7 +23,6 @@ class NodeResponse(NodeInfo):
 class CreateNode(BaseModel):
     name: str = Field(..., description="群組名稱")
     node_ids: list[GenericUUID] = Field(..., description="節點 ID 列表")
-    device_ids: list[GenericUUID] = Field(..., description="設備 ID 列表")
 
 
 class UpdateNode(CreateNode): ...

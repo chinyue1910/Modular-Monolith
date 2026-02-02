@@ -450,17 +450,17 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["group_node"],
         ),
-        "group_node:create_gateway": Permission(
+        "group_node:create_node": Permission(
             en_name="create_node",
             zh_name="建立群組",
             module_item=_module_items["group_node"],
         ),
-        "group_node:update_gateway": Permission(
+        "group_node:update_node": Permission(
             en_name="update_node",
             zh_name="修改群組",
             module_item=_module_items["group_node"],
         ),
-        "group_node:delete_gateway": Permission(
+        "group_node:delete_node": Permission(
             en_name="delete_node",
             zh_name="刪除群組",
             module_item=_module_items["group_node"],

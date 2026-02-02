@@ -30,9 +30,9 @@ class CreateDeviceCommand(Command):
         required_attributes = DeviceTypeRegistry.get_by_type(
             self.device_type
         ).required_attributes.keys()
-        if set(self.sensor_tag_metadata.values()) - set(required_attributes):
+        if set(required_attributes) - set(self.sensor_tag_metadata.values()):
             raise ApplicationException(
-                detail=f"Device type '{self.device_type}' requires sensor tag with attribute '{set(self.sensor_tag_metadata.values()) - set(required_attributes)}'.",
+                detail=f"Device type '{self.device_type}' requires sensor tag with attribute '{set(required_attributes) - set(self.sensor_tag_metadata.values())}'.",
                 status_code=400,
             )
 

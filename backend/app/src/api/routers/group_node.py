@@ -53,7 +53,7 @@ async def get_node(application: ApplicationDep, node_id: GenericUUID):
 
 
 @router.post(
-    "plants/{plant_id}/nodes",
+    "/plants/{plant_id}/nodes",
     summary="建立Node",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["create_node"]))],
     status_code=status.HTTP_201_CREATED,
