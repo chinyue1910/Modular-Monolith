@@ -46,7 +46,7 @@ async def get_plant_nodes(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=NodeResponse,
 )
-async def get_node(application: ApplicationDep, node_id: GenericUUID):
+async def get_single_node(application: ApplicationDep, node_id: GenericUUID):
     query = GetNodeQuery(node_id=node_id)
     node = await application.execute(query)
     return NodeResponse(**asdict(node))

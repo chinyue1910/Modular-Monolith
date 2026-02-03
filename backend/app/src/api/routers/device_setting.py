@@ -68,7 +68,7 @@ async def get_plant_devices(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=DeviceResponse,
 )
-async def get_device(application: ApplicationDep, device_id: GenericUUID):
+async def get_single_device(application: ApplicationDep, device_id: GenericUUID):
     query = GetDeviceQuery(device_id=device_id)
     device = await application.execute(query)
     return DeviceResponse(

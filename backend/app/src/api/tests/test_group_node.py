@@ -228,7 +228,20 @@ async def test_get_plant_nodes(
 
 
 @pytest.mark.asyncio
-async def test_get_node(
+async def test_get_node_with_invalid_id(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as group_node_client:
+        response = await group_node_client.get(f"/group_node/nodes/{GenericUUID.next_id()}")
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_get_single_node(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_group_node: PlantDto,

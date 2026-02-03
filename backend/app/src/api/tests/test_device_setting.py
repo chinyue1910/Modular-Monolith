@@ -199,3 +199,16 @@ async def test_get_plant_devices(
             "plant_name": setup_plant_for_device_setting.name,
             "creator": metadata["name"],
         }
+
+
+@pytest.mark.asyncio
+async def test_get_device_with_invalid_id(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/device_setting/devices/{GenericUUID.next_id()}")
+    assert response.status_code == 404
