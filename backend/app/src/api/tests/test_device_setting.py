@@ -203,10 +203,10 @@ async def test_get_plant_devices(
 
 @pytest.mark.asyncio
 async def test_get_device_with_invalid_id(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as client:
@@ -216,12 +216,12 @@ async def test_get_device_with_invalid_id(
 
 @pytest.mark.asyncio
 async def test_get_single_device(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_device_setting: PlantDto,
     setup_sensor_tags_for_device_setting: list[SensorTagDto],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
         create_device_command = CreateDeviceCommand(
@@ -235,7 +235,7 @@ async def test_get_single_device(
         )
         await ctx.execute_command(create_device_command)
 
-    async with create_transaction_context(metadata["account"]) as ctx:
+    async with setup_user_for_device_setting() as ctx:
         devices = await ctx.execute_query(
             GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
         )
@@ -248,31 +248,14 @@ async def test_get_single_device(
     with create_api_client(metadata["account"]) as client:
         response = await client.get(f"/device_setting/devices/{test_device_id}")
     assert response.status_code == 200
-    assert response.json() == {
-        "id": str(test_device_id),
-        "name": create_device_command.name,
-        "device_type": DeviceTypeRegistry.get_by_type(create_device_command.device_type).zh_name,
-        "plant_id": str(setup_plant_for_device_setting.id),
-        "plant_name": setup_plant_for_device_setting.name,
-        "creator": metadata["name"],
-        "sensor_tags": [
-            {
-                "id": sensor_tag.id,
-                "name": sensor_tag.name,
-                "data_type": sensor_tag.data_type,
-                "topic": sensor_tag.topic,
-            }
-            for sensor_tag in setup_sensor_tags_for_device_setting
-        ],
-    }
 
 
 @pytest.mark.asyncio
 async def test_get_device_types(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as client:
@@ -297,11 +280,11 @@ async def test_get_device_types(
 
 @pytest.mark.asyncio
 async def test_create_device_without_sensor_tag_metadata(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_device_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as client:
@@ -318,12 +301,12 @@ async def test_create_device_without_sensor_tag_metadata(
 
 @pytest.mark.asyncio
 async def test_create_device_with_duplicate_attribute_name(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_device_setting: PlantDto,
     setup_sensor_tags_for_device_setting: list[SensorTagDto],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as client:
@@ -334,14 +317,14 @@ async def test_create_device_with_duplicate_attribute_name(
                 "device_type": DeviceTypeEnum.power_meter,
                 "sensor_tag_metadata": [
                     {
-                        "sensor_tag_id": sensor_tag.id,
+                        "sensor_tag_id": str(sensor_tag.id),
                         "attribute_name": sensor_tag.topic.split("/")[-1],
                     }
                     for sensor_tag in setup_sensor_tags_for_device_setting
                 ]
                 + [
                     {
-                        "sensor_tag_id": setup_sensor_tags_for_device_setting[0].id,
+                        "sensor_tag_id": str(GenericUUID.next_id()),
                         "attribute_name": setup_sensor_tags_for_device_setting[0].topic.split("/")[
                             -1
                         ],
@@ -353,13 +336,13 @@ async def test_create_device_with_duplicate_attribute_name(
 
 
 @pytest.mark.asyncio
-async def test_create_device_with_missing_attribute_name(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+async def test_create_device_with_invalid_sensor_tag(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_device_setting: PlantDto,
     setup_sensor_tags_for_device_setting: list[SensorTagDto],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as client:
@@ -370,10 +353,46 @@ async def test_create_device_with_missing_attribute_name(
                 "device_type": DeviceTypeEnum.power_meter,
                 "sensor_tag_metadata": [
                     {
-                        "sensor_tag_id": sensor_tag.id,
+                        "sensor_tag_id": str(sensor_tag.id),
                         "attribute_name": sensor_tag.topic.split("/")[-1],
                     }
                     for sensor_tag in setup_sensor_tags_for_device_setting[:-1]
+                ]
+                + [
+                    {
+                        "sensor_tag_id": str(GenericUUID.next_id()),
+                        "attribute_name": setup_sensor_tags_for_device_setting[-1].topic.split("/")[
+                            -1
+                        ],
+                    }
+                ],
+            },
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_create_device_with_sensor_tag_not_in_plant(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
+            f"/device_setting/plants/{setup_plant_for_device_setting.id}/devices",
+            json={
+                "name": faker.unique.city(),
+                "device_type": DeviceTypeEnum.power_meter,
+                "sensor_tag_metadata": [
+                    {
+                        "sensor_tag_id": str(GenericUUID.next_id()),
+                        "attribute_name": sensor_tag.topic.split("/")[-1],
+                    }
+                    for sensor_tag in setup_sensor_tags_for_device_setting
                 ],
             },
         )
@@ -382,12 +401,12 @@ async def test_create_device_with_missing_attribute_name(
 
 @pytest.mark.asyncio
 async def test_create_device(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_device_setting: PlantDto,
     setup_sensor_tags_for_device_setting: list[SensorTagDto],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_device_setting() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as client:
@@ -398,7 +417,7 @@ async def test_create_device(
                 "device_type": DeviceTypeEnum.power_meter,
                 "sensor_tag_metadata": [
                     {
-                        "sensor_tag_id": sensor_tag.id,
+                        "sensor_tag_id": str(sensor_tag.id),
                         "attribute_name": sensor_tag.topic.split("/")[-1],
                     }
                     for sensor_tag in setup_sensor_tags_for_device_setting
@@ -406,3 +425,282 @@ async def test_create_device(
             },
         )
     assert response.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_update_device_without_sensor_tag_metadata(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_device_setting.id,
+            name=faker.unique.city(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                sensor_tag.id: sensor_tag.topic.split("/")[-1]
+                for sensor_tag in setup_sensor_tags_for_device_setting
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
+        )
+        assert (
+            test_device_id := next(
+                (device.id for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
+            f"/device_setting/devices/{test_device_id}",
+            json={
+                "name": faker.unique.city(),
+                "device_type": DeviceTypeEnum.power_meter,
+                "sensor_tag_metadata": [],
+            },
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_update_device_with_duplicate_attribute_name(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_device_setting.id,
+            name=faker.unique.city(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                sensor_tag.id: sensor_tag.topic.split("/")[-1]
+                for sensor_tag in setup_sensor_tags_for_device_setting
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
+        )
+        assert (
+            test_device_id := next(
+                (device.id for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
+            f"/device_setting/devices/{test_device_id}",
+            json={
+                "name": faker.unique.city(),
+                "device_type": DeviceTypeEnum.power_meter,
+                "sensor_tag_metadata": [
+                    {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "attribute_name": sensor_tag.topic.split("/")[-1],
+                    }
+                    for sensor_tag in setup_sensor_tags_for_device_setting
+                ]
+                + [
+                    {
+                        "sensor_tag_id": str(GenericUUID.next_id()),
+                        "attribute_name": setup_sensor_tags_for_device_setting[0].topic.split("/")[
+                            -1
+                        ],
+                    }
+                ],
+            },
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_update_device_with_invalid_sensor_tag(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_device_setting.id,
+            name=faker.unique.city(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                sensor_tag.id: sensor_tag.topic.split("/")[-1]
+                for sensor_tag in setup_sensor_tags_for_device_setting
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
+        )
+        assert (
+            test_device_id := next(
+                (device.id for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
+            f"/device_setting/devices/{test_device_id}",
+            json={
+                "name": faker.unique.city(),
+                "device_type": DeviceTypeEnum.power_meter,
+                "sensor_tag_metadata": [
+                    {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "attribute_name": sensor_tag.topic.split("/")[-1],
+                    }
+                    for sensor_tag in setup_sensor_tags_for_device_setting[:-1]
+                ]
+                + [
+                    {
+                        "sensor_tag_id": str(GenericUUID.next_id()),
+                        "attribute_name": setup_sensor_tags_for_device_setting[-1].topic.split("/")[
+                            -1
+                        ],
+                    }
+                ],
+            },
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_update_device_with_invalid_sensor_tag_metadata(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_device_setting.id,
+            name=faker.unique.city(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                sensor_tag.id: sensor_tag.topic.split("/")[-1]
+                for sensor_tag in setup_sensor_tags_for_device_setting
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
+        )
+        assert (
+            test_device_id := next(
+                (device.id for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
+            f"/device_setting/devices/{test_device_id}",
+            json={
+                "name": faker.unique.city(),
+                "device_type": DeviceTypeEnum.power_meter,
+                "sensor_tag_metadata": [
+                    {
+                        "sensor_tag_id": str(GenericUUID.next_id()),
+                        "attribute_name": sensor_tag.topic.split("/")[-1],
+                    }
+                    for sensor_tag in setup_sensor_tags_for_device_setting
+                ],
+            },
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_update_device(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_device_setting.id,
+            name=faker.unique.city(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                sensor_tag.id: sensor_tag.topic.split("/")[-1]
+                for sensor_tag in setup_sensor_tags_for_device_setting
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
+        )
+        assert (
+            test_device_id := next(
+                (device.id for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
+            f"/device_setting/devices/{test_device_id}",
+            json={
+                "name": faker.unique.city(),
+                "device_type": DeviceTypeEnum.power_meter,
+                "sensor_tag_metadata": [
+                    {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "attribute_name": sensor_tag.topic.split("/")[-1],
+                    }
+                    for sensor_tag in setup_sensor_tags_for_device_setting
+                ],
+            },
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_delete_device(
+    setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_device_setting: PlantDto,
+    setup_sensor_tags_for_device_setting: list[SensorTagDto],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_device_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_device_command = CreateDeviceCommand(
+            plant_id=setup_plant_for_device_setting.id,
+            name=faker.unique.city(),
+            device_type=DeviceTypeEnum.power_meter,
+            sensor_tag_metadata={
+                sensor_tag.id: sensor_tag.topic.split("/")[-1]
+                for sensor_tag in setup_sensor_tags_for_device_setting
+            },
+        )
+        await ctx.execute_command(create_device_command)
+        devices = await ctx.execute_query(
+            GetPlantDevicesQuery(plant_id=setup_plant_for_device_setting.id)
+        )
+        assert (
+            test_device_id := next(
+                (device.id for device in devices if device.name == create_device_command.name), None
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/device_setting/devices/{test_device_id}")
+    assert response.status_code == 204

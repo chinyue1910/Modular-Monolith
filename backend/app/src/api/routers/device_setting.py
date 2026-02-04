@@ -140,7 +140,13 @@ async def create_device(plant_id: GenericUUID, application: ApplicationDep, data
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_device(device_id: GenericUUID, application: ApplicationDep, data: UpdateDevice):
-    command = UpdateDeviceCommand(device_id=device_id, **data.model_dump())
+    command = UpdateDeviceCommand(
+        device_id=device_id,
+        **data.model_dump(exclude={"sensor_tag_metadata"}),
+        sensor_tag_metadata={
+            item.sensor_tag_id: item.attribute_name for item in data.sensor_tag_metadata
+        },
+    )
     await application.execute(command)
 
 
