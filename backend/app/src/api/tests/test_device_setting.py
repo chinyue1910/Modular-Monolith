@@ -16,14 +16,12 @@ from src.modules.iot_infra.application.commands import (
     CreateGatewayCommand,
     CreateSensorTagCommand,
     CreatePlantCommand,
-    CreateNodeCommand,
 )
 from src.modules.iot_infra.application.dtos import PlantDto, SensorTagDto
 from src.modules.iot_infra.application.queries import (
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
     GetPlantDevicesQuery,
-    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID

@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Any, AsyncContextManager, ContextManager
+from typing import AsyncContextManager, ContextManager
 
 import pytest
 from faker import Faker

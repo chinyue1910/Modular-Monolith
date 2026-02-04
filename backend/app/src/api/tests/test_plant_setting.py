@@ -1,7 +1,7 @@
 import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Any, AsyncContextManager, ContextManager
+from typing import AsyncContextManager, ContextManager
 
 import pytest
 from faker import Faker
@@ -16,7 +16,6 @@ from src.modules.iot_infra.application.commands import (
     CreatePlantCommand,
     CreateSensorTagCommand,
 )
-from src.modules.iot_infra.application.dtos import PlantDto
 from src.modules.iot_infra.application.queries import GetPlantsQuery
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -57,24 +56,24 @@ def setup_user_for_plant_setting(
 ) -> Callable[[], AsyncContextManager[TransactionContext]]:
     @asynccontextmanager
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
-        account = faker.user_name()
-        email = faker.email()
         async with create_transaction_context("root") as ctx:
-            command = CreateUserCommand(
-                account=account,
+            create_user_command = CreateUserCommand(
+                account=faker.user_name(),
                 name=faker.user_name(),
-                email=email,
+                email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_plant_setting.id],
             )
-            await ctx.execute_command(command)
+            await ctx.execute_command(create_user_command)
 
-        async with create_transaction_context(account) as ctx:
+        async with create_transaction_context(create_user_command.account) as ctx:
             assert (
-                email_verification_code := fake_cache_provider.get("email_verification:" + email)
+                email_verification_code := fake_cache_provider.get(
+                    "email_verification:" + create_user_command.email
+                )
             ) is not None
             await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
-            ctx.metadata = {"account": account}
+            ctx.metadata = {"account": create_user_command.account}
             yield ctx
 
     return _make_transaction_context
@@ -261,7 +260,6 @@ async def test_delete_plant_with_gateway_or_sensor_tag_binding(
     assert response.status_code == 400
 
 
-# test delete plant
 @pytest.mark.asyncio
 async def test_delete_plant(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],

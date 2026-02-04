@@ -129,9 +129,6 @@ async def get_scada_image(scada_id: GenericUUID, image_id: str, application: App
 async def upload_scada_image(
     scada_id: GenericUUID, application: ApplicationDep, image_id: str, file: UploadFile
 ):
-    if file.size and file.size > 2 * 1024 * 1024:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
-
     if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
 

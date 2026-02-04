@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Any, AsyncContextManager, ContextManager
+from typing import AsyncContextManager, ContextManager
 
 import pytest
 from faker import Faker
@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
-from src.modules.identity.application.dtos import RoleDto, UserDto
+from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetDescendantsQuery
 from src.modules.identity.domain.value_objects import AlarmLevel
 from src.modules.iot_infra.application.commands import CreatePlantCommand

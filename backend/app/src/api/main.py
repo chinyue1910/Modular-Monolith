@@ -71,9 +71,9 @@ def get_application() -> FastAPI:
     app.include_router(group_node_router)
     app.include_router(device_setting_router)
     app.include_router(sensor_tag_setting_router)
+    app.include_router(scada_setting_router)
     app.include_router(line_bot_setting_router)
     app.include_router(line_user_manage_router)
-    app.include_router(scada_setting_router)
     app.include_router(electricity_usage_analysis_router)
     app.include_router(electricity_band_comparison_router)
     app.include_router(maintenance_review_router)
@@ -94,6 +94,10 @@ def get_application() -> FastAPI:
         | ApplicationException,
     ):
         raise HTTPException(detail=exc.detail, status_code=exc.status_code)
+
+    @app.exception_handler(ValueError)
+    async def value_error_exception_handler(request: Request, exc: ValueError):
+        raise HTTPException(detail=str(exc), status_code=400)
 
     @app.middleware("http")
     async def request_context_middleware(

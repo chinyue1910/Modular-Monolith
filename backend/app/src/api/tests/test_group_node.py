@@ -229,10 +229,10 @@ async def test_get_plant_nodes(
 
 @pytest.mark.asyncio
 async def test_get_node_with_invalid_id(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
-    async with create_transaction_context("root") as ctx:
+    async with setup_user_for_group_node() as ctx:
         metadata = ctx.metadata
 
     with create_api_client(metadata["account"]) as group_node_client:

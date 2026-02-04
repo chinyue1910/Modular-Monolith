@@ -1,13 +1,14 @@
 from collections.abc import AsyncGenerator, Callable, Generator
-from typing import Any, cast, override, AsyncContextManager, ContextManager
+from contextlib import asynccontextmanager, contextmanager
+from typing import Any, AsyncContextManager, ContextManager, cast, override
 
 import pytest
-from contextlib import asynccontextmanager, contextmanager
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from init import init_platform
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
+from collections import defaultdict
 
 from src.api.main import get_application
 from src.config import database_settings
@@ -21,8 +22,9 @@ from src.modules.notification.application.providers import (
 )
 from src.modules.notification.domain.value_object import NotifyMessage
 from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
-from src.modules.shared.application.providers import CacheProvider
-from src.modules.shared.infrastructure import get_cache_provider
+from src.modules.shared.application.providers import CacheProvider, StorageProvider
+from src.modules.shared.domain.value_objects import FileObject
+from src.modules.shared.infrastructure import get_cache_provider, get_storage_provider
 from src.seedwork.infrastructure import TransactionContext
 from src.seedwork.infrastructure.database import Base
 
@@ -110,6 +112,27 @@ class FakeNotifyProvider(NotifyProvider):
         self.sent_messages[account] = message
 
 
+class FakeStorageProvider(StorageProvider):
+    def __init__(self) -> None:
+        self.files: defaultdict[str, dict[str, FileObject]] = defaultdict(dict)
+
+    @override
+    def set_bucket_lifecycle(self, bucket: str, days: int) -> None:
+        pass
+
+    @override
+    def check_file_exists(self, bucket: str, file_path: str) -> bool:
+        return file_path in self.files[bucket]
+
+    @override
+    def get_file(self, bucket: str, file_path: str) -> FileObject:
+        return self.files[bucket][file_path]
+
+    @override
+    def upload_file(self, bucket: str, file: FileObject, object_name: str) -> None:
+        self.files[bucket][object_name] = file
+
+
 @pytest.fixture(scope="session")
 def engine() -> Generator[Engine, None, None]:
     engine = create_engine(str(database_settings.SQLALCHEMY_DATABASE_URI))
@@ -133,15 +156,22 @@ def fake_notify_provider() -> NotifyProvider:
 
 
 @pytest.fixture(scope="session")
+def fake_storage_provider() -> StorageProvider:
+    return FakeStorageProvider()
+
+
+@pytest.fixture(scope="session")
 def api(
     fake_email_provider: EmailProvider,
     fake_cache_provider: CacheProvider,
     fake_notify_provider: NotifyProvider,
+    fake_storage_provider: StorageProvider,
 ) -> FastAPI:
     app = get_application()
     app.dependency_overrides[get_email_provider] = lambda: fake_email_provider
     app.dependency_overrides[get_cache_provider] = lambda: fake_cache_provider
     app.dependency_overrides[get_notify_provider] = lambda: fake_notify_provider
+    app.dependency_overrides[get_storage_provider] = lambda: fake_storage_provider
     return app
 
 
