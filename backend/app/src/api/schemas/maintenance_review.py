@@ -1,7 +1,7 @@
 from datetime import datetime, time, date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.modules.work_order.domain.value_objects import EndRuleType, IntervalUnit, RecurrenceType
@@ -26,6 +26,10 @@ class UnderReviewMaintenanceRuleInfo(BaseModel):
     created_at: datetime = Field(..., description="建立時間")
     is_overdue: bool = Field(False, description="是否逾期")
 
+    @field_serializer("created_at")
+    def serialize_datetime(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+
 
 class RejectedMaintenanceRuleInfo(BaseModel):
     id: GenericUUID = Field(..., description="維護規則 ID")
@@ -38,6 +42,10 @@ class RejectedMaintenanceRuleInfo(BaseModel):
     reviewed_at: datetime | None = Field(None, description="審核時間")
     is_overdue: bool = Field(False, description="是否逾期")
 
+    @field_serializer("created_at", "reviewed_at")
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
+
 
 class ApprovedMaintenanceRuleInfo(BaseModel):
     id: GenericUUID = Field(..., description="維護規則 ID")
@@ -47,6 +55,10 @@ class ApprovedMaintenanceRuleInfo(BaseModel):
     creator: str | None = Field(None, description="建立者")
     created_at: datetime = Field(..., description="建立時間")
     reviewed_at: datetime | None = Field(None, description="審核時間")
+
+    @field_serializer("created_at", "reviewed_at")
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CancelledMaintenanceRuleInfo(BaseModel):
@@ -59,6 +71,10 @@ class CancelledMaintenanceRuleInfo(BaseModel):
     remain_status: Literal["ongoing", "terminated"] | None = Field(..., description="狀態")
     cancelled_at: datetime | None = Field(None, description="關閉時間")
 
+    @field_serializer("cancelled_at")
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
+
 
 class CancelledWorkOrderInfo(BaseModel):
     id: GenericUUID = Field(..., description="工單 ID")
@@ -67,6 +83,10 @@ class CancelledWorkOrderInfo(BaseModel):
     cancelled_at: datetime | None = Field(None, description="關閉時間")
     canceller: str | None = Field(None, description="關閉者")
     cancelled_message: str | None = Field(None, description="關閉原因")
+
+    @field_serializer("dispatched_at", "cancelled_at")
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CancelledMaintenanceRuleResponse(BaseModel):
@@ -80,6 +100,10 @@ class CancelledMaintenanceRuleResponse(BaseModel):
     cancelled_work_orders: list[CancelledWorkOrderInfo] = Field(
         default_factory=list, description="已關閉的工單數量"
     )
+
+    @field_serializer("cancelled_at")
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class MaintenanceRuleResponse(BaseModel):
@@ -97,6 +121,19 @@ class MaintenanceRuleResponse(BaseModel):
     end_rule_value: int | date | None = Field(None, description="結束規則值")
     dispatched_at: time = Field(..., description="派工時間")
 
+    @field_serializer("start_at", "end_rule_value")
+    def serialize_date(self, value: int | date | None) -> int | str | None:
+        if isinstance(value, int):
+            return value
+        elif isinstance(value, date):
+            return value.strftime("%Y-%m-%d")
+        else:
+            return None
+
+    @field_serializer("dispatched_at")
+    def serialize_time(self, value: time | None) -> str | None:
+        return None if value is None else value.strftime("%H:%M:%S")
+
 
 class AuditLogResponse(BaseModel):
     id: GenericUUID = Field(..., description="審核日誌 ID")
@@ -104,6 +141,10 @@ class AuditLogResponse(BaseModel):
     occurred_on: datetime = Field(..., description="審核時間")
     occurred_by: str = Field(..., description="審核者")
     reason: str | None = Field(None, description="審核原因")
+
+    @field_serializer("occurred_on")
+    def serialize_datetime(self, value: datetime) -> str:
+        return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class CancelWorkOrder(BaseModel):

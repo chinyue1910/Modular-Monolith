@@ -20,10 +20,16 @@ class CreateMaintenanceRuleCommand(Command):
     dispatched_at: time = field(metadata={"description": "派工時間"})
     device_id: GenericUUID = field(metadata={"description": "相關設備 ID"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
-    recurrence_type: RecurrenceType | None = field(metadata={"description": "重複規則類型"})
+    recurrence_type: RecurrenceType | None = field(
+        default=None, metadata={"description": "重複規則類型"}
+    )
     recurrence_period: int | None = field(default=None, metadata={"description": "重複規則間隔"})
-    recurrence_unit: IntervalUnit | None = field(metadata={"description": "重複規則間隔單位"})
-    end_rule_type: EndRuleType | None = field(metadata={"description": "結束規則類型"})
+    recurrence_unit: IntervalUnit | None = field(
+        default=None, metadata={"description": "重複規則間隔單位"}
+    )
+    end_rule_type: EndRuleType | None = field(
+        default=None, metadata={"description": "結束規則類型"}
+    )
     end_rule_value: int | date | None = field(default=None, metadata={"description": "結束規則值"})
 
     def __post_init__(self):

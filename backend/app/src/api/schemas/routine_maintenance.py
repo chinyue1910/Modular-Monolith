@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 from src.modules.work_order.domain.value_objects import WorkOrderStatus
 from src.seedwork.domain.value_objects import GenericUUID
@@ -24,6 +24,18 @@ class WorkOrderInfo(BaseModel):
     is_overdue: bool = Field(False, description="是否逾期")
     remark: str | None = Field(None, description="備註")
 
+    @field_serializer(
+        "dispatched_at",
+        "expect_completed_at",
+        "created_at",
+        "updated_at",
+        "approved_at",
+        "completed_at",
+        "cancelled_at",
+    )
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
+
 
 class WorkOrderResponse(BaseModel):
     id: GenericUUID = Field(..., description="工單 ID")
@@ -36,6 +48,10 @@ class WorkOrderResponse(BaseModel):
     expect_completed_at: datetime | None = Field(None, description="預計完成時間")
     picture_ids: list[GenericUUID] = Field(default_factory=list, description="照片")
     remark: str | None = Field(None, description="備註")
+
+    @field_serializer("dispatched_at", "expect_completed_at")
+    def serialize_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class UpdateCacheWorkOrder(BaseModel):
