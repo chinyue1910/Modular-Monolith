@@ -290,7 +290,7 @@ class SqlAlchemyWorkOrderRepository(
             _version=len(audit_logs),
             id=GenericUUID(model.id.hex),
             type=WorkOrderType(model.type),
-            device=DeviceEntity(id=GenericUUID(model.device_id.hex)),
+            device=DeviceEntity(id=GenericUUID(model.device_id.hex), name=model.device.name),
             status=WorkOrderStatus(model.status),
             info=WorkOrderInfo(info=model.info, remark=model.remark),
             process_life_cycle=ProcessLifeCycle(

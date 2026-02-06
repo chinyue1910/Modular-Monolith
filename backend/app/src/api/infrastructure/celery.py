@@ -10,6 +10,6 @@ def create_celery_app() -> Celery:
         backend=celery_settings.BACKEND_ADDRESS,
     )
 
-    celery_app.conf.update(timezone="Asia/Taipei", enable_utc=False)
+    celery_app.conf.update(timezone="Asia/Taipei", enable_utc=True)
 
     return celery_app

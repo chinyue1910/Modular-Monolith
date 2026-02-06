@@ -162,7 +162,7 @@ class CreateMaintenanceRule(BaseModel):
     remark: str | None = Field(None, description="備註")
     start_at: date = Field(default_factory=date.today, ge=date.today(), description="開始時間")
     dispatched_at: time = Field(default_factory=datetime.now().time, description="派工時間")
-    recurrence_type: RecurrenceType = Field(..., description="重複規則類型")
+    recurrence_type: RecurrenceType | None = Field(None, description="重複規則類型")
     recurrence_period: int | None = Field(None, description="重複規則間隔")
     recurrence_unit: IntervalUnit | None = Field(None, description="重複規則間隔單位")
     end_rule_type: EndRuleType | None = Field(None, description="結束規則類型")
@@ -179,6 +179,8 @@ class CreateMaintenanceRule(BaseModel):
             case RecurrenceType.running_hours:
                 if not isinstance(self.recurrence_period, int):
                     raise ValueError("RunningHoursRule requires recurrence_period as hours (int)")
+            case _:
+                pass
         return self
 
 

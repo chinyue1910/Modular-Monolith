@@ -18,11 +18,11 @@ celery_app = container.celery_app
 
 @celery_app.on_after_configure.connect
 def setup_periodic_tasks(sender: Celery, **kwargs: object):
-    _ = sender.add_periodic_task(
-        5 * 60,
-        ddd_bridge_task.s(**CheckRunningHoursRulesCommand().serialize()),
-        name="check_running_hours_rules",
-    )
+    # _ = sender.add_periodic_task(
+    #     5 * 60,
+    #     ddd_bridge_task.s(**CheckRunningHoursRulesCommand().serialize()),
+    #     name="check_running_hours_rules",
+    # )
     _ = sender.add_periodic_task(
         crontab(hour=0, minute=0),
         ddd_bridge_task.s(**CheckIntervalDaysRulesCommand().serialize()),

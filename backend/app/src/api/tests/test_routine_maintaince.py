@@ -2,7 +2,7 @@ import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
-from datetime import datetime
+from datetime import datetime, timedelta
 import pytest
 from faker import Faker
 from httpx import AsyncClient
@@ -22,7 +22,7 @@ from src.modules.iot_infra.application.queries import (
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure import TransactionContext
-from src.modules.work_order.domain.value_objects import RecurrenceType, WorkOrderType
+from src.modules.work_order.domain.value_objects import WorkOrderStatus, WorkOrderType
 from src.modules.work_order.application.queries import GetPlantWorkOrdersQuery
 
 faker = Faker()
@@ -116,7 +116,7 @@ async def test_get_work_orders_with_plant_id(
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
-            dispatched_at=datetime.now().time(),
+            dispatched_at=(datetime.now() + timedelta(seconds=1)).time(),
             device_id=setup_device_for_routine_maintaince.id,
             remark=faker.word(),
         )
@@ -139,7 +139,7 @@ async def test_get_work_orders_with_plant_id(
 
     with create_api_client("root") as client:
         response = await client.get(
-            f"/routine_maintenance/work_orders?plant_id={setup_plant_for_routine_maintaince.id}"
+            f"/routine_maintenance/work_orders?plant_id={setup_plant_for_routine_maintaince.id}&search={test_work_order.id}"
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -147,8 +147,8 @@ async def test_get_work_orders_with_plant_id(
     assert response.json()["total"] == 1
     assert response.json()["items"][0] == {
         "id": str(test_work_order.id),
-        "status": test_work_order.status,
-        "info": test_work_order.info,
+        "status": WorkOrderStatus.pending,
+        "info": create_maintenance_rule_command.info,
         "device_name": setup_device_for_routine_maintaince.name,
         "plant_name": setup_plant_for_routine_maintaince.name,
         "assignee_name": None,
@@ -194,7 +194,7 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
-            dispatched_at=datetime.now().time(),
+            dispatched_at=(datetime.now() + timedelta(seconds=1)).time(),
             device_id=setup_device_for_routine_maintaince.id,
             remark=faker.word(),
         )
@@ -216,9 +216,8 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
         ) is not None
 
     with create_api_client("root") as client:
-        dispatched_at = test_work_order.dispatched_at.date().strftime("%Y-%m-%d")
         response = await client.get(
-            f"/routine_maintenance/work_orders?date_filter_type=dispatched_at&start_date={dispatched_at}&end_date={dispatched_at}"
+            f"/routine_maintenance/work_orders?date_filter_type=dispatched_at&start_date={create_maintenance_rule_command.start_at}&end_date={create_maintenance_rule_command.start_at}&search={test_work_order.id}"
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1

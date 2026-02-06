@@ -6,6 +6,7 @@ from typing import Any, Callable
 
 from celery import Celery
 from fastapi import Request
+from logging import Logger
 
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository

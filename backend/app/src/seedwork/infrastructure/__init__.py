@@ -5,7 +5,8 @@ from contextvars import ContextVar
 from functools import partial
 from logging import Logger
 from types import TracebackType, UnionType
-from typing import Annotated, Any, Protocol, TypeVar, get_args, get_origin, overload, cast
+from typing import Annotated, Any, Protocol, TypeVar, cast, get_args, get_origin, overload
+from zoneinfo import ZoneInfo
 
 from celery import Celery
 from fastapi import Depends, HTTPException, status
@@ -19,7 +20,7 @@ from ..application.exceptions import ApplicationException
 from ..application.queries import PaginationQuery, Query
 from ..domain.events import DomainEvent
 from ..domain.value_objects import GenericUUID
-from ..infrastructure.database import get_generic_session, DataBaseSession
+from ..infrastructure.database import DataBaseSession, get_generic_session
 from ..infrastructure.logging import logger
 
 TResult = TypeVar("TResult")
@@ -360,7 +361,9 @@ class Application(ApplicationModule):
         assert domain_event.eta is not None
 
         _ = self._celery_app.send_task(
-            name="ddd_bridge_task", kwargs=domain_event.serialize(), eta=domain_event.eta
+            name="ddd_bridge_task",
+            kwargs=domain_event.serialize(),
+            eta=domain_event.eta.astimezone(ZoneInfo("Asia/Taipei")),
         )
 
     @overload
@@ -395,6 +398,8 @@ class Application(ApplicationModule):
             async with self.transaction_context() as ctx:
                 if isinstance(message, Command):
                     return await ctx.execute_command(message)
+
+                message.eta = None  # prevent circular call
                 return await ctx.publish_event(message)
         except ApplicationException as ex:
             logger.error(
@@ -435,6 +440,8 @@ class Application(ApplicationModule):
             dependency_overrides_provider=DependencyOverridesProvider(
                 # 測試環境需要
                 self.active_request.app.dependency_overrides
+                if "app" in self.active_request.scope
+                else {}
             ),
         )
         ctx.set_dependency(Logger, logger)
