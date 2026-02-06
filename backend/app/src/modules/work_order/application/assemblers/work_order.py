@@ -20,9 +20,11 @@ class WorkOrderAssembler:
         plant = await self._plant_repository.get_by_device_id(work_order.device.id)
 
         return WorkOrderDto(
-            **work_order.to_dict(
-                include={"id", "type", "status", "maintenance_rule_id", "picture_ids"}
-            ),
+            id=work_order.id,
+            type=work_order.type,
+            status=work_order.status,
+            maintenance_rule_id=work_order.maintenance_rule_id,
+            picture_ids=work_order.picture_ids or [],
             info=work_order.info.info,
             device_name=work_order.device.name,
             plant_name=plant.name if plant else None,

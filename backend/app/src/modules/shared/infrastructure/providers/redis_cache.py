@@ -18,7 +18,7 @@ class RedisCacheProvider(CacheProvider):
             return result if isinstance(result, str) else None
 
     @override
-    def set_value(self, key: str, value: str, expire: int = 0) -> None:
+    def set_value(self, key: str, value: str, expire: int | None = None) -> None:
         with self._client as client:
             _ = client.set(key, value, ex=expire)
 

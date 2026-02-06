@@ -56,7 +56,9 @@ class MaintenanceRuleAssembler:
         plant = await self._plant_repository.get_by_device_id(maintenance_rule.device.id)
 
         return MaintenanceRuleDto(
-            **maintenance_rule.to_dict(include={"id", "start_at", "dispatched_at"}),
+            id=maintenance_rule.id,
+            start_at=maintenance_rule.start_at,
+            dispatched_at=maintenance_rule.dispatched_at,
             title=maintenance_rule.info.title,
             info=maintenance_rule.info.info,
             device_id=maintenance_rule.device.id,

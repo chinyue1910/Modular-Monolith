@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
@@ -49,8 +49,6 @@ async def materialize_virtual_work_order(
     if maintenance_rule.status != MaintenanceRuleStatus.approved:
         return
 
-    max_datetime = datetime.combine(date.today() + timedelta(days=1), datetime.max.time())
-
     events = await maintenance_rule_repository.get_event_history(maintenance_rule.id)
 
     if maintenance_rule.recurrence_rule is None:
@@ -59,7 +57,7 @@ async def materialize_virtual_work_order(
 
         match maintenance_rule.work_order_type:
             case WorkOrderType.maintenance:
-                if maintenance_rule.begin_at <= max_datetime:
+                if maintenance_rule.begin_at.date() == date.today():
                     maintenance_rule.materialize_virtual_work_order(
                         recurrence_at=maintenance_rule.begin_at
                     )
@@ -71,31 +69,37 @@ async def materialize_virtual_work_order(
     if isinstance(maintenance_rule.recurrence_rule, IntervalDaysRule):
         begin_at = maintenance_rule.begin_at
         if maintenance_rule.end_rule is None:
-            while begin_at <= max_datetime:
+            while begin_at.date() <= date.today():
                 if not _should_trigger(events, begin_at):
                     continue
 
-                maintenance_rule.materialize_virtual_work_order(recurrence_at=begin_at)
+                if begin_at.date() == date.today():
+                    maintenance_rule.materialize_virtual_work_order(recurrence_at=begin_at)
+                    break
+
                 begin_at += maintenance_rule.recurrence_rule.delta
             return
 
         if isinstance(maintenance_rule.end_rule, UntilEndRule):
-            while begin_at <= min(maintenance_rule.end_rule.end_at, max_datetime):
+            while begin_at.date() <= min(maintenance_rule.end_rule.end_at, date.today()):
                 if not _should_trigger(events, begin_at):
                     continue
 
-                maintenance_rule.materialize_virtual_work_order(recurrence_at=begin_at)
+                if begin_at.date() == date.today():
+                    maintenance_rule.materialize_virtual_work_order(recurrence_at=begin_at)
+                    break
+
                 begin_at += maintenance_rule.recurrence_rule.delta
             return
 
         if isinstance(maintenance_rule.end_rule, TimesEndRule):
             for _ in range(maintenance_rule.end_rule.times):
-                if begin_at > max_datetime:
-                    break
-
                 if not _should_trigger(events, begin_at):
                     continue
 
-                maintenance_rule.materialize_virtual_work_order(recurrence_at=begin_at)
+                if begin_at.date() == date.today():
+                    maintenance_rule.materialize_virtual_work_order(recurrence_at=begin_at)
+                    break
+
                 begin_at += maintenance_rule.recurrence_rule.delta
             return

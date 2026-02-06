@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID, uuid5
 
@@ -194,6 +194,7 @@ async def _get_virtual_work_orders(
                     )
                     running_times += 1
                     recurrence_at += maintenance_rule.recurrence_rule.delta
+                    dispatched_at += maintenance_rule.recurrence_rule.delta
 
             if isinstance(maintenance_rule.end_rule, UntilEndRule):
                 while dispatched_at <= maintenance_rule.end_rule.end_at:
@@ -221,6 +222,7 @@ async def _get_virtual_work_orders(
                         )
                     )
                     recurrence_at += maintenance_rule.recurrence_rule.delta
+                    dispatched_at += maintenance_rule.recurrence_rule.delta
 
             if isinstance(maintenance_rule.end_rule, TimesEndRule):
                 for _ in range(maintenance_rule.end_rule.times):
@@ -248,6 +250,7 @@ async def _get_virtual_work_orders(
                         )
                     )
                     recurrence_at += maintenance_rule.recurrence_rule.delta
+                    dispatched_at += maintenance_rule.recurrence_rule.delta
 
     return virtual_work_orders
 
@@ -299,6 +302,11 @@ async def get_plant_work_orders(
             (query.date_filter_type and query.date_filter_type == "expect_completed_at")
             or query.is_completed is not None
             or (query.status and WorkOrderStatus.scheduled not in query.status)
+            or (
+                query.end_datetime
+                and query.end_datetime
+                < datetime.combine(date.today() + timedelta(days=1), datetime.min.time())
+            )
         ):
             return [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
 
@@ -321,7 +329,12 @@ async def get_plant_work_orders(
             cache_provider=cache_provider,
             text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
-            start_datetime=query.start_datetime,
+            start_datetime=max(
+                query.start_datetime,
+                datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
+            )
+            if query.start_datetime
+            else datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
             end_datetime=query.end_datetime,
             search=query.search,
         )
@@ -386,7 +399,12 @@ async def get_plant_work_orders(
             plant_repository=plant_repository,
             text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
-            start_datetime=query.start_datetime,
+            start_datetime=max(
+                query.start_datetime,
+                datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
+            )
+            if query.start_datetime
+            else datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
             end_datetime=query.end_datetime,
             search=query.search,
         )
@@ -412,7 +430,12 @@ async def get_plant_work_orders(
         plant_repository=plant_repository,
         text_analyzer=text_analyzer,
         maintenance_rules=maintenance_rules,
-        start_datetime=query.start_datetime,
+        start_datetime=max(
+            query.start_datetime,
+            datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
+        )
+        if query.start_datetime
+        else datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
         end_datetime=query.end_datetime,
         search=query.search,
     )
@@ -422,8 +445,8 @@ async def get_plant_work_orders(
         total + len(virtual_work_orders),
         [await work_order_assembler.to_dto(work_order) for work_order in work_orders]
         + virtual_work_orders[
-            max(0, (pagination.size - 1) * pagination.page - total) : max(
-                0, (pagination.size - 1) * pagination.page - total
+            max(0, (pagination.page - 1) * pagination.size - total) : max(
+                0, (pagination.page - 1) * pagination.size - total
             )
             + pagination.size
             - len(work_orders)

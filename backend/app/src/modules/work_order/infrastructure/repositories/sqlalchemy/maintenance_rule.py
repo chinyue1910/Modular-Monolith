@@ -489,9 +489,12 @@ class SqlAlchemyMaintenanceRuleRepository(
                 device_id=entity.device.id,
                 maintenance_rule_exceptions=[
                     MaintenanceRuleExceptionModel(
-                        **exception.to_dict(exclude={"info", "device"}),
+                        id=exception.id,
+                        recurrence_at=exception.recurrence_at,
                         info=exception.info.info,
                         remark=exception.info.remark,
+                        dispatched_at=exception.dispatched_at,
+                        is_cancelled=exception.is_cancelled,
                         device_id=exception.device.id,
                     )
                     for exception in entity.maintenance_rule_exceptions
@@ -536,9 +539,12 @@ class SqlAlchemyMaintenanceRuleRepository(
             instance.device_id = entity.device.id
             instance.maintenance_rule_exceptions = [
                 MaintenanceRuleExceptionModel(
-                    **exception.to_dict(exclude={"info", "device"}),
+                    id=exception.id,
+                    recurrence_at=exception.recurrence_at,
                     info=exception.info.info,
                     remark=exception.info.remark,
+                    dispatched_at=exception.dispatched_at,
+                    is_cancelled=exception.is_cancelled,
                     device_id=exception.device.id,
                 )
                 for exception in entity.maintenance_rule_exceptions

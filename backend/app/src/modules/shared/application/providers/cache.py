@@ -7,7 +7,7 @@ class CacheProvider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def set_value(self, key: str, value: str, expire: int = 0) -> None:
+    def set_value(self, key: str, value: str, expire: int | None = None) -> None:
         raise NotImplementedError()
 
     @abstractmethod
