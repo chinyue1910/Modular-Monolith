@@ -15,12 +15,10 @@ services:
     # command: ["fastapi", "dev", "--host", "0.0.0.0", "--port", "5102", "app/src/api/main.py"]
     command: bash -c "python3 -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m fastapi dev --host 0.0.0.0 --port 5102 app/src/api/main.py"
     depends_on:
-      - mongodb
       - redis
       - minio
       - postgres
       - worker
-      - flower
     logging:
       options:
         max-size: "10m"

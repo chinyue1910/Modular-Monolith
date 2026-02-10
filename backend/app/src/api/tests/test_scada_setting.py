@@ -19,11 +19,7 @@ from src.modules.iot_infra.application.commands import (
     UploadScadaImageCommand,
 )
 from src.modules.iot_infra.application.dtos import PlantDto
-from src.modules.iot_infra.application.queries import (
-    GetPlantScadasQuery,
-    GetPlantsQuery,
-    GetScadaModulesQuery,
-)
+from src.modules.iot_infra.application.queries import GetPlantScadasQuery, GetPlantsQuery
 from src.modules.shared.domain.value_objects import FileObject
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure import TransactionContext

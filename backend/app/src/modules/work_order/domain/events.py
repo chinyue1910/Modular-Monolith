@@ -137,11 +137,6 @@ class WorkOrderAssignedEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
-class WorkOrderImageUploadedEvent(DomainEvent):
-    image_id: GenericUUID = field(metadata={"description": "圖片 ID"})
-
-
-@dataclass(kw_only=True)
 class WorkOrderStartedEvent(DomainEvent):
     remark: str | None = field(default=None, metadata={"description": "備註"})
     picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})

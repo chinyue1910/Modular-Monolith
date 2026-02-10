@@ -1,10 +1,6 @@
 from src.modules.work_order.application import work_order_module
 
-from ...domain.events import (
-    MaintenanceRuleExceptionCreatedEvent,
-    MaintenanceRuleVirtualWorkOrderMaterializedEvent,
-    MaintenanceRuleVirtualWorkOrderScheduledEvent,
-)
+from ...domain.events import MaintenanceRuleExceptionCreatedEvent
 from ...domain.repositories import MaintenanceRuleRepository, PlantRepository
 from ...domain.value_objects import MaintenanceRuleStatus
 
@@ -32,21 +28,9 @@ async def maintenance_rule_exception_created(
     if plant.notification.dispatch_notify is None:
         return
 
-    event_histories = await maintenance_rule_repository.get_event_history(event.aggregate_id)
+    maintenance_rule.schedule_virtual_work_order(
+        recurrence_at=event.recurrence_at,
+        dispatch_notify_config=plant.notification.dispatch_notify,
+    )
 
-    if any(
-        isinstance(event_history, MaintenanceRuleVirtualWorkOrderScheduledEvent)
-        and event_history.recurrence_at == event.recurrence_at
-        for event_history in event_histories
-    ):
-        maintenance_rule.schedule_virtual_work_order(
-            recurrence_at=event.recurrence_at,
-            dispatch_notify_config=plant.notification.dispatch_notify,
-        )
-
-    if any(
-        isinstance(event_history, MaintenanceRuleVirtualWorkOrderMaterializedEvent)
-        and event_history.recurrence_at == event.recurrence_at
-        for event_history in event_histories
-    ):
-        maintenance_rule.materialize_virtual_work_order(event.recurrence_at)
+    maintenance_rule.materialize_virtual_work_order(event.recurrence_at)

@@ -1,5 +1,5 @@
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import final, override, cast
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
@@ -397,7 +397,7 @@ class MaintenanceRule(EventSourced):
 
         if (
             eta := recurrence_at if exception is None else exception.dispatched_at
-        ) < datetime.now():
+        ) < datetime.now() - timedelta(seconds=1):
             return
 
         event = MaintenanceRuleVirtualWorkOrderMaterializedEvent(

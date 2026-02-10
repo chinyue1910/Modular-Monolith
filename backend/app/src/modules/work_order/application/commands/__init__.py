@@ -10,11 +10,9 @@ from .complete_work_order import CompleteWorkOrderCommand
 from .create_maintenance_rule import CreateMaintenanceRuleCommand
 from .delete_maintenance_rule import DeleteMaintenanceRuleCommand
 from .delete_work_order import DeleteWorkOrderCommand
-from .materialize_virtual_work_order import MaterializeVirtualWorkOrderCommand
 from .reject_maintenance_rule import RejectMaintenanceRuleCommand
 from .resubmit_maintenance_rule import ResubmitMaintenanceRuleCommand
 from .revoke_maintenance_rule import RevokeMaintenanceRuleCommand
-from .schedule_virtual_work_order import ScheduleVirtualWorkOrderCommand
 from .start_work_order import StartWorkOrderCommand
 from .update_maintenance_rule import UpdateMaintenanceRuleCommand
 from .update_plant_notification import UpdatePlantNotificationCommand
@@ -38,8 +36,6 @@ __all__ = [
     "DeleteMaintenanceRuleCommand",
     "DeleteWorkOrderCommand",
     "UpdatePlantNotificationCommand",
-    "MaterializeVirtualWorkOrderCommand",
-    "ScheduleVirtualWorkOrderCommand",
     "CheckRunningHoursRulesCommand",
     "CheckIntervalDaysRulesCommand",
 ]

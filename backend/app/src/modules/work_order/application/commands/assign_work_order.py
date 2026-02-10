@@ -13,8 +13,10 @@ from ...domain.services import AccessPolicyService
 @dataclass(kw_only=True)
 class AssignWorkOrderCommand(Command):
     work_order_id: GenericUUID = field(metadata={"description": "工單 ID"})
-    expect_completed_at: datetime | None = field(metadata={"description": "預計完成時間"})
-    assignee: str | None = field(metadata={"description": "受派人"})
+    expect_completed_at: datetime | None = field(
+        default=None, metadata={"description": "預計完成時間"}
+    )
+    assignee: str | None = field(default=None, metadata={"description": "受派人"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
 

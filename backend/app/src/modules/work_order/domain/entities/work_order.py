@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import final, override, cast
 
@@ -12,7 +12,6 @@ from ..events import (
     WorkOrderCancelledEvent,
     WorkOrderCompletedEvent,
     WorkOrderCreatedEvent,
-    WorkOrderImageUploadedEvent,
     WorkOrderStartedEvent,
     WorkOrderOverdueScheduledEvent,
 )
@@ -146,17 +145,6 @@ class WorkOrder(EventSourced):
             expect_completed_at=expect_completed_at,
             remark=remark,
             picture_ids=picture_ids,
-        )
-        self.register_event(event)
-        self.apply(event)
-
-    def upload_image(self, image_id: GenericUUID) -> None:
-        event = WorkOrderImageUploadedEvent(
-            aggregate_id=self.id,
-            aggregate_type=WorkOrder.__name__,
-            event_type=WorkOrderImageUploadedEvent.__name__,
-            version=self._version + 1,
-            image_id=image_id,
         )
         self.register_event(event)
         self.apply(event)

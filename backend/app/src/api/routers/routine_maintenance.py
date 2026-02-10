@@ -123,6 +123,37 @@ async def get_work_order_image(
     )
 
 
+@router.post(
+    "/work_orders/{work_order_id}/upload_image",
+    summary="上傳工單圖片",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
+    ],
+)
+async def upload_work_order_image(
+    work_order_id: GenericUUID, file: UploadFile, application: ApplicationDep
+) -> GenericUUID:
+    if file.size and file.size > 2 * 1024 * 1024:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
+
+    if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
+
+    image_id = GenericUUID.next_id()
+    command = UploadWorkOrderImageCommand(
+        work_order_id=work_order_id,
+        image_id=image_id,
+        file=FileObject(
+            filename=file.filename or "",
+            content_type=file.content_type,
+            stream=file.file,
+            size=file.size or 0,
+        ),
+    )
+    await application.execute(command)
+    return image_id
+
+
 @router.patch(
     "/work_orders/{work_order_id}/assign_worker",
     summary="指派工單",
@@ -156,37 +187,6 @@ async def start_work_order(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
     )
     await application.execute(command)
-
-
-@router.post(
-    "/work_orders/{work_order_id}/upload_image",
-    summary="上傳工單圖片",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
-    ],
-)
-async def upload_work_order_image(
-    work_order_id: GenericUUID, file: UploadFile, application: ApplicationDep
-) -> GenericUUID:
-    if file.size and file.size > 2 * 1024 * 1024:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
-
-    if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
-
-    image_id = GenericUUID.next_id()
-    command = UploadWorkOrderImageCommand(
-        work_order_id=work_order_id,
-        image_id=image_id,
-        file=FileObject(
-            filename=file.filename or "",
-            content_type=file.content_type,
-            stream=file.file,
-            size=file.size or 0,
-        ),
-    )
-    await application.execute(command)
-    return image_id
 
 
 @router.post(

@@ -18,7 +18,8 @@ async def maintenance_rule_virtual_work_order_scheduled(
             maintenance_rule_event
             for maintenance_rule_event in reversed(events)
             if isinstance(maintenance_rule_event, MaintenanceRuleVirtualWorkOrderScheduledEvent)
-            and maintenance_rule_event.recurrence_at == event.recurrence_at
+            and maintenance_rule_event.recurrence_at.strftime("%Y-%m-%d %H:%M:%S")
+            == event.recurrence_at.strftime("%Y-%m-%d %H:%M:%S")
         ),
     )
 

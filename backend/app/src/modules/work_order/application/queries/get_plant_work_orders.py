@@ -304,8 +304,7 @@ async def get_plant_work_orders(
             or (query.status and WorkOrderStatus.scheduled not in query.status)
             or (
                 query.end_datetime
-                and query.end_datetime
-                < datetime.combine(date.today() + timedelta(days=1), datetime.min.time())
+                and query.end_datetime <= datetime.combine(date.today(), datetime.min.time())
             )
         ):
             return [await work_order_assembler.to_dto(work_order) for work_order in work_orders]

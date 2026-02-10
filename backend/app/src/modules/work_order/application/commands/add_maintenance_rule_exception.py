@@ -1,12 +1,14 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
+from src.seedwork.application.exceptions import ApplicationException
 
 from ...domain.repositories import MaintenanceRuleRepository
 from ...domain.services import AccessPolicyService
+from ...domain.value_objects import WorkOrderStatus
 
 
 @dataclass(kw_only=True)
@@ -19,7 +21,7 @@ class AddMaintenanceRuleExceptionCommand(Command):
     remark: str | None = field(default=None, metadata={"description": "備註"})
 
     def __post_init__(self):
-        if self.dispatched_at < datetime.now():
+        if self.dispatched_at < datetime.now() - timedelta(seconds=1):
             raise ValueError("dispatched_at must be after current time")
 
 
@@ -34,6 +36,9 @@ async def add_maintenance_rule_exception(
         work_order_id=command.work_order_id,
         current_user_id=current_user.id,
     )
+
+    if work_order.status != WorkOrderStatus.scheduled:
+        raise ApplicationException("work_order must be scheduled")
 
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
         maintenance_rule_id=work_order.maintenance_rule_id,
