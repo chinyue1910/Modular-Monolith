@@ -25,7 +25,7 @@ from src.modules.work_order.application.queries import (
     GetPlantRejectedMaintenanceRulesQuery,
     GetPlantUnderReviewMaintenanceRulesQuery,
 )
-from src.modules.work_order.domain.value_objects import WorkOrderType
+from src.modules.work_order.domain.value_objects import WorkOrderType, WorkOrderStatus
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate, CurrentUserDep
@@ -125,7 +125,6 @@ async def get_rejected_maintenance_rules(
         date_filter_type=date_filter_type,
         start_datetime=start,
         end_datetime=end,
-        recurrence_type="recurring",
         search=search,
     )
     total, maintenance_rules = await application.execute(query, pagination)
@@ -145,8 +144,8 @@ async def get_rejected_maintenance_rules(
 async def get_draft_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime,
-    end: datetime,
+    start: datetime | None = None,
+    end: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
     review_filter_type: Literal["overdue", "normal"] | None = None,
@@ -216,8 +215,8 @@ async def get_cancelled_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     current_user: CurrentUserDep,
-    start: datetime,
-    end: datetime,
+    start: datetime | None = None,
+    end: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
     recurrence_type: Literal["single", "recurring"] | None = None,
@@ -242,7 +241,19 @@ async def get_cancelled_maintenance_rules(
     return PaginationResponse[CancelledMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
-        items=[CancelledMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+        items=[
+            CancelledMaintenanceRuleInfo(
+                **asdict(maintenance_rule),
+                cancelled_work_orders=len(
+                    [
+                        work_order
+                        for work_order in maintenance_rule.work_orders
+                        if work_order.status == WorkOrderStatus.cancelled
+                    ]
+                ),
+            )
+            for maintenance_rule in maintenance_rules
+        ],
     )
 
 
@@ -322,6 +333,7 @@ async def create_maintenance_rule(
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def revoke_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = RevokeMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
@@ -329,11 +341,12 @@ async def revoke_maintenance_rule(application: ApplicationDep, maintenance_rule_
 
 
 @router.patch(
-    "/maintenance_rules/{maintenance_rule_id}/update",
+    "/maintenance_rules/{maintenance_rule_id}",
     summary="更新維護規則",
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_maintenance_rule(
     application: ApplicationDep, maintenance_rule_id: GenericUUID, data: UpdateMaintenanceRule
@@ -360,6 +373,7 @@ async def update_maintenance_rule(
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def resubmit_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = ResubmitMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
@@ -372,6 +386,7 @@ async def resubmit_maintenance_rule(application: ApplicationDep, maintenance_rul
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["delete_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = DeleteMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
@@ -381,9 +396,7 @@ async def delete_maintenance_rule(application: ApplicationDep, maintenance_rule_
 @router.get(
     "/plants/{plant_id}/notification",
     summary="取得案場通知設定",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["view_plant_notification"]))
-    ],
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PlantNotificationResponse,
 )
 async def get_plant_notification(application: ApplicationDep, plant_id: GenericUUID):
@@ -398,6 +411,7 @@ async def get_plant_notification(application: ApplicationDep, plant_id: GenericU
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_plant_notification"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def update_plant_notification(
     application: ApplicationDep, plant_id: GenericUUID, data: UpdatePlantNotification

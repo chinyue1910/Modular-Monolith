@@ -144,9 +144,9 @@ class SqlAlchemyMaintenanceRuleRepository(
         if recurrence_type is not None:
             match recurrence_type:
                 case "single":
-                    stmt = stmt.where(MaintenanceRuleModel.is_recurrence.is_(False))
+                    stmt = stmt.where(MaintenanceRuleModel.recurrence_type.is_(None))
                 case "recurring":
-                    stmt = stmt.where(MaintenanceRuleModel.is_recurrence.is_(True))
+                    stmt = stmt.where(MaintenanceRuleModel.recurrence_type.isnot(None))
 
         if remain_status is not None:
             match remain_status:

@@ -83,8 +83,9 @@ class MaintenanceRuleAssembler:
             if isinstance(maintenance_rule.end_rule, UntilEndRule)
             else None,
             created_at=maintenance_rule.timestamp.created_at,
+            rejected_message=maintenance_rule.review_life_cycle.rejected_message,
             reviewed_at=maintenance_rule.review_life_cycle.reviewed_at,
-            cancelled_work_orders=len(cancelled_work_orders),
+            cancelled_at=maintenance_rule.review_life_cycle.cancelled_at,
             remain_status=remain_status,
             work_orders=[
                 await self._work_order_assembler.to_dto(work_order) for work_order in work_orders

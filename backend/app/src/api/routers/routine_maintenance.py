@@ -105,26 +105,8 @@ async def update_work_order(
     await application.execute(command)
 
 
-@router.get(
-    "/work_orders/{work_order_id}/images/{image_id}",
-    summary="取得工單圖片",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_class=StreamingResponse,
-)
-async def get_work_order_image(
-    work_order_id: GenericUUID, image_id: GenericUUID, application: ApplicationDep
-):
-    query = GetWorkOrderImageQuery(work_order_id=work_order_id, image_id=image_id)
-    image_stream = await application.execute(query)
-    return StreamingResponse(
-        content=image_stream.stream,
-        media_type=image_stream.content_type,
-        headers={"Content-Disposition": f'attachment; filename="{image_stream.filename}"'},
-    )
-
-
 @router.post(
-    "/work_orders/{work_order_id}/upload_image",
+    "/work_orders/{work_order_id}/images",
     summary="上傳工單圖片",
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
@@ -154,6 +136,24 @@ async def upload_work_order_image(
     return image_id
 
 
+@router.get(
+    "/work_orders/{work_order_id}/images/{image_id}",
+    summary="取得工單圖片",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_class=StreamingResponse,
+)
+async def get_work_order_image(
+    work_order_id: GenericUUID, image_id: GenericUUID, application: ApplicationDep
+):
+    query = GetWorkOrderImageQuery(work_order_id=work_order_id, image_id=image_id)
+    image_stream = await application.execute(query)
+    return StreamingResponse(
+        content=image_stream.stream,
+        media_type=image_stream.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{image_stream.filename}"'},
+    )
+
+
 @router.patch(
     "/work_orders/{work_order_id}/assign_worker",
     summary="指派工單",
@@ -180,8 +180,8 @@ async def assign_worker(
 async def start_work_order(
     work_order_id: GenericUUID,
     application: ApplicationDep,
-    remark: Annotated[str | None, Body()] = None,
-    picture_ids: Annotated[list[GenericUUID] | None, Body()] = None,
+    remark: Annotated[str | None, Body(embed=True)] = None,
+    picture_ids: Annotated[list[GenericUUID] | None, Body(embed=True)] = None,
 ):
     command = StartWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
@@ -200,8 +200,8 @@ async def start_work_order(
 async def complete_work_order(
     work_order_id: GenericUUID,
     application: ApplicationDep,
-    remark: Annotated[str | None, Body()] = None,
-    picture_ids: Annotated[list[GenericUUID] | None, Body()] = None,
+    remark: Annotated[str | None, Body(embed=True)] = None,
+    picture_ids: Annotated[list[GenericUUID] | None, Body(embed=True)] = None,
 ):
     command = CompleteWorkOrderCommand(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
@@ -218,7 +218,9 @@ async def complete_work_order(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def cancel_work_order(
-    work_order_id: GenericUUID, message: Annotated[str, Body()], application: ApplicationDep
+    work_order_id: GenericUUID,
+    message: Annotated[str, Body(embed=True)],
+    application: ApplicationDep,
 ):
     command = CancelWorkOrderCommand(work_order_id=work_order_id, message=message)
     await application.execute(command)

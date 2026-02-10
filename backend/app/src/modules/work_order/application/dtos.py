@@ -53,8 +53,9 @@ class MaintenanceRuleDto:
     end_rule_value: int | date | None = None
     dispatched_at: time
     created_at: datetime
+    rejected_message: str | None = None
     reviewed_at: datetime | None = None
-    cancelled_work_orders: int
+    cancelled_at: datetime | None = None
     remain_status: Literal["ongoing", "terminated"] | None
     work_orders: list[WorkOrderDto] = field(default_factory=list)
     created_by_id: GenericUUID | None = None

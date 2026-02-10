@@ -4,9 +4,11 @@ from src.modules.shared.application.providers import StorageProvider
 from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
+from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.services import AccessPolicyService
+from ...domain.value_objects import WorkOrderStatus
 
 
 @dataclass(kw_only=True)
@@ -27,6 +29,9 @@ async def upload_work_order_image(
         work_order_id=command.work_order_id,
         current_user_id=current_user.id,
     )
+
+    if work_order.status == WorkOrderStatus.scheduled:
+        raise ApplicationException("排程中的工單不允許上傳圖片")
 
     storage_provider.upload_file(
         bucket="work_order",

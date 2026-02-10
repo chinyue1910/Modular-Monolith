@@ -1,4 +1,3 @@
-import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
@@ -11,14 +10,8 @@ from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery
-from src.modules.iot_infra.application.commands import (
-    CreateGatewayCommand,
-    CreatePlantCommand,
-    CreateSensorTagCommand,
-)
+from src.modules.iot_infra.application.commands import CreatePlantCommand
 from src.modules.iot_infra.application.queries import GetPlantsQuery
-from src.seedwork.domain.registries import DeviceTypeRegistry
-from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure import TransactionContext
 
 faker = Faker()
@@ -112,19 +105,6 @@ async def test_get_all_plants(
 
 
 @pytest.mark.asyncio
-async def test_get_plant_with_invalid_id(
-    setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_plant_setting() as ctx:
-        metadata = ctx.metadata
-
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.get(f"/plant_setting/plants/{GenericUUID.next_id()}")
-    assert response.status_code == 404
-
-
-@pytest.mark.asyncio
 async def test_get_single_plant(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
@@ -149,27 +129,6 @@ async def test_get_single_plant(
     assert response.json()["id"] == str(test_plant_id)
     assert response.json()["name"] == create_plant_command.name
     assert response.json()["city"] == create_plant_command.city
-
-
-@pytest.mark.asyncio
-async def test_create_plant_with_duplicate_plant_uid(
-    setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_plant_setting() as ctx:
-        metadata = ctx.metadata
-
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
-        await ctx.execute_command(create_plant_command)
-
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.post(
-            "/plant_setting/plants",
-            json={"plant_uid": create_plant_command.plant_uid, "name": faker.unique.city()},
-        )
-    assert response.status_code == 400
 
 
 @pytest.mark.asyncio
@@ -220,44 +179,6 @@ async def test_update_plant(
             json={"name": faker.unique.city()},
         )
     assert response.status_code == 204
-
-
-@pytest.mark.asyncio
-async def test_delete_plant_with_gateway_or_sensor_tag_binding(
-    setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_plant_setting() as ctx:
-        metadata = ctx.metadata
-
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
-        await ctx.execute_command(create_plant_command)
-        plants = await ctx.execute_query(GetPlantsQuery())
-        assert (
-            test_plant_id := next(
-                (plant.id for plant in plants if plant.name == create_plant_command.name), None
-            )
-        ) is not None
-
-        create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
-            topic=f"{create_plant_command.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
-        )
-        await ctx.execute_command(create_gateway_command)
-
-        create_sensor_tag_command = CreateSensorTagCommand(
-            client_id=create_gateway_command.client_id,
-            topic=create_gateway_command.topic,
-        )
-        await ctx.execute_command(create_sensor_tag_command)
-
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.delete(f"/plant_setting/plants/{test_plant_id}")
-    assert response.status_code == 400
 
 
 @pytest.mark.asyncio

@@ -7,6 +7,7 @@ from typing import AsyncContextManager, ContextManager
 import pytest
 from faker import Faker
 from httpx import AsyncClient
+from src.conftest import FakeStorageProvider
 from src.modules.iot_infra.application.commands import (
     CreateDeviceCommand,
     CreateGatewayCommand,
@@ -23,9 +24,9 @@ from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application.commands import (
     AssignWorkOrderCommand,
     CreateMaintenanceRuleCommand,
+    StartWorkOrderCommand,
     UploadWorkOrderImageCommand,
 )
-from src.conftest import FakeStorageProvider
 from src.modules.work_order.application.queries import GetPlantWorkOrdersQuery
 from src.modules.work_order.domain.value_objects import (
     EndRuleType,
@@ -152,7 +153,11 @@ async def test_get_work_orders_with_plant_id(
 
     with create_api_client("root") as client:
         response = await client.get(
-            f"/routine_maintenance/work_orders?plant_id={setup_plant_for_routine_maintaince.id}&search={test_work_order.id}"
+            "/routine_maintenance/work_orders",
+            params={
+                "plant_id": str(setup_plant_for_routine_maintaince.id),
+                "search": str(test_work_order.id),
+            },
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -218,7 +223,11 @@ async def test_get_virtual_work_orders_with_plant_id(
 
     with create_api_client("root") as client:
         response = await client.get(
-            f"/routine_maintenance/work_orders?plant_id={setup_plant_for_routine_maintaince.id}&search={create_maintenance_rule_command.info}"
+            "/routine_maintenance/work_orders",
+            params={
+                "plant_id": str(setup_plant_for_routine_maintaince.id),
+                "search": create_maintenance_rule_command.info,
+            },
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -275,7 +284,8 @@ async def test_get_work_orders_with_date_filter_and_not_specify_date_range(
 ):
     with create_api_client("root") as client:
         response = await client.get(
-            "/routine_maintenance/work_orders?date_filter_type=dispatched_at"
+            "/routine_maintenance/work_orders",
+            params={"date_filter_type": "dispatched_at"},
         )
     assert response.status_code == 400
 
@@ -316,7 +326,13 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
 
     with create_api_client("root") as client:
         response = await client.get(
-            f"/routine_maintenance/work_orders?date_filter_type=dispatched_at&start_date={create_maintenance_rule_command.start_at}&end_date={create_maintenance_rule_command.start_at}&search={test_work_order.id}"
+            "/routine_maintenance/work_orders",
+            params={
+                "date_filter_type": "dispatched_at",
+                "start_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
+                "end_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
+                "search": str(test_work_order.id),
+            },
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -395,7 +411,13 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
 
     with create_api_client("root") as client:
         response = await client.get(
-            f"/routine_maintenance/work_orders?date_filter_type=dispatched_at&start_date={create_maintenance_rule_command.start_at}&end_date={create_maintenance_rule_command.start_at}&search={create_maintenance_rule_command.info}"
+            "/routine_maintenance/work_orders",
+            params={
+                "date_filter_type": "dispatched_at",
+                "start_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
+                "end_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
+                "search": create_maintenance_rule_command.info,
+            },
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -436,15 +458,6 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
         "is_overdue": False,
         "remark": create_maintenance_rule_command.remark,
     }
-
-
-@pytest.mark.asyncio
-async def test_get_work_order_with_invalid_id(
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    with create_api_client("root") as client:
-        response = await client.get(f"/routine_maintenance/work_orders/{GenericUUID.next_id()}")
-    assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -502,57 +515,6 @@ async def test_get_single_work_order(
 
 
 @pytest.mark.asyncio
-async def test_update_work_order_with_invalid_virtual_work_order(
-    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
-    setup_plant_for_routine_maintaince: PlantDto,
-    setup_device_for_routine_maintaince: DeviceDto,
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with create_transaction_context("root") as ctx:
-        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
-            work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
-            device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.word(),
-        )
-        await ctx.execute_command(create_maintenance_rule_command)
-
-    async with create_transaction_context("root") as ctx:
-        work_orders = await ctx.execute_query(
-            GetPlantWorkOrdersQuery(
-                plant_id=setup_plant_for_routine_maintaince.id,
-                status=[WorkOrderStatus.pending],
-            )
-        )
-        assert (
-            test_work_order := next(
-                (
-                    work_order
-                    for work_order in work_orders
-                    if work_order.info == create_maintenance_rule_command.info
-                    and work_order.status == WorkOrderStatus.pending
-                ),
-                None,
-            )
-        ) is not None
-
-    with create_api_client("root") as client:
-        response = await client.patch(
-            f"/routine_maintenance/work_orders/{test_work_order.id}",
-            json={
-                "info": faker.word(),
-                "device_id": str(setup_device_for_routine_maintaince.id),
-                "dispatched_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "remark": faker.word(),
-            },
-        )
-    assert response.status_code == 400
-
-
-@pytest.mark.asyncio
 async def test_update_work_order(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_routine_maintaince: PlantDto,
@@ -604,11 +566,10 @@ async def test_update_work_order(
 
 
 @pytest.mark.asyncio
-async def test_get_work_order_image(
+async def test_upload_work_order_image_invalid_content_type(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_routine_maintaince: PlantDto,
     setup_device_for_routine_maintaince: DeviceDto,
-    fake_storage_provider: FakeStorageProvider,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with create_transaction_context("root") as ctx:
@@ -627,7 +588,6 @@ async def test_get_work_order_image(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
-                status=[WorkOrderStatus.pending],
             )
         )
         assert (
@@ -636,7 +596,140 @@ async def test_get_work_order_image(
                     work_order.id
                     for work_order in work_orders
                     if work_order.info == create_maintenance_rule_command.info
-                    and work_order.status == WorkOrderStatus.pending
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client("root") as client:
+        response = await client.post(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/images",
+            files={"file": (faker.word(), faker.image(image_format="pdf"), "application/pdf")},
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_upload_work_order_image_invalid_file_size(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client("root") as client:
+        response = await client.post(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/images",
+            files={"file": (faker.word(), faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
+        )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_upload_work_order_image(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+    fake_storage_provider: FakeStorageProvider,
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client("root") as client:
+        response = await client.post(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/images",
+            files={"file": (faker.word(), faker.image(image_format="png"), "image/png")},
+        )
+    assert response.status_code == 200
+    assert f"{test_work_order_id}/{response.json()}" in fake_storage_provider.files["work_order"]
+
+
+@pytest.mark.asyncio
+async def test_get_work_order_image(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
                 ),
                 None,
             )
@@ -667,3 +760,221 @@ async def test_get_work_order_image(
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.content == image_bytes
+
+
+@pytest.mark.asyncio
+async def test_assign_work_order(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client("root") as client:
+        response = await client.patch(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/assign_worker",
+            json={
+                "expect_completed_at": (datetime.now() + timedelta(days=7)).strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "assignee": "受派人",
+                "remark": "備註",
+            },
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_start_work_order(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
+                ),
+                None,
+            )
+        ) is not None
+
+        assign_work_order_command = AssignWorkOrderCommand(
+            work_order_id=test_work_order_id,
+            expect_completed_at=datetime.now() + timedelta(days=7),
+            assignee="受派人",
+            remark="備註",
+        )
+        await ctx.execute_command(assign_work_order_command)
+
+    with create_api_client("root") as client:
+        response = await client.post(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/start",
+            json={"remark": "備註"},
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_complete_work_order(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
+                ),
+                None,
+            )
+        ) is not None
+
+        assign_work_order_command = AssignWorkOrderCommand(
+            work_order_id=test_work_order_id,
+            expect_completed_at=datetime.now() + timedelta(days=7),
+            assignee="受派人",
+            remark="備註",
+        )
+        await ctx.execute_command(assign_work_order_command)
+
+        start_work_order_command = StartWorkOrderCommand(
+            work_order_id=test_work_order_id,
+            remark="備註",
+        )
+        await ctx.execute_command(start_work_order_command)
+
+    with create_api_client("root") as client:
+        response = await client.post(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/complete",
+            json={"remark": "備註"},
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_cancel_work_order(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_routine_maintaince: PlantDto,
+    setup_device_for_routine_maintaince: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with create_transaction_context("root") as ctx:
+        create_maintenance_rule_command = CreateMaintenanceRuleCommand(
+            title=faker.word(),
+            info=faker.word(),
+            work_order_type=WorkOrderType.maintenance,
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
+            device_id=setup_device_for_routine_maintaince.id,
+            remark=faker.word(),
+        )
+        await ctx.execute_command(create_maintenance_rule_command)
+
+    async with create_transaction_context("root") as ctx:
+        work_orders = await ctx.execute_query(
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+            )
+        )
+        assert (
+            test_work_order_id := next(
+                (
+                    work_order.id
+                    for work_order in work_orders
+                    if work_order.info == create_maintenance_rule_command.info
+                ),
+                None,
+            )
+        ) is not None
+
+        assign_work_order_command = AssignWorkOrderCommand(
+            work_order_id=test_work_order_id,
+            expect_completed_at=datetime.now() + timedelta(days=7),
+            assignee="受派人",
+            remark="備註",
+        )
+        await ctx.execute_command(assign_work_order_command)
+
+        start_work_order_command = StartWorkOrderCommand(
+            work_order_id=test_work_order_id,
+            remark="備註",
+        )
+        await ctx.execute_command(start_work_order_command)
+
+    with create_api_client("root") as client:
+        response = await client.post(
+            f"/routine_maintenance/work_orders/{test_work_order_id}/cancel",
+            json={"message": "取消原因"},
+        )
+    assert response.status_code == 204

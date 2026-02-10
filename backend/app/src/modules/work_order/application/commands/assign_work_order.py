@@ -4,6 +4,7 @@ from datetime import datetime
 from src.modules.shared.application.providers import StorageProvider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.commands import Command
+from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import WorkOrderRepository
@@ -43,7 +44,7 @@ async def assign_work_order(
             if not storage_provider.check_file_exists(
                 bucket="work_order", file_path=f"{work_order.id}/{picture_id}"
             ):
-                raise ValueError("picture_id not found")
+                raise ApplicationException("picture_id not found")
 
     work_order.assign(
         assignee=command.assignee,

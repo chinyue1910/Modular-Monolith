@@ -84,8 +84,8 @@ class CancelledMaintenanceRuleInfo(BaseModel):
     cancelled_at: datetime | None = Field(None, description="關閉時間")
 
     @field_serializer("cancelled_at")
-    def serialize_cancelled_at(self, value: datetime) -> str:
-        return value.strftime("%Y-%m-%d %H:%M:%S")
+    def serialize_cancelled_at(self, value: datetime | None) -> str | None:
+        return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
 
 
 class CancelledWorkOrderInfo(BaseModel):
@@ -114,12 +114,12 @@ class CancelledMaintenanceRuleResponse(BaseModel):
     cancelled_message: str | None = Field(None, description="關閉原因")
     canceller: str | None = Field(None, description="關閉者")
     cancelled_work_orders: list[CancelledWorkOrderInfo] = Field(
-        default_factory=list, description="已關閉的工單數量"
+        default_factory=list, description="已關閉的工單"
     )
 
     @field_serializer("cancelled_at")
-    def serialize_cancelled_at(self, value: datetime) -> str:
-        return value.strftime("%Y-%m-%d %H:%M:%S")
+    def serialize_cancelled_at(self, value: datetime | None) -> str | None:
+        return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
 
 
 class MaintenanceRuleResponse(BaseModel):

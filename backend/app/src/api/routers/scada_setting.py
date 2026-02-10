@@ -124,7 +124,6 @@ async def get_scada_image(scada_id: GenericUUID, image_id: str, application: App
     "/scadas/{scada_id}/images/{image_id}",
     summary="上傳 scada 圖片",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["update_scada"]))],
-    status_code=status.HTTP_201_CREATED,
 )
 async def upload_scada_image(
     scada_id: GenericUUID, application: ApplicationDep, image_id: str, file: UploadFile

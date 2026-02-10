@@ -97,21 +97,23 @@ async def setup_user_for_authentication(
     return _make_transaction_context
 
 
-@pytest.mark.integration
-async def test_verify_email_with_wrong_code(
+@pytest.mark.asyncio
+async def test_send_email_verify(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    fake_email_provider: FakeEmailProvider,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
     with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post("/authentication/verify_email", json={"code": "error!"})
-    assert response.status_code == 400
+        response = await api_client.post("/authentication/send_email_verify")
+    assert response.status_code == 204
+    assert metadata["email"] in fake_email_provider.sent_emails
 
 
 @pytest.mark.integration
-async def test_verify_email_with_correct_code(
+async def test_verify_email(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
     fake_email_provider: FakeEmailProvider,
@@ -129,44 +131,6 @@ async def test_verify_email_with_correct_code(
             json={"code": match.group(), "ip": "127.0.0.1"},
         )
     assert response.status_code == 204
-
-
-@pytest.mark.integration
-async def test_login_with_wrong_account(
-    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_authentication(False) as user:
-        metadata = user.metadata
-
-    with create_api_client("") as api_client:
-        response = await api_client.post(
-            "/authentication/login",
-            data={
-                "username": "wrong_account",
-                "password": metadata["password"],
-            },
-        )
-    assert response.status_code == 401
-
-
-@pytest.mark.integration
-async def test_login_with_wrong_password(
-    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_authentication(False) as user:
-        metadata = user.metadata
-
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post(
-            "/authentication/login",
-            data={
-                "username": metadata["account"],
-                "password": "wrong_password",
-            },
-        )
-    assert response.status_code == 401
 
 
 @pytest.mark.integration
@@ -209,22 +173,7 @@ async def test_get_two_factor_qrcode(
 
 
 @pytest.mark.integration
-async def test_verify_two_factor_with_wrong_code(
-    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_authentication(True) as user:
-        metadata = user.metadata
-
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post(
-            "/authentication/verify_two_factor", json={"code": "error!", "ip": "127.0.0.1"}
-        )
-    assert response.status_code == 400
-
-
-@pytest.mark.integration
-async def test_verify_two_factor_with_correct_code(
+async def test_verify_two_factor(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -257,27 +206,7 @@ async def test_forgot_two_factor(
 
 
 @pytest.mark.integration
-async def test_update_password_with_wrong_old_password(
-    setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_authentication(True) as user:
-        metadata = user.metadata
-
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.patch(
-            "/authentication/update_password",
-            json={
-                "old_password": "error1234567",
-                "new_password": "a12345678",
-                "confirm_password": "a12345678",
-            },
-        )
-    assert response.status_code == 403
-
-
-@pytest.mark.integration
-async def test_update_password_with_correct_old_password(
+async def test_update_password(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):

@@ -85,11 +85,3 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     @reviewed_at.expression
     def _reviewed_at_expression(cls) -> ColumnElement[datetime | None]:
         return func.coalesce(cls.approved_at, cls.rejected_at)
-
-    @hybrid_property
-    def is_recurrence(self) -> bool:
-        return self.recurrence_type is not None
-
-    @is_recurrence.expression
-    def _is_recurrence_expression(cls) -> ColumnElement[bool]:
-        return cls.recurrence_type.isnot(None)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType, reportAttributeAccessIssue, reportOptionalMemberAccess]

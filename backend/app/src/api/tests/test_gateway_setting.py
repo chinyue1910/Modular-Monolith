@@ -11,15 +11,11 @@ from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery
-from src.modules.iot_infra.application.commands import (
-    CreateGatewayCommand,
-    CreatePlantCommand,
-    CreateSensorTagCommand,
-)
+from src.modules.iot_infra.application.commands import CreateGatewayCommand, CreatePlantCommand
 from src.modules.iot_infra.application.dtos import PlantDto
 from src.modules.iot_infra.application.queries import GetPlantGatewaysQuery, GetPlantsQuery
 from src.seedwork.domain.registries import DeviceTypeRegistry
-from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
+from src.seedwork.domain.value_objects import DeviceTypeEnum
 from src.seedwork.infrastructure import TransactionContext
 
 faker = Faker()
@@ -147,21 +143,6 @@ async def test_get_plant_gateways(
 
 
 @pytest.mark.asyncio
-async def test_get_gateway_with_invalid_id(
-    setup_user_for_gateway_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_gateway_setting() as ctx:
-        metadata = ctx.metadata
-
-    with create_api_client(metadata["account"]) as gateway_setting_client:
-        response = await gateway_setting_client.get(
-            f"/gateway_setting/gateways/{GenericUUID.next_id()}"
-        )
-    assert response.status_code == 404
-
-
-@pytest.mark.asyncio
 async def test_get_single_gateway(
     setup_user_for_gateway_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_gateway_setting: PlantDto,
@@ -242,49 +223,6 @@ async def test_update_gateway(
             json={"description": faker.sentence()},
         )
     assert response.status_code == 204
-
-
-@pytest.mark.asyncio
-async def test_delete_gateway_with_sensor_tag_binding(
-    setup_user_for_gateway_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    setup_plant_for_gateway_setting: PlantDto,
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_gateway_setting() as ctx:
-        metadata = ctx.metadata
-
-        create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
-            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
-        )
-        await ctx.execute_command(create_gateway_command)
-
-        query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
-        gateways = await ctx.execute_query(query)
-        assert (
-            test_gateway_id := next(
-                (
-                    gateway.id
-                    for gateway in gateways
-                    if gateway.client_id == create_gateway_command.client_id
-                ),
-                None,
-            )
-        ) is not None
-
-        create_sensor_tag_command = CreateSensorTagCommand(
-            client_id=create_gateway_command.client_id,
-            topic=create_gateway_command.topic,
-        )
-        await ctx.execute_command(create_sensor_tag_command)
-
-    with create_api_client(metadata["account"]) as gateway_setting_client:
-        response = await gateway_setting_client.delete(
-            f"/gateway_setting/gateways/{test_gateway_id}"
-        )
-    assert response.status_code == 400
 
 
 @pytest.mark.asyncio

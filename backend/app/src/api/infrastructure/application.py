@@ -6,7 +6,6 @@ from typing import Any, Callable
 
 from celery import Celery
 from fastapi import Request
-from logging import Logger
 
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.repositories import GenericRepository
@@ -53,7 +52,6 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     @application.on_enter_transaction_context
     async def on_enter_transaction_context(context: TransactionContext) -> None:  # pyright: ignore[reportUnusedFunction]
         context.set_dependency("publish_event", context.publish_event)
-        context.set_dependency("execute_command", context.execute_command)
 
     @application.on_publish_scheduled_event
     async def on_publish_scheduled_event(message: DomainEvent) -> None:  # pyright: ignore[reportUnusedFunction]

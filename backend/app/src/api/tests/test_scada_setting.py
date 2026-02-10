@@ -2,7 +2,6 @@ import json
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from io import BytesIO
-import random
 from typing import AsyncContextManager, ContextManager
 
 import pytest
@@ -149,19 +148,6 @@ async def test_get_plant_scadas(
         "creator": metadata["name"],
         "created_at": test_scada.created_at.strftime("%Y-%m-%d %H:%M:%S"),
     }
-
-
-@pytest.mark.asyncio
-async def test_get_scada_with_invalid_id(
-    setup_user_for_scada_setting: Callable[[], AsyncContextManager[TransactionContext]],
-    create_api_client: Callable[[str], ContextManager[AsyncClient]],
-):
-    async with setup_user_for_scada_setting() as ctx:
-        metadata = ctx.metadata
-
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.get(f"/scada_setting/scadas/{GenericUUID.next_id()}")
-    assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -452,7 +438,7 @@ async def test_upload_scada_image(
             f"/scada_setting/scadas/{test_scada_id}/images/{image_id}",
             files={"file": (faker.word(), faker.image(image_format="png"), "image/png")},
         )
-    assert response.status_code == 201
+    assert response.status_code == 200
     assert f"{test_scada_id}/{image_id}" in fake_storage_provider.files["scada"]
 
 

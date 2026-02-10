@@ -57,6 +57,11 @@ async def get_maintenance_rule_cancelled_info(
         if maintenance_rule.recurrence_rule
         else None,
         remain_status=remain_status,
+        cancelled_at=maintenance_rule.review_life_cycle.cancelled_at,
+        canceller=maintenance_rule.cancelled_event.trigger_name
+        if maintenance_rule.cancelled_event
+        else None,
+        cancelled_message=maintenance_rule.review_life_cycle.cancelled_message,
         cancelled_work_orders=[
             CancelledWorkOrderDto(
                 id=work_order.id,
