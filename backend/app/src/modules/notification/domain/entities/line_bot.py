@@ -1,66 +1,14 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
-from src.seedwork.domain.entities import AggregateRoot, Entity
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.exceptions import DomainException
+from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_object import Credentials, RichMenuType
-
-
-@dataclass(kw_only=True)
-class RichMenu(Entity):
-    rich_menu_id: str = field(metadata={"description": "The ID of the rich menu"})
-    rich_menu_setting: str = field(metadata={"description": "The setting of the rich menu"})
-    image: str | None = field(default=None, metadata={"description": "The image of the rich menu"})
-    rich_menu_type: RichMenuType | None = field(
-        default=None, metadata={"description": "The type of the rich menu"}
-    )
-
-
-@dataclass(kw_only=True)
-class Plant(Entity):
-    name: str | None = field(default=None, metadata={"description": "The name of the plant"})
-
-
-@dataclass(kw_only=True)
-class User(AggregateRoot):
-    account: str = field(metadata={"description": "The account of the user"})
-    name: str = field(metadata={"description": "The name of the user"})
-    email: str = field(metadata={"description": "The email of the user"})
-    password: str = field(metadata={"description": "The hashed password of the user"})
-    two_factor: TwoFactorAuthSecret = field(
-        metadata={"description": "The two-factor authentication secret of the user"}
-    )
-    verified_at: datetime | None = field(
-        default=None, metadata={"description": "The verification timestamp"}
-    )
-    plants: list[Plant] = field(
-        default_factory=list, metadata={"description": "The plants of the user"}
-    )
-
-    @property
-    def is_root(self) -> bool:
-        return self.name.lower() == "root"
-
-    @property
-    def is_verified(self) -> bool:
-        return self.verified_at is not None
-
-
-@dataclass(kw_only=True)
-class LineAccount(Entity):
-    line_id: str = field(metadata={"description": "The Line ID of the account"})
-    name: str = field(metadata={"description": "The name of the Line account"})
-    active: bool = field(default=True, metadata={"description": "Whether the account is active"})
-    remark: str | None = field(
-        default=None, metadata={"description": "The remark for the Line account"}
-    )
-    user_id: GenericUUID = field(metadata={"description": "The ID of the associated user"})
-    created_at: datetime | None = field(
-        default=None, metadata={"description": "The creation timestamp"}
-    )
+from ..value_object import Credentials, RichMenuType
+from .line_account import LineAccount
+from .plant import Plant
+from .rich_menu import RichMenu
 
 
 @dataclass(kw_only=True)
@@ -72,14 +20,14 @@ class LineBot(AggregateRoot):
     created_by_id: GenericUUID | None = field(
         default=None, metadata={"description": "The ID of the user who created the Line Bot"}
     )
-    plants: list[Plant] = field(
+    plants: list["Plant"] = field(
         default_factory=list, metadata={"description": "The plants associated with the Line Bot"}
     )
-    rich_menus: list[RichMenu] = field(
+    rich_menus: list["RichMenu"] = field(
         default_factory=list,
         metadata={"description": "The rich menus associated with the Line Bot"},
     )
-    line_accounts: list[LineAccount] = field(
+    line_accounts: list["LineAccount"] = field(
         default_factory=list,
         metadata={"description": "The line accounts associated with the Line Bot"},
     )
@@ -138,7 +86,7 @@ class LineBot(AggregateRoot):
         self,
         rich_menu_id: str,
         rich_menu_setting: str,
-    ) -> RichMenu:
+    ) -> "RichMenu":
         rich_menu = RichMenu(rich_menu_id=rich_menu_id, rich_menu_setting=rich_menu_setting)
         self.rich_menus.append(rich_menu)
         return rich_menu
