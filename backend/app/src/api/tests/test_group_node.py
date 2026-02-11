@@ -158,10 +158,6 @@ def setup_user_for_group_node(
                 )
             ) is not None
             await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
-            ctx.metadata = {
-                "account": create_user_command.account,
-                "name": create_user_command.name,
-            }
             yield ctx
 
     return _make_transaction_context

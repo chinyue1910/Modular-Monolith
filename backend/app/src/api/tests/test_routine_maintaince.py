@@ -125,6 +125,8 @@ async def test_get_work_orders_with_plant_id(
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
             title=faker.word(),
             info=faker.word(),
@@ -138,7 +140,10 @@ async def test_get_work_orders_with_plant_id(
 
     async with create_transaction_context("root") as ctx:
         work_orders = await ctx.execute_query(
-            GetPlantWorkOrdersQuery(plant_id=setup_plant_for_routine_maintaince.id)
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
+            )
         )
         assert (
             test_work_order := next(
@@ -182,7 +187,7 @@ async def test_get_work_orders_with_plant_id(
         else None,
         "completed_at": None,
         "cancelled_at": None,
-        "creator": "Root User",
+        "creator": metadata["name"],
         "is_overdue": False,
         "remark": create_maintenance_rule_command.remark,
     }
@@ -196,6 +201,8 @@ async def test_get_virtual_work_orders_with_plant_id(
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
             title=faker.word(),
             info=faker.word(),
@@ -217,6 +224,7 @@ async def test_get_virtual_work_orders_with_plant_id(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
                 status=[WorkOrderStatus.scheduled],
+                work_order_type=WorkOrderType.maintenance,
                 search=create_maintenance_rule_command.info,
             )
         )
@@ -261,7 +269,7 @@ async def test_get_virtual_work_orders_with_plant_id(
                 else None,
                 "completed_at": None,
                 "cancelled_at": None,
-                "creator": "Root User",
+                "creator": metadata["name"],
                 "is_overdue": False,
                 "remark": create_maintenance_rule_command.remark,
             }
@@ -298,6 +306,8 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
             title=faker.word(),
             info=faker.word(),
@@ -311,7 +321,10 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
 
     async with create_transaction_context("root") as ctx:
         work_orders = await ctx.execute_query(
-            GetPlantWorkOrdersQuery(plant_id=setup_plant_for_routine_maintaince.id)
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
+            )
         )
         assert (
             test_work_order := next(
@@ -357,7 +370,7 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
         else None,
         "completed_at": None,
         "cancelled_at": None,
-        "creator": "Root User",
+        "creator": metadata["name"],
         "is_overdue": False,
         "remark": create_maintenance_rule_command.remark,
     }
@@ -371,6 +384,8 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
             title=faker.word(),
             info=faker.word(),
@@ -392,6 +407,7 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
                 status=[WorkOrderStatus.scheduled],
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -454,7 +470,7 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
         else None,
         "completed_at": None,
         "cancelled_at": None,
-        "creator": "Root User",
+        "creator": metadata["name"],
         "is_overdue": False,
         "remark": create_maintenance_rule_command.remark,
     }
@@ -481,7 +497,10 @@ async def test_get_single_work_order(
 
     async with create_transaction_context("root") as ctx:
         work_orders = await ctx.execute_query(
-            GetPlantWorkOrdersQuery(plant_id=setup_plant_for_routine_maintaince.id)
+            GetPlantWorkOrdersQuery(
+                plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
+            )
         )
         assert (
             test_work_order := next(
@@ -538,6 +557,7 @@ async def test_update_work_order(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
                 status=[WorkOrderStatus.scheduled],
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -588,6 +608,7 @@ async def test_upload_work_order_image_invalid_content_type(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -632,6 +653,7 @@ async def test_upload_work_order_image_invalid_file_size(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -677,6 +699,7 @@ async def test_upload_work_order_image(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -722,6 +745,7 @@ async def test_get_work_order_image(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -763,7 +787,7 @@ async def test_get_work_order_image(
 
 
 @pytest.mark.asyncio
-async def test_assign_work_order(
+async def test_assign_worker(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_routine_maintaince: PlantDto,
     setup_device_for_routine_maintaince: DeviceDto,
@@ -785,6 +809,7 @@ async def test_assign_work_order(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -835,6 +860,7 @@ async def test_start_work_order(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -887,6 +913,7 @@ async def test_complete_work_order(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (
@@ -945,6 +972,7 @@ async def test_cancel_work_order(
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_routine_maintaince.id,
+                work_order_type=WorkOrderType.maintenance,
             )
         )
         assert (

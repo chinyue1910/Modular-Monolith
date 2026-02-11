@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query, status
 
 from src.modules.iot_infra.application.queries import GetPlantDevicesQuery
 from src.modules.work_order.application.commands import (
@@ -22,7 +22,7 @@ from src.modules.work_order.application.queries import (
     GetPlantRejectedMaintenanceRulesQuery,
     GetPlantUnderReviewMaintenanceRulesQuery,
 )
-from src.modules.work_order.domain.value_objects import MaintenanceRuleStatus
+from src.modules.work_order.domain.value_objects import MaintenanceRuleStatus, WorkOrderStatus
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
@@ -80,8 +80,8 @@ async def get_creators(application: ApplicationDep, maintenance_rule_status: Mai
 async def get_under_review_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime,
-    end: datetime,
+    start: datetime | None = None,
+    end: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -112,8 +112,8 @@ async def get_under_review_maintenance_rules(
 async def get_rejected_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime,
-    end: datetime,
+    start: datetime | None = None,
+    end: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -150,8 +150,8 @@ async def get_rejected_maintenance_rules(
 async def get_approved_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime,
-    end: datetime,
+    start: datetime | None = None,
+    end: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -186,8 +186,8 @@ async def get_approved_maintenance_rules(
 async def get_cancelled_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime,
-    end: datetime,
+    start: datetime | None = None,
+    end: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -213,7 +213,19 @@ async def get_cancelled_maintenance_rules(
     return PaginationResponse[CancelledMaintenanceRuleInfo](
         **asdict(pagination),
         total=total,
-        items=[CancelledMaintenanceRuleInfo(**asdict(rule)) for rule in maintenance_rules],
+        items=[
+            CancelledMaintenanceRuleInfo(
+                **asdict(maintenance_rule),
+                cancelled_work_orders=len(
+                    [
+                        work_order
+                        for work_order in maintenance_rule.work_orders
+                        if work_order.status == WorkOrderStatus.cancelled
+                    ]
+                ),
+            )
+            for maintenance_rule in maintenance_rules
+        ],
     )
 
 
@@ -265,6 +277,7 @@ async def get_maintenance_rule_audit_logs(
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["review_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def approve_maintenance_rule(application: ApplicationDep, maintenance_rule_id: GenericUUID):
     command = ApproveMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id)
@@ -277,11 +290,12 @@ async def approve_maintenance_rule(application: ApplicationDep, maintenance_rule
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["review_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def reject_maintenance_rule(
     application: ApplicationDep,
     maintenance_rule_id: GenericUUID,
-    message: Annotated[str, Body(description="拒絕維護規則的原因")],
+    message: Annotated[str, Body(embed=True, description="拒絕維護規則的原因")],
 ):
     command = RejectMaintenanceRuleCommand(maintenance_rule_id=maintenance_rule_id, message=message)
     await application.execute(command)
@@ -293,6 +307,7 @@ async def reject_maintenance_rule(
     dependencies=[
         Depends(authenticate(module_item=module_item, permissions=["review_maintenance_rule"]))
     ],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 async def cancel_maintenance_rule(
     application: ApplicationDep,

@@ -152,7 +152,8 @@ class CancelWorkOrder(BaseModel):
     message: str = Field(..., description="關閉原因")
 
 
-class CancelMaintenanceRule(CancelWorkOrder):
+class CancelMaintenanceRule(BaseModel):
+    message: str = Field(..., description="關閉原因")
     cancelled_work_orders: list[CancelWorkOrder] = Field(
         default_factory=list, description="要關閉的工單"
     )

@@ -57,7 +57,6 @@ async def setup_role_for_authentication(
 async def setup_user_for_authentication(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     fake_cache_provider: FakeCacheProvider,
-    setup_plant_for_authentication: PlantDto,
     setup_role_for_authentication: RoleDto,
 ) -> Callable[[bool], AsyncContextManager[TransactionContext]]:
     @asynccontextmanager
@@ -83,15 +82,14 @@ async def setup_user_for_authentication(
                     )
                 ) is not None
                 await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
-            ctx.metadata = {
-                "account": create_user_command.account,
-                "name": create_user_command.name,
-                "email": create_user_command.email,
-                "password": "a1234567",
-                "two_factor_secret": create_user_command.two_factor,
-                "permission": "custom_overview:view_page",
-                "plant": setup_plant_for_authentication,
-            }
+            ctx.metadata.update(
+                {
+                    "email": create_user_command.email,
+                    "password": "a1234567",
+                    "two_factor_secret": create_user_command.two_factor,
+                    "permission": "custom_overview:view_page",
+                }
+            )
             yield ctx
 
     return _make_transaction_context
@@ -228,6 +226,7 @@ async def test_update_password(
 @pytest.mark.integration
 async def test_get_plants(
     setup_user_for_authentication: Callable[[bool], AsyncContextManager[TransactionContext]],
+    setup_plant_for_authentication: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with setup_user_for_authentication(True) as ctx:
@@ -236,7 +235,10 @@ async def test_get_plants(
     with create_api_client(metadata["account"]) as api_client:
         response = await api_client.get("/authentication/plants")
     assert response.status_code == 200
-    assert response.json()[0] == {"id": str(metadata["plant"].id), "name": metadata["plant"].name}
+    assert response.json()[0] == {
+        "id": str(setup_plant_for_authentication.id),
+        "name": setup_plant_for_authentication.name,
+    }
 
 
 @pytest.mark.integration

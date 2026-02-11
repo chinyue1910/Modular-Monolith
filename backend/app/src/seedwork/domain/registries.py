@@ -610,9 +610,9 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["maintenance_review"],
         ),
-        "maintenance_review:review_work_order": Permission(
-            en_name="review_work_order",
-            zh_name="審核工單",
+        "maintenance_review:review_maintenance_rule": Permission(
+            en_name="review_maintenance_rule",
+            zh_name="審核維護規則",
             module_item=_module_items["maintenance_review"],
         ),
         "incident_management:view_page": Permission(
@@ -620,18 +620,18 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["incident_management"],
         ),
-        "incident_management:create_incident": Permission(
-            en_name="create_incident",
+        "incident_management:create_work_order": Permission(
+            en_name="create_work_order",
             zh_name="建立事件",
             module_item=_module_items["incident_management"],
         ),
-        "incident_management:update_incident": Permission(
-            en_name="update_incident",
+        "incident_management:update_work_order": Permission(
+            en_name="update_work_order",
             zh_name="更新事件",
             module_item=_module_items["incident_management"],
         ),
-        "incident_management:delete_incident": Permission(
-            en_name="delete_incident",
+        "incident_management:delete_work_order": Permission(
+            en_name="delete_work_order",
             zh_name="刪除事件",
             module_item=_module_items["incident_management"],
         ),

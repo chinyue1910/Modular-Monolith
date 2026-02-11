@@ -1,7 +1,7 @@
 import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import AsyncContextManager, ContextManager
 
 import pytest
@@ -180,10 +180,6 @@ def setup_user_for_approval_tracking(
                 )
             ) is not None
             await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
-            ctx.metadata = {
-                "account": create_user_command.account,
-                "name": create_user_command.name,
-            }
             yield ctx
 
     return _make_transaction_context
@@ -213,6 +209,7 @@ async def test_get_devices(
 async def test_get_under_review_maintenance_rules(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -223,8 +220,8 @@ async def test_get_under_review_maintenance_rules(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -233,8 +230,8 @@ async def test_get_under_review_maintenance_rules(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -242,7 +239,7 @@ async def test_get_under_review_maintenance_rules(
                 (
                     maintenance_rule
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -251,7 +248,7 @@ async def test_get_under_review_maintenance_rules(
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
             "/approval_tracking/maintenance_rules/under_review",
-            params={"search": create_maintenance_rule_command.info},
+            params={"search": create_maintenance_rule_command.title},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -271,6 +268,7 @@ async def test_get_under_review_maintenance_rules(
 async def test_get_rejected_maintenance_rules(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -281,8 +279,8 @@ async def test_get_rejected_maintenance_rules(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -291,8 +289,8 @@ async def test_get_rejected_maintenance_rules(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -300,7 +298,7 @@ async def test_get_rejected_maintenance_rules(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -316,8 +314,8 @@ async def test_get_rejected_maintenance_rules(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantRejectedMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -325,7 +323,7 @@ async def test_get_rejected_maintenance_rules(
                 (
                     maintenance_rule
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -334,7 +332,7 @@ async def test_get_rejected_maintenance_rules(
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
             "/approval_tracking/maintenance_rules/rejected",
-            params={"search": create_maintenance_rule_command.info},
+            params={"search": create_maintenance_rule_command.title},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -358,6 +356,7 @@ async def test_get_rejected_maintenance_rules(
 async def test_get_draft_maintenance_rules(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -368,8 +367,8 @@ async def test_get_draft_maintenance_rules(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -378,8 +377,8 @@ async def test_get_draft_maintenance_rules(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -387,7 +386,7 @@ async def test_get_draft_maintenance_rules(
                 (
                     maintenance_rule
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -401,7 +400,7 @@ async def test_get_draft_maintenance_rules(
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
             "/approval_tracking/maintenance_rules/draft",
-            params={"search": create_maintenance_rule_command.info},
+            params={"search": create_maintenance_rule_command.title},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -420,6 +419,7 @@ async def test_get_draft_maintenance_rules(
 @pytest.mark.asyncio
 async def test_get_approved_maintenance_rules(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -438,8 +438,8 @@ async def test_get_approved_maintenance_rules(
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -447,7 +447,7 @@ async def test_get_approved_maintenance_rules(
                 (
                     maintenance_rule
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -456,7 +456,7 @@ async def test_get_approved_maintenance_rules(
     with create_api_client("root") as client:
         response = await client.get(
             "/approval_tracking/maintenance_rules/approved",
-            params={"search": create_maintenance_rule_command.info},
+            params={"search": create_maintenance_rule_command.title},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -477,6 +477,7 @@ async def test_get_approved_maintenance_rules(
 @pytest.mark.asyncio
 async def test_get_cancelled_maintenance_rules(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -495,8 +496,8 @@ async def test_get_cancelled_maintenance_rules(
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -504,7 +505,7 @@ async def test_get_cancelled_maintenance_rules(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -518,7 +519,7 @@ async def test_get_cancelled_maintenance_rules(
 
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
+                plant_id=setup_plant_for_approval_tracking.id,
                 search=create_maintenance_rule_command.info,
             )
         )
@@ -534,16 +535,15 @@ async def test_get_cancelled_maintenance_rules(
         ) is not None
 
         cancel_work_order_command = CancelWorkOrderCommand(
-            work_order_id=test_work_order_id,
-            message=faker.word(),
+            work_order_id=test_work_order_id, message=faker.word()
         )
         await ctx.execute_command(cancel_work_order_command)
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantCancelledMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -551,7 +551,7 @@ async def test_get_cancelled_maintenance_rules(
                 (
                     maintenance_rule
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -560,7 +560,7 @@ async def test_get_cancelled_maintenance_rules(
     with create_api_client("root") as client:
         response = await client.get(
             "/approval_tracking/maintenance_rules/cancelled",
-            params={"search": create_maintenance_rule_command.info},
+            params={"search": create_maintenance_rule_command.title},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -582,10 +582,13 @@ async def test_get_cancelled_maintenance_rules(
 @pytest.mark.asyncio
 async def test_get_cancelled_maintenance_rule_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with create_transaction_context("root") as ctx:
+        metadata = ctx.metadata
+
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
             title=faker.word(),
             info=faker.word(),
@@ -600,8 +603,8 @@ async def test_get_cancelled_maintenance_rule_detail(
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -609,7 +612,7 @@ async def test_get_cancelled_maintenance_rule_detail(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -623,7 +626,7 @@ async def test_get_cancelled_maintenance_rule_detail(
 
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
+                plant_id=setup_plant_for_approval_tracking.id,
                 search=create_maintenance_rule_command.info,
             )
         )
@@ -647,8 +650,8 @@ async def test_get_cancelled_maintenance_rule_detail(
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantCancelledMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -656,7 +659,7 @@ async def test_get_cancelled_maintenance_rule_detail(
                 (
                     maintenance_rule
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -664,7 +667,7 @@ async def test_get_cancelled_maintenance_rule_detail(
 
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
+                plant_id=setup_plant_for_approval_tracking.id,
                 search=create_maintenance_rule_command.info,
             )
         )
@@ -693,7 +696,7 @@ async def test_get_cancelled_maintenance_rule_detail(
         if test_maintenance_rule.cancelled_at
         else None,
         "cancelled_message": cancel_maintenance_rule_command.message,
-        "canceller": "Root User",
+        "canceller": metadata["name"],
         "cancelled_work_orders": [
             {
                 "id": str(test_work_order_id),
@@ -705,7 +708,7 @@ async def test_get_cancelled_maintenance_rule_detail(
                 "cancelled_at": test_work_order.cancelled_at.strftime("%Y-%m-%d %H:%M:%S")
                 if test_work_order.cancelled_at
                 else None,
-                "canceller": "Root User",
+                "canceller": metadata["name"],
                 "cancelled_message": cancel_work_order_command.message,
             }
         ],
@@ -739,8 +742,8 @@ async def get_maintenance_rule_detail(
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -748,7 +751,7 @@ async def get_maintenance_rule_detail(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -802,8 +805,8 @@ async def get_maintenance_rule_audit_logs(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -811,7 +814,7 @@ async def get_maintenance_rule_audit_logs(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -868,9 +871,33 @@ async def test_create_maintenance_rule(
 
 
 @pytest.mark.asyncio
+async def test_create_maintenance_work_order(
+    setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_device_for_approval_tracking: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_approval_tracking() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
+            "/approval_tracking/work_orders",
+            json={
+                "info": faker.word(),
+                "device_id": str(setup_device_for_approval_tracking.id),
+                "remark": faker.word(),
+                "start_at": datetime.now().strftime("%Y-%m-%d"),
+                "dispatched_at": datetime.now().strftime("%H:%M:%S"),
+            },
+        )
+    assert response.status_code == 201
+
+
+@pytest.mark.asyncio
 async def test_revoke_maintenance_rule(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -881,8 +908,8 @@ async def test_revoke_maintenance_rule(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -891,8 +918,8 @@ async def test_revoke_maintenance_rule(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -900,7 +927,7 @@ async def test_revoke_maintenance_rule(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -917,6 +944,7 @@ async def test_revoke_maintenance_rule(
 async def test_update_maintenance_rule(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -927,8 +955,8 @@ async def test_update_maintenance_rule(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -937,8 +965,8 @@ async def test_update_maintenance_rule(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -946,7 +974,7 @@ async def test_update_maintenance_rule(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -980,6 +1008,7 @@ async def test_update_maintenance_rule(
 async def test_resubmit_maintenance_rule(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -990,8 +1019,8 @@ async def test_resubmit_maintenance_rule(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -1000,8 +1029,8 @@ async def test_resubmit_maintenance_rule(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -1009,7 +1038,7 @@ async def test_resubmit_maintenance_rule(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )
@@ -1031,6 +1060,7 @@ async def test_resubmit_maintenance_rule(
 async def test_delete_maintenance_rule(
     setup_user_for_approval_tracking: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_approval_tracking: PlantDto,
     setup_device_for_approval_tracking: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
@@ -1041,8 +1071,8 @@ async def test_delete_maintenance_rule(
             title=faker.word(),
             info=faker.word(),
             work_order_type=WorkOrderType.maintenance,
-            start_at=(datetime.now() + timedelta(days=1)).date(),
-            dispatched_at=(datetime.now() + timedelta(days=1)).time(),
+            start_at=datetime.now().date(),
+            dispatched_at=datetime.now().time(),
             device_id=setup_device_for_approval_tracking.id,
             remark=faker.word(),
         )
@@ -1051,8 +1081,8 @@ async def test_delete_maintenance_rule(
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
             GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_device_for_approval_tracking.plant_id,
-                search=create_maintenance_rule_command.info,
+                plant_id=setup_plant_for_approval_tracking.id,
+                search=create_maintenance_rule_command.title,
             )
         )
         assert (
@@ -1060,7 +1090,7 @@ async def test_delete_maintenance_rule(
                 (
                     maintenance_rule.id
                     for maintenance_rule in maintenance_rules
-                    if maintenance_rule.info == create_maintenance_rule_command.info
+                    if maintenance_rule.title == create_maintenance_rule_command.title
                 ),
                 None,
             )

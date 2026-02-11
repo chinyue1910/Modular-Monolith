@@ -129,7 +129,7 @@ class AccessPolicyService(DomainService):
 
 
 class MaintenanceRuleReviewService(DomainService):
-    MANAGER_PERMISSION: str = "maintenance_review:review_work_order"
+    MANAGER_PERMISSION: str = "maintenance_review:review_maintenance_rule"
 
     def __init__(
         self,

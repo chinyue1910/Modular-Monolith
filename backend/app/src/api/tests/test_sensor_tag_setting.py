@@ -118,7 +118,6 @@ def setup_user_for_sensor_tag_setting(
                 )
             ) is not None
             await ctx.execute_command(VerifyEmailCommand(code=email_verification_code))
-            ctx.metadata = {"account": create_user_command.account}
             yield ctx
 
     return _make_transaction_context

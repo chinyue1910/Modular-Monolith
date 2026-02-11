@@ -205,6 +205,11 @@ def create_transaction_context(
             async with container.application.transaction_context() as ctx:
                 current_user = await ctx.execute_query(GetCurrentUserQuery(token=access_token))
                 container.active_request.get().state.current_user_id = current_user.id
+                ctx.metadata = {
+                    "id": str(current_user.id),
+                    "account": current_user.account,
+                    "name": current_user.name,
+                }
                 yield ctx
         finally:
             container.active_request.reset(token)

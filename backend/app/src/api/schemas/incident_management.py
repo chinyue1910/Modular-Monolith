@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_serializer
 
 from src.modules.work_order.domain.value_objects import WorkOrderStatus
 from src.seedwork.domain.value_objects import GenericUUID
+from datetime import date, time
 
 
 class WorkOrderInfo(BaseModel):
@@ -48,6 +49,12 @@ class WorkOrderResponse(BaseModel):
     @field_serializer("dispatched_at", "expect_completed_at")
     def serialize_datetime(self, value: datetime | None) -> str | None:
         return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")
+
+
+class CreateWorkOrder(BaseModel):
+    info: str = Field(..., description="工單內容")
+    device_id: GenericUUID = Field(..., description="相關設備 ID")
+    remark: str | None = Field(None, description="備註")
 
 
 class AssignWorker(BaseModel):

@@ -1,6 +1,6 @@
 import re
 from dataclasses import asdict
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,6 +13,7 @@ from src.modules.work_order.application.commands import (
     StartWorkOrderCommand,
     UploadWorkOrderImageCommand,
     DeleteWorkOrderCommand,
+    CreateMaintenanceRuleCommand,
 )
 from src.modules.shared.domain.value_objects import FileObject
 from src.modules.work_order.application.queries import (
@@ -29,6 +30,7 @@ from ..schemas.incident_management import (
     AssignWorker,
     WorkOrderInfo,
     WorkOrderResponse,
+    CreateWorkOrder,
 )
 
 module_item = Path(__file__).stem
@@ -48,7 +50,7 @@ async def get_work_orders(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
     plant_id: GenericUUID | None = None,
-    date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = "dispatched_at",
+    date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     search: str | None = None,
@@ -75,10 +77,64 @@ async def get_work_orders(
     response_model=WorkOrderResponse,
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
 )
-async def get_work_order(application: ApplicationDep, work_order_id: GenericUUID):
+async def get_single_work_order(application: ApplicationDep, work_order_id: GenericUUID):
     query = GetWorkOrderQuery(work_order_id=work_order_id)
     work_order = await application.execute(query)
     return WorkOrderResponse(**asdict(work_order))
+
+
+@router.post(
+    "/work_orders",
+    summary="新增事故工單",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["create_work_order"]))
+    ],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_incident_work_order(
+    application: ApplicationDep, create_work_order: CreateWorkOrder
+):
+    command = CreateMaintenanceRuleCommand(
+        title=create_work_order.info,
+        info=create_work_order.info,
+        work_order_type=WorkOrderType.incident,
+        start_at=datetime.now().date(),
+        dispatched_at=datetime.now().time(),
+        device_id=create_work_order.device_id,
+        remark=create_work_order.remark,
+    )
+    await application.execute(command)
+
+
+@router.post(
+    "/work_orders/{work_order_id}/images",
+    summary="上傳工單圖片",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
+    ],
+)
+async def upload_work_order_image(
+    work_order_id: GenericUUID, file: UploadFile, application: ApplicationDep
+) -> GenericUUID:
+    if file.size and file.size > 2 * 1024 * 1024:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
+
+    if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
+
+    image_id = GenericUUID.next_id()
+    command = UploadWorkOrderImageCommand(
+        work_order_id=work_order_id,
+        image_id=image_id,
+        file=FileObject(
+            filename=file.filename or "",
+            content_type=file.content_type,
+            stream=file.file,
+            size=file.size or 0,
+        ),
+    )
+    await application.execute(command)
+    return image_id
 
 
 @router.get(
@@ -132,37 +188,6 @@ async def start_work_order(
         work_order_id=work_order_id, remark=remark, picture_ids=picture_ids
     )
     await application.execute(command)
-
-
-@router.post(
-    "/work_orders/{work_order_id}/upload_image",
-    summary="上傳工單圖片",
-    dependencies=[
-        Depends(authenticate(module_item=module_item, permissions=["update_work_order"]))
-    ],
-)
-async def upload_work_order_image(
-    work_order_id: GenericUUID, file: UploadFile, application: ApplicationDep
-) -> GenericUUID:
-    if file.size and file.size > 2 * 1024 * 1024:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="圖片大小不能超過 2MB")
-
-    if not file.content_type or not bool(re.match(r"^image\/\w+$", file.content_type)):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="無效的圖片格式")
-
-    image_id = GenericUUID.next_id()
-    command = UploadWorkOrderImageCommand(
-        work_order_id=work_order_id,
-        image_id=image_id,
-        file=FileObject(
-            filename=file.filename or "",
-            content_type=file.content_type,
-            stream=file.file,
-            size=file.size or 0,
-        ),
-    )
-    await application.execute(command)
-    return image_id
 
 
 @router.post(

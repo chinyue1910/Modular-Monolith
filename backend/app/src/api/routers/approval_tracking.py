@@ -25,16 +25,17 @@ from src.modules.work_order.application.queries import (
     GetPlantRejectedMaintenanceRulesQuery,
     GetPlantUnderReviewMaintenanceRulesQuery,
 )
-from src.modules.work_order.domain.value_objects import WorkOrderType, WorkOrderStatus
+from src.modules.work_order.domain.value_objects import WorkOrderStatus, WorkOrderType
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate, CurrentUserDep
+from ..dependencies import ApplicationDep, CurrentUserDep, PaginationQueryDep, authenticate
 from ..schemas.approval_tracking import (
     ApprovedMaintenanceRuleInfo,
     AuditLogResponse,
     CancelledMaintenanceRuleInfo,
     CancelledMaintenanceRuleResponse,
     CreateMaintenanceRule,
+    CreateWorkOrder,
     DeviceInfo,
     DraftMaintenanceRuleInfo,
     MaintenanceRuleResponse,
@@ -323,6 +324,29 @@ async def create_maintenance_rule(
         recurrence_unit=create_maintenance_rule.recurrence_unit,
         end_rule_type=create_maintenance_rule.end_rule_type,
         end_rule_value=create_maintenance_rule.end_rule_value,
+    )
+    await application.execute(command)
+
+
+@router.post(
+    "/work_orders",
+    summary="新增工單",
+    dependencies=[
+        Depends(authenticate(module_item=module_item, permissions=["create_maintenance_rule"]))
+    ],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_maintenance_work_order(
+    application: ApplicationDep, create_work_order: CreateWorkOrder
+):
+    command = CreateMaintenanceRuleCommand(
+        title=create_work_order.info,
+        info=create_work_order.info,
+        work_order_type=WorkOrderType.maintenance,
+        start_at=create_work_order.start_at,
+        dispatched_at=create_work_order.dispatched_at,
+        device_id=create_work_order.device_id,
+        remark=create_work_order.remark,
     )
     await application.execute(command)
 

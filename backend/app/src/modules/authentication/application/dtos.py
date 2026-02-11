@@ -28,5 +28,7 @@ class PermissionDto:
 @dataclass(kw_only=True)
 class CurrentUserDto:
     id: GenericUUID
+    account: str
+    name: str
     is_verified: bool
     is_root: bool

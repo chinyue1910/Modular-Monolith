@@ -32,10 +32,13 @@ async def get_maintenance_rule_users(
         ):
             return [
                 MaintenanceRuleUserDto(
-                    id=maintenance_rule.id, name=maintenance_rule.created_event.trigger_name
+                    id=maintenance_rule.created_event.trigger_by_id,
+                    name=maintenance_rule.created_event.trigger_name,
                 )
                 for maintenance_rule in maintenance_rules
                 if maintenance_rule.created_event
+                and maintenance_rule.created_event.trigger_by_id
+                and maintenance_rule.created_event.trigger_name
             ]
         case MaintenanceRuleStatus.cancelled:
             return [
