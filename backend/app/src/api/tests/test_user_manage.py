@@ -6,15 +6,14 @@ import pytest
 from faker import Faker
 from httpx import AsyncClient
 from src.conftest import FakeCacheProvider, FakeEmailProvider, FakeNotifyProvider
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery, GetDescendantsQuery
-from src.modules.identity.domain.value_objects import AlarmLevel
 from src.modules.iot_infra.application.commands import CreatePlantCommand
 from src.modules.iot_infra.application.dtos import PlantDto
 from src.modules.iot_infra.application.queries import GetPlantsQuery
-from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure import TransactionContext
 
 faker = Faker()
@@ -337,7 +336,7 @@ async def test_update_user(
             json={
                 "name": faker.user_name(),
                 "email": faker.email(),
-                "alarm_level": AlarmLevel.MEDIUM,
+                "alert_severity": AlertSeverity.MEDIUM.value,
                 "role_ids": [str(test_role_id)],
             },
         )

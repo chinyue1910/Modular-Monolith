@@ -2,7 +2,7 @@ import re
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from src.modules.identity.domain.value_objects import AlarmLevel
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.seedwork.domain.value_objects import GenericUUID
 
 
@@ -46,7 +46,7 @@ class CreateUser(BaseModel):
 class UpdateUser(BaseModel):
     name: str = Field(..., description="使用者名稱")
     email: EmailStr = Field(..., description="使用者電子郵件")
-    alarm_level: AlarmLevel | None = Field(None, description="使用者警示等級")
+    alert_severity: AlertSeverity | None = Field(None, description="使用者警示等級")
     role_ids: list[GenericUUID] = Field(min_length=1, description="使用者角色 ID 列表")
 
 

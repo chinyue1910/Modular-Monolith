@@ -149,7 +149,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
                 ip=str(entity.profile.ip) if entity.profile.ip else None,
                 email=entity.profile.email,
                 two_factor=entity.two_factor.secret,
-                alarm_level=entity.alarm_level,
+                alert_severity=entity.alert_severity,
                 roles=roles,
             )
         else:
@@ -159,7 +159,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
             instance.ip = str(entity.profile.ip) if entity.profile.ip else None
             instance.email = entity.profile.email
             instance.two_factor = entity.two_factor.secret
-            instance.alarm_level = entity.alarm_level
+            instance.alert_severity = entity.alert_severity
             instance.roles.clear()
             instance.roles.extend(roles)
 
@@ -177,7 +177,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
             ),
             two_factor=TwoFactorAuthSecret(secret=model.two_factor),
             password=model.password,
-            alarm_level=model.alarm_level,
+            alert_severity=model.alert_severity,
             created_by_id=GenericUUID(model.created_by_id.hex) if model.created_by_id else None,
             role_ids=[GenericUUID(role.id.hex) for role in model.active_roles],
         )

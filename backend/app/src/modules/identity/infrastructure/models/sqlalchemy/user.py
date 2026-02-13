@@ -5,14 +5,13 @@ from uuid import UUID
 from sqlalchemy import Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.seedwork.infrastructure.database import (
     Base,
     OperationMixin,
     SoftDeleteMixin,
     TimestampMixin,
 )
-
-from ....domain.value_objects import AlarmLevel
 
 if TYPE_CHECKING:
     from src.modules.notification.infrastructure.models import LineAccount
@@ -28,7 +27,7 @@ class User(Base, TimestampMixin, SoftDeleteMixin, OperationMixin):
     ip: Mapped[str | None] = mapped_column()
     email: Mapped[str] = mapped_column(nullable=False)
     two_factor: Mapped[str] = mapped_column(nullable=False)
-    alarm_level: Mapped[AlarmLevel | None] = mapped_column(Enum(AlarmLevel), default=None)
+    alert_severity: Mapped[AlertSeverity | None] = mapped_column(Enum(AlertSeverity), default=None)
     verified_at: Mapped[datetime | None] = mapped_column()
 
     roles: Mapped[list["Role"]] = relationship(

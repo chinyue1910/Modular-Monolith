@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass, field
-from enum import StrEnum
+
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
@@ -10,17 +10,11 @@ if TYPE_CHECKING:
     from .entities import Plant, Scada
 
 
-class AlarmLevel(StrEnum):
-    LOW = "低級告警"
-    MEDIUM = "中級告警"
-    HIGH = "高級告警"
-
-
 @dataclass(kw_only=True, frozen=True)
 class UserProfile(ValueObject):
-    name: str = field(metadata={"description": "User name"})
-    email: str = field(metadata={"description": "User email"})
-    ip: IPv4Address | None = field(default=None, metadata={"description": "User IP address"})
+    name: str = field(metadata={"description": "使用者名稱"})
+    email: str = field(metadata={"description": "使用者電子郵件"})
+    ip: IPv4Address | None = field(default=None, metadata={"description": "使用者IP位址"})
 
     def __post_init__(self):
         if re.fullmatch(r"[^@]+@[^@]+\.[^@]+", self.email) is None:

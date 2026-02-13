@@ -1,12 +1,13 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ..events import UserCreatedEvent, UserPermissionChangedEvent
-from ..value_objects import AlarmLevel, UserProfile
+from ..value_objects import UserProfile
 
 
 @dataclass(kw_only=True)
@@ -15,7 +16,9 @@ class User(AggregateRoot):
     profile: UserProfile = field(metadata={"description": "使用者個人資料"})
     two_factor: TwoFactorAuthSecret = field(metadata={"description": "使用者兩階段驗證密鑰"})
     password: str = field(metadata={"description": "使用者密碼"})
-    alarm_level: AlarmLevel | None = field(default=None, metadata={"description": "使用者警報等級"})
+    alert_severity: AlertSeverity | None = field(
+        default=None, metadata={"description": "使用者警報等級"}
+    )
     created_by_id: GenericUUID | None = field(
         default=None, metadata={"description": "創建使用者的使用者ID"}
     )
@@ -35,8 +38,8 @@ class User(AggregateRoot):
     def change_profile(self, name: str, email: str) -> None:
         self.profile = UserProfile(name=name, email=email, ip=self.profile.ip)
 
-    def change_alarm_level(self, alarm_level: AlarmLevel | None) -> None:
-        self.alarm_level = alarm_level
+    def change_alert_severity(self, alert_severity: AlertSeverity | None) -> None:
+        self.alert_severity = alert_severity
 
     def assign_roles(self, role_ids: list[GenericUUID]) -> None:
         self.role_ids = role_ids

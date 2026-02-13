@@ -1,6 +1,7 @@
 import re
 from dataclasses import dataclass, field
 
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.modules.identity.application import identity_module
 from src.modules.shared.application.providers import CacheProvider
 from src.seedwork.application.commands import Command
@@ -9,7 +10,6 @@ from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import RoleRepository, UserRepository
 from ...domain.services import AccessPolicyService
-from ...domain.value_objects import AlarmLevel
 
 
 @dataclass
@@ -17,8 +17,8 @@ class UpdateUserCommand(Command):
     user_id: GenericUUID = field(metadata={"description": "The ID of the user to update"})
     name: str = field(metadata={"description": "The name of the user"})
     email: str = field(metadata={"description": "The email of the user"})
-    alarm_level: AlarmLevel | None = field(
-        default=None, metadata={"description": "The alarm level of the user"}
+    alert_severity: AlertSeverity | None = field(
+        default=None, metadata={"description": "The alert severity of the user"}
     )
     role_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "List of role IDs"}
@@ -48,7 +48,7 @@ async def update_user(
         raise ApplicationException("包含無權限指派的角色。", 400)
 
     user.change_profile(command.name, command.email)
-    user.change_alarm_level(command.alarm_level)
+    user.change_alert_severity(command.alert_severity)
     user.assign_roles(role_ids=command.role_ids)
     cache_provider.delete(f"user:{user.account}:permissions")
     await user_repository.persist(user)
