@@ -1,8 +1,17 @@
 from .condition import Condition
-from .device import Device
+from .sensor_tag import SensorTag
 from .plant import Plant
 from .alert_record import AlertRecord
 from .alert_rule import AlertRule
 from .work_order import WorkOrder
+from .observed_value import ObservedValue
 
-__all__ = ["Condition", "Device", "Plant", "AlertRecord", "AlertRule", "WorkOrder"]
+__all__ = [
+    "Condition",
+    "SensorTag",
+    "Plant",
+    "AlertRecord",
+    "AlertRule",
+    "WorkOrder",
+    "ObservedValue",
+]

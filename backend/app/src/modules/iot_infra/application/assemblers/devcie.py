@@ -24,7 +24,7 @@ class DeviceAssembler:
         return DeviceDto(
             id=device.id,
             name=device.name,
-            device_type=device.device_type,
+            device_category=device.device_category,
             plant_id=device.plant_id,
             plant_name=plant.name if plant else None,
             sensor_tags=[

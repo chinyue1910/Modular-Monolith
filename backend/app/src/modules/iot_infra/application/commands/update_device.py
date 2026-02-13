@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import CurrentUser, DeviceTypeEnum, GenericUUID
 
 from ...domain.repositories import DeviceRepository, SensorTagRepository
@@ -26,14 +25,6 @@ class UpdateDeviceCommand(Command):
         if len(self.sensor_tag_metadata) != len(set(self.sensor_tag_metadata.values())):
             raise ApplicationException(detail="關聯的感測標籤屬性名稱不可重複。", status_code=400)
 
-        device_category = DeviceTypeRegistry.get_by_type(self.device_type)
-        for required_attribute in device_category.required_attributes.keys():
-            if required_attribute not in self.sensor_tag_metadata.values():
-                raise ApplicationException(
-                    detail=f"Device type '{self.device_type}' requires sensor tag with attribute '{required_attribute}'.",
-                    status_code=400,
-                )
-
 
 @iot_infra_module.register_handler(UpdateDeviceCommand)
 async def update_device(
@@ -52,8 +43,7 @@ async def update_device(
         )
 
     device.rename(command.name)
-    device.change_device_type(command.device_type)
-    device.sync_sensor_tags(list(command.sensor_tag_metadata.keys()))
+    device.change_device_type(command.device_type, command.sensor_tag_metadata)
     await device_repository.persist(device)
 
     for sensor_tag in sensor_tags:

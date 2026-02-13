@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import Role, User
     from src.modules.notification.infrastructure.models import LineBot
     from src.modules.work_order.infrastructure.models import WorkOrderNotification
+    from src.modules.alarm.infrastructure.models import AlertRule
 
     from .gateway import Gateway
     from .node import Node
@@ -51,6 +52,7 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     work_order_notifications: Mapped[list["WorkOrderNotification"]] = relationship(
         back_populates="plant"
     )
+    alert_rules: Mapped[list["AlertRule"]] = relationship(back_populates="plant")
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Plant.created_by_id")
 

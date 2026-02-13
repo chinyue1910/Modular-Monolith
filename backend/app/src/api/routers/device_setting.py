@@ -52,7 +52,7 @@ async def get_plant_devices(
             DeviceInfo(
                 id=device.id,
                 name=device.name,
-                device_type=device.device_type.zh_name,
+                device_type=device.device_category.zh_name,
                 plant_id=device.plant_id,
                 plant_name=device.plant_name,
                 creator=device.creator,
@@ -74,7 +74,7 @@ async def get_single_device(application: ApplicationDep, device_id: GenericUUID)
     return DeviceResponse(
         id=device.id,
         name=device.name,
-        device_type=device.device_type.zh_name,
+        device_type=device.device_category.zh_name,
         plant_id=device.plant_id,
         plant_name=device.plant_name,
         creator=device.creator,

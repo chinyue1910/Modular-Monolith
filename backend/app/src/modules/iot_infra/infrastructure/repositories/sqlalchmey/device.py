@@ -1,7 +1,6 @@
-from typing import overload, override, Literal
+from typing import overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import aliased
 
 from src.modules.identity.infrastructure.models import (
     Role as RoleModel,
@@ -152,13 +151,15 @@ class SqlAlchemyDeviceRepository(
             instance = DeviceModel(
                 id=entity.id,
                 name=entity.name,
-                device_type=entity.device_type.en_name if entity.device_type else None,
+                device_type=entity.device_category.en_name if entity.device_category else None,
                 plant_id=entity.plant_id,
                 sensor_tags=sensor_tags,
             )
         else:
             instance.name = entity.name
-            instance.device_type = entity.device_type.en_name if entity.device_type else None
+            instance.device_type = (
+                entity.device_category.en_name if entity.device_category else None
+            )
             instance.plant_id = entity.plant_id
             instance.sensor_tags.clear()
             instance.sensor_tags.extend(sensor_tags)
@@ -170,7 +171,7 @@ class SqlAlchemyDeviceRepository(
         return DeviceEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
-            device_type=(DeviceTypeRegistry.get_by_type(DeviceTypeEnum(model.device_type))),
+            device_category=(DeviceTypeRegistry.get_by_type(DeviceTypeEnum(model.device_type))),
             plant_id=GenericUUID(model.plant_id.hex),
             sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             creator=(

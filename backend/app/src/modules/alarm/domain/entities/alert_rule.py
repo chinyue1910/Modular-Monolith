@@ -1,17 +1,10 @@
 from dataclasses import dataclass, field
-from typing import Literal
 
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..value_objects import (
-    AlertSeverity,
-    ConditionStrategy,
-    NotificationPolicy,
-    EvaluationType,
-    ThresholdCriteria,
-    DeviationCriteria,
-)
+from ..value_objects import AlertSeverity, ConditionStrategy, NotificationPolicy
+from .alert_record import AlertRecord
 from .condition import Condition
 
 
@@ -31,10 +24,20 @@ class AlertRule(AggregateRoot):
     notification_policy: NotificationPolicy = field(
         default_factory=NotificationPolicy, metadata={"description": "通知策略"}
     )
+    alert_records: list[AlertRecord] = field(
+        default_factory=list, metadata={"description": "告警紀錄"}
+    )
 
-    @classmethod
+    @property
+    def description(self) -> str:
+        match self.condition_strategy:
+            case ConditionStrategy.all:
+                return "且".join([condition.description for condition in self.conditions])
+            case ConditionStrategy.any:
+                return "或".join([condition.description for condition in self.conditions])
+
+    @staticmethod
     def create(
-        cls,
         plant_id: GenericUUID,
         name: str,
         code: str,
@@ -45,6 +48,7 @@ class AlertRule(AggregateRoot):
         condition_strategy: ConditionStrategy,
         required_consecutive_occurrences: int,
         delay_between_notifications: int,
+        conditions: list[Condition],
     ) -> "AlertRule":
         return AlertRule(
             plant_id=plant_id,
@@ -59,6 +63,7 @@ class AlertRule(AggregateRoot):
                 required_consecutive_occurrences=required_consecutive_occurrences,
                 delay_between_notifications=delay_between_notifications,
             ),
+            conditions=conditions,
         )
 
     def update_rule(
@@ -81,41 +86,11 @@ class AlertRule(AggregateRoot):
     def disable_rule(self) -> None:
         self.active = False
 
-    def update_condition_strategy(self, condition_strategy: ConditionStrategy) -> None:
-        self.condition_strategy = condition_strategy
-
-    def add_condition(
-        self,
-        sensor_tag_id: GenericUUID,
-        type: EvaluationType,
-        operator: Literal["gt", "ge", "eq", "le", "lt"],
-        value: float,
-        percentage: float = 0,
-        offset: int | None = None,
+    def update_condition_strategy(
+        self, condition_strategy: ConditionStrategy, conditions: list[Condition]
     ) -> None:
-        match type:
-            case EvaluationType.threshold:
-                self.conditions.append(
-                    Condition(
-                        sensor_tag_id=sensor_tag_id,
-                        criteria_categorization=ThresholdCriteria(
-                            type=type, operator=operator, value=value, percentage=percentage
-                        ),
-                    )
-                )
-            case EvaluationType.deviation:
-                assert offset is not None, "offset is required for deviation"
-                self.conditions.append(
-                    Condition(
-                        sensor_tag_id=sensor_tag_id,
-                        criteria_categorization=DeviationCriteria(
-                            type=type, operator=operator, value=value, offset=offset
-                        ),
-                    )
-                )
-
-    def clear_conditions(self) -> None:
-        self.conditions = []
+        self.condition_strategy = condition_strategy
+        self.conditions = conditions
 
     def update_notification_policy(
         self,

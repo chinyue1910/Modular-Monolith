@@ -59,7 +59,7 @@ class NodeDto:
 class DeviceDto:
     id: GenericUUID
     name: str
-    device_type: DeviceCategory
+    device_category: DeviceCategory
     plant_id: GenericUUID
     plant_name: str | None = None
     sensor_tags: list["SensorTagDto"]
@@ -70,7 +70,7 @@ class DeviceDto:
 class SensorTagDto:
     id: GenericUUID
     name: str
-    data_type: str
+    data_type: str | None = None
     topic: str
     control: bool | None = None
     plant_id: GenericUUID | None = None

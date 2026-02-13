@@ -9,15 +9,15 @@ from ..value_objects import MQTTTopic
 
 @dataclass(kw_only=True)
 class SensorTag(AggregateRoot):
-    name: str = field(metadata={"description": "SensorTag name"})
-    data_type: str | None = field(
-        default=None, metadata={"description": "Data type of the sensor_tag"}
-    )
-    topic: MQTTTopic = field(metadata={"description": "SensorTag topic"})
+    name: str = field(metadata={"description": "感測器名稱"})
+    data_type: str | None = field(default=None, metadata={"description": "資料類型"})
+    topic: MQTTTopic = field(metadata={"description": "感測器 topic"})
     control: bool | None = field(
         default=None, metadata={"description": "Is control enabled for the sensor_tag"}
     )
-    plant_uid: str = field(metadata={"description": "Plant UID associated with the sensor_tag"})
+    plant_uid: str = field(
+        init=False, metadata={"description": "Plant UID associated with the sensor_tag"}
+    )
     gateway_id: GenericUUID = field(metadata={"description": "ID of the associated gateway"})
     timestamp: TimestampMetaData = field(
         default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
@@ -41,10 +41,5 @@ class SensorTag(AggregateRoot):
     @staticmethod
     def create(topic: str, gateway_id: GenericUUID) -> "SensorTag":
         mqtt_topic = MQTTTopic(topic=topic)
-        sensor_tag = SensorTag(
-            name=mqtt_topic.data_type,
-            plant_uid=mqtt_topic.plant_uid,
-            topic=mqtt_topic,
-            gateway_id=gateway_id,
-        )
+        sensor_tag = SensorTag(name=mqtt_topic.data_type, topic=mqtt_topic, gateway_id=gateway_id)
         return sensor_tag

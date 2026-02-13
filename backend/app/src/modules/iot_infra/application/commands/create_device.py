@@ -27,15 +27,6 @@ class CreateDeviceCommand(Command):
         if len(self.sensor_tag_metadata) != len(set(self.sensor_tag_metadata.values())):
             raise ApplicationException(detail="關聯的感測標籤屬性名稱不可重複。", status_code=400)
 
-        required_attributes = DeviceTypeRegistry.get_by_type(
-            self.device_type
-        ).required_attributes.keys()
-        if set(required_attributes) - set(self.sensor_tag_metadata.values()):
-            raise ApplicationException(
-                detail=f"Device type '{self.device_type}' requires sensor tag with attribute '{set(required_attributes) - set(self.sensor_tag_metadata.values())}'.",
-                status_code=400,
-            )
-
 
 @iot_infra_module.register_handler(CreateDeviceCommand)
 async def create_device(
@@ -57,7 +48,7 @@ async def create_device(
         name=command.name,
         device_type=command.device_type,
         plant_id=command.plant_id,
-        sensor_tag_ids=list(command.sensor_tag_metadata.keys()),
+        sensor_tag_metadata=command.sensor_tag_metadata,
     )
     await device_repository.add(device)
 

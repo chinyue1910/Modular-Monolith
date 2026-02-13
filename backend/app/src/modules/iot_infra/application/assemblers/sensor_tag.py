@@ -9,10 +9,7 @@ class SensorTagAssembler:
         self._gateway_repository: GatewayRepository = gateway_repository
 
     async def to_dto(self, sensor_tag: SensorTag) -> SensorTagDto:
-        if not sensor_tag.plant_uid:
-            raise ValueError("SensorTag must have a plant_uid to be converted to DTO.")
-
-        plant = await self._plant_repository.get_by_plant_uid(sensor_tag.plant_uid)
+        plant = await self._plant_repository.get_by_plant_uid(sensor_tag.topic.plant_uid)
         gateway = (
             await self._gateway_repository.get_by_id(sensor_tag.gateway_id)
             if sensor_tag.gateway_id

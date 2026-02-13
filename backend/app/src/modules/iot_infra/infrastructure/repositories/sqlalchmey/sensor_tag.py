@@ -123,7 +123,6 @@ class SqlAlchemySensorTagRepository(
             name=model.name,
             data_type=model.data_type,
             topic=MQTTTopic(topic=model.topic),
-            plant_uid=model.plant_uid,
             control=model.control,
             gateway_id=GenericUUID(model.gateway_id.hex),
             timestamp=TimestampMetaData(created_at=model.created_at, updated_at=model.updated_at),
