@@ -19,7 +19,7 @@ class AlertRecord(AggregateRoot):
     alert_severity: AlertSeverity = field(metadata={"description": "警報等級"})
     observed_values: list[ObservedValue] = field(metadata={"description": "數值"})
     ack: Acknowledgment | None = field(default=None, metadata={"description": "確認資訊"})
-    work_order: WorkOrder | None = field(default=None, metadata={"description": "事故工單"})
+    work_orders: list[WorkOrder] = field(default_factory=list, metadata={"description": "事故工單"})
 
     @staticmethod
     def create(
@@ -49,7 +49,7 @@ class AlertRecord(AggregateRoot):
                 event_type=AlertRecordAcknowledgedEvent.__name__,
                 code=self.code,
                 message=self.message,
-                create_work_order=create_work_order and self.work_order is None,
+                create_work_order=create_work_order and len(self.work_orders) == 0,
                 trigger_sensor_tag_ids=[
                     observed_value.sensor_tag.id
                     for observed_value in self.observed_values

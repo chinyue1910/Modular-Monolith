@@ -256,7 +256,6 @@ class SqlAlchemyWorkOrderRepository(
                 ],
             )
         else:
-            instance.id = entity.id
             instance.type = entity.type
             instance.status = entity.status
             instance.device_id = entity.device.id

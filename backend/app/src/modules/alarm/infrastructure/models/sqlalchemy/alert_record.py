@@ -12,6 +12,7 @@ from ....domain.value_objects import AlertSeverity
 
 if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
+    from src.modules.work_order.infrastructure.models import WorkOrder
 
     from .alert_rule import AlertRule
     from .observed_value import ObservedValue
@@ -32,6 +33,10 @@ class AlertRecord(Base):
 
     acknowledged_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     acknowledged_by: Mapped[User | None] = relationship(cascade="all, delete-orphan")
+
+    work_orders: Mapped[list["WorkOrder"]] = relationship(
+        cascade="all, delete-orphan", back_populates="alert_record"
+    )
 
     observed_values: Mapped[list["ObservedValue"]] = relationship(cascade="all, delete-orphan")
 

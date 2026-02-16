@@ -12,7 +12,6 @@ from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import (
     Plant as PlantModel,
 )
-from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 

@@ -5,6 +5,7 @@ from .alert_record import AlertRecord
 from .alert_rule import AlertRule
 from .work_order import WorkOrder
 from .observed_value import ObservedValue
+from .notification import Notification
 
 __all__ = [
     "Condition",
@@ -14,4 +15,5 @@ __all__ = [
     "AlertRule",
     "WorkOrder",
     "ObservedValue",
+    "Notification",
 ]

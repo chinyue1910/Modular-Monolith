@@ -13,6 +13,7 @@ from ....domain.value_objects import WorkOrderStatus, WorkOrderType
 if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
     from src.modules.iot_infra.infrastructure.models import Node
+    from src.modules.alarm.infrastructure.models import AlertRecord
 
     from .maintenance_rule import MaintenanceRule
     from .work_order_picture import WorkOrderPicture
@@ -35,6 +36,11 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"), nullable=False)
     device: Mapped["Node"] = relationship()
+
+    alert_record_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("alert_records.id"), nullable=True
+    )
+    alert_record: Mapped["AlertRecord"] = relationship(back_populates="work_orders")
 
     maintenance_rule_id: Mapped[UUID] = mapped_column(
         ForeignKey("maintenance_rules.id"), nullable=False
