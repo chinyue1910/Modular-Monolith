@@ -226,6 +226,9 @@ class SqlAlchemyAlertRuleRepository(
                     sensor_tag=SensorTagEntity(
                         id=GenericUUID(condition.sensor_tag_id.hex),
                         name=condition.sensor_tag.name,
+                        device_id=GenericUUID(condition.sensor_tag.device_id.hex)
+                        if condition.sensor_tag.device_id
+                        else None,
                         device_name=condition.sensor_tag.device.name,
                         data_type=condition.sensor_tag.data_type,
                         topic=condition.sensor_tag.topic,

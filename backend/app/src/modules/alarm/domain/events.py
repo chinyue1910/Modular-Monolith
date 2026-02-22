@@ -6,7 +6,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 @dataclass(kw_only=True)
 class AlertRecordAcknowledgedEvent(DomainEvent):
-    trigger_sensor_tag_ids: list[GenericUUID]
+    trigger_sensor_tag_and_device_ids: dict[str, GenericUUID]
     code: str
     message: str
     create_work_order: bool

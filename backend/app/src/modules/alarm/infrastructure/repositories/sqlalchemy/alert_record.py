@@ -263,6 +263,9 @@ class SqlAlchemyAlertRecordRepository(
                     sensor_tag=SensorTagEntity(
                         id=GenericUUID(observed_value.sensor_tag_id.hex),
                         name=observed_value.sensor_tag.name,
+                        device_id=GenericUUID(observed_value.sensor_tag.device_id.hex)
+                        if observed_value.sensor_tag.device_id
+                        else None,
                         device_name=observed_value.sensor_tag.device.name,
                         data_type=observed_value.sensor_tag.data_type,
                         topic=observed_value.sensor_tag.topic,

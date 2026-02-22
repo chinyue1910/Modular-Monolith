@@ -50,10 +50,13 @@ class AlertRecord(AggregateRoot):
                 code=self.code,
                 message=self.message,
                 create_work_order=create_work_order and len(self.work_orders) == 0,
-                trigger_sensor_tag_ids=[
-                    observed_value.sensor_tag.id
+                trigger_sensor_tag_and_device_ids={
+                    observed_value.sensor_tag.name: observed_value.sensor_tag.device_id
                     for observed_value in self.observed_values
                     if observed_value.trigger
-                ],
+                    and observed_value.sensor_tag.name is not None
+                    and observed_value.sensor_tag.device_id is not None
+                },
+                created_by_id=ack_by_id,
             )
         )

@@ -9,7 +9,6 @@ from src.modules.identity.infrastructure.models import (
     User as UserModel,
 )
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
-from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -66,6 +65,9 @@ class SqlAlchemyPlantRepository(
                 SensorTagEntity(
                     id=GenericUUID(sensor_tag.id.hex),
                     name=sensor_tag.name,
+                    device_id=GenericUUID(sensor_tag.device_id.hex)
+                    if sensor_tag.device_id
+                    else None,
                     device_name=sensor_tag.device.name,
                     data_type=sensor_tag.data_type,
                     topic=sensor_tag.topic,
