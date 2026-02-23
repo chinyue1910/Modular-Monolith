@@ -1,6 +1,5 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
 from typing import AsyncContextManager, ContextManager
 
 import pytest
@@ -27,7 +26,7 @@ from src.modules.iot_infra.application.queries import (
 from src.modules.alarm.application.commands import CreateAlertRuleCommand
 from src.modules.alarm.application.queries import GetPlantAlertRulesQuery
 from src.seedwork.domain.registries import DeviceTypeRegistry
-from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
+from src.seedwork.domain.value_objects import DeviceTypeEnum
 from src.modules.alarm.domain.value_objects import (
     AlertSeverity,
     ConditionStrategy,

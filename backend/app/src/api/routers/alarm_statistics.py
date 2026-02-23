@@ -6,7 +6,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status, Body
 
 from src.modules.alarm.application.commands import AcknowledgeAlertRecordCommand
-from src.modules.alarm.application.dtos import AlertRuleFormulaDto
 from src.modules.alarm.application.queries import GetPlantAlertRecordsQuery, GetAlertRecordDevices
 from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.seedwork.domain.value_objects import GenericUUID
