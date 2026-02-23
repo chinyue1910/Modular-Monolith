@@ -1,4 +1,3 @@
-import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
@@ -107,7 +106,7 @@ async def test_get_plant_gateways(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
@@ -154,7 +153,7 @@ async def test_get_single_gateway(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
@@ -199,7 +198,7 @@ async def test_update_gateway(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 
@@ -237,7 +236,7 @@ async def test_delete_gateway(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_gateway_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
 

@@ -19,7 +19,7 @@ async def get_tariffs(
 ) -> list[TariffDto]:
     time_of_use = await time_of_use_repository.get_by_start_date(query.date)
     return (
-        [TariffDto(**tariff.to_dict(include={"id", "name"})) for tariff in time_of_use.tariffs]
+        [TariffDto(id=tariff.id, name=tariff.name) for tariff in time_of_use.tariffs]
         if time_of_use
         else []
     )

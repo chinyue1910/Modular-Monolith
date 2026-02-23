@@ -95,7 +95,14 @@ class SqlAlchemyLineBotRepository(
                 verified_at=entity.verified_at,
                 plants=plants,
                 rich_menus=[
-                    RichMenuModel(**rich_menu.to_dict()) for rich_menu in entity.rich_menus
+                    RichMenuModel(
+                        id=rich_menu.id,
+                        rich_menu_id=rich_menu.rich_menu_id,
+                        rich_menu_setting=rich_menu.rich_menu_setting,
+                        image=rich_menu.image,
+                        rich_menu_type=rich_menu.rich_menu_type,
+                    )
+                    for rich_menu in entity.rich_menus
                 ],
                 line_account_links=[
                     LineBotAccountModel(
@@ -124,7 +131,16 @@ class SqlAlchemyLineBotRepository(
             instance.plants.extend(plants)
             instance.rich_menus.clear()
             instance.rich_menus.extend(
-                [RichMenuModel(**rich_menu.to_dict()) for rich_menu in entity.rich_menus]
+                [
+                    RichMenuModel(
+                        id=rich_menu.id,
+                        rich_menu_id=rich_menu.rich_menu_id,
+                        rich_menu_setting=rich_menu.rich_menu_setting,
+                        image=rich_menu.image,
+                        rich_menu_type=rich_menu.rich_menu_type,
+                    )
+                    for rich_menu in entity.rich_menus
+                ]
             )
             instance.line_account_links.clear()
             instance.line_account_links.extend(

@@ -1,4 +1,3 @@
-import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
@@ -57,7 +56,7 @@ async def setup_gateway_for_sensor_tag_setting(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
         gateways = await ctx.execute_query(
@@ -135,7 +134,7 @@ async def test_get_plant_sensor_tags(
 
         create_sensor_tag_command = CreateSensorTagCommand(
             client_id=setup_gateway_for_sensor_tag_setting.client_id,
-            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_sensor_tag_command)
 
@@ -196,7 +195,7 @@ async def test_get_single_sensor_tag(
 
         create_sensor_tag_command = CreateSensorTagCommand(
             client_id=setup_gateway_for_sensor_tag_setting.client_id,
-            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_sensor_tag_command)
 
@@ -244,7 +243,7 @@ async def test_update_sensor_tag(
 
         create_sensor_tag_command = CreateSensorTagCommand(
             client_id=setup_gateway_for_sensor_tag_setting.client_id,
-            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{random.randint(1, 100)}/{random.choice(list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
+            topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_sensor_tag_command)
 

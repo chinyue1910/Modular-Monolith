@@ -15,9 +15,7 @@ class LineBotAssembler:
         )
 
         return LineBotDTO(
-            **line_bot.to_dict(
-                exclude={"credentials", "plants", "rich_menus", "created_by_id", "line_accounts"}
-            ),
+            id=line_bot.id,
             channel_id=line_bot.credentials.channel_id,
             channel_name=line_bot.credentials.channel_name,
             channel_secret=line_bot.credentials.channel_secret,
@@ -38,4 +36,7 @@ class LineBotAssembler:
                 )
                 for rich_menu in line_bot.rich_menus
             ],
+            verified_at=line_bot.verified_at.strftime("%Y-%m-%d %H:%M:%S")
+            if line_bot.verified_at
+            else None,
         )

@@ -37,4 +37,11 @@ async def get_line_account(
             f"Line account with ID {query.line_account_id} not found in the specified line bot."
         )
 
-    return LineAccountDTO(**line_account.to_dict(exclude={"user_id"}))
+    return LineAccountDTO(
+        id=line_account.id,
+        line_id=line_account.line_id,
+        name=line_account.name,
+        active=line_account.active,
+        remark=line_account.remark,
+        created_at=line_account.created_at,
+    )

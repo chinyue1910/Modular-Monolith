@@ -1,8 +1,6 @@
-import random
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
-from io import BytesIO
 from typing import AsyncContextManager, ContextManager
 
 import pytest
@@ -69,13 +67,15 @@ async def setup_device_for_alarm_setting(
             DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()
         )
 
-        topic_prefix = f"{setup_plant_for_alarm_setting.plant_uid}/{random.randint(1, 100)}"
+        topic_prefix = (
+            f"{setup_plant_for_alarm_setting.plant_uid}/{faker.random_int(min=1, max=100)}"
+        )
 
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{topic_prefix}/{random.choice(sensor_tag_attributes)}",
+            topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
 
@@ -221,6 +221,101 @@ async def test_get_plant_alert_rules(
                     evaluation_type=EvaluationType.threshold,
                     operator="gt",
                     value=faker.pyint(min_value=0, max_value=100),
+                    percentage=faker.pyint(min_value=0, max_value=100),
+                )
+                if faker.boolean()
+                else AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.deviation,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    offset=faker.pyint(min_value=5, max_value=60),
+                )
+                for sensor_tag in setup_device_for_alarm_setting.sensor_tags
+            ],
+        )
+        await ctx.execute_command(create_alert_rule_command)
+
+    async with create_transaction_context(metadata["account"]) as ctx:
+        alert_rules = await ctx.execute_query(
+            GetPlantAlertRulesQuery(plant_id=setup_plant_for_alarm_setting.id)
+        )
+        assert (
+            test_alert_rule_id := next(
+                (
+                    alert_rule.id
+                    for alert_rule in alert_rules
+                    if alert_rule.code == create_alert_rule_command.code
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            "/alarm_setting/alert_rules", params={"plant_id": str(setup_plant_for_alarm_setting.id)}
+        )
+    assert response.status_code == 200
+    assert response.json()["page"] == 1
+    assert response.json()["size"] == 10
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0] == {
+        "id": str(test_alert_rule_id),
+        "name": create_alert_rule_command.name,
+        "alert_severity": create_alert_rule_command.alert_severity,
+        "code": create_alert_rule_command.code,
+        "description": " 且 ".join(
+            [
+                f"當 {sensor_tag.name} 值 > {float(formula.value)} (容許誤差{float(formula.percentage)}%)"
+                if formula.evaluation_type == EvaluationType.threshold
+                else f"當 {sensor_tag.name} 值 > {float(formula.value)}"
+                for sensor_tag, formula in zip(
+                    setup_device_for_alarm_setting.sensor_tags,
+                    create_alert_rule_command.formulas,
+                )
+            ]
+        ),
+        "active": create_alert_rule_command.active,
+    }
+
+
+@pytest.mark.asyncio
+async def test_get_single_alert_rule(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    setup_device_for_alarm_setting: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_alert_rule_command = CreateAlertRuleCommand(
+            plant_id=setup_plant_for_alarm_setting.id,
+            name=faker.word(),
+            code=faker.word(),
+            message=faker.sentence(),
+            alert_severity=AlertSeverity.high,
+            active=True,
+            auto_create_work_order=True,
+            condition_strategy=ConditionStrategy.all,
+            required_consecutive_occurrences=1,
+            delay_between_notifications=1,
+            formulas=[
+                AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.threshold,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    percentage=faker.pyint(min_value=0, max_value=100),
+                )
+                if faker.boolean()
+                else AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.deviation,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    offset=faker.pyint(min_value=5, max_value=60),
                 )
                 for sensor_tag in setup_device_for_alarm_setting.sensor_tags
             ],
@@ -243,33 +338,18 @@ async def test_get_plant_alert_rules(
         ) is not None
 
     with create_api_client(metadata["account"]) as client:
-        response = await client.get(
-            "/alarm_setting/alert_rules", params={"plant_id": str(setup_plant_for_alarm_setting.id)}
-        )
-    print(response.json()["items"][0]["description"])
-    print(
-        " 且 ".join(
-            [
-                f"當 {sensor_tag.name} 值 > {float(formula.value)} (容許誤差0.0%)"
-                for sensor_tag, formula in zip(
-                    setup_device_for_alarm_setting.sensor_tags,
-                    create_alert_rule_command.formulas,
-                )
-            ]
-        )
-    )
+        response = await client.get(f"/alarm_setting/alert_rules/{alert_rule_id}")
     assert response.status_code == 200
-    assert response.json()["page"] == 1
-    assert response.json()["size"] == 10
-    assert response.json()["total"] == 1
-    assert response.json()["items"][0] == {
+    assert response.json() == {
         "id": str(alert_rule_id),
         "name": create_alert_rule_command.name,
         "alert_severity": create_alert_rule_command.alert_severity,
         "code": create_alert_rule_command.code,
         "description": " 且 ".join(
             [
-                f"當 {sensor_tag.name} 值 > {float(formula.value)} (容許誤差0.0%)"
+                f"當 {sensor_tag.name} 值 > {float(formula.value)} (容許誤差{float(formula.percentage)}%)"
+                if formula.evaluation_type == EvaluationType.threshold
+                else f"當 {sensor_tag.name} 值 > {float(formula.value)}"
                 for sensor_tag, formula in zip(
                     setup_device_for_alarm_setting.sensor_tags,
                     create_alert_rule_command.formulas,
@@ -277,4 +357,298 @@ async def test_get_plant_alert_rules(
             ]
         ),
         "active": create_alert_rule_command.active,
+        "message": create_alert_rule_command.message,
+        "auto_create_work_order": create_alert_rule_command.auto_create_work_order,
+        "condition_strategy": create_alert_rule_command.condition_strategy,
+        "required_consecutive_occurrences": create_alert_rule_command.required_consecutive_occurrences,
+        "delay_between_notifications": create_alert_rule_command.delay_between_notifications,
+        "formulas": [
+            {
+                "sensor_tag_id": str(formula.sensor_tag_id),
+                "evaluation_type": formula.evaluation_type,
+                "operator": formula.operator,
+                "value": formula.value,
+                "percentage": formula.percentage,
+                "offset": formula.offset,
+            }
+            for formula in create_alert_rule_command.formulas
+        ],
     }
+
+
+@pytest.mark.asyncio
+async def test_get_plant_sensor_tags(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    setup_device_for_alarm_setting: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            f"/alarm_setting/plants/{setup_plant_for_alarm_setting.id}/sensor_tags"
+        )
+    assert response.status_code == 200
+
+    actual_sorted = sorted(response.json(), key=lambda x: str(x["id"]))
+    expected_sorted = sorted(
+        [
+            {
+                "id": str(sensor_tag.id),
+                "name": sensor_tag.name,
+                "data_type": sensor_tag.data_type,
+                "topic": sensor_tag.topic,
+            }
+            for sensor_tag in setup_device_for_alarm_setting.sensor_tags
+        ],
+        key=lambda x: str(x["id"]),
+    )
+    assert actual_sorted == expected_sorted
+
+
+@pytest.mark.asyncio
+async def test_create_alert_rule(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    setup_device_for_alarm_setting: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
+            f"/alarm_setting/plants/{setup_plant_for_alarm_setting.id}/alert_rules",
+            json={
+                "name": faker.word(),
+                "alert_severity": faker.random_element(AlertSeverity),
+                "code": faker.word(),
+                "active": faker.boolean(),
+                "message": faker.sentence(),
+                "auto_create_work_order": faker.boolean(),
+                "condition_strategy": faker.random_element(ConditionStrategy),
+                "required_consecutive_occurrences": faker.pyint(min_value=1, max_value=10),
+                "delay_between_notifications": faker.pyint(min_value=1, max_value=10),
+                "formulas": [
+                    {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "evaluation_type": EvaluationType.threshold,
+                        "operator": faker.random_element(["gt", "ge", "eq", "le", "lt"]),
+                        "value": faker.pyint(min_value=0, max_value=100),
+                        "percentage": faker.pyint(min_value=0, max_value=100),
+                    }
+                    if faker.boolean()
+                    else {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "evaluation_type": EvaluationType.deviation,
+                        "operator": faker.random_element(["gt", "ge", "eq", "le", "lt"]),
+                        "value": faker.pyint(min_value=0, max_value=100),
+                        "offset": faker.pyint(min_value=5, max_value=60),
+                    }
+                    for sensor_tag in setup_device_for_alarm_setting.sensor_tags
+                ],
+            },
+        )
+    assert response.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_update_alert_rule(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    setup_device_for_alarm_setting: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_alert_rule_command = CreateAlertRuleCommand(
+            plant_id=setup_plant_for_alarm_setting.id,
+            name=faker.word(),
+            code=faker.word(),
+            message=faker.sentence(),
+            alert_severity=AlertSeverity.high,
+            active=True,
+            auto_create_work_order=True,
+            condition_strategy=ConditionStrategy.all,
+            required_consecutive_occurrences=1,
+            delay_between_notifications=1,
+            formulas=[
+                AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.threshold,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    percentage=faker.pyint(min_value=0, max_value=100),
+                )
+                if faker.boolean()
+                else AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.deviation,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    offset=faker.pyint(min_value=5, max_value=60),
+                )
+                for sensor_tag in setup_device_for_alarm_setting.sensor_tags
+            ],
+        )
+        await ctx.execute_command(create_alert_rule_command)
+
+    async with create_transaction_context(metadata["account"]) as ctx:
+        alert_rules = await ctx.execute_query(
+            GetPlantAlertRulesQuery(plant_id=setup_plant_for_alarm_setting.id)
+        )
+
+        assert (
+            test_alert_rule_id := next(
+                (
+                    alert_rule.id
+                    for alert_rule in alert_rules
+                    if alert_rule.code == create_alert_rule_command.code
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
+            f"/alarm_setting/alert_rules/{test_alert_rule_id}",
+            json={
+                "name": faker.word(),
+                "alert_severity": faker.random_element(AlertSeverity),
+                "code": faker.word(),
+                "active": faker.boolean(),
+                "message": faker.sentence(),
+                "auto_create_work_order": faker.boolean(),
+                "condition_strategy": faker.random_element(ConditionStrategy),
+                "required_consecutive_occurrences": faker.pyint(min_value=1, max_value=10),
+                "delay_between_notifications": faker.pyint(min_value=1, max_value=10),
+                "formulas": [
+                    {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "evaluation_type": EvaluationType.threshold,
+                        "operator": faker.random_element(["gt", "ge", "eq", "le", "lt"]),
+                        "value": faker.pyint(min_value=0, max_value=100),
+                        "percentage": faker.pyint(min_value=0, max_value=100),
+                    }
+                    if faker.boolean()
+                    else {
+                        "sensor_tag_id": str(sensor_tag.id),
+                        "evaluation_type": EvaluationType.deviation,
+                        "operator": faker.random_element(["gt", "ge", "eq", "le", "lt"]),
+                        "value": faker.pyint(min_value=0, max_value=100),
+                        "offset": faker.pyint(min_value=5, max_value=60),
+                    }
+                    for sensor_tag in setup_device_for_alarm_setting.sensor_tags
+                ],
+            },
+        )
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_delete_alert_rule(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    setup_device_for_alarm_setting: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+        create_alert_rule_command = CreateAlertRuleCommand(
+            plant_id=setup_plant_for_alarm_setting.id,
+            name=faker.word(),
+            code=faker.word(),
+            message=faker.sentence(),
+            alert_severity=AlertSeverity.high,
+            active=True,
+            auto_create_work_order=True,
+            condition_strategy=ConditionStrategy.all,
+            required_consecutive_occurrences=1,
+            delay_between_notifications=1,
+            formulas=[
+                AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.threshold,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    percentage=faker.pyint(min_value=0, max_value=100),
+                )
+                if faker.boolean()
+                else AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.deviation,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                    offset=faker.pyint(min_value=5, max_value=60),
+                )
+                for sensor_tag in setup_device_for_alarm_setting.sensor_tags
+            ],
+        )
+        await ctx.execute_command(create_alert_rule_command)
+
+    async with create_transaction_context(metadata["account"]) as ctx:
+        alert_rules = await ctx.execute_query(
+            GetPlantAlertRulesQuery(plant_id=setup_plant_for_alarm_setting.id)
+        )
+
+        assert (
+            test_alert_rule_id := next(
+                (
+                    alert_rule.id
+                    for alert_rule in alert_rules
+                    if alert_rule.code == create_alert_rule_command.code
+                ),
+                None,
+            )
+        ) is not None
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/alarm_setting/alert_rules/{test_alert_rule_id}")
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_get_plant_notification(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            f"/alarm_setting/plants/{setup_plant_for_alarm_setting.id}/notification"
+        )
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": str(setup_plant_for_alarm_setting.id),
+        "email_notify": False,
+        "line_notify": False,
+    }
+
+
+@pytest.mark.asyncio
+async def test_update_plant_notification(
+    setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_alarm_setting: PlantDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+):
+    async with setup_user_for_alarm_setting() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.put(
+            f"/alarm_setting/plants/{setup_plant_for_alarm_setting.id}/notification",
+            json={
+                "email_notify": faker.boolean(),
+                "line_notify": faker.boolean(),
+            },
+        )
+    assert response.status_code == 204

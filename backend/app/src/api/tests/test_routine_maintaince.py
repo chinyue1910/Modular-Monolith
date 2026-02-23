@@ -1,4 +1,3 @@
-import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from io import BytesIO
@@ -71,13 +70,15 @@ async def setup_device_for_routine_maintaince(
             DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()
         )
 
-        topic_prefix = f"{setup_plant_for_routine_maintaince.plant_uid}/{random.randint(1, 100)}"
+        topic_prefix = (
+            f"{setup_plant_for_routine_maintaince.plant_uid}/{faker.random_int(min=1, max=100)}"
+        )
 
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
             name=faker.unique.city(),
             vendor=faker.company(),
-            topic=f"{topic_prefix}/{random.choice(sensor_tag_attributes)}",
+            topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
 

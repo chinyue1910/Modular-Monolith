@@ -21,4 +21,11 @@ async def get_time_of_use(
     time_of_use = await time_of_use_repository.get_by_start_date(query.date)
     if not time_of_use:
         raise ApplicationException(f"找不到日期 {query.date} 對應的時段方案")
-    return TimeOfUseDto(**time_of_use.to_dict(exclude={"basic_fee", "tariffs"}))
+    return TimeOfUseDto(
+        id=time_of_use.id,
+        version=time_of_use.version,
+        currency=time_of_use.currency,
+        start_date=time_of_use.start_date,
+        summer_start=time_of_use.summer_start,
+        summer_end=time_of_use.summer_end,
+    )

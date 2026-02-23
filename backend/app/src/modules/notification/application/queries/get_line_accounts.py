@@ -26,13 +26,27 @@ async def get_line_accounts(
 
     if pagination is None:
         return [
-            LineAccountDTO(**line_account.to_dict(exclude={"user_id"}))
+            LineAccountDTO(
+                id=line_account.id,
+                line_id=line_account.line_id,
+                name=line_account.name,
+                active=line_account.active,
+                remark=line_account.remark,
+                created_at=line_account.created_at,
+            )
             for line_account in line_bot.line_accounts
         ]
 
     total = len(line_bot.line_accounts)
     return total, [
-        LineAccountDTO(**line_account.to_dict(exclude={"user_id"}))
+        LineAccountDTO(
+            id=line_account.id,
+            line_id=line_account.line_id,
+            name=line_account.name,
+            active=line_account.active,
+            remark=line_account.remark,
+            created_at=line_account.created_at,
+        )
         for line_account in line_bot.line_accounts[
             (pagination.page - 1) * pagination.size : pagination.page * pagination.size
         ]

@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Self, TYPE_CHECKING
 
 from .mixins import BusinessRuleValidationMixin
@@ -16,14 +16,6 @@ class Entity:
     @classmethod
     def next_id(cls) -> GenericUUID:
         return GenericUUID.next_id()
-
-    def to_dict(self, include: set[str] | None = None, exclude: set[str] | None = None):
-        result = {k: v for k, v in asdict(self).items() if not k.startswith("_")}
-        if include:
-            result = {k: v for k, v in result.items() if k in include}
-        if exclude:
-            result = {k: v for k, v in result.items() if k not in exclude}
-        return result
 
 
 @dataclass(kw_only=True)
