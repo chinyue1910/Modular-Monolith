@@ -40,8 +40,10 @@ class AlertRecord(AggregateRoot):
         )
         return alert_record
 
-    def acknowledge(self, ack_by_id: GenericUUID, create_work_order: bool) -> None:
-        self.ack = Acknowledgment(acknowledged_at=datetime.now(), acknowledged_by_id=ack_by_id)
+    def acknowledge(self, ack_by_id: GenericUUID, create_work_order: bool, message: str) -> None:
+        self.ack = Acknowledgment(
+            acknowledged_at=datetime.now(), acknowledged_by_id=ack_by_id, message=message
+        )
         self.register_event(
             AlertRecordAcknowledgedEvent(
                 aggregate_id=self.id,

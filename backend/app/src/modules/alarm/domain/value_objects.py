@@ -1,16 +1,16 @@
 from abc import ABC
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import IntEnum, StrEnum
+from enum import StrEnum
 from typing import Literal, override
 
 from src.seedwork.domain.value_objects import GenericUUID, ValueObject
 
 
-class AlertSeverity(IntEnum):
-    LOW = 1
-    MEDIUM = 2
-    HIGH = 3
+class AlertSeverity(StrEnum):
+    low = "low"
+    medium = "medium"
+    high = "high"
 
 
 class EvaluationType(StrEnum):

@@ -6,13 +6,16 @@ from src.seedwork.domain.value_objects import CurrentUser, DeviceTypeEnum, Gener
 
 from ...domain.repositories import AlertRuleRepository
 from ...domain.services import AccessPolicyService
+from ..assemblers import AlertRuleAssembler
 from ..dtos import AlertRuleDto
 
 
 @dataclass(kw_only=True)
 class GetPlantAlertRulesQuery(Query[list[AlertRuleDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區 ID"})
-    device_type: DeviceTypeEnum | None = field(default=None, metadata={"description": "設備類型"})
+    device_types: list[DeviceTypeEnum] | None = field(
+        default=None, metadata={"description": "設備類型"}
+    )
     search: str | None = field(default=None, metadata={"description": "搜索"})
 
 
@@ -22,6 +25,7 @@ async def get_plant_alert_rules(
     pagination: PaginationQuery | None,
     alert_rule_repository: AlertRuleRepository,
     access_policy_service: AccessPolicyService,
+    alert_rule_assembler: AlertRuleAssembler,
     current_user: CurrentUser,
 ) -> list[AlertRuleDto] | tuple[int, list[AlertRuleDto]]:
     if query.plant_id:
@@ -33,32 +37,22 @@ async def get_plant_alert_rules(
         alert_rules = (
             await alert_rule_repository.get_by_plant_id(
                 plant_id=query.plant_id,
-                device_type=query.device_type,
+                device_types=query.device_types,
                 search=query.search,
             )
             if query.plant_id
             else await alert_rule_repository.get_by_user_id(
                 user_id=current_user.id,
-                device_type=query.device_type,
+                device_types=query.device_types,
                 search=query.search,
             )
         )
-        return [
-            AlertRuleDto(
-                id=alert_rule.id,
-                name=alert_rule.name,
-                alert_severity=alert_rule.alert_severity,
-                code=alert_rule.code,
-                description=alert_rule.description,
-                active=alert_rule.active,
-            )
-            for alert_rule in alert_rules
-        ]
+        return [await alert_rule_assembler.to_dto(alert_rule) for alert_rule in alert_rules]
 
     total, alert_rules = (
         await alert_rule_repository.get_by_plant_id(
             plant_id=query.plant_id,
-            device_type=query.device_type,
+            device_types=query.device_types,
             search=query.search,
             page=pagination.page,
             size=pagination.size,
@@ -66,7 +60,7 @@ async def get_plant_alert_rules(
         if query.plant_id
         else await alert_rule_repository.get_by_user_id(
             user_id=current_user.id,
-            device_type=query.device_type,
+            device_types=query.device_types,
             search=query.search,
             page=pagination.page,
             size=pagination.size,
@@ -74,15 +68,5 @@ async def get_plant_alert_rules(
     )
     return (
         total,
-        [
-            AlertRuleDto(
-                id=alert_rule.id,
-                name=alert_rule.name,
-                alert_severity=alert_rule.alert_severity,
-                code=alert_rule.code,
-                description=alert_rule.description,
-                active=alert_rule.active,
-            )
-            for alert_rule in alert_rules
-        ],
+        [await alert_rule_assembler.to_dto(alert_rule) for alert_rule in alert_rules],
     )

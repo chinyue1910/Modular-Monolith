@@ -336,7 +336,7 @@ async def test_update_user(
             json={
                 "name": faker.user_name(),
                 "email": faker.email(),
-                "alert_severity": AlertSeverity.MEDIUM.value,
+                "alert_severity": AlertSeverity.medium.value,
                 "role_ids": [str(test_role_id)],
             },
         )

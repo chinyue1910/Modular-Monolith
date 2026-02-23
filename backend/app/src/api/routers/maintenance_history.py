@@ -12,7 +12,6 @@ from src.modules.work_order.application.queries import (
     GetWorkOrderQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
-from src.modules.work_order.domain.value_objects import WorkOrderType
 
 from ..dependencies import ApplicationDep, PaginationQueryDep, authenticate
 from ..schemas.paginate import PaginationResponse

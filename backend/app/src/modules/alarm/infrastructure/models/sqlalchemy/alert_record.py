@@ -32,7 +32,7 @@ class AlertRecord(Base):
     alert_rule: Mapped["AlertRule"] = relationship(back_populates="alert_records")
 
     acknowledged_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
-    acknowledged_by: Mapped[User | None] = relationship(cascade="all, delete-orphan")
+    acknowledged_by: Mapped["User | None"] = relationship()
 
     work_orders: Mapped[list["WorkOrder"]] = relationship(
         cascade="all, delete-orphan", back_populates="alert_record"

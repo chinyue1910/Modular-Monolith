@@ -1,5 +1,5 @@
 from .get_device import GetDeviceQuery
-from .get_device_types import GetDeviceTypesQuery
+from .get_device_categories import GetDeviceCategoriesQuery
 from .get_gateway import GetGatewayQuery
 from .get_node import GetNodeQuery
 from .get_plant import GetPlantQuery
@@ -31,5 +31,5 @@ __all__ = [
     "GetScadaModuleImageQuery",
     "GetScadaModulesQuery",
     "GetSensorTagQuery",
-    "GetDeviceTypesQuery",
+    "GetDeviceCategoriesQuery",
 ]

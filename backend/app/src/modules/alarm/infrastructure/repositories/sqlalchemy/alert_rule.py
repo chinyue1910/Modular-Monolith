@@ -34,7 +34,7 @@ class SqlAlchemyAlertRuleRepository(
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: None = None,
         size: None = None,
@@ -44,7 +44,7 @@ class SqlAlchemyAlertRuleRepository(
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int = 1,
         size: int = 10,
@@ -54,17 +54,17 @@ class SqlAlchemyAlertRuleRepository(
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[AlertRuleEntity] | tuple[int, list[AlertRuleEntity]]:
         stmt = select(AlertRuleModel).where(AlertRuleModel.plant_id == plant_id)
 
-        if device_type is not None:
+        if device_types is not None:
             stmt = stmt.where(
                 AlertRuleModel.conditions.any(
-                    ConditionModel.sensor_tag.has(DeviceModel.device_type == device_type)
+                    ConditionModel.sensor_tag.has(DeviceModel.device_type.in_(device_types))
                 )
             )
 
@@ -84,7 +84,7 @@ class SqlAlchemyAlertRuleRepository(
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: None = None,
         size: None = None,
@@ -94,7 +94,7 @@ class SqlAlchemyAlertRuleRepository(
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int = 1,
         size: int = 10,
@@ -104,7 +104,7 @@ class SqlAlchemyAlertRuleRepository(
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
@@ -119,10 +119,10 @@ class SqlAlchemyAlertRuleRepository(
             )
         )
 
-        if device_type is not None:
+        if device_types is not None:
             stmt = stmt.where(
                 AlertRuleModel.conditions.any(
-                    ConditionModel.sensor_tag.has(DeviceModel.device_type == device_type)
+                    ConditionModel.sensor_tag.has(DeviceModel.device_type.in_(device_types))
                 )
             )
 
@@ -158,6 +158,7 @@ class SqlAlchemyAlertRuleRepository(
                 search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
                 conditions=[
                     ConditionModel(
+                        id=condition.id,
                         sensor_tag_id=condition.sensor_tag.id,
                         evaluation_type=condition.criteria_categorization.evaluation_type,
                         operator=condition.criteria_categorization.operator,
@@ -190,6 +191,7 @@ class SqlAlchemyAlertRuleRepository(
             instance.search_vector = to_tsvector("simple", f"{segmented_content} {entity.id}")
             instance.conditions = [
                 ConditionModel(
+                    id=condition.id,
                     sensor_tag_id=condition.sensor_tag.id,
                     evaluation_type=condition.criteria_categorization.evaluation_type,
                     operator=condition.criteria_categorization.operator,
@@ -223,6 +225,7 @@ class SqlAlchemyAlertRuleRepository(
             ),
             conditions=[
                 ConditionEntity(
+                    id=GenericUUID(condition.id.hex),
                     sensor_tag=SensorTagEntity(
                         id=GenericUUID(condition.sensor_tag_id.hex),
                         name=condition.sensor_tag.name,

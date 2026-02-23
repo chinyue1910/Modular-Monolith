@@ -38,7 +38,7 @@ class DeviceTypeMetadata(BaseModel):
     en_name: str = Field(..., description="Device 類型英文名稱")
     zh_name: str = Field(..., description="Device 類型中文名稱")
     required_attributes: list[DeviceAttributeMetaData] = Field(
-        ..., description="此類型 Device 所需的屬性名稱與說明"
+        default_factory=list, description="此類型 Device 所需的屬性名稱與說明"
     )
 
 

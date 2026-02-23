@@ -36,6 +36,9 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     from src.modules.shared.application import shared_module
 
     import_module("src.modules.shared.infrastructure")  # pyright: ignore[reportUnusedCallResult]
+    from src.modules.alarm.application import alarm_module
+
+    import_module("src.modules.alarm.infrastructure")  # pyright: ignore[reportUnusedCallResult]
 
     application = Application(
         name="Application", celery_app=celery_app, active_request=active_request
@@ -47,6 +50,7 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     application.include_module(time_of_use_module)
     application.include_module(notification_module)
     application.include_module(work_order_module)
+    application.include_module(alarm_module)
     application.include_module(shared_module)
 
     @application.on_enter_transaction_context

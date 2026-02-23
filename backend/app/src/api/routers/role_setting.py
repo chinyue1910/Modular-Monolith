@@ -81,8 +81,8 @@ async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
             )
             for permission in role.permissions
         ],
-        plants=[PlantInfo(id=plant.id, name=plant.name) for plant in role.plants],
-        scadas=[ScadaInfo(id=scada.id, name=scada.name) for scada in role.scadas],
+        plants=[PlantInfo(id=plant.id, name=plant.name) for plant in role.plants if plant.name],
+        scadas=[ScadaInfo(id=scada.id, name=scada.name) for scada in role.scadas if scada.name],
     )
 
 

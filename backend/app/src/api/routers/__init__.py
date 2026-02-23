@@ -16,6 +16,8 @@ from .routine_maintenance import router as routine_maintenance_router
 from .approval_tracking import router as approval_tracking_router
 from .incident_management import router as incident_management_router
 from .maintenance_history import router as maintenance_history_router
+from .alarm_setting import router as alarm_setting_router
+from .alarm_statistics import router as alarm_statistics_router
 
 __all__ = [
     "authentication_router",
@@ -36,4 +38,6 @@ __all__ = [
     "approval_tracking_router",
     "incident_management_router",
     "maintenance_history_router",
+    "alarm_setting_router",
+    "alarm_statistics_router",
 ]

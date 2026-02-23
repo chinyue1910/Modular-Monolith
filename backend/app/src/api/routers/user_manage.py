@@ -52,7 +52,9 @@ async def get_all_users(application: ApplicationDep, pagination: PaginationQuery
                 id=user.id,
                 account=user.account,
                 name=user.name,
-                plants=[PlantInfo(id=plant.id, name=plant.name) for plant in user.plants],
+                plants=[
+                    PlantInfo(id=plant.id, name=plant.name) for plant in user.plants if plant.name
+                ],
                 roles=[RoleInfo(id=role.id, name=role.name) for role in user.roles],
             )
             for user in users
@@ -74,7 +76,7 @@ async def get_single_user(user_id: GenericUUID, application: ApplicationDep):
         account=user.account,
         name=user.name,
         email=user.email,
-        plants=[PlantInfo(id=plant.id, name=plant.name) for plant in user.plants],
+        plants=[PlantInfo(id=plant.id, name=plant.name) for plant in user.plants if plant.name],
         roles=[RoleInfo(id=role.id, name=role.name) for role in user.roles],
     )
 

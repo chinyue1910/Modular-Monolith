@@ -108,7 +108,7 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: None = None,
         size: None = None,
@@ -118,7 +118,7 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int = 1,
         size: int = 10,
@@ -128,7 +128,7 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
     async def get_by_plant_id(
         self,
         plant_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
@@ -139,7 +139,7 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: None = None,
         size: None = None,
@@ -149,7 +149,7 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int = 1,
         size: int = 10,
@@ -159,7 +159,7 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
-        device_type: DeviceTypeEnum | None = None,
+        device_types: list[DeviceTypeEnum] | None = None,
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,

@@ -12,17 +12,19 @@ class AlertRecordAssembler:
 
     async def to_dto(self, alert_record: AlertRecord) -> AlertRecordDto:
         assert (
-            alert_rule := await self._alert_rule_repository.get_by_id(alert_record.alert_rule_id)
+            alert_rule := await self._alert_rule_repository.get_by_id(
+                alert_record.alert_rule_id, skip_filter=True
+            )
         ) is not None
 
-        plant = await self._plant_repository.get_by_id(alert_rule.plant_id)
+        assert (plant := await self._plant_repository.get_by_id(alert_rule.plant_id)) is not None
 
         return AlertRecordDto(
             id=alert_record.id,
             alert_severity=alert_record.alert_severity,
             message=alert_record.message,
             code=alert_record.code,
-            plant_name=plant.name if plant else None,
+            plant_name=plant.name,
             observed_values=[
                 ObservedValueDto(
                     device_name=observed_value.sensor_tag.device_name,
@@ -33,7 +35,7 @@ class AlertRecordAssembler:
             ],
             timestamp=alert_record.timestamp,
             acked=bool(alert_record.ack),
-            work_order_status=alert_record.work_order.status if alert_record.work_order else None,
+            has_work_order=len(alert_record.work_orders) > 0,
             acked_at=alert_record.ack.acknowledged_at if alert_record.ack else None,
             acked_by_name=alert_record.ack.acknowledged_by_name if alert_record.ack else None,
             alert_rule_description=alert_rule.description,

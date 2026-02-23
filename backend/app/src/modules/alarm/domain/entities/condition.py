@@ -52,14 +52,4 @@ class Condition(Entity):
 
     @property
     def description(self) -> str:
-        match self.criteria_categorization.operator:
-            case "gt":
-                return f"當 {self.sensor_tag.name} 值 > {self.criteria_categorization.description}"
-            case "ge":
-                return f"當 {self.sensor_tag.name} 值 >= {self.criteria_categorization.description}"
-            case "eq":
-                return f"當 {self.sensor_tag.name} 值 = {self.criteria_categorization.description}"
-            case "le":
-                return f"當 {self.sensor_tag.name} 值 <= {self.criteria_categorization.description}"
-            case "lt":
-                return f"當 {self.sensor_tag.name} 值 < {self.criteria_categorization.description}"
+        return f"當 {self.sensor_tag.name} 值 {self.criteria_categorization.description}"

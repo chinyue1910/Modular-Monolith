@@ -5,7 +5,7 @@ from sqlalchemy import Enum, ForeignKey, Index
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.seedwork.infrastructure.database import Base
+from src.seedwork.infrastructure.database import Base, SoftDeleteMixin
 
 from ....domain.value_objects import AlertSeverity, ConditionStrategy
 
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from .alert_record import AlertRecord
 
 
-class AlertRule(Base):
+class AlertRule(Base, SoftDeleteMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True, nullable=False)
     code: Mapped[str] = mapped_column(nullable=False)

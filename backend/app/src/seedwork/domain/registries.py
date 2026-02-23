@@ -102,11 +102,6 @@ class PermissionRegistry:
             zh_name="運轉時數",
             module=_modules["device"],
         ),
-        "alarm_list": ModuleItem(
-            en_name="alarm_list",
-            zh_name="設備告警清單",
-            module=_modules["alert"],
-        ),
         "chiller_overview": ModuleItem(
             en_name="chiller_overview",
             zh_name="冰機總覽",
@@ -227,6 +222,16 @@ class PermissionRegistry:
             zh_name="維護紀錄",
             module=_modules["work_order"],
         ),
+        "alarm_setting": ModuleItem(
+            en_name="alarm_setting",
+            zh_name="告警設定",
+            module=_modules["alert"],
+        ),
+        "alarm_statistics": ModuleItem(
+            en_name="alarm_statistics",
+            zh_name="告警統計",
+            module=_modules["alert"],
+        ),
         "assets_list": ModuleItem(
             en_name="assets_list",
             zh_name="資產清單",
@@ -286,11 +291,6 @@ class PermissionRegistry:
             en_name="electric_bill",
             zh_name="帳單管理",
             module=_modules["income"],
-        ),
-        "alarm_setting": ModuleItem(
-            en_name="alarm_setting",
-            zh_name="告警設定",
-            module=_modules["plant_manage"],
         ),
         "scada_setting": ModuleItem(
             en_name="scada_setting",
@@ -639,6 +639,36 @@ class PermissionRegistry:
             en_name="view_page",
             zh_name="查看頁面",
             module_item=_module_items["maintenance_history"],
+        ),
+        "alarm_setting:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["alarm_setting"],
+        ),
+        "alarm_setting:create_alert_rule": Permission(
+            en_name="create_alert_rule",
+            zh_name="建立告警規則",
+            module_item=_module_items["alarm_setting"],
+        ),
+        "alarm_setting:update_alert_rule": Permission(
+            en_name="update_alert_rule",
+            zh_name="更新告警規則",
+            module_item=_module_items["alarm_setting"],
+        ),
+        "alarm_setting:delete_alert_rule": Permission(
+            en_name="delete_alert_rule",
+            zh_name="刪除告警規則",
+            module_item=_module_items["alarm_setting"],
+        ),
+        "alarm_setting:update_plant_notification": Permission(
+            en_name="update_plant_notification",
+            zh_name="更新案場通知設定",
+            module_item=_module_items["alarm_setting"],
+        ),
+        "alarm_statistics:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["alarm_statistics"],
         ),
     }
 

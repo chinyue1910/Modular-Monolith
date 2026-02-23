@@ -7,9 +7,9 @@ from src.seedwork.domain.value_objects import DeviceCategory
 
 
 @dataclass
-class GetDeviceTypesQuery(Query[list[DeviceCategory]]): ...
+class GetDeviceCategoriesQuery(Query[list[DeviceCategory]]): ...
 
 
-@iot_infra_module.register_handler(GetDeviceTypesQuery)
-async def get_device_types() -> list[DeviceCategory]:
+@iot_infra_module.register_handler(GetDeviceCategoriesQuery)
+async def get_device_categories() -> list[DeviceCategory]:
     return DeviceTypeRegistry.get_all_device_types()

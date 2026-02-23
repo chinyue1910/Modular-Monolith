@@ -32,9 +32,9 @@ class AlertRule(AggregateRoot):
     def description(self) -> str:
         match self.condition_strategy:
             case ConditionStrategy.all:
-                return "且".join([condition.description for condition in self.conditions])
+                return " 且 ".join([condition.description for condition in self.conditions])
             case ConditionStrategy.any:
-                return "或".join([condition.description for condition in self.conditions])
+                return " 或 ".join([condition.description for condition in self.conditions])
 
     @staticmethod
     def create(

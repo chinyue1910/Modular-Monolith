@@ -14,7 +14,7 @@ from ..assemblers import AlertRecordAssembler
 
 @dataclass(kw_only=True)
 class GetPlantAlertRecordsQuery(Query[list[AlertRecordDto]]):
-    plant_id: GenericUUID
+    plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區 ID"})
     alert_severity: list[AlertSeverity] | None = field(
         default=None, metadata={"description": "警報等級"}
     )
@@ -42,12 +42,37 @@ async def get_plant_alert_records(
     alert_record_assembler: AlertRecordAssembler,
     current_user: CurrentUser,
 ) -> list[AlertRecordDto] | tuple[int, list[AlertRecordDto]]:
-    _ = await access_policy_service.can_access_plant(
-        plant_id=query.plant_id, current_user_id=current_user.id
-    )
+    if query.plant_id:
+        _ = await access_policy_service.can_access_plant(
+            plant_id=query.plant_id, current_user_id=current_user.id
+        )
 
     if pagination is None:
-        alert_records = await alert_record_repository.get_by_plant_id(
+        alert_records = (
+            await alert_record_repository.get_by_plant_id(
+                plant_id=query.plant_id,
+                alert_severity=query.alert_severity,
+                device_ids=query.device_ids,
+                acked_status=query.acked_status,
+                start_time=query.start_datetime,
+                end_time=query.end_datetime,
+                search=query.search,
+            )
+            if query.plant_id
+            else await alert_record_repository.get_by_user_id(
+                user_id=current_user.id,
+                alert_severity=query.alert_severity,
+                device_ids=query.device_ids,
+                acked_status=query.acked_status,
+                start_time=query.start_datetime,
+                end_time=query.end_datetime,
+                search=query.search,
+            )
+        )
+        return [await alert_record_assembler.to_dto(alert_record) for alert_record in alert_records]
+
+    total, alert_records = (
+        await alert_record_repository.get_by_plant_id(
             plant_id=query.plant_id,
             alert_severity=query.alert_severity,
             device_ids=query.device_ids,
@@ -55,19 +80,21 @@ async def get_plant_alert_records(
             start_time=query.start_datetime,
             end_time=query.end_datetime,
             search=query.search,
+            page=pagination.page,
+            size=pagination.size,
         )
-        return [await alert_record_assembler.to_dto(alert_record) for alert_record in alert_records]
-
-    total, alert_records = await alert_record_repository.get_by_plant_id(
-        plant_id=query.plant_id,
-        alert_severity=query.alert_severity,
-        device_ids=query.device_ids,
-        acked_status=query.acked_status,
-        start_time=query.start_datetime,
-        end_time=query.end_datetime,
-        search=query.search,
-        page=pagination.page,
-        size=pagination.size,
+        if query.plant_id
+        else await alert_record_repository.get_by_user_id(
+            user_id=current_user.id,
+            alert_severity=query.alert_severity,
+            device_ids=query.device_ids,
+            acked_status=query.acked_status,
+            start_time=query.start_datetime,
+            end_time=query.end_datetime,
+            search=query.search,
+            page=pagination.page,
+            size=pagination.size,
+        )
     )
     return (
         total,

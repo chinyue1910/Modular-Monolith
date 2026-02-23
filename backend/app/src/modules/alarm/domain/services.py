@@ -2,17 +2,21 @@ from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import AlertRule, Plant
-from .repositories import AlertRuleRepository
+from .entities import AlertRule, Plant, AlertRecord
+from .repositories import AlertRuleRepository, AlertRecordRepository
 from .repositories import PlantRepository
 
 
 class AccessPolicyService(DomainService):
     def __init__(
-        self, plant_repository: PlantRepository, alert_rule_repository: AlertRuleRepository
+        self,
+        plant_repository: PlantRepository,
+        alert_rule_repository: AlertRuleRepository,
+        alert_record_repository: AlertRecordRepository,
     ) -> None:
         self._plant_repository: PlantRepository = plant_repository
         self._alert_rule_repository: AlertRuleRepository = alert_rule_repository
+        self._alert_record_repository: AlertRecordRepository = alert_record_repository
 
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
@@ -40,3 +44,20 @@ class AccessPolicyService(DomainService):
             )
 
         return alert_rule
+
+    async def can_access_alert_record(
+        self, alert_record_id: GenericUUID, current_user_id: GenericUUID
+    ) -> AlertRecord:
+        alert_records = await self._alert_record_repository.get_by_user_id(current_user_id)
+
+        alert_record = next(
+            (alert_record for alert_record in alert_records if alert_record.id == alert_record_id),
+            None,
+        )
+        if not alert_record:
+            raise EntityNotFoundException(
+                repository_name=self._alert_record_repository.__class__.__name__,
+                entity_id=alert_record_id,
+            )
+
+        return alert_record

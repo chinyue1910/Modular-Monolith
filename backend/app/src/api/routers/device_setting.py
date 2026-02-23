@@ -11,7 +11,7 @@ from src.modules.iot_infra.application.commands import (
 from src.modules.iot_infra.application.queries import (
     GetDeviceQuery,
     GetPlantDevicesQuery,
-    GetDeviceTypesQuery,
+    GetDeviceCategoriesQuery,
 )
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -86,6 +86,7 @@ async def get_single_device(application: ApplicationDep, device_id: GenericUUID)
                 topic=sensor_tag.topic,
             )
             for sensor_tag in device.sensor_tags
+            if sensor_tag.data_type
         ],
     )
 
@@ -97,22 +98,22 @@ async def get_single_device(application: ApplicationDep, device_id: GenericUUID)
     response_model=list[DeviceTypeMetadata],
 )
 async def get_device_types(application: ApplicationDep):
-    query = GetDeviceTypesQuery()
-    device_types = await application.execute(query)
+    query = GetDeviceCategoriesQuery()
+    device_categories = await application.execute(query)
     return [
         DeviceTypeMetadata(
-            en_name=device_type.en_name,
-            zh_name=device_type.zh_name,
+            en_name=device_category.en_name,
+            zh_name=device_category.zh_name,
             required_attributes=[
                 DeviceAttributeMetaData(
                     en_name=attribute.en_name,
                     zh_name=attribute.zh_name,
                     unit=attribute.unit,
                 )
-                for attribute in device_type.required_attributes.values()
+                for attribute in device_category.required_attributes.values()
             ],
         )
-        for device_type in device_types
+        for device_category in device_categories
     ]
 
 

@@ -2,10 +2,19 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from src.modules.work_order.domain.value_objects import WorkOrderStatus
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..domain.value_objects import AlertSeverity, EvaluationType
+from ..domain.value_objects import AlertSeverity, EvaluationType, ConditionStrategy
+
+
+@dataclass(kw_only=True)
+class AlertRuleFormulaDto:
+    sensor_tag_id: GenericUUID
+    evaluation_type: EvaluationType
+    operator: Literal["gt", "ge", "eq", "le", "lt"]
+    value: float
+    percentage: float = 0
+    offset: int | None = None
 
 
 @dataclass(kw_only=True)
@@ -16,6 +25,12 @@ class AlertRuleDto:
     code: str
     description: str
     active: bool
+    message: str
+    auto_create_work_order: bool
+    condition_strategy: ConditionStrategy
+    required_consecutive_occurrences: int
+    delay_between_notifications: int
+    formulas: list[AlertRuleFormulaDto]
 
 
 @dataclass(kw_only=True)
@@ -35,7 +50,7 @@ class AlertRecordDto:
     observed_values: list[ObservedValueDto]
     timestamp: datetime
     acked: bool
-    work_order_status: WorkOrderStatus | None
+    has_work_order: bool
     acked_at: datetime | None
     acked_by_name: str | None
     alert_rule_description: str | None
@@ -43,10 +58,20 @@ class AlertRecordDto:
 
 
 @dataclass(kw_only=True)
-class AlertRuleFormulaDto:
-    sensor_tag_id: GenericUUID
-    evaluation_type: EvaluationType
-    operator: Literal["gt", "ge", "eq", "le", "lt"]
-    value: float
-    percentage: float = 0
-    offset: int | None = None
+class PlantNotificationDto:
+    id: GenericUUID
+    email_notify: bool
+    line_notify: bool
+
+
+@dataclass(kw_only=True)
+class AlertSeverityDto:
+    name: str
+    value: str
+
+
+@dataclass(kw_only=True)
+class DeviceDto:
+    id: GenericUUID
+    name: str
+    plant_name: str
