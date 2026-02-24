@@ -87,9 +87,9 @@ class PermissionRegistry:
             zh_name="SCADA",
             module=_modules["scada"],
         ),
-        "device_list": ModuleItem(
-            en_name="device_list",
-            zh_name="設備清單",
+        "group_node": ModuleItem(
+            en_name="group_node",
+            zh_name="群組設定",
             module=_modules["device"],
         ),
         "realtime_monitor": ModuleItem(
@@ -97,9 +97,9 @@ class PermissionRegistry:
             zh_name="即時監控",
             module=_modules["device"],
         ),
-        "running_hours": ModuleItem(
-            en_name="running_hours",
-            zh_name="運轉時數",
+        "history_data": ModuleItem(
+            en_name="history_data",
+            zh_name="歷史數據",
             module=_modules["device"],
         ),
         "chiller_overview": ModuleItem(
@@ -312,11 +312,6 @@ class PermissionRegistry:
             zh_name="收集器設定",
             module=_modules["system_setting"],
         ),
-        "group_node": ModuleItem(
-            en_name="group_node",
-            zh_name="群組設定",
-            module=_modules["system_setting"],
-        ),
         "device_setting": ModuleItem(
             en_name="device_setting",
             zh_name="設備設定",
@@ -364,6 +359,36 @@ class PermissionRegistry:
             en_name="view_page",
             zh_name="查看頁面",
             module_item=_module_items["custom_overview"],
+        ),
+        "group_node:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["group_node"],
+        ),
+        "group_node:create_node": Permission(
+            en_name="create_node",
+            zh_name="建立群組",
+            module_item=_module_items["group_node"],
+        ),
+        "group_node:update_node": Permission(
+            en_name="update_node",
+            zh_name="修改群組",
+            module_item=_module_items["group_node"],
+        ),
+        "group_node:delete_node": Permission(
+            en_name="delete_node",
+            zh_name="刪除群組",
+            module_item=_module_items["group_node"],
+        ),
+        "realtime_monitor:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["realtime_monitor"],
+        ),
+        "history_data:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["history_data"],
         ),
         "user_manage:view_page": Permission(
             en_name="view_page",
@@ -444,26 +469,6 @@ class PermissionRegistry:
             en_name="delete_gateway",
             zh_name="刪除收集器",
             module_item=_module_items["gateway_setting"],
-        ),
-        "group_node:view_page": Permission(
-            en_name="view_page",
-            zh_name="查看頁面",
-            module_item=_module_items["group_node"],
-        ),
-        "group_node:create_node": Permission(
-            en_name="create_node",
-            zh_name="建立群組",
-            module_item=_module_items["group_node"],
-        ),
-        "group_node:update_node": Permission(
-            en_name="update_node",
-            zh_name="修改群組",
-            module_item=_module_items["group_node"],
-        ),
-        "group_node:delete_node": Permission(
-            en_name="delete_node",
-            zh_name="刪除群組",
-            module_item=_module_items["group_node"],
         ),
         "device_setting:view_page": Permission(
             en_name="view_page",

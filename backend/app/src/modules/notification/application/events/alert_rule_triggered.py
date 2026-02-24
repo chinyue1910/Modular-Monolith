@@ -19,9 +19,10 @@ async def alert_rule_triggered(
     users = await user_repository.get_all()
 
     for user in users:
-        assert (
+        if (
             plant := next((plant for plant in user.plants if plant.id == event.plant_id), None)
-        ) is not None
+        ) is None:
+            continue
 
         match event.alert_severity:
             case AlertSeverity.low:

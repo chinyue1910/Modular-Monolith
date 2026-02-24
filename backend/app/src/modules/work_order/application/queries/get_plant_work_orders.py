@@ -104,8 +104,8 @@ async def _convert_virtual_work_order_to_dto(
         device_name=maintenance_rule.device.name,
         plant_name=plant.name if plant else None,
         dispatched_at=dispatched_at,
-        created_at=datetime.now(),
-        updated_at=datetime.now(),
+        created_at=recurrence_at,
+        updated_at=recurrence_at,
         approved_at=maintenance_rule.review_life_cycle.approved_at,
         creator=maintenance_rule.created_event.trigger_name
         if maintenance_rule.created_event
