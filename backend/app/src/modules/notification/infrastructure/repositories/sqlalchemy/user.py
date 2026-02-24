@@ -1,8 +1,11 @@
+from typing import override
+
 from sqlalchemy import select
+
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.modules.identity.infrastructure.models import (
     User as UserModel,
 )
-from typing import override
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -58,6 +61,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
             password=model.password,
             two_factor=TwoFactorAuthSecret(secret=model.two_factor),
             verified_at=model.verified_at,
+            alert_severity=AlertSeverity(model.alert_severity) if model.alert_severity else None,
             plants=[
                 PlantEntity(id=GenericUUID(plant.id.hex))
                 for role in model.active_roles

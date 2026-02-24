@@ -101,3 +101,10 @@ class AlertRule(AggregateRoot):
             required_consecutive_occurrences=required_consecutive_occurrences,
             delay_between_notifications=delay_between_notifications,
         )
+
+    def is_trigger(self, latest_values: dict[GenericUUID, list[float | None]]) -> bool:
+        match self.condition_strategy:
+            case ConditionStrategy.all:
+                return all(condition.evaluate(latest_values) for condition in self.conditions)
+            case ConditionStrategy.any:
+                return any(condition.evaluate(latest_values) for condition in self.conditions)

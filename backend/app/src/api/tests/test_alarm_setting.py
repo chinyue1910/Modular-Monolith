@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
+from decimal import Decimal, ROUND_HALF_UP
 
 import pytest
 from faker import Faker
@@ -209,8 +210,8 @@ async def test_get_plant_alert_rules(
             code=faker.word(),
             message=faker.sentence(),
             alert_severity=AlertSeverity.high,
-            active=True,
-            auto_create_work_order=True,
+            active=False,
+            auto_create_work_order=False,
             condition_strategy=ConditionStrategy.all,
             required_consecutive_occurrences=1,
             delay_between_notifications=1,
@@ -218,7 +219,7 @@ async def test_get_plant_alert_rules(
                 AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.threshold,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     percentage=faker.pyint(min_value=0, max_value=100),
                 )
@@ -226,7 +227,7 @@ async def test_get_plant_alert_rules(
                 else AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.deviation,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     offset=faker.pyint(min_value=5, max_value=60),
                 )
@@ -261,13 +262,13 @@ async def test_get_plant_alert_rules(
     assert response.json()["items"][0] == {
         "id": str(test_alert_rule_id),
         "name": create_alert_rule_command.name,
-        "alert_severity": create_alert_rule_command.alert_severity,
+        "alert_severity": create_alert_rule_command.alert_severity.value,
         "code": create_alert_rule_command.code,
         "description": " 且 ".join(
             [
-                f"當 {sensor_tag.name} 值 > {float(formula.value)} (容許誤差{float(formula.percentage)}%)"
+                f"當 {sensor_tag.name} 值 {formula.operator_symbol} {Decimal(formula.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)} (容許誤差{Decimal(formula.percentage).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}%)"
                 if formula.evaluation_type == EvaluationType.threshold
-                else f"當 {sensor_tag.name} 值 > {float(formula.value)}"
+                else f"當 {sensor_tag.name} 值 {formula.operator_symbol} {Decimal(formula.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
                 for sensor_tag, formula in zip(
                     setup_device_for_alarm_setting.sensor_tags,
                     create_alert_rule_command.formulas,
@@ -295,8 +296,8 @@ async def test_get_single_alert_rule(
             code=faker.word(),
             message=faker.sentence(),
             alert_severity=AlertSeverity.high,
-            active=True,
-            auto_create_work_order=True,
+            active=False,
+            auto_create_work_order=False,
             condition_strategy=ConditionStrategy.all,
             required_consecutive_occurrences=1,
             delay_between_notifications=1,
@@ -304,7 +305,7 @@ async def test_get_single_alert_rule(
                 AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.threshold,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     percentage=faker.pyint(min_value=0, max_value=100),
                 )
@@ -312,7 +313,7 @@ async def test_get_single_alert_rule(
                 else AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.deviation,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     offset=faker.pyint(min_value=5, max_value=60),
                 )
@@ -342,13 +343,13 @@ async def test_get_single_alert_rule(
     assert response.json() == {
         "id": str(alert_rule_id),
         "name": create_alert_rule_command.name,
-        "alert_severity": create_alert_rule_command.alert_severity,
+        "alert_severity": create_alert_rule_command.alert_severity.value,
         "code": create_alert_rule_command.code,
         "description": " 且 ".join(
             [
-                f"當 {sensor_tag.name} 值 > {float(formula.value)} (容許誤差{float(formula.percentage)}%)"
+                f"當 {sensor_tag.name} 值 {formula.operator_symbol} {Decimal(formula.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)} (容許誤差{Decimal(formula.percentage).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}%)"
                 if formula.evaluation_type == EvaluationType.threshold
-                else f"當 {sensor_tag.name} 值 > {float(formula.value)}"
+                else f"當 {sensor_tag.name} 值 {formula.operator_symbol} {Decimal(formula.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
                 for sensor_tag, formula in zip(
                     setup_device_for_alarm_setting.sensor_tags,
                     create_alert_rule_command.formulas,
@@ -364,10 +365,10 @@ async def test_get_single_alert_rule(
         "formulas": [
             {
                 "sensor_tag_id": str(formula.sensor_tag_id),
-                "evaluation_type": formula.evaluation_type,
+                "evaluation_type": formula.evaluation_type.value,
                 "operator": formula.operator,
-                "value": formula.value,
-                "percentage": formula.percentage,
+                "value": float(formula.value),
+                "percentage": float(formula.percentage),
                 "offset": formula.offset,
             }
             for formula in create_alert_rule_command.formulas
@@ -424,9 +425,9 @@ async def test_create_alert_rule(
                 "name": faker.word(),
                 "alert_severity": faker.random_element(AlertSeverity),
                 "code": faker.word(),
-                "active": faker.boolean(),
+                "active": False,
                 "message": faker.sentence(),
-                "auto_create_work_order": faker.boolean(),
+                "auto_create_work_order": False,
                 "condition_strategy": faker.random_element(ConditionStrategy),
                 "required_consecutive_occurrences": faker.pyint(min_value=1, max_value=10),
                 "delay_between_notifications": faker.pyint(min_value=1, max_value=10),
@@ -470,8 +471,8 @@ async def test_update_alert_rule(
             code=faker.word(),
             message=faker.sentence(),
             alert_severity=AlertSeverity.high,
-            active=True,
-            auto_create_work_order=True,
+            active=False,
+            auto_create_work_order=False,
             condition_strategy=ConditionStrategy.all,
             required_consecutive_occurrences=1,
             delay_between_notifications=1,
@@ -479,7 +480,7 @@ async def test_update_alert_rule(
                 AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.threshold,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     percentage=faker.pyint(min_value=0, max_value=100),
                 )
@@ -487,7 +488,7 @@ async def test_update_alert_rule(
                 else AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.deviation,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     offset=faker.pyint(min_value=5, max_value=60),
                 )
@@ -519,9 +520,9 @@ async def test_update_alert_rule(
                 "name": faker.word(),
                 "alert_severity": faker.random_element(AlertSeverity),
                 "code": faker.word(),
-                "active": faker.boolean(),
+                "active": False,
                 "message": faker.sentence(),
-                "auto_create_work_order": faker.boolean(),
+                "auto_create_work_order": False,
                 "condition_strategy": faker.random_element(ConditionStrategy),
                 "required_consecutive_occurrences": faker.pyint(min_value=1, max_value=10),
                 "delay_between_notifications": faker.pyint(min_value=1, max_value=10),
@@ -565,8 +566,8 @@ async def test_delete_alert_rule(
             code=faker.word(),
             message=faker.sentence(),
             alert_severity=AlertSeverity.high,
-            active=True,
-            auto_create_work_order=True,
+            active=False,
+            auto_create_work_order=False,
             condition_strategy=ConditionStrategy.all,
             required_consecutive_occurrences=1,
             delay_between_notifications=1,
@@ -574,7 +575,7 @@ async def test_delete_alert_rule(
                 AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.threshold,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     percentage=faker.pyint(min_value=0, max_value=100),
                 )
@@ -582,7 +583,7 @@ async def test_delete_alert_rule(
                 else AlertRuleFormulaDto(
                     sensor_tag_id=sensor_tag.id,
                     evaluation_type=EvaluationType.deviation,
-                    operator="gt",
+                    operator=faker.random_element(["gt", "ge", "eq", "le", "lt"]),
                     value=faker.pyint(min_value=0, max_value=100),
                     offset=faker.pyint(min_value=5, max_value=60),
                 )

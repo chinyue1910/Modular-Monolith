@@ -28,6 +28,9 @@ def serialize_value(value: Any) -> Any:
     if isinstance(value, list):
         return [serialize_value(item) for item in cast(list[Any], value)]
 
+    if isinstance(value, dict):
+        return {k: serialize_value(v) for k, v in cast(dict[str, Any], value).items()}
+
     return value
 
 
@@ -45,6 +48,11 @@ def deserialize_value(value: Any, target_type: Any) -> Any:
         args = get_args(target_type)
         item_type = args[0] if args else Any
         return [deserialize_value(item, item_type) for item in cast(list[Any], value)]
+
+    if get_origin(target_type) is dict and isinstance(value, dict):
+        args = get_args(target_type)
+        item_type = args[1] if args else Any
+        return {k: deserialize_value(v, item_type) for k, v in cast(dict[str, Any], value).items()}
 
     if target_type is GenericUUID:
         return GenericUUID(str(value))

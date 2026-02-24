@@ -7,7 +7,7 @@ class CacheProvider(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def set_value(self, key: str, value: str, expire: int | None = None) -> None:
+    def set_value(self, key: str, value: str, expire: int | None = None, nx: bool = False) -> bool:
         raise NotImplementedError()
 
     @abstractmethod
@@ -20,6 +20,10 @@ class CacheProvider(ABC):
 
     @abstractmethod
     def add_to_set(self, key: str, *values: str) -> None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    def increment(self, key: str) -> int:
         raise NotImplementedError()
 
     @abstractmethod

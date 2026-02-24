@@ -16,6 +16,16 @@ class AlertRuleFormulaDto:
     percentage: float = 0
     offset: int | None = None
 
+    @property
+    def operator_symbol(self) -> str:
+        return {
+            "gt": ">",
+            "ge": ">=",
+            "eq": "=",
+            "le": "<=",
+            "lt": "<",
+        }[self.operator]
+
 
 @dataclass(kw_only=True)
 class AlertRuleDto:
@@ -37,7 +47,7 @@ class AlertRuleDto:
 class ObservedValueDto:
     device_name: str | None
     data_type: str | None
-    value: float
+    value: float | None
 
 
 @dataclass(kw_only=True)

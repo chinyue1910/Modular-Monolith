@@ -30,6 +30,7 @@ async def maintenance_rule_rejected(
         for audit_log in maintenance_rule.audit_logs
         if audit_log.trigger_by_id is not None
     }
+
     plant.notify(
         notifyee_ids=list(notifyees),
         notify_message=f"維運規則 {maintenance_rule.info.title} 已被 {maintenance_rule.rejected_event.trigger_name if maintenance_rule.rejected_event else '系統'} 駁回",

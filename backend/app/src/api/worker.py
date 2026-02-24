@@ -10,6 +10,7 @@ from src.modules.work_order.application.commands import (
     CheckRunningHoursRulesCommand,
     CheckIntervalDaysRulesCommand,
 )
+from src.modules.alarm.application.commands import CheckAlertRulesCommand
 
 container = Container()
 
@@ -27,6 +28,11 @@ def setup_periodic_tasks(sender: Celery, **kwargs: object):
         crontab(hour=0, minute=0),
         ddd_bridge_task.s(**CheckIntervalDaysRulesCommand().serialize()),
         name="check_interval_day_rules",
+    )
+    _ = sender.add_periodic_task(
+        60,
+        ddd_bridge_task.s(**CheckAlertRulesCommand().serialize()),
+        name="check_alert_rules",
     )
 
 

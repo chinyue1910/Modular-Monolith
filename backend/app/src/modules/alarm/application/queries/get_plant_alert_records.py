@@ -23,8 +23,12 @@ class GetPlantAlertRecordsQuery(Query[list[AlertRecordDto]]):
     start: date | None = field(default=None, metadata={"description": "開始日期"})
     end: date | None = field(default=None, metadata={"description": "結束日期"})
     search: str | None = field(default=None, metadata={"description": "搜索"})
-    start_datetime: datetime | None = field(init=False, metadata={"description": "開始時間"})
-    end_datetime: datetime | None = field(init=False, metadata={"description": "結束時間"})
+    start_datetime: datetime | None = field(
+        default=None, init=False, metadata={"description": "開始時間"}
+    )
+    end_datetime: datetime | None = field(
+        default=None, init=False, metadata={"description": "結束時間"}
+    )
 
     def __post_init__(self) -> None:
         if self.start:

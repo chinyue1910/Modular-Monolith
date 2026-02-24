@@ -84,7 +84,7 @@ async def _convert_virtual_work_order_to_dto(
         uuid5(UUID(maintenance_rule.id.hex), str(recurrence_at.timestamp())).hex
     )
 
-    cache_provider.set_value(
+    _ = cache_provider.set_value(
         f"work_order:{work_order_id}",
         json.dumps(
             {

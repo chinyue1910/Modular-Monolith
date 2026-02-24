@@ -93,25 +93,22 @@ class AlarmMessage(NotifyMessage):
     id: GenericUUID = field(metadata={"description": "The ID of the notification"})
     event_msg: str = field(metadata={"description": "The event message of the notification"})
     created_at: datetime = field(metadata={"description": "The created at of the notification"})
-    plant_id: int = field(metadata={"description": "The plant ID of the notification"})
-    plant_name: str = field(metadata={"description": "The plant name of the notification"})
+    plant_name: str | None = field(metadata={"description": "The plant name of the notification"})
     confirmed: datetime | None = field(
         default=None, metadata={"description": "The confirmed of the notification"}
     )
 
     def __init__(
         self,
-        id: int,
+        id: GenericUUID,
         event_msg: str,
         created_at: datetime,
-        plant_id: int,
-        plant_name: str,
+        plant_name: str | None = None,
         confirmed: datetime | None = None,
     ):
         super().__init__(type=NotifyType.ALARM)
         object.__setattr__(self, "id", id)
         object.__setattr__(self, "event_msg", event_msg)
         object.__setattr__(self, "created_at", created_at)
-        object.__setattr__(self, "plant_id", plant_id)
         object.__setattr__(self, "plant_name", plant_name)
         object.__setattr__(self, "confirmed", confirmed)

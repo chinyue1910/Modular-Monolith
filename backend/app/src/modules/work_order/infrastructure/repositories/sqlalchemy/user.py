@@ -1,7 +1,5 @@
 from typing import override
 
-from sqlalchemy import and_, select
-
 from src.modules.identity.infrastructure.models import (
     User as UserModel,
 )

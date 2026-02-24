@@ -4,5 +4,12 @@ from src.seedwork.domain.value_objects import GenericUUID
 
 class RawDataService(ABC):
     @abstractmethod
-    async def get_latest_value(self, sensor_tag_ids: list[GenericUUID]) -> dict[GenericUUID, float]:
+    async def get_latest_values(
+        self, sensor_tag_ids: list[GenericUUID]
+    ) -> dict[GenericUUID, list[float | None]]:
+        """
+        取得多個感測器的數值
+        :param sensor_tag_ids: 感測器ID列表
+        :return: 感測器ID對應的數值列表 (1 小時前 ~ 現在)
+        """
         raise NotImplementedError()

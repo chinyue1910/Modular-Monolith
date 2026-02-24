@@ -4,7 +4,7 @@ from datetime import datetime
 from src.seedwork.domain.entities import AggregateRoot
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..events import AlertRecordAcknowledgedEvent
+from ..events import AlertRecordAcknowledgedEvent, AlertRecordCreatedEvent
 from ..value_objects import Acknowledgment, AlertSeverity
 from .observed_value import ObservedValue
 from .work_order import WorkOrder
@@ -28,6 +28,7 @@ class AlertRecord(AggregateRoot):
         code: str,
         message: str,
         alert_severity: AlertSeverity,
+        create_work_order: bool,
         observed_values: list[ObservedValue],
     ) -> "AlertRecord":
         alert_record = AlertRecord(
@@ -37,6 +38,23 @@ class AlertRecord(AggregateRoot):
             message=message,
             alert_severity=alert_severity,
             observed_values=observed_values,
+        )
+        alert_record.register_event(
+            AlertRecordCreatedEvent(
+                aggregate_id=alert_record.id,
+                aggregate_type=AlertRecord.__name__,
+                event_type=AlertRecordCreatedEvent.__name__,
+                code=alert_record.code,
+                message=alert_record.message,
+                create_work_order=create_work_order,
+                trigger_sensor_tag_and_device_ids={
+                    observed_value.sensor_tag.name: observed_value.sensor_tag.device_id
+                    for observed_value in alert_record.observed_values
+                    if observed_value.trigger
+                    and observed_value.sensor_tag.name is not None
+                    and observed_value.sensor_tag.device_id is not None
+                },
+            )
         )
         return alert_record
 

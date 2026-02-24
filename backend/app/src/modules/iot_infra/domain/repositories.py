@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import overload
+from datetime import datetime
 
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
@@ -229,6 +230,12 @@ class SensorTagRepository(GenericRepository[SensorTag], ABC):
 
     @abstractmethod
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[SensorTag]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def append_time_series(
+        self, sensor_tag_id: GenericUUID, timestamp: datetime, value: float
+    ) -> None:
         raise NotImplementedError()
 
 

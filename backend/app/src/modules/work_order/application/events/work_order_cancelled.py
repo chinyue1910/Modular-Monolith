@@ -28,6 +28,7 @@ async def work_order_cancelled(
         for audit_log in work_order.audit_logs
         if audit_log.trigger_by_id is not None
     }
+
     plant.notify(
         notifyee_ids=list(notifyees),
         notify_message=f"工單 {work_order.info.info} 已被 {work_order.cancelled_event.trigger_name if work_order.cancelled_event else '系統'} 關閉",

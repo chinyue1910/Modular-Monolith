@@ -53,3 +53,6 @@ class Condition(Entity):
     @property
     def description(self) -> str:
         return f"當 {self.sensor_tag.name} 值 {self.criteria_categorization.description}"
+
+    def evaluate(self, values: dict[GenericUUID, list[float | None]]) -> bool:
+        return self.criteria_categorization.evaluate(values[self.sensor_tag.id])

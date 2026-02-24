@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 from src.seedwork.domain.value_objects import GenericUUID
 from src.modules.alarm.domain.value_objects import AlertSeverity
@@ -9,7 +9,7 @@ from src.modules.alarm.domain.value_objects import AlertSeverity
 class ObservedValue(BaseModel):
     device_name: str | None = Field(..., description="設備名稱")
     data_type: str | None = Field(..., description="點位名稱")
-    value: float = Field(..., description="數值")
+    value: float | None = Field(..., description="數值")
 
 
 class AlertRecordInfo(BaseModel):
@@ -26,6 +26,10 @@ class AlertRecordInfo(BaseModel):
     acked_by_name: str | None = Field(..., description="確認人")
     alert_rule_description: str | None = Field(..., description="告警規則描述")
     acked_message: str | None = Field(..., description="確認訊息")
+
+    @field_serializer("timestamp", "acked_at")
+    def serialize_timestamp(self, timestamp: datetime | None) -> str | None:
+        return timestamp.strftime("%Y-%m-%d %H:%M:%S") if timestamp else None
 
 
 class DeviceInfo(BaseModel):

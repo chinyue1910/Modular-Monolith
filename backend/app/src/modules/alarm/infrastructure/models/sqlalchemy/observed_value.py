@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 class ObservedValue(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    value: Mapped[float] = mapped_column(nullable=False)
+    value: Mapped[float | None] = mapped_column(nullable=True)
     trigger: Mapped[bool] = mapped_column(nullable=False)
 
     alert_record_id: Mapped[UUID] = mapped_column(ForeignKey("alert_records.id"), nullable=False)

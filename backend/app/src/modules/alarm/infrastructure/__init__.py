@@ -13,6 +13,8 @@ from .repositories import (
     SqlAlchemyAlertRecordRepository,
 )
 from ..application.assemblers import AlertRuleAssembler, AlertRecordAssembler
+from ..application.services import RawDataService
+from .services import TimeSeriesService
 
 
 @alarm_module.register_dependency(AlertRuleRepository)
@@ -65,3 +67,10 @@ async def get_alert_record_assembler(
         plant_repository=plant_repository,
         alert_rule_repository=alert_rule_repository,
     )
+
+
+@alarm_module.register_dependency(RawDataService)
+async def get_raw_data_service(
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
+) -> TimeSeriesService:
+    return TimeSeriesService(session=session.connection)

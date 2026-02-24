@@ -214,6 +214,7 @@ class SqlAlchemyAlertRecordRepository(
                 acknowledged_by_id=entity.ack.acknowledged_by_id if entity.ack else None,
                 observed_values=[
                     ObservedValueModel(
+                        id=observed_value.id,
                         sensor_tag_id=observed_value.sensor_tag.id,
                         value=observed_value.value,
                         trigger=observed_value.trigger,
@@ -233,6 +234,7 @@ class SqlAlchemyAlertRecordRepository(
             instance.acknowledged_by_id = entity.ack.acknowledged_by_id if entity.ack else None
             instance.observed_values = [
                 ObservedValueModel(
+                    id=observed_value.id,
                     sensor_tag_id=observed_value.sensor_tag.id,
                     value=observed_value.value,
                     trigger=observed_value.trigger,
@@ -249,7 +251,7 @@ class SqlAlchemyAlertRecordRepository(
             timestamp=model.timestamp,
             code=model.code,
             message=model.message,
-            alert_severity=model.alert_severity,
+            alert_severity=AlertSeverity(model.alert_severity),
             ack=Acknowledgment(
                 acknowledged_at=model.acknowledged_at,
                 acknowledged_by_id=GenericUUID(model.acknowledged_by_id.hex),

@@ -22,7 +22,7 @@ async def user_created(
 
     verify_code = otp_provider.generate_totp(user.two_factor.secret)
 
-    cache_provider.set_value(f"email_verification:{user.email}", verify_code, 10 * 60)
+    _ = cache_provider.set_value(f"email_verification:{user.email}", verify_code, 10 * 60)
 
     email_provider.send_email(
         to=user.email,

@@ -1,6 +1,7 @@
 from typing import overload, override
 
-from sqlalchemy import select
+from sqlalchemy import select, insert
+from datetime import datetime
 
 from src.modules.identity.infrastructure.models import (
     Role as RoleModel,
@@ -20,6 +21,9 @@ from ...models import (
 )
 from ...models import (
     SensorTag as SensorTagModel,
+)
+from ...models import (
+    TimeSeries as TimeSeriesModel,
 )
 
 
@@ -96,6 +100,17 @@ class SqlAlchemySensorTagRepository(
         stmt = select(SensorTagModel).where(SensorTagModel.plant.has(PlantModel.id == plant_id))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
+
+    @override
+    async def append_time_series(
+        self, sensor_tag_id: GenericUUID, timestamp: datetime, value: float
+    ) -> None:
+        stmt = insert(TimeSeriesModel).values(
+            sensor_tag_id=sensor_tag_id,
+            timestamp=timestamp,
+            value=value,
+        )
+        _ = self._session.execute(stmt)
 
     @override
     async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.entities import AggregateRoot
 
@@ -18,6 +19,9 @@ class User(AggregateRoot):
     )
     verified_at: datetime | None = field(
         default=None, metadata={"description": "The verification timestamp"}
+    )
+    alert_severity: AlertSeverity | None = field(
+        default=None, metadata={"description": "The alert severity of the user"}
     )
     plants: list["Plant"] = field(
         default_factory=list, metadata={"description": "The plants of the user"}

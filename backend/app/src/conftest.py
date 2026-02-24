@@ -61,8 +61,11 @@ class FakeCacheProvider(CacheProvider):
         return value if isinstance(value, str) else None
 
     @override
-    def set_value(self, key: str, value: str, expire: int | None = None) -> None:
+    def set_value(self, key: str, value: str, expire: int | None = None, nx: bool = False) -> bool:
+        if nx and key in self.cache:
+            return False
         self.cache[key] = value
+        return True
 
     @override
     def ttl(self, key: str) -> int:
@@ -80,6 +83,15 @@ class FakeCacheProvider(CacheProvider):
             self.cache[key] = set(values)
         else:
             value.update(values)
+
+    @override
+    def increment(self, key: str) -> int:
+        value = cast(int | None, self.cache.get(key))
+        if value is None:
+            self.cache[key] = 1
+            return 1
+        self.cache[key] = value + 1
+        return value + 1
 
     @override
     def expire(self, key: str, expire: int) -> None:

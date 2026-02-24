@@ -1,6 +1,8 @@
-from abc import ABC
+import statistics
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from typing import Literal, override
 
@@ -33,15 +35,19 @@ class CriteriaCategorization(ValueObject, ABC):
     def description(self) -> str:
         match self.operator:
             case "gt":
-                return f"> {self.value}"
+                return f"> {Decimal(self.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
             case "ge":
-                return f">= {self.value}"
+                return f">= {Decimal(self.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
             case "eq":
-                return f"= {self.value}"
+                return f"= {Decimal(self.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
             case "le":
-                return f"<= {self.value}"
+                return f"<= {Decimal(self.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
             case "lt":
-                return f"< {self.value}"
+                return f"< {Decimal(self.value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
+
+    @abstractmethod
+    def evaluate(self, values: list[float | None]) -> bool:
+        raise NotImplementedError()
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -60,7 +66,24 @@ class ThresholdCriteria(CriteriaCategorization):
     @property
     @override
     def description(self) -> str:
-        return f"{super().description} (容許誤差{self.percentage}%)"
+        return f"{super().description} (容許誤差{Decimal(self.percentage).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}%)"
+
+    @override
+    def evaluate(self, values: list[float | None]) -> bool:
+        if (evaluate_value := values[-1]) is None:
+            return False
+
+        match self.operator:
+            case "gt":
+                return evaluate_value > self.computed_value
+            case "ge":
+                return evaluate_value >= self.computed_value
+            case "eq":
+                return evaluate_value == self.computed_value
+            case "le":
+                return evaluate_value <= self.computed_value
+            case "lt":
+                return evaluate_value < self.computed_value
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -70,6 +93,21 @@ class DeviationCriteria(CriteriaCategorization):
     def __post_init__(self):
         if not 5 <= self.offset <= 60:
             raise ValueError("offset must be between 5 and 60")
+
+    @override
+    def evaluate(self, values: list[float | None]) -> bool:
+        evaluate_values = [v for v in values[: self.offset] if v is not None]
+        match self.operator:
+            case "gt":
+                return statistics.stdev(evaluate_values) > self.value
+            case "ge":
+                return statistics.stdev(evaluate_values) >= self.value
+            case "eq":
+                return statistics.stdev(evaluate_values) == self.value
+            case "le":
+                return statistics.stdev(evaluate_values) <= self.value
+            case "lt":
+                return statistics.stdev(evaluate_values) < self.value
 
 
 @dataclass(kw_only=True, frozen=True)
