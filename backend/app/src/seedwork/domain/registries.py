@@ -92,8 +92,8 @@ class PermissionRegistry:
             zh_name="群組設定",
             module=_modules["device"],
         ),
-        "realtime_monitor": ModuleItem(
-            en_name="realtime_monitor",
+        "uptime_monitor": ModuleItem(
+            en_name="uptime_monitor",
             zh_name="即時監控",
             module=_modules["device"],
         ),
