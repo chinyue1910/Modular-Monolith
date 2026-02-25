@@ -41,11 +41,11 @@ async def get_sensor_tags_by_plant(
 
 @router.get(
     "/sensor_tags/{sensor_tag_id}",
-    summary="取得特定感測器資訊",
+    summary="取得感測器詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=SensorTagResponse,
 )
-async def get_single_sensor_tag(sensor_tag_id: GenericUUID, application: ApplicationDep):
+async def get_sensor_tag_detail(sensor_tag_id: GenericUUID, application: ApplicationDep):
     query = GetSensorTagQuery(sensor_tag_id=sensor_tag_id)
     sensor_tag = await application.execute(query)
     return SensorTagResponse(**asdict(sensor_tag))

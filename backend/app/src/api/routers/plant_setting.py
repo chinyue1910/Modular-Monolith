@@ -38,11 +38,11 @@ async def get_all_plants(application: ApplicationDep, pagination: PaginationQuer
 
 @router.get(
     "/plants/{plant_id}",
-    summary="取得特定案場設定資訊",
+    summary="取得案場詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PlantResponse,
 )
-async def get_single_plant(plant_id: GenericUUID, application: ApplicationDep):
+async def get_plant_detail(plant_id: GenericUUID, application: ApplicationDep):
     query = GetPlantQuery(plant_id=plant_id)
     plant = await application.execute(query)
     return PlantResponse(**asdict(plant))

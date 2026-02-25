@@ -104,7 +104,7 @@ async def test_get_all_plants(
 
 
 @pytest.mark.asyncio
-async def test_get_single_plant(
+async def test_get_plant_detail(
     setup_user_for_plant_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):

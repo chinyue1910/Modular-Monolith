@@ -38,11 +38,11 @@ async def get_gateways(
 
 @router.get(
     "/gateways/{gateway_id}",
-    summary="取得特定Gateway資訊",
+    summary="取得Gateway詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=GatewayResponse,
 )
-async def get_single_gateway(gateway_id: GenericUUID, application: ApplicationDep):
+async def get_gateway_detail(gateway_id: GenericUUID, application: ApplicationDep):
     query = GetGatewayQuery(gateway_id=gateway_id)
     gateway = await application.execute(query)
     return GatewayResponse(**asdict(gateway))

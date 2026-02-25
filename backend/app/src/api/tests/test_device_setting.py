@@ -197,7 +197,7 @@ async def test_get_plant_devices(
 
 
 @pytest.mark.asyncio
-async def test_get_single_device(
+async def test_get_device_detail(
     setup_user_for_device_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_device_setting: PlantDto,
     setup_sensor_tags_for_device_setting: list[SensorTagDto],

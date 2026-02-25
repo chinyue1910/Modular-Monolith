@@ -183,7 +183,7 @@ async def test_get_sensor_tag_with_invalid_id(
 
 
 @pytest.mark.asyncio
-async def test_get_single_sensor_tag(
+async def test_get_sensor_tag_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_user_for_sensor_tag_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_sensor_tag_setting: PlantDto,

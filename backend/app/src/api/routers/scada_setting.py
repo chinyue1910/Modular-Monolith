@@ -61,11 +61,11 @@ async def get_all_scadas(
 
 @router.get(
     "/scadas/{scada_id}",
-    summary="取得 scada 資訊",
+    summary="取得 scada 詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=ScadaResponse,
 )
-async def get_single_scada(scada_id: GenericUUID, application: ApplicationDep):
+async def get_scada_detail(scada_id: GenericUUID, application: ApplicationDep):
     query = GetScadaQuery(scada_id=scada_id)
     scada = await application.execute(query)
     return ScadaResponse(**asdict(scada))

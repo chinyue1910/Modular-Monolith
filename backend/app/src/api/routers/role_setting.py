@@ -58,11 +58,11 @@ async def get_all_roles(application: ApplicationDep, pagination: PaginationQuery
 
 @router.get(
     "/roles/{role_id}",
-    summary="取得角色資訊",
+    summary="取得角色詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=RoleResponse,
 )
-async def get_single_role(role_id: GenericUUID, application: ApplicationDep):
+async def get_role_detail(role_id: GenericUUID, application: ApplicationDep):
     query = GetRoleQuery(role_id=role_id)
     role = await application.execute(query)
     return RoleResponse(

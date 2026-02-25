@@ -223,7 +223,7 @@ async def test_get_plant_nodes(
 
 
 @pytest.mark.asyncio
-async def test_get_single_node(
+async def test_get_node_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_user_for_group_node: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_group_node: PlantDto,

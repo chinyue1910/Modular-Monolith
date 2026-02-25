@@ -149,7 +149,7 @@ async def test_get_all_users(
 
 
 @pytest.mark.asyncio
-async def test_get_single_user(
+async def test_get_user_detail(
     setup_user_for_user_manage: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_user_manage: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],

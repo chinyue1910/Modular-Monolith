@@ -478,7 +478,7 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
 
 
 @pytest.mark.asyncio
-async def test_get_single_work_order(
+async def test_get_work_order_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_routine_maintaince: PlantDto,
     setup_device_for_routine_maintaince: DeviceDto,

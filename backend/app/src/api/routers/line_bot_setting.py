@@ -110,11 +110,11 @@ async def get_all_line_bots(application: ApplicationDep, pagination: PaginationQ
 
 @router.get(
     "/line_bots/{line_bot_id}",
-    summary="取得指定 LINE Bot 資訊",
+    summary="取得 LINE Bot 詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=LineBotResponse,
 )
-async def get_single_line_bot(line_bot_id: GenericUUID, application: ApplicationDep):
+async def get_line_bot_detail(line_bot_id: GenericUUID, application: ApplicationDep):
     query = GetLineBotQuery(line_bot_id=line_bot_id)
     line_bot = await application.execute(query)
     return LineBotResponse(

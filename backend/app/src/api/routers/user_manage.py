@@ -64,11 +64,11 @@ async def get_all_users(application: ApplicationDep, pagination: PaginationQuery
 
 @router.get(
     "/users/{user_id}",
-    summary="取得帳號資訊",
+    summary="取得帳號詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=UserResponse,
 )
-async def get_single_user(user_id: GenericUUID, application: ApplicationDep):
+async def get_user_detail(user_id: GenericUUID, application: ApplicationDep):
     query = GetUserQuery(user_id=user_id)
     user = await application.execute(query)
     return UserResponse(

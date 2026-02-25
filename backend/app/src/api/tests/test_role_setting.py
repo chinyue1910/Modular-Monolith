@@ -154,7 +154,7 @@ async def test_get_all_created_roles(
 
 
 @pytest.mark.asyncio
-async def test_get_single_role(
+async def test_get_role_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_user_for_role_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_role_setting: PlantDto,

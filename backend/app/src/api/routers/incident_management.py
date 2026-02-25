@@ -73,11 +73,11 @@ async def get_work_orders(
 
 @router.get(
     "/work_orders/{work_order_id}",
-    summary="取得單一工單資訊",
+    summary="取得工單詳細資訊",
     response_model=WorkOrderResponse,
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
 )
-async def get_single_work_order(application: ApplicationDep, work_order_id: GenericUUID):
+async def get_work_order_detail(application: ApplicationDep, work_order_id: GenericUUID):
     query = GetWorkOrderQuery(work_order_id=work_order_id)
     work_order = await application.execute(query)
     return WorkOrderResponse(**asdict(work_order))

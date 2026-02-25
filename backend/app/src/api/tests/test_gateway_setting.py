@@ -141,7 +141,7 @@ async def test_get_plant_gateways(
 
 
 @pytest.mark.asyncio
-async def test_get_single_gateway(
+async def test_get_gateway_detail(
     setup_user_for_gateway_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_gateway_setting: PlantDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],

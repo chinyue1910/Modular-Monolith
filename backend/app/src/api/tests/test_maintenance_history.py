@@ -282,7 +282,7 @@ async def test_get_work_orders(
 
 
 @pytest.mark.asyncio
-async def test_get_single_work_order(
+async def test_get_work_order_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_maintenance_history: PlantDto,
     setup_device_for_maintenance_history: DeviceDto,

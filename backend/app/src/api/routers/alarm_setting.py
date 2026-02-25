@@ -92,11 +92,11 @@ async def get_plant_alert_rules(
 
 @router.get(
     "/alert_rules/{alert_rule_id}",
-    summary="取得單一告警規則資訊",
+    summary="取得告警規則詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=AlertRuleResponse,
 )
-async def get_single_alert_rule(application: ApplicationDep, alert_rule_id: GenericUUID):
+async def get_alert_rule_detail(application: ApplicationDep, alert_rule_id: GenericUUID):
     query = GetAlertRuleQuery(alert_rule_id=alert_rule_id)
     alert_rule = await application.execute(query)
     return AlertRuleResponse(

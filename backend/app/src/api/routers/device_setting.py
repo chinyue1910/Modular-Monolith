@@ -64,11 +64,11 @@ async def get_plant_devices(
 
 @router.get(
     "/devices/{device_id}",
-    summary="取得單一Device資訊",
+    summary="取得Device詳細資訊",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=DeviceResponse,
 )
-async def get_single_device(application: ApplicationDep, device_id: GenericUUID):
+async def get_device_detail(application: ApplicationDep, device_id: GenericUUID):
     query = GetDeviceQuery(device_id=device_id)
     device = await application.execute(query)
     return DeviceResponse(

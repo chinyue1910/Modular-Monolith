@@ -280,7 +280,7 @@ async def test_get_plant_alert_rules(
 
 
 @pytest.mark.asyncio
-async def test_get_single_alert_rule(
+async def test_get_alert_rule_detail(
     setup_user_for_alarm_setting: Callable[[], AsyncContextManager[TransactionContext]],
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_alarm_setting: PlantDto,

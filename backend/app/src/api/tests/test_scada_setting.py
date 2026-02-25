@@ -147,7 +147,7 @@ async def test_get_plant_scadas(
 
 
 @pytest.mark.asyncio
-async def test_get_single_scada(
+async def test_get_scada_detail(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_user_for_scada_setting: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_scada_setting: PlantDto,
