@@ -14,6 +14,7 @@ from .get_scada_image import GetScadaImageQuery
 from .get_scada_module_image import GetScadaModuleImageQuery
 from .get_scada_modules import GetScadaModulesQuery
 from .get_sensor_tag import GetSensorTagQuery
+from .get_device_status import GetDeviceStatusQuery
 
 __all__ = [
     "GetDeviceQuery",
@@ -32,4 +33,5 @@ __all__ = [
     "GetScadaModulesQuery",
     "GetSensorTagQuery",
     "GetDeviceCategoriesQuery",
+    "GetDeviceStatusQuery",
 ]

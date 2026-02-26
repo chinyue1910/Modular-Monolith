@@ -94,3 +94,14 @@ class ScadaModuleDto:
     en_name: str
     zh_name: str
     module_items: list[ScadaModuleItemDto]
+
+
+@dataclass(kw_only=True)
+class DeviceUptimeDto:
+    id: GenericUUID
+    name: str
+    device_category: DeviceCategory
+    plant_id: GenericUUID
+    plant_name: str | None = None
+    status: bool
+    updated_at: datetime
