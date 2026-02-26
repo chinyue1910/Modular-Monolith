@@ -9,7 +9,6 @@ from src.seedwork.application.commands import Command
 from ...domain.entities import AlertRecord, ObservedValue
 from ...domain.events import AlertRuleTriggeredEvent
 from ...domain.repositories import AlertRecordRepository, AlertRuleRepository, PlantRepository
-from ..services import RawDataService
 
 
 @dataclass(kw_only=True)
@@ -21,7 +20,6 @@ async def check_alert_rules(
     alert_rule_repository: AlertRuleRepository,
     alert_record_repository: AlertRecordRepository,
     plant_repository: PlantRepository,
-    raw_data_service: RawDataService,
     cache_provider: CacheProvider,
 ) -> None:
     alert_rules = await alert_rule_repository.get_all()
@@ -32,7 +30,7 @@ async def check_alert_rules(
         if not alert_rule.active:
             continue
 
-        latest_values = await raw_data_service.get_latest_values(
+        latest_values = await alert_rule_repository.get_sensor_tag_latest_values(
             [condition.sensor_tag.id for condition in alert_rule.conditions]
         )
 

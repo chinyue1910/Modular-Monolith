@@ -165,3 +165,9 @@ class AlertRuleRepository(GenericRepository[AlertRule], ABC):
         size: int | None = None,
     ) -> list[AlertRule] | tuple[int, list[AlertRule]]:
         raise NotImplementedError()
+
+    @abstractmethod
+    async def get_sensor_tag_latest_values(
+        self, sensor_tag_ids: list[GenericUUID]
+    ) -> dict[GenericUUID, list[float | None]]:
+        raise NotImplementedError()

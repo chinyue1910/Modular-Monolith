@@ -1,3 +1,5 @@
+from collections import defaultdict
+from datetime import datetime, timedelta
 from typing import Literal, cast, overload, override
 
 import jieba  # pyright: ignore[reportMissingTypeStubs]
@@ -8,6 +10,7 @@ from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -137,6 +140,25 @@ class SqlAlchemyAlertRuleRepository(
 
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
+
+    @override
+    async def get_sensor_tag_latest_values(
+        self, sensor_tag_ids: list[GenericUUID]
+    ) -> dict[GenericUUID, list[float | None]]:
+        stmt = (
+            select(TimeSeriesModel)
+            .where(
+                TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
+                TimeSeriesModel.timestamp > datetime.now() - timedelta(hours=1),
+            )
+            .order_by(TimeSeriesModel.timestamp.asc())
+        )
+        instances = self._session.scalars(stmt)
+
+        result: dict[GenericUUID, list[float | None]] = defaultdict(list)
+        for instance in instances:
+            result[GenericUUID(instance.sensor_tag_id.hex)].append(instance.value)
+        return result
 
     @override
     async def _entity_to_model(self, entity: AlertRuleEntity) -> AlertRuleModel:

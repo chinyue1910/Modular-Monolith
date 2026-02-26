@@ -1,9 +1,8 @@
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 from zoneinfo import ZoneInfo
-from collections import defaultdict
-
 
 import pandas as pd
 
@@ -13,9 +12,9 @@ from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
+from ...domain.services import TariffClockService
 from ..dtos import BandSummaryDto
 from ..services import ConsumptionDataProcessor
-from ...domain.services import TariffClockService
 
 
 @dataclass
