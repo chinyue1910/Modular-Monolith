@@ -64,6 +64,7 @@ class DeviceDto:
     plant_name: str | None = None
     sensor_tags: list["SensorTagDto"]
     creator: str | None = None
+    updated_at: datetime
 
 
 @dataclass(kw_only=True)

@@ -87,6 +87,7 @@ async def setup_device_for_alarm_statistics(
                 topic=f"{topic_prefix}/{sensor_tag_attribute}",
             )
             await ctx.execute_command(create_sensor_tag_command)
+
         sensor_tags = await ctx.execute_query(
             GetPlantSensorTagsQuery(plant_id=setup_plant_for_alarm_statistics.id)
         )

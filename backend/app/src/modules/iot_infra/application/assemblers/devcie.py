@@ -31,4 +31,5 @@ class DeviceAssembler:
                 await self._sensor_tag_assembler.to_dto(sensor_tag) for sensor_tag in sensor_tags
             ],
             creator=device.creator.name if device.creator else None,
+            updated_at=device.timestamp.updated_at,
         )
