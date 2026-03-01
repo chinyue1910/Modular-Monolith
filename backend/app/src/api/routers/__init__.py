@@ -18,6 +18,8 @@ from .incident_management import router as incident_management_router
 from .maintenance_history import router as maintenance_history_router
 from .alarm_setting import router as alarm_setting_router
 from .alarm_statistics import router as alarm_statistics_router
+from .realtime_monitor import router as realtime_monitor_router
+from .history_data import router as history_data_router
 
 __all__ = [
     "authentication_router",
@@ -40,4 +42,6 @@ __all__ = [
     "maintenance_history_router",
     "alarm_setting_router",
     "alarm_statistics_router",
+    "realtime_monitor_router",
+    "history_data_router",
 ]

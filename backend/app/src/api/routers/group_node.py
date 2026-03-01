@@ -24,7 +24,7 @@ router = APIRouter(
 
 @router.get(
     "/plants/{plant_id}/nodes",
-    summary="取得案場下所有Node",
+    summary="取得案場下所有節點",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PaginationResponse[NodeInfo],
 )

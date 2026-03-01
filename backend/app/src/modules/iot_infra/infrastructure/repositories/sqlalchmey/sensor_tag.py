@@ -1,7 +1,7 @@
-from typing import overload, override
+from typing import Literal, overload, override
 
 from sqlalchemy import select, insert
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from src.modules.identity.infrastructure.models import (
     Role as RoleModel,
@@ -111,6 +111,33 @@ class SqlAlchemySensorTagRepository(
             value=value,
         )
         _ = self._session.execute(stmt)
+
+    @override
+    async def get_latest_values(
+        self, sensor_tag_ids: list[GenericUUID], start_time: datetime, end_time: datetime
+    ) -> dict[GenericUUID, dict[datetime, float | None]]:
+        stmt = (
+            select(TimeSeriesModel)
+            .where(
+                TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
+                TimeSeriesModel.timestamp.between(start_time, end_time),
+            )
+            .order_by(TimeSeriesModel.timestamp.desc())
+        )
+
+        instances = self._session.scalars(stmt).all()
+        result: dict[GenericUUID, dict[datetime, float | None]] = {
+            tag_id: {
+                start_time.replace(second=0, microsecond=0) + timedelta(minutes=i): None
+                for i in range(int((end_time - start_time).total_seconds() // 60) + 1)
+            }
+            for tag_id in sensor_tag_ids
+        }
+        for instance in instances:
+            result[GenericUUID(instance.sensor_tag_id.hex)][
+                instance.timestamp.replace(second=0, microsecond=0)
+            ] = instance.value
+        return result
 
     @override
     async def _entity_to_model(self, entity: SensorTagEntity) -> SensorTagModel:

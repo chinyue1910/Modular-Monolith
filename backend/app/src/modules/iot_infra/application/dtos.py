@@ -98,10 +98,26 @@ class ScadaModuleDto:
 
 @dataclass(kw_only=True)
 class DeviceUptimeDto:
+    timestamp: datetime
+    connected: bool
+
+
+@dataclass(kw_only=True)
+class DeviceStatusDto:
     id: GenericUUID
     name: str
     device_category: DeviceCategory
     plant_id: GenericUUID
     plant_name: str | None = None
-    status: bool
+    uptime: list[DeviceUptimeDto]
     updated_at: datetime
+
+    @property
+    def connected(self) -> bool:
+        return any(uptime.connected for uptime in self.uptime)
+
+
+@dataclass(kw_only=True)
+class SensorTagRawDataDto:
+    timestamp: datetime
+    value: float | None

@@ -1,0 +1,68 @@
+from dataclasses import asdict
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+
+from src.modules.iot_infra.application.queries import (
+    GetSensorTagRawDataQuery,
+    GetPlantDevicesQuery,
+)
+from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
+
+from ..dependencies import ApplicationDep, authenticate
+from ..schemas.history_data import DeviceInfo, RawDataInfo, SensorTagInfo
+
+module_item = Path(__file__).stem
+
+router = APIRouter(
+    prefix=f"/{module_item}", tags=[module_item], responses={404: {"description": "NotFound"}}
+)
+
+
+@router.get(
+    "/plants/{plant_id}/devices",
+    summary="取得案場下所有Device",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DeviceInfo],
+)
+async def get_plant_devices(application: ApplicationDep, plant_id: GenericUUID):
+    query = GetPlantDevicesQuery(plant_id=plant_id)
+    devices = await application.execute(query)
+    return [
+        DeviceInfo(
+            id=device.id,
+            name=device.name,
+            sensor_tags=[
+                SensorTagInfo(id=sensor_tag.id, name=sensor_tag.name)
+                for sensor_tag in device.sensor_tags
+            ],
+        )
+        for device in devices
+    ]
+
+
+@router.get(
+    "/sensor_tags/{sensor_tag_id}/raw_data",
+    summary="取得感測標籤的原始資料",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[RawDataInfo],
+)
+async def get_sensor_tag_raw_data(
+    application: ApplicationDep,
+    sensor_tag_id: GenericUUID,
+    start: date,
+    end: date,
+    group_type: Literal["minutes", "quarters", "hours", "days"] = "minutes",
+    stat_type: Literal["latest", "max", "min", "avg", "oldest"] = "latest",
+):
+    query = GetSensorTagRawDataQuery(
+        sensor_tag_id=sensor_tag_id,
+        start=start,
+        end=end,
+        group_type=group_type,
+        stat_type=stat_type,
+    )
+    raw_data = await application.execute(query)
+    return [RawDataInfo(**asdict(data)) for data in raw_data]

@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
-from typing import overload
+from typing import Literal, overload
 from datetime import datetime
 
 from src.seedwork.domain.repositories import GenericRepository
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
 
 from .entities import Gateway, Node, Plant, Scada, ScadaModule, SensorTag, Device
 
@@ -149,25 +149,71 @@ class NodeRepository(GenericRepository[Node], ABC):
 class DeviceRepository(GenericRepository[Device], ABC):
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[Device]:
         raise NotImplementedError()
 
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
     ) -> tuple[int, list[Device]]:
         raise NotImplementedError()
 
     @abstractmethod
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[Device] | tuple[int, list[Device]]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_node_id(
+        self,
+        node_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[Device]:
+        raise NotImplementedError()
+
+    @overload
+    async def get_by_node_id(
+        self,
+        node_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[Device]]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_node_id(
+        self,
+        node_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[Device] | tuple[int, list[Device]]:
         raise NotImplementedError()
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[Device]:
         raise NotImplementedError()
 
@@ -175,6 +221,7 @@ class DeviceRepository(GenericRepository[Device], ABC):
     async def get_by_user_id(
         self,
         user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
         page: int = 1,
         size: int = 10,
     ) -> tuple[int, list[Device]]:
@@ -182,7 +229,11 @@ class DeviceRepository(GenericRepository[Device], ABC):
 
     @abstractmethod
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[Device] | tuple[int, list[Device]]:
         raise NotImplementedError()
 
@@ -236,6 +287,12 @@ class SensorTagRepository(GenericRepository[SensorTag], ABC):
     async def append_time_series(
         self, sensor_tag_id: GenericUUID, timestamp: datetime, value: float
     ) -> None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_latest_values(
+        self, sensor_tag_ids: list[GenericUUID], start_time: datetime, end_time: datetime
+    ) -> dict[GenericUUID, dict[datetime, float | None]]:
         raise NotImplementedError()
 
 

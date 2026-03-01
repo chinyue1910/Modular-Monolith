@@ -13,7 +13,6 @@ from ..application.assemblers import (
     ScadaAssembler,
     SensorTagAssembler,
 )
-from ..application.services import RawDataService
 from ..domain.repositories import (
     DeviceRepository,
     GatewayRepository,
@@ -33,7 +32,6 @@ from .repositories import (
     SqlAlchemyScadaRepository,
     SqlAlchemySensorTagRepository,
 )
-from .services import TimeSeriesService
 
 
 @iot_infra_module.register_dependency(GatewayRepository)
@@ -154,10 +152,3 @@ async def get_node_assembler(
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
 ) -> NodeAssembler:
     return NodeAssembler(node_repository=node_repository, plant_repository=plant_repository)
-
-
-@iot_infra_module.register_dependency(RawDataService)
-async def get_raw_data_service(
-    session: Annotated[DataBaseSession, Depends(get_generic_session)],
-) -> TimeSeriesService:
-    return TimeSeriesService(session=session.connection)

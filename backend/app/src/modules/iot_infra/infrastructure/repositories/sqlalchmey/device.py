@@ -1,6 +1,7 @@
 from typing import overload, override
 
 from sqlalchemy import select
+from sqlalchemy.orm import aliased
 
 from src.modules.identity.infrastructure.models import (
     Role as RoleModel,
@@ -87,21 +88,80 @@ class SqlAlchemyDeviceRepository(
 
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[DeviceEntity]: ...
 
     @overload
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
     ) -> tuple[int, list[DeviceEntity]]: ...
 
     @override
     async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[DeviceEntity] | tuple[int, list[DeviceEntity]]:
         stmt = select(DeviceModel).where(
             DeviceModel.plant_id == plant_id, DeviceModel.device_type.is_not(None)
         )
+        if device_type is not None:
+            stmt = stmt.where(DeviceModel.device_type == device_type)
+
+        if page is not None and size is not None:
+            total, items = await self._paginate(stmt, page, size)
+            return total, [await self._get_entity(item) for item in items]
+
+        instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @overload
+    async def get_by_node_id(
+        self,
+        node_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[DeviceEntity]: ...
+
+    @overload
+    async def get_by_node_id(
+        self,
+        node_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[DeviceEntity]]: ...
+
+    @override
+    async def get_by_node_id(
+        self,
+        node_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
+    ) -> list[DeviceEntity] | tuple[int, list[DeviceEntity]]:
+        cte = (
+            select(DeviceModel)
+            .where(DeviceModel.id == node_id)
+            .cte(name="descendants", recursive=True)
+        )
+        recursive = select(DeviceModel).join(cte, DeviceModel.parent_id == cte.c.id)
+        cte = aliased(DeviceModel, cte.union_all(recursive))
+
+        stmt = select(cte).where(cte.device_type.is_not(None))
+        if device_type is not None:
+            stmt = stmt.where(cte.device_type == device_type)
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -112,17 +172,29 @@ class SqlAlchemyDeviceRepository(
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[DeviceEntity]: ...
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int = 1, size: int = 10
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
     ) -> tuple[int, list[DeviceEntity]]: ...
 
     @override
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[DeviceEntity] | tuple[int, list[DeviceEntity]]:
         stmt = (
             select(DeviceModel)
@@ -134,6 +206,8 @@ class SqlAlchemyDeviceRepository(
                 DeviceModel.device_type.is_not(None),
             )
         )
+        if device_type is not None:
+            stmt = stmt.where(DeviceModel.device_type == device_type)
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)

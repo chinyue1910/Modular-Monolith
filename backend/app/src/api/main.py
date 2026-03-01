@@ -46,6 +46,8 @@ from .routers import (
     user_manage_router,
     alarm_setting_router,
     alarm_statistics_router,
+    realtime_monitor_router,
+    history_data_router,
 )
 
 
@@ -86,6 +88,8 @@ def get_application() -> FastAPI:
     app.include_router(maintenance_history_router)
     app.include_router(alarm_setting_router)
     app.include_router(alarm_statistics_router)
+    app.include_router(realtime_monitor_router)
+    app.include_router(history_data_router)
 
     @app.exception_handler(DomainException)
     @app.exception_handler(EntityNotFoundException)

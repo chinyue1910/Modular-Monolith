@@ -1,4 +1,4 @@
-from typing import overload, override, Literal
+from typing import overload, override
 
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
@@ -10,11 +10,10 @@ from src.modules.identity.infrastructure.models import (
     User as UserModel,
 )
 from src.modules.shared.domain.value_objects import TimestampMetaData
-from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
+from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Creator as CreatorEntity
-from src.seedwork.domain.registries import DeviceTypeRegistry
 from ....domain.entities import Node as NodeEntity
 from ....domain.repositories import NodeRepository
 from ...models import (
@@ -23,7 +22,6 @@ from ...models import (
 from ...models import (
     Plant as PlantModel,
 )
-from ...models import SensorTag as SensorTagModel
 
 
 class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeEntity, NodeModel]):
