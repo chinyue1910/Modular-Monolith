@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
-from src.modules.time_of_use.application.queries import (
+from src.modules.ems.application.queries import (
     GetDemandKwQuery,
     GetHourlyFeePredictQuery,
     GethourlyKwhUsageQuery,

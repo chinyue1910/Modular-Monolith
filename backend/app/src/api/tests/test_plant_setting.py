@@ -190,7 +190,7 @@ async def test_delete_plant(
         metadata = ctx.metadata
 
         create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
+            plant_uid=faker.unique.word().upper(), name=faker.unique.city()
         )
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())

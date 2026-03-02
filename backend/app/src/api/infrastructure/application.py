@@ -27,9 +27,9 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     from src.modules.notification.application import notification_module
 
     import_module("src.modules.notification.infrastructure")  # pyright: ignore[reportUnusedCallResult]
-    from src.modules.time_of_use.application import time_of_use_module
+    from src.modules.ems.application import ems_module
 
-    import_module("src.modules.time_of_use.infrastructure")  # pyright: ignore[reportUnusedCallResult]
+    import_module("src.modules.ems.infrastructure")  # pyright: ignore[reportUnusedCallResult]
     from src.modules.work_order.application import work_order_module
 
     import_module("src.modules.work_order.infrastructure")  # pyright: ignore[reportUnusedCallResult]
@@ -47,7 +47,7 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     application.include_module(authentication_module)
     application.include_module(identity_module)
     application.include_module(iot_infra_module)
-    application.include_module(time_of_use_module)
+    application.include_module(ems_module)
     application.include_module(notification_module)
     application.include_module(work_order_module)
     application.include_module(alarm_module)

@@ -4,7 +4,7 @@ from typing import Literal
 
 import pandas as pd
 
-from src.modules.time_of_use.application import time_of_use_module
+from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
@@ -22,7 +22,7 @@ class GetHourlyFeePredictQuery(Query[list[HourlyFeePredictDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.register_handler(GetHourlyFeePredictQuery)
+@ems_module.register_handler(GetHourlyFeePredictQuery)
 async def get_hourly_fee_predict(
     query: GetHourlyFeePredictQuery,
     time_of_use_repository: TimeOfUseRepository,

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from src.modules.time_of_use.application import time_of_use_module
+from src.modules.ems.application import ems_module
 from src.seedwork.application.commands import Command
 
 from ...domain.entities import TimeOfUse
@@ -23,7 +23,7 @@ class CreateTimeOfUseCommand(Command):
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
 
-@time_of_use_module.register_handler(CreateTimeOfUseCommand)
+@ems_module.register_handler(CreateTimeOfUseCommand)
 async def create_time_of_use(
     command: CreateTimeOfUseCommand, time_of_use_repository: TimeOfUseRepository
 ):

@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
-from src.modules.time_of_use.application.queries import GetBandSummaryQuery, GetTariffsQuery
+from src.modules.ems.application.queries import GetBandSummaryQuery, GetTariffsQuery
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate

@@ -36,7 +36,7 @@ from src.modules.shared.infrastructure.providers import (
     RedisCacheProvider,
     TotpProvider,
 )
-from src.modules.time_of_use.infrastructure.models import TimeOfUse
+from src.modules.ems.infrastructure.models import TimeOfUse
 from src.modules.work_order.infrastructure.models import (
     MaintenanceRule,
     MaintenanceRuleException,

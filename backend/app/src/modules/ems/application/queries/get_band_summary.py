@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from src.modules.time_of_use.application import time_of_use_module
+from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
@@ -24,7 +24,7 @@ class GetBandSummaryQuery(Query[list[BandSummaryDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.register_handler(GetBandSummaryQuery)
+@ems_module.register_handler(GetBandSummaryQuery)
 async def get_band_summary(
     query: GetBandSummaryQuery,
     time_of_use_repository: TimeOfUseRepository,

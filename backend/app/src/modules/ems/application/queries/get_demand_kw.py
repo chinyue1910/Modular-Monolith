@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 import pandas as pd
-from src.modules.time_of_use.application import time_of_use_module
+from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
@@ -21,7 +21,7 @@ class GetDemandKwQuery(Query[list[DemandKwDto]]):
     )
 
 
-@time_of_use_module.register_handler(GetDemandKwQuery)
+@ems_module.register_handler(GetDemandKwQuery)
 async def get_demand_kw(
     query: GetDemandKwQuery,
     plant_repository: PlantRepository,

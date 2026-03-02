@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 import pandas as pd
-from src.modules.time_of_use.application import time_of_use_module
+from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
@@ -18,7 +18,7 @@ class GethourlyKwhUsageQuery(Query[list[HourlyKwhUsageDto]]):
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
 
 
-@time_of_use_module.register_handler(GethourlyKwhUsageQuery)
+@ems_module.register_handler(GethourlyKwhUsageQuery)
 async def get_hourly_kwh_usage(
     query: GethourlyKwhUsageQuery,
     plant_repository: PlantRepository,
