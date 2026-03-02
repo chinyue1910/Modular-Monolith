@@ -9,7 +9,7 @@ from src.modules.iot_infra.application.queries import (
     GetSensorTagRawDataQuery,
     GetPlantDevicesQuery,
 )
-from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
 from ..schemas.history_data import DeviceInfo, RawDataInfo, SensorTagInfo

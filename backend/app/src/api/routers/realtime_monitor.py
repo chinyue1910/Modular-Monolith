@@ -36,7 +36,7 @@ async def get_plant_nodes(application: ApplicationDep, plant_id: GenericUUID):
 
 @router.get(
     "/device_types",
-    summary="取得支援的Device類型列表",
+    summary="取得支援的設備類型列表",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[DeviceTypeInfo],
 )
@@ -48,7 +48,7 @@ async def get_device_types(application: ApplicationDep):
 
 @router.get(
     "/plants/{plant_id}/devices/status",
-    summary="取得案場下所有Device狀態",
+    summary="取得案場下所有設備狀態",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=PaginationResponse[DeviceInfo],
 )
@@ -88,7 +88,7 @@ async def get_plant_devices_status(
 
 @router.get(
     "/devices/{device_id}/uptime",
-    summary="取得Device的uptime",
+    summary="取得設備的連線紀錄",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[UptimeInfo],
 )
@@ -96,5 +96,5 @@ async def get_device_uptime(
     application: ApplicationDep, device_id: GenericUUID, start: date, end: date
 ):
     query = GetDeviceUptimeQuery(device_id=device_id, start=start, end=end)
-    device_uptimes = await application.execute(query)
-    return [UptimeInfo(**asdict(device_uptime)) for device_uptime in device_uptimes]
+    device_status = await application.execute(query)
+    return [UptimeInfo(**asdict(device_uptime)) for device_uptime in device_status.uptime]

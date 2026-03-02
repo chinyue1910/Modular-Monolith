@@ -11,7 +11,7 @@ from ..dtos import DeviceStatusDto, DeviceUptimeDto
 
 
 @dataclass
-class GetDeviceUptimeQuery(Query[list[DeviceStatusDto]]):
+class GetDeviceUptimeQuery(Query[DeviceStatusDto]):
     device_id: GenericUUID = field(metadata={"description": "設備ID"})
     start: date = field(metadata={"description": "開始日期"})
     end: date = field(metadata={"description": "結束日期"})
@@ -30,7 +30,7 @@ async def get_device_uptime(
     access_policy_service: AccessPolicyService,
     sensor_tag_repository: SensorTagRepository,
     current_user: CurrentUser,
-) -> list[DeviceStatusDto]:
+) -> DeviceStatusDto:
     device = await access_policy_service.can_access_device(
         device_id=query.device_id, current_user_id=current_user.id
     )
@@ -39,25 +39,23 @@ async def get_device_uptime(
         device.sensor_tag_ids, query.start_time, query.end_time
     )
 
-    return [
-        DeviceStatusDto(
-            id=device.id,
-            name=device.name,
-            device_category=device.device_category,
-            plant_id=device.plant_id,
-            plant_name=plant.name
-            if (plant := await plant_repository.get_by_id(device.plant_id)) is not None
-            else None,
-            uptime=[
-                DeviceUptimeDto(
-                    timestamp=(timestamp := query.start_time + timedelta(minutes=i)),
-                    connected=any(
-                        time_series[sensor_tag_id].get(timestamp) is not None
-                        for sensor_tag_id in device.sensor_tag_ids
-                    ),
-                )
-                for i in range((query.end_time - query.start_time).days * 24 * 60 + 1)
-            ],
-            updated_at=device.timestamp.updated_at,
-        )
-    ]
+    return DeviceStatusDto(
+        id=device.id,
+        name=device.name,
+        device_category=device.device_category,
+        plant_id=device.plant_id,
+        plant_name=plant.name
+        if (plant := await plant_repository.get_by_id(device.plant_id)) is not None
+        else None,
+        uptime=[
+            DeviceUptimeDto(
+                timestamp=(timestamp := query.start_time + timedelta(minutes=i)),
+                connected=any(
+                    time_series[sensor_tag_id].get(timestamp) is not None
+                    for sensor_tag_id in device.sensor_tag_ids
+                ),
+            )
+            for i in range(((query.end - query.start).days + 1) * 60 * 24)
+        ],
+        updated_at=device.timestamp.updated_at,
+    )

@@ -19,6 +19,9 @@ class AppendTimeSeriesCommand(Command):
     timestamp: datetime = field(metadata={"description": "The timestamp of the time series"})
     value: float = field(metadata={"description": "The value of the time series"})
 
+    def __post_init__(self):
+        self.timestamp = self.timestamp.replace(second=0, microsecond=0)
+
 
 @iot_infra_module.register_handler(AppendTimeSeriesCommand)
 async def append_time_series(

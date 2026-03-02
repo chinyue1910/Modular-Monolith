@@ -76,6 +76,7 @@ class SensorTagDto:
     control: bool | None = None
     plant_id: GenericUUID | None = None
     plant_name: str | None = None
+    gateway_id: GenericUUID
     gateway_name: str | None = None
     created_at: datetime
     updated_at: datetime

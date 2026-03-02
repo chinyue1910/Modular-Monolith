@@ -23,6 +23,7 @@ class SensorTagAssembler:
             topic=sensor_tag.topic.topic,
             plant_id=plant.id if plant else None,
             plant_name=plant.name if plant else None,
+            gateway_id=sensor_tag.gateway_id,
             gateway_name=gateway.name if gateway else None,
             created_at=sensor_tag.timestamp.created_at,
             updated_at=sensor_tag.timestamp.updated_at,

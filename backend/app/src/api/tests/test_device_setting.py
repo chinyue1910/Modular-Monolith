@@ -180,20 +180,18 @@ async def test_get_plant_devices(
         response = await client.get(
             f"/device_setting/plants/{setup_plant_for_device_setting.id}/devices"
         )
-        assert response.status_code == 200
-        assert response.json()["page"] == 1
-        assert response.json()["size"] == 10
-        assert response.json()["total"] == 1
-        assert response.json()["items"][0] == {
-            "id": str(test_device_id),
-            "name": create_device_command.name,
-            "device_type": DeviceTypeRegistry.get_by_type(
-                create_device_command.device_type
-            ).zh_name,
-            "plant_id": str(setup_plant_for_device_setting.id),
-            "plant_name": setup_plant_for_device_setting.name,
-            "creator": metadata["name"],
-        }
+    assert response.status_code == 200
+    assert response.json()["page"] == 1
+    assert response.json()["size"] == 10
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0] == {
+        "id": str(test_device_id),
+        "name": create_device_command.name,
+        "device_type": DeviceTypeRegistry.get_by_type(create_device_command.device_type).zh_name,
+        "plant_id": str(setup_plant_for_device_setting.id),
+        "plant_name": setup_plant_for_device_setting.name,
+        "creator": metadata["name"],
+    }
 
 
 @pytest.mark.asyncio

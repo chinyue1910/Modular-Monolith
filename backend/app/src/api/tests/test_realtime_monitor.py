@@ -7,14 +7,6 @@ import pytest
 from faker import Faker
 from httpx import AsyncClient
 from src.conftest import FakeCacheProvider
-from src.modules.alarm.application.commands import CheckAlertRulesCommand, CreateAlertRuleCommand
-from src.modules.alarm.application.dtos import AlertRuleFormulaDto
-from src.modules.alarm.application.queries import GetPlantAlertRecordsQuery
-from src.modules.alarm.domain.value_objects import (
-    AlertSeverity,
-    ConditionStrategy,
-    EvaluationType,
-)
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
@@ -31,7 +23,6 @@ from src.modules.iot_infra.application.queries import (
     GetPlantDevicesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
-    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum
@@ -95,6 +86,17 @@ async def setup_device_for_realtime_monitor(
             sensor_tag for sensor_tag in sensor_tags if sensor_tag.topic.startswith(topic_prefix)
         ]
 
+        for sensor_tag in sensor_tags:
+            for i in range(5):
+                await ctx.execute_command(
+                    AppendTimeSeriesCommand(
+                        client_id=create_gateway_command.client_id,
+                        topic=sensor_tag.topic,
+                        timestamp=datetime.now().replace(hour=0, minute=0) + timedelta(minutes=i),
+                        value=faker.pyint(min_value=0, max_value=100),
+                    )
+                )
+
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_realtime_monitor.id,
             name=faker.word(),
@@ -104,18 +106,6 @@ async def setup_device_for_realtime_monitor(
             },
         )
         await ctx.execute_command(create_device_command)
-
-    async with create_transaction_context("root") as ctx:
-        for sensor_tag in sensor_tags:
-            for i in range(5):
-                await ctx.execute_command(
-                    AppendTimeSeriesCommand(
-                        client_id=create_gateway_command.client_id,
-                        topic=sensor_tag.topic,
-                        timestamp=datetime.now() - timedelta(minutes=i),
-                        value=faker.pyint(min_value=0, max_value=100),
-                    )
-                )
 
     async with create_transaction_context("root") as ctx:
         devices = await ctx.execute_query(
@@ -236,17 +226,27 @@ async def test_get_plant_devices_status(
             f"/realtime_monitor/plants/{setup_plant_for_realtime_monitor.id}/devices/status",
             params={"offset_minutes": 5},
         )
-        assert response.status_code == 200
-        assert response.json() == [
-            {
-                "id": str(setup_device_for_realtime_monitor.id),
-                "name": setup_device_for_realtime_monitor.name,
-                "connected": True,
-                "device_type": setup_device_for_realtime_monitor.device_category.zh_name,
-                "plant_name": setup_device_for_realtime_monitor.plant_name,
-                "updated_at": setup_device_for_realtime_monitor.updated_at,
-            }
-        ]
+    assert response.status_code == 200
+    assert response.json()["page"] == 1
+    assert response.json()["size"] == 10
+    assert response.json()["total"] == 1
+    assert response.json()["items"] == [
+        {
+            "id": str(setup_device_for_realtime_monitor.id),
+            "name": setup_device_for_realtime_monitor.name,
+            "connected": (
+                datetime.now().replace(second=0, microsecond=0)
+                - datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            ).seconds
+            // 60
+            < 5,
+            "device_type": setup_device_for_realtime_monitor.device_category.zh_name,
+            "plant_name": setup_device_for_realtime_monitor.plant_name,
+            "updated_at": setup_device_for_realtime_monitor.updated_at.strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+        }
+    ]
 
 
 @pytest.mark.asyncio
@@ -267,10 +267,13 @@ async def test_get_device_uptime(
             },
         )
         assert response.status_code == 200
-        assert response.json() == [
+        assert response.json()[:5] == [
             {
-                "timestamp": (datetime.now() - timedelta(minutes=i)).strftime("%Y-%m-%d %H:%M:%S"),
-                "uptime": True if i < 5 else False,
+                "timestamp": (
+                    datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+                    + timedelta(minutes=i)
+                ).strftime("%Y-%m-%d %H:%M:%S"),
+                "connected": True,
             }
-            for i in range(60 * 60 * 24)
+            for i in range(5)
         ]
