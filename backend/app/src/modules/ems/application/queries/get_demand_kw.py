@@ -35,22 +35,18 @@ async def get_demand_kw(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_by_ids(query.area_ids)
+    areas = await area_repository.get_descendants(query.area_ids)
     energy_cumulative_sensor_tag_ids = {
-        sensor_tag.id
-        for area in areas
-        for sensor_tag in area.sensor_tags
-        if sensor_tag.data_type == "energy_cumulative"
+        sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
 
-    minute_data = await area_repository.get_minute_data_by_sensor_tags(
+    df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
         sensor_tag_ids=list(energy_cumulative_sensor_tag_ids), dates=[query.date]
     )
 
-    df_raw = pd.DataFrame(minute_data)
     if df_raw.empty:
         raise ApplicationException(
-            "No energy cumulative data found for the specified areas and date."
+            "No energy cumulative data found for the specified areas and dates."
         )
 
     df_min = consumption_data_processor.regularize_minutely_with_flags(

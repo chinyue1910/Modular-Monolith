@@ -148,12 +148,6 @@ class DemandRateConfig(ValueObject):
 
 
 @dataclass(frozen=True)
-class EnergyCumulativeDataPoint(ValueObject):
-    timestamp: datetime = field(metadata={"description": "累積用電量時間點"})
-    value: float = field(metadata={"description": "累積用電量值"})
-
-
-@dataclass(frozen=True)
 class RangeBand(ValueObject):
     start_min: int = field(metadata={"description": "範圍起始值 (含)"})
     end_min: int = field(metadata={"description": "範圍結束值 (不含)"})

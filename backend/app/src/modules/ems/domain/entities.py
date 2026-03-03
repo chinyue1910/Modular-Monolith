@@ -89,3 +89,11 @@ class Area(AggregateRoot):
     sensor_tags: list[SensorTag] = field(
         default_factory=list, metadata={"description": "感測標籤列表"}
     )
+
+    @property
+    def energy_cumulative_sensor_tags(self) -> list[SensorTag]:
+        return [
+            sensor_tag
+            for sensor_tag in self.sensor_tags
+            if sensor_tag.data_type == "energy_cumulative"
+        ]

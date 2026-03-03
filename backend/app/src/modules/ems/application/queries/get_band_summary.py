@@ -39,25 +39,20 @@ async def get_band_summary(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_by_ids(query.area_ids)
+    areas = await area_repository.get_descendants(query.area_ids)
     energy_cumulative_sensor_tag_ids = {
-        sensor_tag.id
-        for area in areas
-        for sensor_tag in area.sensor_tags
-        if sensor_tag.data_type == "energy_cumulative"
+        sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
 
-    time_of_use = await time_of_use_repository.get_by_tariff_id(query.tariff_id)
-    if not time_of_use:
+    if (time_of_use := await time_of_use_repository.get_by_tariff_id(query.tariff_id)) is None:
         raise ApplicationException(f"Tariff with ID {query.tariff_id} not found.")
 
     tariff = next(tariff for tariff in time_of_use.tariffs if tariff.id == query.tariff_id)
 
-    minute_data = await area_repository.get_minute_data_by_sensor_tags(
+    df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
         sensor_tag_ids=list(energy_cumulative_sensor_tag_ids), dates=query.dates
     )
 
-    df_raw = pd.DataFrame(minute_data)
     if df_raw.empty:
         raise ApplicationException(
             "No energy cumulative data found for the specified areas and dates."

@@ -1,8 +1,13 @@
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Literal, override
 
 import numpy as np
 import pandas as pd
+from sqlalchemy import func, select, or_
+from sqlalchemy.orm import Session
+
+from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
+from src.seedwork.domain.value_objects import GenericUUID
 
 from ...application.services import ConsumptionDataProcessor
 from ...domain.entities import Tariff
@@ -10,6 +15,29 @@ from ...domain.services import TariffClockService
 
 
 class PandasDataProcessor(ConsumptionDataProcessor):
+    def __init__(self, session: Session):
+        self._session: Session = session
+
+    @override
+    async def get_minute_data_by_sensor_tags(
+        self, sensor_tag_ids: list[GenericUUID], dates: list[date]
+    ) -> pd.DataFrame:
+        stmt = select(TimeSeriesModel).where(
+            TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
+            or_(
+                *(
+                    TimeSeriesModel.timestamp.between(
+                        datetime.combine(date, datetime.min.time()) - timedelta(minutes=30),
+                        datetime.combine(date, datetime.max.time()) + timedelta(minutes=30),
+                    )
+                    for date in dates
+                )
+            ),
+        )
+        time_series = self._session.scalars(stmt).all()
+
+        return pd.DataFrame(time_series).groupby("timestamp")["value"].sum().reset_index()  # pyright: ignore[reportUnknownMemberType]
+
     @override
     def regularize_minutely_with_flags(
         self,
@@ -27,20 +55,19 @@ class PandasDataProcessor(ConsumptionDataProcessor):
         match source_timezone.upper():
             case "UTC":
                 # 來源是 UTC，轉成台北當地時間軸（避免切錯 TOU）
-                ts = pd.to_datetime(df[ts_col], errors="coerce", utc=True).dt.tz_convert(
+                df[ts_col] = pd.to_datetime(df[ts_col], errors="coerce", utc=True).dt.tz_convert(
                     "Asia/Taipei"
                 )
             case "ASIA/TAIPEI":
                 # 來源是台北當地時間，直接設為當地時間軸
-                ts = pd.to_datetime(df[ts_col], errors="coerce", utc=False).dt.tz_localize(
+                df[ts_col] = pd.to_datetime(df[ts_col], errors="coerce", utc=False).dt.tz_localize(
                     "Asia/Taipei"
                 )
             case _:
                 raise ValueError("source_timezone must be either 'UTC' or 'Asia/Taipei' for MVP")
 
-        df[ts_col] = ts
         bad_ts = int(df[ts_col].isna().sum())
-        bad_kwh = int(df[kwh_col].isna().sum()) if kwh_col in df.columns else 0
+        bad_kwh = int(df[kwh_col].isna().sum())
 
         if strict_drop and (bad_ts > 0 or bad_kwh > 0):
             df = df.dropna(subset=[ts_col, kwh_col])  # pyright: ignore[reportUnknownMemberType]

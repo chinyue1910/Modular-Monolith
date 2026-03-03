@@ -80,7 +80,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             total, items = await self._paginate(stmt, page, size)
             return total, [await self._get_entity(item) for item in items]
 
-        instances = self._session.scalars(stmt).all()
+        instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
     @overload

@@ -16,14 +16,13 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Area as AreaEntity
 from ....domain.entities import SensorTag as SensorTagEntity
 from ....domain.repositories import AreaRepository
-from ....domain.value_objects import EnergyCumulativeDataPoint
 
 
 class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaEntity, NodeModel]):
     orm_model: type[NodeModel] = NodeModel
 
     @override
-    async def get_by_ids(
+    async def get_descendants(
         self, entity_ids: list[GenericUUID], skip_filter: bool = False
     ) -> list[AreaEntity]:
         cte = (
@@ -42,21 +41,6 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
         return [await self._get_entity(instance) for instance in self._session.scalars(stmt).all()]
 
     @override
-    async def get_minute_data_by_sensor_tags(
-        self, sensor_tag_ids: list[GenericUUID], dates: list[date]
-    ) -> list[EnergyCumulativeDataPoint]:
-        stmt = select(TimeSeriesModel).where(
-            TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
-            func.date(TimeSeriesModel.timestamp).in_(dates),
-        )
-        results = self._session.scalars(stmt).all()
-        return [
-            EnergyCumulativeDataPoint(timestamp=result.timestamp, value=result.value)
-            for result in results
-            if result.value is not None
-        ]
-
-    @override
     async def _entity_to_model(self, entity: AreaEntity) -> NodeModel:
         if (instance := self._session.get(NodeModel, entity.id)) is None:
             raise EntityNotFoundException(
@@ -69,7 +53,6 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
         return AreaEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
-            area_ids=[GenericUUID(node.id.hex) for node in model.children],
             sensor_tags=[
                 SensorTagEntity(
                     id=GenericUUID(sensor_tag.id.hex),

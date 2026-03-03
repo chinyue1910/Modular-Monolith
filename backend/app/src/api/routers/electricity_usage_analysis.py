@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, Query
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
 from src.modules.ems.application.queries import (
     GetDemandKwQuery,
-    GetHourlyFeePredictQuery,
-    GethourlyKwhUsageQuery,
+    GetFeePredictQuery,
+    GetKwhUsageTrendQuery,
     GetTariffsQuery,
     GetTimeOfUseQuery,
 )
@@ -80,7 +80,9 @@ async def get_hourly_fee_predict(
     tariff_id: GenericUUID,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetHourlyFeePredictQuery(date=date, tariff_id=tariff_id, area_ids=area_ids)
+    query = GetFeePredictQuery(
+        date=date, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
+    )
     hourly_fee_predict = await application.execute(query)
     return [
         HourlyFeePredictResponse(timestamp=item.timestamp, price=item.price, band=item.band)
@@ -99,7 +101,7 @@ async def get_hourly_kwh_usage(
     date: "date",
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GethourlyKwhUsageQuery(date=date, area_ids=area_ids)
+    query = GetKwhUsageTrendQuery(date=date, area_ids=area_ids, group_type="hours")
     hourly_kwh_usage = await application.execute(query)
     return [
         HourlyKwhUsageResponse(timestamp=item.timestamp, kwh=item.kwh) for item in hourly_kwh_usage

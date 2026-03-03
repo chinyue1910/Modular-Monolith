@@ -35,7 +35,7 @@ class HourlyFeePredictDto:
 
 
 @dataclass(kw_only=True)
-class HourlyKwhUsageDto:
+class KwhUsageDto:
     timestamp: datetime
     kwh: float
 
@@ -51,3 +51,10 @@ class BandSummaryDto:
     band: Literal["peak", "shoulder", "off_peak"]
     kwh: float
     price: float
+
+
+@dataclass(kw_only=True)
+class AreaKwhTotalUsageDto:
+    id: GenericUUID
+    name: str
+    kwh: float

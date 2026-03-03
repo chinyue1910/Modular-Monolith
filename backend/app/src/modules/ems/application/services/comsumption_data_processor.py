@@ -4,11 +4,22 @@ from typing import Literal
 
 import pandas as pd
 
+from src.seedwork.domain.value_objects import GenericUUID
+
 from ...domain.entities import Tariff
 from ...domain.services import TariffClockService
 
 
 class ConsumptionDataProcessor(ABC):
+    @abstractmethod
+    async def get_minute_data_by_sensor_tags(
+        self, sensor_tag_ids: list[GenericUUID], dates: list[date]
+    ) -> pd.DataFrame:
+        """
+        取得多個 SensorTag 在指定日期的逐分鐘累積度數
+        """
+        raise NotImplementedError()
+
     @abstractmethod
     def regularize_minutely_with_flags(
         self,

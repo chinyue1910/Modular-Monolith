@@ -1,11 +1,11 @@
 from abc import ABC, abstractmethod
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .entities import Area, Plant, TimeOfUse
-from .value_objects import EnergyCumulativeDataPoint
 
 
 class TimeOfUseRepository(GenericRepository[TimeOfUse], ABC):
@@ -26,7 +26,7 @@ class PlantRepository(GenericRepository[Plant], ABC):
 
 class AreaRepository(GenericRepository[Area], ABC):
     @abstractmethod
-    async def get_minute_data_by_sensor_tags(
-        self, sensor_tag_ids: list[GenericUUID], dates: list[date]
-    ) -> list[EnergyCumulativeDataPoint]:
+    async def get_descendants(
+        self, entity_ids: list[GenericUUID], skip_filter: bool = False
+    ) -> list[Area]:
         raise NotImplementedError()

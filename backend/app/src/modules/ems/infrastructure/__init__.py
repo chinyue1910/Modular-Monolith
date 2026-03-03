@@ -45,5 +45,7 @@ async def get_access_policy_service(
 
 
 @ems_module.register_dependency(ConsumptionDataProcessor)
-async def get_consumption_data_processor() -> PandasDataProcessor:
-    return PandasDataProcessor()
+async def get_consumption_data_processor(
+    session: Annotated[DataBaseSession, Depends(get_generic_session)],
+) -> PandasDataProcessor:
+    return PandasDataProcessor(session=session.connection)

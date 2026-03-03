@@ -15,16 +15,26 @@ from ..services import ConsumptionDataProcessor
 from ...domain.services import TariffClockService
 
 
+# group_type 對應 pandas resample 頻率
+_GROUP_TYPE_FREQ: dict[str, str] = {
+    "quarters": "15min",
+    "hours": "h",
+}
+
+
 @dataclass
-class GetHourlyFeePredictQuery(Query[list[HourlyFeePredictDto]]):
+class GetFeePredictQuery(Query[list[HourlyFeePredictDto]]):
     date: "date" = field(metadata={"description": "日期，格式YYYY-MM-DD"})
     tariff_id: GenericUUID = field(metadata={"description": "電價方案ID"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
+    group_type: Literal["quarters", "hours"] = field(
+        default="quarters", metadata={"description": "分組方式"}
+    )
 
 
-@ems_module.register_handler(GetHourlyFeePredictQuery)
-async def get_hourly_fee_predict(
-    query: GetHourlyFeePredictQuery,
+@ems_module.register_handler(GetFeePredictQuery)
+async def get_fee_predict(
+    query: GetFeePredictQuery,
     time_of_use_repository: TimeOfUseRepository,
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
@@ -37,28 +47,23 @@ async def get_hourly_fee_predict(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_by_ids(query.area_ids)
+    areas = await area_repository.get_descendants(query.area_ids)
     energy_cumulative_sensor_tag_ids = {
-        sensor_tag.id
-        for area in areas
-        for sensor_tag in area.sensor_tags
-        if sensor_tag.data_type == "energy_cumulative"
+        sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
 
-    time_of_use = await time_of_use_repository.get_by_tariff_id(query.tariff_id)
-    if not time_of_use:
+    if (time_of_use := await time_of_use_repository.get_by_tariff_id(query.tariff_id)) is None:
         raise ApplicationException(f"Tariff with ID {query.tariff_id} not found.")
 
     tariff = next(tariff for tariff in time_of_use.tariffs if tariff.id == query.tariff_id)
 
-    minute_data = await area_repository.get_minute_data_by_sensor_tags(
+    df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
         sensor_tag_ids=list(energy_cumulative_sensor_tag_ids), dates=[query.date]
     )
 
-    df_raw = pd.DataFrame(minute_data)
     if df_raw.empty:
         raise ApplicationException(
-            "No energy cumulative data found for the specified areas and date."
+            "No energy cumulative data found for the specified areas and dates."
         )
 
     df_min = consumption_data_processor.regularize_minutely_with_flags(
@@ -80,19 +85,21 @@ async def get_hourly_fee_predict(
     )
 
     # 每小時電費（曲線用）
-    price_hourly = (e_min * rate).resample("1h", label="left", closed="left").sum()
+    price = (
+        (e_min * rate)
+        .resample(_GROUP_TYPE_FREQ[query.group_type], label="left", closed="left")
+        .sum()
+    )
 
     # 計算每小時的時段標籤
     # 使用每小時的第一個分鐘來判斷該小時的時段
-    hourly_bands: list[Literal["peak", "shoulder", "off_peak"]] = []
-    for ts in price_hourly.index:
+    bands: list[Literal["peak", "shoulder", "off_peak"]] = []
+    for ts in price.index:
         # 使用 clock 的 classify 方法來判斷時段
         band, _ = clock.classify(ts, tariff)
-        hourly_bands.append(band)
+        bands.append(band)
 
     return [
         HourlyFeePredictDto(timestamp=ts.to_pydatetime(), price=price, band=band)
-        for ts, price, band in zip(
-            pd.DatetimeIndex(price_hourly.index), price_hourly.tolist(), hourly_bands
-        )
+        for ts, price, band in zip(pd.DatetimeIndex(price.index), price.tolist(), bands)
     ]
