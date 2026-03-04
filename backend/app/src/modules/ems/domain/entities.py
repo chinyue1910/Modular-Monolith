@@ -83,9 +83,6 @@ class SensorTag(Entity):
 @dataclass(kw_only=True)
 class Area(AggregateRoot):
     name: str = field(metadata={"description": "區域名稱"})
-    area_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "包含的區域ID列表"}
-    )
     sensor_tags: list[SensorTag] = field(
         default_factory=list, metadata={"description": "感測標籤列表"}
     )

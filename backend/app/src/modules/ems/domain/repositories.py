@@ -24,9 +24,4 @@ class PlantRepository(GenericRepository[Plant], ABC):
         raise NotImplementedError()
 
 
-class AreaRepository(GenericRepository[Area], ABC):
-    @abstractmethod
-    async def get_descendants(
-        self, entity_ids: list[GenericUUID], skip_filter: bool = False
-    ) -> list[Area]:
-        raise NotImplementedError()
+class AreaRepository(GenericRepository[Area], ABC): ...

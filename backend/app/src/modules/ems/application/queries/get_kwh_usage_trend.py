@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta, datetime
 from typing import Literal
 
 import pandas as pd
@@ -12,15 +12,16 @@ from ...domain.repositories import AreaRepository, PlantRepository
 from ..dtos import KwhUsageDto
 from ..services import ConsumptionDataProcessor
 
-_GROUP_TYPE_FREQ = {"minutes": "1min", "quarters": "15min", "hours": "1h"}
+_GROUP_TYPE_FREQ = {"days": "1D", "months": "1M"}
 
 
 @dataclass
 class GetKwhUsageTrendQuery(Query[list[KwhUsageDto]]):
-    date: "date" = field(metadata={"description": "日期，格式YYYY-MM-DD"})
+    start: date = field(metadata={"description": "起始日期"})
+    end: date = field(metadata={"description": "結束日期"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
-    group_type: Literal["minutes", "quarters", "hours"] = field(
-        default="minutes", metadata={"description": "分組方式"}
+    group_type: Literal["days", "months"] = field(
+        default="days", metadata={"description": "分組方式"}
     )
 
 
@@ -38,13 +39,14 @@ async def get_kwh_usage_trend(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_descendants(query.area_ids)
+    areas = await area_repository.get_by_ids(query.area_ids)
     energy_cumulative_sensor_tag_ids = {
         sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
 
     df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
-        sensor_tag_ids=list(energy_cumulative_sensor_tag_ids), dates=[query.date]
+        sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
+        dates=[query.start + timedelta(days=i) for i in range((query.end - query.start).days + 1)],
     )
 
     if df_raw.empty:
@@ -52,29 +54,18 @@ async def get_kwh_usage_trend(
             "No energy cumulative data found for the specified areas and dates."
         )
 
-    df_min = consumption_data_processor.regularize_minutely_with_flags(
-        df_raw=df_raw,
-        start_date=query.date,
-        end_date=query.date,
-        ts_col="timestamp",
-        kwh_col="value",
-        maximum_interpolation_gap_minutes=30,
-        neighbor_padding_minutes=30,
-        source_timezone="Asia/Taipei",
-        strict_drop=True,
-    )
+    for day in range((query.end - query.start).days + 1):
+        df_min = consumption_data_processor.regularize_minutely_with_flags(
+            df_raw=df_raw,
+            day=query.start + timedelta(days=day),
+            ts_col="timestamp",
+            kwh_col="value",
+            maximum_interpolation_gap_minutes=30,
+            neighbor_padding_minutes=30,
+            source_timezone="Asia/Taipei",
+            strict_drop=True,
+        )
 
-    # 逐分用電(kWh/min)
-    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)  # pyright: ignore[reportUnknownMemberType]
+        # TODO: group by group_type
 
-    # 每小時電費（曲線用）
-    kwh_hourly = (
-        e_min.resample(_GROUP_TYPE_FREQ[query.group_type], label="right", closed="right")
-        .sum()
-        .astype(float)
-    )
-
-    return [
-        KwhUsageDto(timestamp=ts.to_pydatetime(), kwh=kwh)
-        for ts, kwh in zip(pd.DatetimeIndex(kwh_hourly.index), kwh_hourly.tolist())
-    ]
+    return []

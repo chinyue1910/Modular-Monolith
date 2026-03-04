@@ -39,7 +39,7 @@ async def get_band_summary(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_descendants(query.area_ids)
+    areas = await area_repository.get_by_ids(query.area_ids)
     energy_cumulative_sensor_tag_ids = {
         sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
@@ -64,8 +64,7 @@ async def get_band_summary(
     for day in query.dates:
         df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
-            start_date=day,
-            end_date=day,
+            day=day,
             ts_col="timestamp",
             kwh_col="value",
             maximum_interpolation_gap_minutes=30,
@@ -76,7 +75,6 @@ async def get_band_summary(
 
         # 逐分單價(TWD/kWh)
         clock = TariffClockService(time_of_use)
-        e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0).astype(float)  # pyright: ignore[reportUnknownMemberType]
         rate = consumption_data_processor.build_minutely_rate_series(
             clock, pd.DatetimeIndex(df_min.index), tariff
         )
@@ -91,7 +89,10 @@ async def get_band_summary(
             ],
             name="band",
         )
-        minute_df = pd.DataFrame({"kwh": e_min.values, "price": (e_min * rate).values}, index=bands)
+        minute_df = pd.DataFrame(
+            {"kwh": df_min["kwh_usage"].values, "price": (df_min["kwh_usage"] * rate).values},
+            index=bands,
+        )
         by_band: dict[Literal["peak", "shoulder", "off_peak"], dict[str, float]] = (  # pyright: ignore[reportAssignmentType]
             minute_df.groupby(level=0)[["kwh", "price"]].sum().to_dict(orient="index")  # pyright: ignore[reportUnknownMemberType]
         )

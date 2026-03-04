@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Literal
 
 import pandas as pd
 from src.modules.ems.application import ems_module
@@ -12,12 +13,18 @@ from ..dtos import DemandKwDto
 from ..services import ConsumptionDataProcessor
 
 
+_GROUP_TYPE_FREQ = {"quarters": "15min", "hours": "1h"}
+
+
 @dataclass
 class GetDemandKwQuery(Query[list[DemandKwDto]]):
     date: "date" = field(metadata={"description": "日期，格式YYYY-MM-DD"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
     coverage_th: float = field(
         default=0.8, metadata={"description": "需求計算可用覆蓋率門檻，預設0.8"}
+    )
+    group_type: Literal["quarters", "hours"] = field(
+        default="quarters", metadata={"description": "分組方式"}
     )
 
 
@@ -35,7 +42,7 @@ async def get_demand_kw(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_descendants(query.area_ids)
+    areas = await area_repository.get_by_ids(query.area_ids)
     energy_cumulative_sensor_tag_ids = {
         sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
@@ -51,8 +58,7 @@ async def get_demand_kw(
 
     df_min = consumption_data_processor.regularize_minutely_with_flags(
         df_raw=df_raw,
-        start_date=query.date,
-        end_date=query.date,
+        day=query.date,
         ts_col="timestamp",
         kwh_col="value",
         maximum_interpolation_gap_minutes=30,
@@ -61,29 +67,29 @@ async def get_demand_kw(
         strict_drop=True,
     )
 
-    # 逐分能量（kWh）
-    e_min = df_min["kwh_cum"].diff().fillna(0).clip(lower=0)  # pyright: ignore[reportUnknownMemberType]
-
-    # 每分鐘歸屬的 block 起點
-    idx: pd.Index[pd.Timestamp] = df_min.index
-
-    def floor_to_15min(ts: pd.Timestamp) -> pd.Timestamp:
-        return ts - pd.Timedelta(
-            minutes=ts.minute % 15, seconds=ts.second, microseconds=ts.microsecond
-        )
-
-    block_start = pd.to_datetime(idx.map(lambda ts: floor_to_15min(ts)))
-    # 每個 block 的結束時刻（用來判帶別）
-    block_end = block_start + pd.Timedelta(minutes=15)
-    kW_block_series = e_min.groupby(block_end).sum().astype(float) * 4.0  # pyright: ignore[reportUnknownMemberType]
+    kW_block_series = (
+        df_min["kwh_usage"].resample("15min", closed="left", label="left").sum().astype(float) * 4.0
+    )
 
     # 剔除不可用窗口（使用 coverage_th 參數而不是硬編碼）
-    usable_count = df_min["usable_for_demand"].groupby(block_end).sum()  # pyright: ignore[reportUnknownMemberType]
+    usable_count = df_min["usable_for_demand"].resample("15min", closed="left", label="left").sum()
     coverage = usable_count / 15.0
     ok_block = coverage >= query.coverage_th
     kW_block_series = kW_block_series.where(ok_block)
 
+    period_kwh = (
+        df_min["kwh_usage"]
+        .resample(_GROUP_TYPE_FREQ[query.group_type], label="left", closed="left")
+        .sum()
+        .astype(float)
+    )
+
     return [
-        DemandKwDto(timestamp=ts, kw=kw)
-        for ts, kw in zip(pd.DatetimeIndex(kW_block_series.index), kW_block_series.tolist())
+        DemandKwDto(timestamp=ts, kw=kw, kwh=period_kwh[ts])
+        for ts, kw in kW_block_series.resample(
+            _GROUP_TYPE_FREQ[query.group_type], label="left", closed="left"
+        )
+        .max()
+        .items()
+        if isinstance(ts, pd.Timestamp)
     ]

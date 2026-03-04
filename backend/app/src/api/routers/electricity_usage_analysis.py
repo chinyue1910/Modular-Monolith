@@ -9,7 +9,6 @@ from src.modules.iot_infra.application.queries import GetPlantNodesQuery
 from src.modules.ems.application.queries import (
     GetDemandKwQuery,
     GetFeePredictQuery,
-    GetKwhUsageTrendQuery,
     GetTariffsQuery,
     GetTimeOfUseQuery,
 )
@@ -20,7 +19,6 @@ from ..schemas.electricity_usage import (
     AreaInfo,
     DemandKwResponse,
     HourlyFeePredictResponse,
-    HourlyKwhUsageResponse,
     TariffInfo,
     TimeOfUseResponse,
 )
@@ -91,26 +89,8 @@ async def get_hourly_fee_predict(
 
 
 @router.get(
-    "/get_hourly_kwh_usage",
-    summary="取得每小時用電量",
-    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[HourlyKwhUsageResponse],
-)
-async def get_hourly_kwh_usage(
-    application: ApplicationDep,
-    date: "date",
-    area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
-):
-    query = GetKwhUsageTrendQuery(date=date, area_ids=area_ids, group_type="hours")
-    hourly_kwh_usage = await application.execute(query)
-    return [
-        HourlyKwhUsageResponse(timestamp=item.timestamp, kwh=item.kwh) for item in hourly_kwh_usage
-    ]
-
-
-@router.get(
     "/get_demand_kw",
-    summary="取得每15分鐘需量",
+    summary="取得每小時需量以及用電量",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[DemandKwResponse],
 )
@@ -119,6 +99,9 @@ async def get_demand_kw(
     date: "date",
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetDemandKwQuery(date=date, area_ids=area_ids)
+    query = GetDemandKwQuery(date=date, area_ids=area_ids, group_type="hours")
     demand_kw = await application.execute(query)
-    return [DemandKwResponse(timestamp=item.timestamp, demand_kw=item.kw) for item in demand_kw]
+    return [
+        DemandKwResponse(timestamp=item.timestamp, demand_kw=item.kw, kwh=item.kwh)
+        for item in demand_kw
+    ]

@@ -28,7 +28,7 @@ class TimeOfUseDto:
 
 
 @dataclass(kw_only=True)
-class HourlyFeePredictDto:
+class FeePredictDto:
     timestamp: datetime
     price: float
     band: Literal["peak", "shoulder", "off_peak"]
@@ -44,6 +44,7 @@ class KwhUsageDto:
 class DemandKwDto:
     timestamp: datetime
     kw: float
+    kwh: float
 
 
 @dataclass(kw_only=True)

@@ -3,7 +3,7 @@ from typing import Literal, override
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import select, or_
+from sqlalchemy import func, select, or_
 from sqlalchemy.orm import Session
 
 from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
@@ -42,8 +42,7 @@ class PandasDataProcessor(ConsumptionDataProcessor):
     def regularize_minutely_with_flags(
         self,
         df_raw: pd.DataFrame,
-        start_date: date,
-        end_date: date,
+        day: date,
         ts_col: str = "timestamp",
         kwh_col: str = "value",
         maximum_interpolation_gap_minutes: int = 30,
@@ -70,65 +69,57 @@ class PandasDataProcessor(ConsumptionDataProcessor):
         bad_ts = int(df[ts_col].isna().sum())
         bad_kwh = int(df[kwh_col].isna().sum())
 
-        if strict_drop and (bad_ts > 0 or bad_kwh > 0):
-            df = df.dropna(subset=[ts_col, kwh_col])  # pyright: ignore[reportUnknownMemberType]
-            if df.empty:
-                raise ValueError(
-                    "All data rows are invalid after dropping bad timestamps or kWh values."
-                )
-        else:
-            df = df.dropna(subset=[ts_col, kwh_col])  # pyright: ignore[reportUnknownMemberType]
+        df = df.dropna(subset=[ts_col, kwh_col])  # pyright: ignore[reportUnknownMemberType]
+        if strict_drop and (bad_ts > 0 or bad_kwh > 0) and df.empty:
+            raise ValueError(
+                "All data rows are invalid after dropping bad timestamps or kWh values."
+            )
 
         df = df.sort_values(by=ts_col).drop_duplicates(subset=[ts_col], keep="last")
         df[kwh_col] = df[kwh_col].astype(float)
 
         # ---------------- 2) 當日窗口 ± 邊界鄰點 ----------------
         day_start = pd.Timestamp(
-            year=start_date.year,
-            month=start_date.month,
-            day=start_date.day,
+            year=day.year,
+            month=day.month,
+            day=day.day,
             hour=0,
             minute=0,
             second=0,
             tz="Asia/Taipei",
         )
-        day_end = pd.Timestamp(
-            year=end_date.year,
-            month=end_date.month,
-            day=end_date.day,
-            hour=0,
-            minute=0,
-            second=0,
-            tz="Asia/Taipei",
-        ) + pd.Timedelta(days=1)
+        day_end = day_start + pd.Timedelta(days=1)
 
         window_start = day_start - pd.Timedelta(minutes=neighbor_padding_minutes)
         window_end = day_end + pd.Timedelta(minutes=neighbor_padding_minutes)
         df = df[(df[ts_col] >= window_start) & (df[ts_col] < window_end)].copy()
+        if df.empty:
+            raise ValueError("No data available in the specified day window with neighbor padding.")
 
         has_left_neighbor = bool((df[ts_col] < day_start).any())
         has_right_neighbor = bool((df[ts_col] >= day_end).any())
 
-        if df.empty:
-            raise ValueError("No data available in the specified day window with neighbor padding.")
-
         # ---------------- 3) 逐分索引 ----------------
-        idx_min = pd.date_range(
-            start=day_start, end=day_end, freq="1min", inclusive="left", tz="Asia/Taipei"
+        idx_min_calc = pd.date_range(
+            start=day_start, end=day_end, freq="1min", inclusive="both", tz="Asia/Taipei"
         )
+
+        idx_min = idx_min_calc[:-1]
 
         # ---------------- 4) 內插 + 外插 ----------------
         raw = df.set_index(ts_col)[[kwh_col]].astype(float).sort_index()
 
         # 若原始點只有一側，下面 ffill/bfill 仍會把全日填成常數（屬外插），後面會被標成 extrap/assumed，不參與需量
-        union_idx = raw.index.union(idx_min)
+        union_idx = raw.index.union(idx_min_calc)
         interp = raw.reindex(union_idx).interpolate(method="time").ffill().bfill()
 
         # 4.5) 保存「單調化前」的逐分序列
-        minute_cum_raw = interp.reindex(idx_min)[kwh_col]
+        minute_cum_raw_calc = interp.reindex(idx_min_calc)[kwh_col]
 
         # ---------------- 5) 單調性保障 ----------------
-        minute_cum = minute_cum_raw.cummax()
+        minute_cum_calc = minute_cum_raw_calc.cummax()
+
+        minute_usage_calc = minute_cum_calc.shift(-1) - minute_cum_calc
 
         # ---------------- 6) 標籤 + 缺口長度 + 可用性 ----------------
         is_exact = idx_min.isin(raw.index)
@@ -171,7 +162,8 @@ class PandasDataProcessor(ConsumptionDataProcessor):
 
         df_min = pd.DataFrame(
             {
-                "kwh_cum": minute_cum.values,
+                "kwh_cum": minute_cum_calc[:-1].values,
+                "kwh_usage": minute_usage_calc[:-1].values,
                 "src": src_cat,
                 "gap_len_min": gap_length,
                 "usable_for_demand": usable_for_demand.astype(bool),
@@ -180,10 +172,10 @@ class PandasDataProcessor(ConsumptionDataProcessor):
         )
 
         # ---------------- 7) 能量守恆統計（QC） ----------------
-        delta_raw = minute_cum_raw.diff().fillna(0.0).astype(float)  # pyright: ignore[reportUnknownMemberType]
+        delta_raw = minute_cum_raw_calc[:-1].diff().fillna(0.0).astype(float)  # pyright: ignore[reportUnknownMemberType]
         neg_removed = float((-delta_raw[delta_raw < 0]).sum())  # 在單調化前理論上的負差
-        delta = minute_cum.diff().fillna(0.0).clip(lower=0.0).astype(float)  # pyright: ignore[reportUnknownMemberType]
-        energy_span = float(minute_cum.iloc[-1] - minute_cum.iloc[0])
+        delta = minute_cum_raw_calc[:-1].diff().fillna(0.0).clip(lower=0.0).astype(float)  # pyright: ignore[reportUnknownMemberType]
+        energy_span = float(minute_cum_raw_calc.iloc[-1] - minute_cum_raw_calc.iloc[0])
         balance_err = float(delta.sum() - energy_span)
 
         df_min.attrs["energy_balance_error_kwh"] = balance_err

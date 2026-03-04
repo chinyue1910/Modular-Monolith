@@ -33,18 +33,10 @@ class HourlyFeePredictResponse(BaseModel):
         return value.strftime("%Y-%m-%d %H:%M:%S")
 
 
-class HourlyKwhUsageResponse(BaseModel):
-    timestamp: datetime
-    kwh: float
-
-    @field_serializer("timestamp")
-    def serialize_timestamp(self, value: datetime) -> str:
-        return value.strftime("%Y-%m-%d %H:%M:%S")
-
-
 class DemandKwResponse(BaseModel):
     timestamp: datetime
     demand_kw: float
+    kwh: float
 
     @field_serializer("timestamp")
     def serialize_timestamp(self, value: datetime) -> str:
