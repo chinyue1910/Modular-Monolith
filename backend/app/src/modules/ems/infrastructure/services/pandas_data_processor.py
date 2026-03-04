@@ -3,7 +3,7 @@ from typing import Literal, override
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import func, select, or_
+from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 
 from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
@@ -42,7 +42,8 @@ class PandasDataProcessor(ConsumptionDataProcessor):
     def regularize_minutely_with_flags(
         self,
         df_raw: pd.DataFrame,
-        day: date,
+        start_date: date,
+        end_date: date,
         ts_col: str = "timestamp",
         kwh_col: str = "value",
         maximum_interpolation_gap_minutes: int = 30,
@@ -83,15 +84,23 @@ class PandasDataProcessor(ConsumptionDataProcessor):
 
         # ---------------- 2) 當日窗口 ± 邊界鄰點 ----------------
         day_start = pd.Timestamp(
-            year=day.year,
-            month=day.month,
-            day=day.day,
+            year=start_date.year,
+            month=start_date.month,
+            day=start_date.day,
             hour=0,
             minute=0,
             second=0,
             tz="Asia/Taipei",
         )
-        day_end = day_start + pd.Timedelta(days=1)
+        day_end = pd.Timestamp(
+            year=end_date.year,
+            month=end_date.month,
+            day=end_date.day,
+            hour=0,
+            minute=0,
+            second=0,
+            tz="Asia/Taipei",
+        ) + pd.Timedelta(days=1)
 
         window_start = day_start - pd.Timedelta(minutes=neighbor_padding_minutes)
         window_end = day_end + pd.Timedelta(minutes=neighbor_padding_minutes)

@@ -51,7 +51,8 @@ async def get_demand_kw(
 
     df_min = consumption_data_processor.regularize_minutely_with_flags(
         df_raw=df_raw,
-        day=query.date,
+        start_date=query.date,
+        end_date=query.date,
         ts_col="timestamp",
         kwh_col="value",
         maximum_interpolation_gap_minutes=30,

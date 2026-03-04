@@ -64,7 +64,8 @@ async def get_band_summary(
     for day in query.dates:
         df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
-            day=day,
+            start_date=day,
+            end_date=day,
             ts_col="timestamp",
             kwh_col="value",
             maximum_interpolation_gap_minutes=30,
