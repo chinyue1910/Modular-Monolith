@@ -42,7 +42,8 @@ class PandasDataProcessor(ConsumptionDataProcessor):
     def regularize_minutely_with_flags(
         self,
         df_raw: pd.DataFrame,
-        day: date,
+        start_date: date,
+        end_date: date,
         ts_col: str = "timestamp",
         kwh_col: str = "value",
         maximum_interpolation_gap_minutes: int = 30,
@@ -75,20 +76,28 @@ class PandasDataProcessor(ConsumptionDataProcessor):
                 "All data rows are invalid after dropping bad timestamps or kWh values."
             )
 
-        df = df.sort_values(by=ts_col).drop_duplicates(subset=[ts_col], keep="last")
+        df = df.sort_values(by=ts_col).drop_duplicates(subset=ts_col, keep="last")
         df[kwh_col] = df[kwh_col].astype(float)
 
         # ---------------- 2) 當日窗口 ± 邊界鄰點 ----------------
         day_start = pd.Timestamp(
-            year=day.year,
-            month=day.month,
-            day=day.day,
+            year=start_date.year,
+            month=start_date.month,
+            day=start_date.day,
             hour=0,
             minute=0,
             second=0,
             tz="Asia/Taipei",
         )
-        day_end = day_start + pd.Timedelta(days=1)
+        day_end = pd.Timestamp(
+            year=end_date.year,
+            month=end_date.month,
+            day=end_date.day,
+            hour=0,
+            minute=0,
+            second=0,
+            tz="Asia/Taipei",
+        ) + pd.Timedelta(days=1)
 
         window_start = day_start - pd.Timedelta(minutes=neighbor_padding_minutes)
         window_end = day_end + pd.Timedelta(minutes=neighbor_padding_minutes)
@@ -191,28 +200,30 @@ class PandasDataProcessor(ConsumptionDataProcessor):
     def build_minutely_rate_series(
         self, clock: TariffClockService, index: pd.DatetimeIndex, tariff: Tariff
     ) -> pd.Series:
-        """建立逐分鐘電價序列"""
+        """建立逐分鐘電價序列（支援跨越多天的 index）"""
         if len(index) == 0:
             return pd.Series([], dtype=float, index=index)
 
         idx_local = index.tz_convert("Asia/Taipei")
-        day = idx_local[0].date()
-        if any(idx_local.date != day):
-            raise ValueError("Index must be within a single day to build minutely rate series.")
+        distinct_days = idx_local.normalize().sort_values().unique()
 
-        sample_dt = idx_local[0].to_pydatetime()
-        season = clock.season_for(sample_dt)
-        daytype = clock.resolve_daytype(sample_dt)
-        schedule = clock.daily_schedule(tariff, season, daytype)
+        rate_per_timestamp = np.zeros(distinct_days.size * 1440, dtype=float)
+        for day_idx, day_ts in enumerate(distinct_days):
+            sample_dt = day_ts.to_pydatetime()
+            season = clock.season_for(sample_dt)
+            daytype = clock.resolve_daytype(sample_dt)
+            schedule = clock.daily_schedule(tariff, season, daytype)
 
-        rate_per_min = np.zeros(1440, dtype=float)
-        for segment in schedule:
-            rate = clock.energy_rate(tariff, season, segment.band, daytype_fallback=daytype)
-            # 確保 end_min 不超過陣列邊界
-            end_idx = min(segment.end_min, 1440)
-            rate_per_min[segment.start_min : end_idx] = rate
+            for segment in schedule:
+                rate = clock.energy_rate(tariff, season, segment.band, daytype_fallback=daytype)
+                end_idx = min(segment.end_min, 1440)
+                rate_per_timestamp[
+                    day_idx * 1440 + segment.start_min : day_idx * 1440 + end_idx
+                ] = rate
 
+        # 將每個分鐘映射到對應日期的電價（加上日期偏移量）
+        day_indices = np.searchsorted(distinct_days, idx_local.normalize())
         mins = idx_local.hour * 60 + idx_local.minute
-        # 處理超出範圍的情況
-        mins = np.clip(mins, 0, 1439)  # 確保所有索引都在 0-1439 範圍內
-        return pd.Series(rate_per_min[mins], index=index)
+        flat_idx = day_indices * 1440 + mins
+
+        return pd.Series(rate_per_timestamp[flat_idx], index=index)

@@ -24,7 +24,8 @@ class ConsumptionDataProcessor(ABC):
     def regularize_minutely_with_flags(
         self,
         df_raw: pd.DataFrame,
-        day: date,
+        start_date: date,
+        end_date: date,
         ts_col: str = "timestamp",
         kwh_col: str = "value",
         maximum_interpolation_gap_minutes: int = 30,
@@ -40,7 +41,8 @@ class ConsumptionDataProcessor(ABC):
             - usable_for_demand: 是否可用於需量（含 block / rolling)
         參數:
             - df_raw: 原始資料
-            - day: 指定的日期 (date type)
+            - start_date: 指定的起始日期 (date type)
+            - end_date: 指定的結束日期 (date type)
             - maximum_interpolation_gap_minutes: 最大插值間隔 (分鐘)
             - neighbor_padding_minutes: 鄰近填補間隔 (分鐘)
             - strict_drop: 是否嚴格刪除非指定日期的資料
