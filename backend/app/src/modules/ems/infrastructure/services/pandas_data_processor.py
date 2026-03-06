@@ -20,17 +20,16 @@ class PandasDataProcessor(ConsumptionDataProcessor):
 
     @override
     async def get_minute_data_by_sensor_tags(
-        self, sensor_tag_ids: list[GenericUUID], dates: list[date]
+        self, sensor_tag_ids: list[GenericUUID], ranges: list[tuple[datetime, datetime]]
     ) -> pd.DataFrame:
         stmt = select(TimeSeriesModel).where(
             TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
             or_(
                 *(
                     TimeSeriesModel.timestamp.between(
-                        datetime.combine(date, datetime.min.time()) - timedelta(minutes=30),
-                        datetime.combine(date, datetime.max.time()) + timedelta(minutes=30),
+                        start - timedelta(minutes=30), end + timedelta(minutes=30)
                     )
-                    for date in dates
+                    for start, end in ranges
                 )
             ),
         )
@@ -42,8 +41,8 @@ class PandasDataProcessor(ConsumptionDataProcessor):
     def regularize_minutely_with_flags(
         self,
         df_raw: pd.DataFrame,
-        start_date: date,
-        end_date: date,
+        start: datetime,
+        end: datetime,
         ts_col: str = "timestamp",
         kwh_col: str = "value",
         maximum_interpolation_gap_minutes: int = 30,
@@ -81,23 +80,23 @@ class PandasDataProcessor(ConsumptionDataProcessor):
 
         # ---------------- 2) 當日窗口 ± 邊界鄰點 ----------------
         day_start = pd.Timestamp(
-            year=start_date.year,
-            month=start_date.month,
-            day=start_date.day,
-            hour=0,
-            minute=0,
+            year=start.year,
+            month=start.month,
+            day=start.day,
+            hour=start.hour,
+            minute=start.minute,
             second=0,
             tz="Asia/Taipei",
         )
         day_end = pd.Timestamp(
-            year=end_date.year,
-            month=end_date.month,
-            day=end_date.day,
-            hour=0,
-            minute=0,
+            year=end.year,
+            month=end.month,
+            day=end.day,
+            hour=end.hour,
+            minute=end.minute,
             second=0,
             tz="Asia/Taipei",
-        ) + pd.Timedelta(days=1)
+        ) + pd.Timedelta(minutes=1)
 
         window_start = day_start - pd.Timedelta(minutes=neighbor_padding_minutes)
         window_end = day_end + pd.Timedelta(minutes=neighbor_padding_minutes)

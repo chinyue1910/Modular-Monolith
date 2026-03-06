@@ -24,8 +24,8 @@ _GROUP_TYPE_FREQ: dict[str, str] = {
 
 @dataclass
 class GetFeePredictQuery(Query[list[FeePredictDto]]):
-    start_date: date = field(metadata={"description": "起始日期"})
-    end_date: date = field(metadata={"description": "結束日期"})
+    start: date = field(metadata={"description": "起始日期"})
+    end: date = field(metadata={"description": "結束日期"})
     tariff_id: GenericUUID = field(metadata={"description": "電價方案ID"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
     group_type: Literal["quarters", "hours"] = field(
@@ -60,10 +60,7 @@ async def get_fee_predict(
 
     df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
         sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
-        dates=[
-            query.start_date + timedelta(days=i)
-            for i in range((query.end_date - query.start_date).days + 1)
-        ],
+        dates=[query.start + timedelta(days=i) for i in range((query.end - query.start).days + 1)],
     )
 
     if df_raw.empty:
@@ -73,8 +70,8 @@ async def get_fee_predict(
 
     df_min = consumption_data_processor.regularize_minutely_with_flags(
         df_raw=df_raw,
-        start_date=query.start_date,
-        end_date=query.end_date,
+        start_date=query.start,
+        end_date=query.end,
         ts_col="timestamp",
         kwh_col="value",
         maximum_interpolation_gap_minutes=30,

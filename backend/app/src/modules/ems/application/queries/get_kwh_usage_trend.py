@@ -1,8 +1,7 @@
 from dataclasses import dataclass, field
-from datetime import date, timedelta, datetime
+from datetime import date, timedelta
 from typing import Literal
 
-import pandas as pd
 from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
@@ -11,6 +10,7 @@ from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 from ...domain.repositories import AreaRepository, PlantRepository
 from ..dtos import KwhUsageDto
 from ..services import ConsumptionDataProcessor
+import pandas as pd
 
 _GROUP_TYPE_FREQ = {"days": "1D", "months": "1M"}
 
@@ -54,18 +54,23 @@ async def get_kwh_usage_trend(
             "No energy cumulative data found for the specified areas and dates."
         )
 
-    for day in range((query.end - query.start).days + 1):
-        df_min = consumption_data_processor.regularize_minutely_with_flags(
-            df_raw=df_raw,
-            day=query.start + timedelta(days=day),
-            ts_col="timestamp",
-            kwh_col="value",
-            maximum_interpolation_gap_minutes=30,
-            neighbor_padding_minutes=30,
-            source_timezone="Asia/Taipei",
-            strict_drop=True,
-        )
+    df_min = consumption_data_processor.regularize_minutely_with_flags(
+        df_raw=df_raw,
+        start_date=query.start,
+        end_date=query.end,
+        ts_col="timestamp",
+        kwh_col="value",
+        maximum_interpolation_gap_minutes=30,
+        neighbor_padding_minutes=30,
+        source_timezone="Asia/Taipei",
+        strict_drop=True,
+    )
 
-        # TODO: group by group_type
+    freq = _GROUP_TYPE_FREQ[query.group_type]
+    grouped = df_min["kwh_usage"].resample(freq).sum().astype(float)
 
-    return []
+    return [
+        KwhUsageDto(timestamp=ts.to_pydatetime(), kwh=kwh)
+        for ts, kwh in grouped.items()
+        if isinstance(ts, pd.Timestamp)
+    ]
