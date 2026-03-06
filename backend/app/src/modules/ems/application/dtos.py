@@ -43,7 +43,7 @@ class KwhUsageDto:
 @dataclass(kw_only=True)
 class DemandKwDto:
     timestamp: datetime
-    kw: float
+    demand_kw: float
     kwh: float
 
 
@@ -59,3 +59,16 @@ class AreaKwhTotalUsageDto:
     id: GenericUUID
     name: str
     kwh: float
+
+
+@dataclass(kw_only=True)
+class AreaDemandKwDto:
+    id: GenericUUID
+    name: str
+    demand_kw_list: list[DemandKwDto]
+
+
+@dataclass(kw_only=True)
+class AreaDemandKwComparisonDto:
+    areas_demand_kw_list: list[AreaDemandKwDto]
+    exceeded_demand_kw_list: list[datetime]

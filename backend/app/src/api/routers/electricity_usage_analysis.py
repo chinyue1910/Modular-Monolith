@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
 from src.modules.ems.application.queries import (
-    GetDemandKwQuery,
+    GetDemandKwTrendQuery,
     GetFeePredictQuery,
     GetTariffsQuery,
     GetTimeOfUseQuery,
@@ -15,7 +15,7 @@ from src.modules.ems.application.queries import (
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
-from ..schemas.electricity_usage import (
+from ..schemas.electricity_usage_analysis import (
     AreaInfo,
     DemandKwResponse,
     HourlyFeePredictResponse,
@@ -79,7 +79,7 @@ async def get_hourly_fee_predict(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetFeePredictQuery(
-        date=date, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
+        start=date, end=date, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
     )
     hourly_fee_predict = await application.execute(query)
     return [
@@ -99,7 +99,12 @@ async def get_demand_kw(
     date: "date",
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetDemandKwQuery(date=date, area_ids=area_ids, group_type="hours")
+    query = GetDemandKwTrendQuery(
+        start=datetime.combine(date, datetime.min.time()),
+        end=datetime.combine(date, datetime.max.time()),
+        area_ids=area_ids,
+        group_type="hours",
+    )
     demand_kw = await application.execute(query)
     return [
         DemandKwResponse(timestamp=item.timestamp, demand_kw=item.kw, kwh=item.kwh)

@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Literal
 
 import pandas as pd
@@ -17,7 +17,7 @@ _GROUP_TYPE_FREQ = {"quarters": "15min", "hours": "1h"}
 
 
 @dataclass
-class GetDemandKwQuery(Query[list[DemandKwDto]]):
+class GetDemandKwTrendQuery(Query[list[DemandKwDto]]):
     start: datetime = field(metadata={"description": "起始時間"})
     end: datetime = field(metadata={"description": "結束時間"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
@@ -29,9 +29,9 @@ class GetDemandKwQuery(Query[list[DemandKwDto]]):
     )
 
 
-@ems_module.register_handler(GetDemandKwQuery)
-async def get_demand_kw(
-    query: GetDemandKwQuery,
+@ems_module.register_handler(GetDemandKwTrendQuery)
+async def get_demand_kw_trend(
+    query: GetDemandKwTrendQuery,
     plant_repository: PlantRepository,
     area_repository: AreaRepository,
     consumption_data_processor: ConsumptionDataProcessor,
@@ -50,7 +50,7 @@ async def get_demand_kw(
 
     df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
         sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
-        dates=[query.start + timedelta(days=i) for i in range((query.end - query.start).days + 1)],
+        ranges=[(query.start, query.end)],
     )
 
     if df_raw.empty:
@@ -60,8 +60,8 @@ async def get_demand_kw(
 
     df_min = consumption_data_processor.regularize_minutely_with_flags(
         df_raw=df_raw,
-        start_date=query.start,
-        end_date=query.end,
+        start=query.start,
+        end=query.end,
         ts_col="timestamp",
         kwh_col="value",
         maximum_interpolation_gap_minutes=30,
@@ -88,7 +88,7 @@ async def get_demand_kw(
     )
 
     return [
-        DemandKwDto(timestamp=ts, kw=kw, kwh=period_kwh[ts])
+        DemandKwDto(timestamp=ts, demand_kw=kw, kwh=period_kwh[ts])
         for ts, kw in kW_block_series.resample(
             _GROUP_TYPE_FREQ[query.group_type], label="left", closed="left"
         )

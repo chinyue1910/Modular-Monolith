@@ -177,19 +177,19 @@ class PermissionRegistry:
             zh_name="用電總覽",
             module=_modules["ems"],
         ),
-        "electric_consume_ratio": ModuleItem(
-            en_name="electric_consume_ratio",
+        "electricity_consumption_ratio": ModuleItem(
+            en_name="electricity_consumption_ratio",
             zh_name="用電佔比",
             module=_modules["ems"],
         ),
-        "electric_consume_statistics": ModuleItem(
-            en_name="electric_consume_statistics",
+        "electricity_consumptio_statistics": ModuleItem(
+            en_name="electricity_consumptio_statistics",
             zh_name="用電統計",
             module=_modules["ems"],
         ),
-        "electric_consume_trend": ModuleItem(
-            en_name="electric_consume_trend",
-            zh_name="用電趨勢",
+        "electricity_demand_trend": ModuleItem(
+            en_name="electricity_demand_trend",
+            zh_name="用電需量趨勢",
             module=_modules["ems"],
         ),
         "maintenance_overview": ModuleItem(
@@ -569,6 +569,21 @@ class PermissionRegistry:
             en_name="view_page",
             zh_name="查看頁面",
             module_item=_module_items["electricity_band_comparison"],
+        ),
+        "electricity_consumption_ratio:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["electricity_consumption_ratio"],
+        ),
+        "electricity_consumptio_statistics:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["electricity_consumptio_statistics"],
+        ),
+        "electricity_demand_trend:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["electricity_demand_trend"],
         ),
         "maintenance_overview:view_page": Permission(
             en_name="view_page",

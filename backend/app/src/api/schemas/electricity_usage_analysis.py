@@ -41,9 +41,3 @@ class DemandKwResponse(BaseModel):
     @field_serializer("timestamp")
     def serialize_timestamp(self, value: datetime) -> str:
         return value.strftime("%Y-%m-%d %H:%M:%S")
-
-
-class BandSummaryResponse(BaseModel):
-    band: Literal["peak", "shoulder", "off_peak"]
-    total_kwh: float
-    total_price: float

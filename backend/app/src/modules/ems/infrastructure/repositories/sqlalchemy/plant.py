@@ -12,7 +12,7 @@ from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import Plant as PlantEntity
+from ....domain.entities import Plant as PlantEntity, ContractedDemand as ContractedDemandEntity
 from ....domain.repositories import PlantRepository
 
 
@@ -46,4 +46,10 @@ class SqlAlchemyPlantRepository(
             id=GenericUUID(model.id.hex),
             name=model.name,
             area_ids=[GenericUUID(node.id.hex) for node in model.nodes],
+            contracted_demands=[
+                ContractedDemandEntity(
+                    id=GenericUUID(cd.id.hex), effective_date=cd.effective_date, value=cd.value
+                )
+                for cd in model.contracted_demands
+            ],
         )

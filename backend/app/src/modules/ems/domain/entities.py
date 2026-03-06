@@ -67,11 +67,24 @@ class TimeOfUse(AggregateRoot):
 
 
 @dataclass(kw_only=True)
+class ContractedDemand(Entity):
+    effective_date: date = field(metadata={"description": "生效日期"})
+    value: float = field(metadata={"description": "契約需量"})
+
+
+@dataclass(kw_only=True)
 class Plant(AggregateRoot):
     name: str = field(metadata={"description": "案場名稱"})
     area_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "區域ID列表"}
     )
+    contracted_demands: list[ContractedDemand] = field(
+        default_factory=list, metadata={"description": "契約需量列表"}
+    )
+
+    @property
+    def current_contracted_demand(self) -> ContractedDemand:
+        return max(self.contracted_demands, key=lambda x: x.effective_date)
 
 
 @dataclass(kw_only=True)

@@ -1,3 +1,3 @@
-from .sqlalchemy import TimeOfUse
+from .sqlalchemy import TimeOfUse, ContractedDemand
 
-__all__ = ["TimeOfUse"]
+__all__ = ["TimeOfUse", "ContractedDemand"]

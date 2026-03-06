@@ -20,6 +20,9 @@ from .alarm_setting import router as alarm_setting_router
 from .alarm_statistics import router as alarm_statistics_router
 from .realtime_monitor import router as realtime_monitor_router
 from .history_data import router as history_data_router
+from .electricity_consumption_ratio import router as electricity_consumption_ratio_router
+from .electricity_consumption_statistics import router as electricity_consumption_statistics_router
+from .electricity_demand_trend import router as electricity_demand_trend_router
 
 __all__ = [
     "authentication_router",
@@ -44,4 +47,7 @@ __all__ = [
     "alarm_statistics_router",
     "realtime_monitor_router",
     "history_data_router",
+    "electricity_consumption_ratio_router",
+    "electricity_consumption_statistics_router",
+    "electricity_demand_trend_router",
 ]

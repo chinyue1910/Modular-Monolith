@@ -48,6 +48,9 @@ from .routers import (
     alarm_statistics_router,
     realtime_monitor_router,
     history_data_router,
+    electricity_consumption_ratio_router,
+    electricity_consumption_statistics_router,
+    electricity_demand_trend_router,
 )
 
 
@@ -90,12 +93,15 @@ def get_application() -> FastAPI:
     app.include_router(alarm_statistics_router)
     app.include_router(realtime_monitor_router)
     app.include_router(history_data_router)
+    app.include_router(electricity_consumption_ratio_router)
+    app.include_router(electricity_consumption_statistics_router)
+    app.include_router(electricity_demand_trend_router)
 
     @app.exception_handler(DomainException)
     @app.exception_handler(EntityNotFoundException)
     @app.exception_handler(BusinessRuleValidationException)
     @app.exception_handler(ApplicationException)
-    async def service_exception_handler(
+    async def service_exception_handler(  # pyright: ignore[reportUnusedFunction]
         request: Request,  # pyright: ignore[reportUnusedParameter]
         exc: DomainException
         | EntityNotFoundException
@@ -105,11 +111,11 @@ def get_application() -> FastAPI:
         raise HTTPException(detail=exc.detail, status_code=exc.status_code)
 
     @app.exception_handler(ValueError)
-    async def value_error_exception_handler(request: Request, exc: ValueError):
+    async def value_error_exception_handler(_: Request, exc: ValueError):  # pyright: ignore[reportUnusedFunction]
         raise HTTPException(detail=str(exc), status_code=400)
 
     @app.middleware("http")
-    async def request_context_middleware(
+    async def request_context_middleware(  # pyright: ignore[reportUnusedFunction]
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ):
         token = request.app.container.active_request.set(request)

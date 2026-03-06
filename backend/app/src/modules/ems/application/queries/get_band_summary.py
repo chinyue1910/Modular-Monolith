@@ -1,6 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -22,6 +22,15 @@ class GetBandSummaryQuery(Query[list[BandSummaryDto]]):
     dates: list[date] = field(metadata={"description": "日期，格式YYYY-MM-DD"})
     tariff_id: GenericUUID = field(metadata={"description": "電價方案ID"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
+    datetimes: list[tuple[datetime, datetime]] = field(
+        init=False, metadata={"description": "時間範圍"}
+    )
+
+    def __post_init__(self):
+        self.datetimes = [
+            (datetime.combine(day, datetime.min.time()), datetime.combine(day, datetime.max.time()))
+            for day in self.dates
+        ]
 
 
 @ems_module.register_handler(GetBandSummaryQuery)
@@ -50,7 +59,8 @@ async def get_band_summary(
     tariff = next(tariff for tariff in time_of_use.tariffs if tariff.id == query.tariff_id)
 
     df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
-        sensor_tag_ids=list(energy_cumulative_sensor_tag_ids), dates=query.dates
+        sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
+        ranges=query.datetimes,
     )
 
     if df_raw.empty:
@@ -64,8 +74,8 @@ async def get_band_summary(
     for day in query.dates:
         df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
-            start_date=day,
-            end_date=day,
+            start=datetime.combine(day, datetime.min.time()),
+            end=datetime.combine(day, datetime.max.time()),
             ts_col="timestamp",
             kwh_col="value",
             maximum_interpolation_gap_minutes=30,

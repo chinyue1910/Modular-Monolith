@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime
 
 from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
@@ -15,7 +15,13 @@ from ..dtos import AreaKwhTotalUsageDto
 class GetKwhUsageComparisionQuery(Query[list[AreaKwhTotalUsageDto]]):
     start: date = field(metadata={"description": "起始日期"})
     end: date = field(metadata={"description": "結束日期"})
+    start_datetime: datetime = field(init=False, metadata={"description": "起始時間"})
+    end_datetime: datetime = field(init=False, metadata={"description": "結束時間"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
+
+    def __post_init__(self):
+        self.start_datetime = datetime.combine(self.start, datetime.min.time())
+        self.end_datetime = datetime.combine(self.end, datetime.max.time())
 
 
 @ems_module.register_handler(GetKwhUsageComparisionQuery)
@@ -36,12 +42,12 @@ async def get_kwh_usage_comparision(
 
     areas = await area_repository.get_by_ids(query.area_ids)
     for area in areas:
-        energy_cumulative_sensor_tag_ids = {sensor_tag.id for sensor_tag in area.sensor_tags}
+        energy_cumulative_sensor_tag_ids = {
+            sensor_tag.id for sensor_tag in area.energy_cumulative_sensor_tags
+        }
         df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
             sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
-            dates=[
-                query.start + timedelta(days=i) for i in range((query.end - query.start).days + 1)
-            ],
+            ranges=[(query.start_datetime, query.end_datetime)],
         )
         if df_raw.empty:
             result.append(AreaKwhTotalUsageDto(id=area.id, name=area.name, kwh=0))
@@ -49,8 +55,8 @@ async def get_kwh_usage_comparision(
 
         df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
-            start_date=query.start,
-            end_date=query.end,
+            start=query.start_datetime,
+            end=query.end_datetime,
             ts_col="timestamp",
             kwh_col="value",
             maximum_interpolation_gap_minutes=30,

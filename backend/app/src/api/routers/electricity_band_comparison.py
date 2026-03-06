@@ -10,7 +10,7 @@ from src.modules.ems.application.queries import GetBandSummaryQuery, GetTariffsQ
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
-from ..schemas.electricity_usage import AreaInfo, BandSummaryResponse, TariffInfo
+from ..schemas.electricity_band_comparison import AreaInfo, BandSummaryResponse, TariffInfo
 
 module_item = Path(__file__).stem
 
