@@ -129,8 +129,8 @@ async def test_get_all_users(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get("/user_manage/users")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/user_manage/users")
     assert response.status_code == 200
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
@@ -183,8 +183,8 @@ async def test_get_user_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get(f"/user_manage/users/{test_user_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/user_manage/users/{test_user_id}")
     assert response.status_code == 200
     assert response.json()["id"] == str(test_user_id)
     assert response.json()["account"] == create_user_command.account
@@ -217,8 +217,8 @@ async def test_get_created_roles(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get("/user_manage/created_roles")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/user_manage/created_roles")
     assert response.status_code == 200
     assert response.json()[0] == {"id": str(test_role_id), "name": create_role_command.name}
 
@@ -243,8 +243,8 @@ async def test_create_user(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/user_manage/users",
             json={
                 "account": faker.user_name(),
@@ -291,8 +291,8 @@ async def test_get_assignable_roles(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get(f"/user_manage/users/{test_user_id}/assignable_roles")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/user_manage/users/{test_user_id}/assignable_roles")
     assert response.status_code == 200
     assert response.json()[0] == {"id": str(test_role_id), "name": create_role_command.name}
 
@@ -330,8 +330,8 @@ async def test_update_user(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/user_manage/users/{test_user_id}",
             json={
                 "name": faker.user_name(),
@@ -377,8 +377,8 @@ async def test_reset_password(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/user_manage/reset_password/{test_user_id}",
             json={"password": "a123456789"},
         )
@@ -417,6 +417,6 @@ async def test_delete_user(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.delete(f"/user_manage/users/{test_user_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/user_manage/users/{test_user_id}")
     assert response.status_code == 204

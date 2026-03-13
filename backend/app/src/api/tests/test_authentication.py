@@ -104,8 +104,8 @@ async def test_send_email_verify(
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post("/authentication/send_email_verify")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post("/authentication/send_email_verify")
     assert response.status_code == 204
     assert metadata["email"] in fake_email_provider.sent_emails
 
@@ -123,8 +123,8 @@ async def test_verify_email(
     match = re.search(r"\d+", email_verification_code)
     assert match is not None
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/authentication/verify_email",
             json={"code": match.group(), "ip": "127.0.0.1"},
         )
@@ -139,8 +139,8 @@ async def test_login_with_access_token(
     async with setup_user_for_authentication(False) as user:
         metadata = user.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/authentication/login",
             data={
                 "username": metadata["account"],
@@ -163,8 +163,8 @@ async def test_get_two_factor_qrcode(
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get("/authentication/two_factor_qrcode")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/authentication/two_factor_qrcode")
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert len(response.content) > 0
@@ -179,8 +179,8 @@ async def test_verify_two_factor(
         metadata = user.metadata
 
     totp = pyotp.TOTP(metadata["two_factor_secret"])
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/authentication/verify_two_factor",
             json={"code": totp.now(), "ip": "127.0.0.1"},
         )
@@ -196,8 +196,8 @@ async def test_forgot_two_factor(
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.post("/authentication/forgot_two_factor")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post("/authentication/forgot_two_factor")
     assert response.status_code == 204
 
     assert metadata["email"] in fake_email_provider.sent_emails
@@ -211,8 +211,8 @@ async def test_update_password(
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             "/authentication/update_password",
             json={
                 "old_password": metadata["password"],
@@ -232,8 +232,8 @@ async def test_get_plants(
     async with setup_user_for_authentication(True) as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get("/authentication/plants")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/authentication/plants")
     assert response.status_code == 200
     assert response.json()[0] == {
         "id": str(setup_plant_for_authentication.id),
@@ -249,8 +249,8 @@ async def test_get_permissions(
     async with setup_user_for_authentication(True) as user:
         metadata = user.metadata
 
-    with create_api_client(metadata["account"]) as api_client:
-        response = await api_client.get("/authentication/permissions")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/authentication/permissions")
     assert response.status_code == 200
     assert (permission := PermissionRegistry.get_by_permission(metadata["permission"])) is not None
     assert response.json()[0] == {

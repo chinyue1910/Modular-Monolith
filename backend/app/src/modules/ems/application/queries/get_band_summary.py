@@ -12,7 +12,6 @@ from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
 from ...domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
-from ...domain.services import TariffClockService
 from ..dtos import BandSummaryDto
 from ..services import ConsumptionDataProcessor
 
@@ -83,19 +82,14 @@ async def get_band_summary(
             source_timezone="Asia/Taipei",
             strict_drop=True,
         )
-
-        # 逐分單價(TWD/kWh)
-        clock = TariffClockService(time_of_use)
         rate = consumption_data_processor.build_minutely_rate_series(
-            clock, pd.DatetimeIndex(df_min.index), tariff
+            pd.DatetimeIndex(df_min.index), tariff
         )
 
         # 分帶別計算
         bands = pd.Index(
             [
-                clock.classify(
-                    ts.to_pydatetime().astimezone(ZoneInfo("Asia/Taipei")), tariff=tariff
-                )[0]
+                tariff.get_band_type(ts.to_pydatetime().astimezone(ZoneInfo("Asia/Taipei")))
                 for ts in pd.DatetimeIndex(df_min.index)
             ],
             name="band",

@@ -83,6 +83,9 @@ async def setup_device_for_history_data(
         sensor_tags = await ctx.execute_query(
             GetPlantSensorTagsQuery(plant_id=setup_plant_for_history_data.id)
         )
+        sensor_tags = [
+            sensor_tag for sensor_tag in sensor_tags if sensor_tag.topic.startswith(topic_prefix)
+        ]
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_history_data.id,

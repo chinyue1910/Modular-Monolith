@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import datetime, time
 from typing import Any, Literal, cast
-from collections.abc import Callable
 
 from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.value_objects import ValueObject
@@ -24,20 +23,25 @@ class BasicFee(ValueObject):
 class TimeRange(ValueObject):
     start: str = field(metadata={"description": "開始時間(HH:MM)"})
     end: str = field(metadata={"description": "結束時間(HH:MM)"})
-    start_time: time = field(init=False)
-    end_time: time = field(init=False)
 
-    def __init__(self, start: str, end: str):
-        super().__init__()
-        object.__setattr__(self, "start_time", datetime.strptime(start, "%H:%M").time())
-        object.__setattr__(
-            self, "end_time", time.max if end == "24:00" else datetime.strptime(end, "%H:%M").time()
-        )
+    @property
+    def start_time(self) -> time:
+        return datetime.strptime(self.start, "%H:%M").time()
+
+    @property
+    def end_time(self) -> time:
+        return time.max if self.end == "24:00" else datetime.strptime(self.end, "%H:%M").time()
+
+    @property
+    def start_index(self) -> int:
+        return self.start_time.hour * 60 + self.start_time.minute
+
+    @property
+    def end_index(self) -> int:
+        return 1440 if self.end == "24:00" else self.end_time.hour * 60 + self.end_time.minute
 
     def is_in_range(self, dt: datetime) -> bool:
         return self.start_time <= dt.time() <= self.end_time
-
-    def get_range_band(self) -> "RangeBand | None": ...
 
     @staticmethod
     def load_config(setting: dict[str, Any]) -> "TimeRange":
@@ -64,22 +68,21 @@ class PeriodConfig(ValueObject):
         raise ValueError(f"Invalid datetime: {dt}")
 
     def expand_ranges(self) -> list["RangeBand"]:
-        out: list[RangeBand] = []
-        for band, time_ranges in zip(
-            ["peak", "shoulder", "off_peak"], [self.peak, self.shoulder, self.off_peak]
-        ):
-            for time_range in time_ranges:
-                if start == end:
-                    continue  # 零長度，忽略
-                if start < end:
-                    out.append(RangeBand(start, end, band))
-                else:
-                    # 跨午夜
-                    out.append(RangeBand(start, 1440, band))
-                    out.append(RangeBand(0, end, band))
-        # 依開始時間排序（可選）
-        out.sort(key=lambda r: (r.start_min, r.end_min))
-        return out
+        return sorted(
+            [
+                RangeBand(
+                    time_range.start_index,
+                    time_range.end_index,
+                    cast(Literal["peak", "shoulder", "off_peak"], band),
+                )
+                for band, time_ranges in zip(
+                    ["peak", "shoulder", "off_peak"], [self.peak, self.shoulder, self.off_peak]
+                )
+                for time_range in time_ranges
+                if time_range.start_index != time_range.end_index
+            ],
+            key=lambda r: (r.start_min, r.end_min),
+        )
 
     @staticmethod
     def load_config(setting: dict[str, Any]) -> "PeriodConfig":
@@ -100,19 +103,13 @@ class DayTypeConfig(ValueObject):
     saturday: PeriodConfig = field(metadata={"description": "星期六時段配置"})
     sunday: PeriodConfig = field(metadata={"description": "星期日時段配置"})
 
-    def get_period_config(
-        self,
-        dt: datetime,
-        get_day_type: Callable[[datetime], Literal["weekday", "saturday", "sunday"]],
-    ) -> PeriodConfig:
-        return cast(PeriodConfig, getattr(self, get_day_type(dt)))
+    def get_period_config(self, day_type: Literal["weekday", "saturday", "sunday"]) -> PeriodConfig:
+        return cast(PeriodConfig, getattr(self, day_type))
 
     def get_band_type(
-        self,
-        dt: datetime,
-        get_day_type: Callable[[datetime], Literal["weekday", "saturday", "sunday"]],
+        self, dt: datetime, day_type: Literal["weekday", "saturday", "sunday"]
     ) -> Literal["peak", "shoulder", "off_peak"]:
-        return self.get_period_config(dt, get_day_type).get_band_type(dt)
+        return self.get_period_config(day_type).get_band_type(dt)
 
     @staticmethod
     def load_config(setting: dict[str, Any]) -> "DayTypeConfig":
@@ -122,7 +119,7 @@ class DayTypeConfig(ValueObject):
             sunday=PeriodConfig(
                 peak=[],
                 shoulder=[],
-                off_peak=[TimeRange(start=time.min, end=time.max)],
+                off_peak=[TimeRange(start="00:00", end="24:00")],
             ),
         )
 
@@ -133,27 +130,24 @@ class SeasonTimeConfig(ValueObject):
     non_summer: DayTypeConfig = field(metadata={"description": "非夏季時段配置"})
 
     def get_period_config(
-        self,
-        dt: datetime,
-        is_summer: bool,
-        get_day_type: Callable[[datetime], Literal["weekday", "saturday", "sunday"]],
+        self, is_summer: bool, day_type: Literal["weekday", "saturday", "sunday"]
     ) -> PeriodConfig:
         return (
-            self.summer.get_period_config(dt, get_day_type)
+            self.summer.get_period_config(day_type)
             if is_summer
-            else self.non_summer.get_period_config(dt, get_day_type)
+            else self.non_summer.get_period_config(day_type)
         )
 
     def get_band_type(
         self,
         dt: datetime,
         is_summer: bool,
-        get_day_type: Callable[[datetime], Literal["weekday", "saturday", "sunday"]],
+        day_type: Literal["weekday", "saturday", "sunday"],
     ) -> Literal["peak", "shoulder", "off_peak"]:
         return (
-            self.summer.get_band_type(dt, get_day_type)
+            self.summer.get_band_type(dt, day_type)
             if is_summer
-            else self.non_summer.get_band_type(dt, get_day_type)
+            else self.non_summer.get_band_type(dt, day_type)
         )
 
     @staticmethod
@@ -202,9 +196,12 @@ class EnergyRateSeason(ValueObject):
             weekday=EnergyRateDayType.load_config(currency, setting["weekday"]),
             saturday=EnergyRateDayType.load_config(currency, setting["saturday"]),
             sunday=EnergyRateDayType(
-                peak=Money(amount=setting["sunday"]["peak"], currency=currency),
-                shoulder=Money(amount=setting["sunday"]["shoulder"], currency=currency),
-                off_peak=Money(amount=setting["sunday"]["off_peak"], currency=currency),
+                peak=Money(amount=0, currency=currency),
+                shoulder=Money(amount=0, currency=currency),
+                off_peak=Money(
+                    amount=min(setting["weekday"]["off_peak"], setting["saturday"]["off_peak"]),
+                    currency=currency,
+                ),
             ),
         )
 

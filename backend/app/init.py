@@ -36,7 +36,7 @@ from src.modules.shared.infrastructure.providers import (
     RedisCacheProvider,
     TotpProvider,
 )
-from src.modules.ems.infrastructure.models import TimeOfUse
+from src.modules.ems.infrastructure.models import TimeOfUse, Tariff
 from src.modules.work_order.infrastructure.models import (
     MaintenanceRule,
     MaintenanceRuleException,
@@ -63,15 +63,14 @@ async def _init_time_of_use(session: Session):
             id=GenericUUID.next_id(),
             version="v1.0",
             currency="TWD",
-            start_date=date(2024, 10, 9),
-            summer_start=date(2024, 5, 1),
-            summer_end=date(2024, 10, 31),
-            config={
-                "basic_fee": {"single": 129.10, "three": 262.50},
-                "tariffs": [
-                    {
-                        "id": str(GenericUUID.next_id()),
-                        "name": "高壓及特高壓電力電價 二段式時間電價",
+            start_date=date(2025, 10, 1),
+            summer_start="05-16",
+            summer_end="10-15",
+            tariffs=[
+                Tariff(
+                    id=GenericUUID.next_id(),
+                    name="特高壓供電電力電價 二段式時間電價",
+                    config={
                         "time_range": {
                             "summer": {
                                 "weekday": {
@@ -80,9 +79,9 @@ async def _init_time_of_use(session: Session):
                                     "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                                 "saturday": {
-                                    "peak": [{"start": "06:00", "end": "18:00"}],
-                                    "shoulder": [{"start": "18:00", "end": "22:00"}],
-                                    "off_peak": [{"start": "22:00", "end": "06:00"}],
+                                    "peak": [],
+                                    "shoulder": [{"start": "09:00", "end": "24:00"}],
+                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
                                 },
                             },
                             "non_summer": {
@@ -110,22 +109,24 @@ async def _init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 6.75, "off_peak": 2.71, "shoulder": 2.77},
-                                "saturday": {"peak": 0, "off_peak": 2.71, "shoulder": 2.77},
+                                "weekday": {"peak": 6.17, "shoulder": 0, "off_peak": 2.55},
+                                "saturday": {"peak": 0, "shoulder": 2.73, "off_peak": 2.55},
                             },
                             "non_summer": {
-                                "weekday": {"peak": 6.37, "off_peak": 2.46, "shoulder": 2.54},
-                                "saturday": {"peak": 0, "off_peak": 2.46, "shoulder": 2.54},
+                                "weekday": {"peak": 6.37, "shoulder": 2.54, "off_peak": 2.46},
+                                "saturday": {"peak": 0, "shoulder": 2.54, "off_peak": 2.46},
                             },
                         },
                         "demand_rate": {
-                            "summer": {"contract": 223.6},
-                            "non_summer": {"contract": 166.9},
+                            "summer": {"contract": 217.3},
+                            "non_summer": {"contract": 160.7},
                         },
                     },
-                    {
-                        "id": str(GenericUUID.next_id()),
-                        "name": "高壓及特高壓電力電價 三段式時間電價",
+                ),
+                Tariff(
+                    id=GenericUUID.next_id(),
+                    name="特高壓供電電力電價 三段式時間電價",
+                    config={
                         "time_range": {
                             "summer": {
                                 "weekday": {
@@ -169,22 +170,25 @@ async def _init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 9.39, "shoulder": 5.85, "off_peak": 2.53},
-                                "saturday": {"peak": 0, "shoulder": 2.60, "off_peak": 2.53},
+                                "weekday": {"peak": 8.69, "shoulder": 5.38, "off_peak": 2.4},
+                                "saturday": {"peak": 0, "shoulder": 2.5, "off_peak": 2.4},
                             },
                             "non_summer": {
-                                "weekday": {"peak": 0, "shoulder": 5.47, "off_peak": 2.32},
-                                "saturday": {"peak": 0, "shoulder": 2.41, "off_peak": 2.32},
+                                "weekday": {"peak": 0, "shoulder": 5.03, "off_peak": 2.18},
+                                "saturday": {"peak": 0, "shoulder": 2.31, "off_peak": 2.18},
                             },
                         },
                         "demand_rate": {
-                            "summer": {"contract": 236.20},
-                            "non_summer": {"contract": 166.90},
+                            "summer": {"contract": 217.30},
+                            "non_summer": {"contract": 160.70},
                         },
                     },
-                    {
-                        "id": str(GenericUUID.next_id()),
-                        "name": "標準用電時間電價 二段式時間電價",
+                ),
+                Tariff(
+                    id=GenericUUID.next_id(),
+                    name="標準用電時間電價 二段式時間電價",
+                    config={
+                        "basic_fee": {"single": 129.10, "three": 262.50},
                         "time_range": {
                             "summer": {
                                 "weekday": {
@@ -223,12 +227,12 @@ async def _init_time_of_use(session: Session):
                         },
                         "energy_rate": {
                             "summer": {
-                                "weekday": {"peak": 5.54, "off_peak": 2.27, "shoulder": 0},
-                                "saturday": {"peak": 0, "off_peak": 2.27, "shoulder": 2.76},
+                                "weekday": {"peak": 5.54, "shoulder": 0, "off_peak": 2.27},
+                                "saturday": {"peak": 0, "shoulder": 2.76, "off_peak": 2.27},
                             },
                             "non_summer": {
-                                "weekday": {"peak": 5.39, "off_peak": 2.15, "shoulder": 0},
-                                "saturday": {"peak": 0, "off_peak": 2.15, "shoulder": 2.65},
+                                "weekday": {"peak": 5.39, "shoulder": 0, "off_peak": 2.15},
+                                "saturday": {"peak": 0, "shoulder": 2.65, "off_peak": 2.15},
                             },
                         },
                         "demand_rate": {
@@ -236,9 +240,12 @@ async def _init_time_of_use(session: Session):
                             "non_summer": {"contract": 173.2},
                         },
                     },
-                    {
-                        "id": str(GenericUUID.next_id()),
-                        "name": "標準用電時間電價 三段式時間電價",
+                ),
+                Tariff(
+                    id=GenericUUID.next_id(),
+                    name="標準用電時間電價 三段式時間電價",
+                    config={
+                        "basic_fee": {"single": 129.10, "three": 262.50},
                         "time_range": {
                             "summer": {
                                 "weekday": {
@@ -295,8 +302,8 @@ async def _init_time_of_use(session: Session):
                             "non_summer": {"contract": 173.20},
                         },
                     },
-                ],
-            },
+                ),
+            ],
         )
     )
 

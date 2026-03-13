@@ -123,8 +123,8 @@ async def test_get_plant_gateways(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as gateway_setting_client:
-        response = await gateway_setting_client.get(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
             f"/gateway_setting/plants/{setup_plant_for_gateway_setting.id}/gateways"
         )
     assert response.status_code == 200
@@ -170,8 +170,8 @@ async def test_get_gateway_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as gateway_setting_client:
-        response = await gateway_setting_client.get(f"/gateway_setting/gateways/{test_gateway.id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/gateway_setting/gateways/{test_gateway.id}")
     assert response.status_code == 200
     assert response.json() == {
         "id": str(test_gateway.id),
@@ -215,8 +215,8 @@ async def test_update_gateway(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as gateway_setting_client:
-        response = await gateway_setting_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/gateway_setting/gateways/{test_gateway_id}",
             json={"description": faker.sentence()},
         )
@@ -253,8 +253,6 @@ async def test_delete_gateway(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as gateway_setting_client:
-        response = await gateway_setting_client.delete(
-            f"/gateway_setting/gateways/{test_gateway_id}"
-        )
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/gateway_setting/gateways/{test_gateway_id}")
     assert response.status_code == 204

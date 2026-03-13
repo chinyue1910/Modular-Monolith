@@ -190,10 +190,8 @@ async def test_get_plant_nodes(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as group_node_client:
-        response = await group_node_client.get(
-            f"/group_node/plants/{setup_plant_for_group_node.id}/nodes"
-        )
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/group_node/plants/{setup_plant_for_group_node.id}/nodes")
     assert response.status_code == 200
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
@@ -250,8 +248,8 @@ async def test_get_node_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as group_node_client:
-        response = await group_node_client.get(f"/group_node/nodes/{test_node_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/group_node/nodes/{test_node_id}")
     assert response.status_code == 200
     assert response.json()["id"] == str(test_node_id)
     assert response.json()["name"] == create_node_command.name
@@ -277,8 +275,8 @@ async def test_create_node(
     async with setup_user_for_group_node() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as group_node_client:
-        response = await group_node_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             f"/group_node/plants/{setup_plant_for_group_node.id}/nodes",
             json={"name": faker.word(), "node_ids": [str(setup_device_for_group_node.id)]},
         )
@@ -309,8 +307,8 @@ async def test_update_node(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as group_node_client:
-        response = await group_node_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/group_node/nodes/{test_node_id}",
             json={"name": faker.word(), "node_ids": [str(setup_device_for_group_node.id)]},
         )
@@ -341,6 +339,6 @@ async def test_delete_node(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as group_node_client:
-        response = await group_node_client.delete(f"/group_node/nodes/{test_node_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/group_node/nodes/{test_node_id}")
     assert response.status_code == 204

@@ -151,8 +151,8 @@ async def test_get_plant_sensor_tags(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as sensor_tag_setting_client:
-        response = await sensor_tag_setting_client.get(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
             f"/sensor_tag_setting/plants/{setup_plant_for_sensor_tag_setting.id}/sensor_tags"
         )
     assert response.status_code == 200
@@ -175,10 +175,8 @@ async def test_get_sensor_tag_with_invalid_id(
     async with setup_user_for_sensor_tag_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as sensor_tag_setting_client:
-        response = await sensor_tag_setting_client.get(
-            f"/sensor_tag_setting/sensor_tags/{GenericUUID.next_id()}"
-        )
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/sensor_tag_setting/sensor_tags/{GenericUUID.next_id()}")
     assert response.status_code == 404
 
 
@@ -213,10 +211,8 @@ async def test_get_sensor_tag_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as sensor_tag_setting_client:
-        response = await sensor_tag_setting_client.get(
-            f"/sensor_tag_setting/sensor_tags/{test_sensor_tag.id}"
-        )
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/sensor_tag_setting/sensor_tags/{test_sensor_tag.id}")
     assert response.status_code == 200
     assert response.json() == {
         "id": str(test_sensor_tag.id),
@@ -260,8 +256,8 @@ async def test_update_sensor_tag(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as sensor_tag_setting_client:
-        response = await sensor_tag_setting_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/sensor_tag_setting/sensor_tags/{test_sensor_tag_id}",
             json={"name": faker.unique.city(), "control": True},
         )

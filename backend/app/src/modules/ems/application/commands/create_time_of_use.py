@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from src.modules.ems.application import ems_module
@@ -14,13 +14,23 @@ class CreateTimeOfUseCommand(Command):
     version: str = field(metadata={"description": "版本號"})
     currency: str = field(metadata={"description": "貨幣單位"})
     start_date: date = field(metadata={"description": "開始日期"})
-    summer_start: date = field(metadata={"description": "夏季開始日期"})
-    summer_end: date = field(metadata={"description": "夏季結束日期"})
+    summer_start: str = field(metadata={"description": "夏季開始日期(%m-%d)"})
+    summer_end: str = field(metadata={"description": "夏季結束日期(%m-%d)"})
+    summer_start_date: date = field(init=False)
+    summer_end_date: date = field(init=False)
     config: dict[str, Any] = field(metadata={"description": "時間電價配置"})
 
     def __post_init__(self):
-        if self.summer_start > self.summer_end:
+        self.summer_start_date = datetime.strptime(self.summer_start, "%m-%d").date()
+        self.summer_end_date = datetime.strptime(self.summer_end, "%m-%d").date()
+
+        if self.summer_start_date > self.summer_end_date:
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
+
+        if len({tariff["name"] for tariff in self.config["tariffs"]}) != len(
+            self.config["tariffs"]
+        ):
+            raise ValueError("每個電價的名稱都必須唯一")
 
 
 @ems_module.register_handler(CreateTimeOfUseCommand)

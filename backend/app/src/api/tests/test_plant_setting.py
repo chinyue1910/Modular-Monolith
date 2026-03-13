@@ -90,8 +90,8 @@ async def test_get_all_plants(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.get("/plant_setting/plants")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/plant_setting/plants")
     assert response.status_code == 200
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
@@ -122,8 +122,8 @@ async def test_get_plant_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.get(f"/plant_setting/plants/{test_plant_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/plant_setting/plants/{test_plant_id}")
     assert response.status_code == 200
     assert response.json()["id"] == str(test_plant_id)
     assert response.json()["name"] == create_plant_command.name
@@ -139,8 +139,8 @@ async def test_create_plant(
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/plant_setting/plants",
             json={
                 "plant_uid": faker.word().upper(),
@@ -172,8 +172,8 @@ async def test_update_plant(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/plant_setting/plants/{plant_id}",
             json={"name": faker.unique.city()},
         )
@@ -200,8 +200,8 @@ async def test_delete_plant(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.delete(f"/plant_setting/plants/{test_plant_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/plant_setting/plants/{test_plant_id}")
     assert response.status_code == 204
 
     assert metadata["account"] in fake_notify_provider.sent_messages

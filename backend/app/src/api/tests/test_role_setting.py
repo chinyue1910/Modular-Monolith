@@ -139,8 +139,8 @@ async def test_get_all_created_roles(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/created_roles")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/created_roles")
     assert response.status_code == 200
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
@@ -180,8 +180,8 @@ async def test_get_role_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get(f"/role_setting/roles/{test_role_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/role_setting/roles/{test_role_id}")
     assert response.status_code == 200
     assert response.json()["id"] == str(test_role_id)
     assert response.json()["name"] == create_role_command.name
@@ -217,8 +217,8 @@ async def test_get_assignable_plants(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/plants")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/plants")
     assert response.status_code == 200
     assert response.json()[0] == {
         "id": str(setup_plant_for_role_setting.id),
@@ -235,8 +235,8 @@ async def test_get_assignable_permissions(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/permissions")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/permissions")
     assert response.status_code == 200
 
     actual_sorted = sorted(response.json(), key=lambda x: x["operation_en"])
@@ -266,8 +266,8 @@ async def test_get_assignable_scadas(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/scadas")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/scadas")
     assert response.status_code == 200
     assert response.json()[0] == {
         "id": str(setup_scada_for_role_setting.id),
@@ -284,8 +284,8 @@ async def test_create_role(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/role_setting/roles",
             json={
                 "name": faker.user_name(),
@@ -327,8 +327,8 @@ async def test_update_role(
         )
         await ctx.execute_command(create_user_command)
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/role_setting/roles/{test_role_id}",
             json={
                 "name": faker.user_name(),
@@ -381,8 +381,8 @@ async def test_delete_role(
         )
         await ctx.execute_command(create_user_command)
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.delete(f"/role_setting/roles/{test_role_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/role_setting/roles/{test_role_id}")
     assert response.status_code == 204
 
     assert create_user_command.account in fake_notify_provider.sent_messages

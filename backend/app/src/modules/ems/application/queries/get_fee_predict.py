@@ -12,7 +12,6 @@ from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 from ...domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
 from ..dtos import FeePredictDto
 from ..services import ConsumptionDataProcessor
-from ...domain.services import TariffClockService
 
 
 # group_type 對應 pandas resample 頻率
@@ -86,26 +85,19 @@ async def get_fee_predict(
         strict_drop=True,
     )
 
-    # 逐分單價(TWD/kWh)
-    clock = TariffClockService(time_of_use)
     rate = consumption_data_processor.build_minutely_rate_series(
-        clock, pd.DatetimeIndex(df_min.index), tariff
+        pd.DatetimeIndex(df_min.index), tariff
     )
 
-    # 每小時電費（曲線用）
     price = (
         (df_min["kwh_usage"] * rate)
         .resample(_GROUP_TYPE_FREQ[query.group_type], label="left", closed="left")
         .sum()
     )
 
-    # 計算每小時的時段標籤
-    # 使用每小時的第一個分鐘來判斷該小時的時段
-    bands: list[Literal["peak", "shoulder", "off_peak"]] = []
-    for ts in price.index:
-        # 使用 clock 的 classify 方法來判斷時段
-        band, _ = clock.classify(ts, tariff)
-        bands.append(band)
+    bands: list[Literal["peak", "shoulder", "off_peak"]] = [
+        tariff.get_band_type(ts) for ts in price.index
+    ]
 
     return [
         FeePredictDto(timestamp=ts, price=price, band=band)

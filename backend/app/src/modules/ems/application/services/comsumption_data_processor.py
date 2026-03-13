@@ -8,7 +8,6 @@ import pandas as pd
 from src.seedwork.domain.value_objects import GenericUUID
 
 from ...domain.entities import Tariff
-from ...domain.services import TariffClockService
 
 
 class ConsumptionDataProcessor(ABC):
@@ -192,9 +191,7 @@ class ConsumptionDataProcessor(ABC):
 
         return df_min
 
-    def build_minutely_rate_series(
-        self, clock: TariffClockService, index: pd.DatetimeIndex, tariff: Tariff
-    ) -> pd.Series:
+    def build_minutely_rate_series(self, index: pd.DatetimeIndex, tariff: Tariff) -> pd.Series:
         """建立逐分鐘電價序列（支援跨越多天的 index）"""
         if len(index) == 0:
             return pd.Series([], dtype=float, index=index)
@@ -204,16 +201,12 @@ class ConsumptionDataProcessor(ABC):
 
         rate_per_timestamp = np.zeros(distinct_days.size * 1440, dtype=float)
         for day_idx, day_ts in enumerate(distinct_days):
-            sample_dt = day_ts.to_pydatetime()
-            season = clock.season_for(sample_dt)
-            daytype = clock.resolve_daytype(sample_dt)
-            schedule = clock.daily_schedule(tariff, season, daytype)
-
-            for segment in schedule:
-                rate = clock.energy_rate(tariff, season, segment.band, daytype_fallback=daytype)
-                end_idx = min(segment.end_min, 1440)
+            period_config = tariff.get_period_config(day_ts)
+            for range_band in period_config.expand_ranges():
+                rate = tariff.get_energy_rate(day_ts)
+                end_idx = min(range_band.end_min, 1440)
                 rate_per_timestamp[
-                    day_idx * 1440 + segment.start_min : day_idx * 1440 + end_idx
+                    day_idx * 1440 + range_band.start_min : day_idx * 1440 + end_idx
                 ] = rate
 
         # 將每個分鐘映射到對應日期的電價（加上日期偏移量）

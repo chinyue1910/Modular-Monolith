@@ -129,8 +129,8 @@ async def test_get_plant_scadas(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.get(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
             f"/scada_setting/plants/{setup_plant_for_scada_setting.id}/scadas"
         )
     assert response.status_code == 200
@@ -175,8 +175,8 @@ async def test_get_scada_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.get(f"/scada_setting/scadas/{test_scada.id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/scada_setting/scadas/{test_scada.id}")
     assert response.status_code == 200
     assert response.json() == {
         "id": str(test_scada.id),
@@ -201,8 +201,8 @@ async def test_create_scada(
     async with setup_user_for_scada_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             f"/scada_setting/plants/{setup_plant_for_scada_setting.id}/scadas",
             json={
                 "name": faker.word(),
@@ -240,8 +240,8 @@ async def test_update_scada(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/scada_setting/scadas/{test_scada_id}",
             json={
                 "name": faker.word(),
@@ -279,8 +279,8 @@ async def test_delete_scada(
                 (scada.id for scada in scadas if scada.name == create_scada_command.name), None
             )
         ) is not None
-    with create_api_client(metadata["account"]) as plant_setting_client:
-        response = await plant_setting_client.delete(f"/scada_setting/scadas/{test_scada_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/scada_setting/scadas/{test_scada_id}")
     assert response.status_code == 204
 
 
@@ -324,8 +324,8 @@ async def test_get_scada_image(
         )
         await ctx.execute_command(upload_scada_image_command)
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.get(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
             f"/scada_setting/scadas/{test_scada_id}/images/{upload_scada_image_command.image_id}"
         )
     assert response.status_code == 200
@@ -359,8 +359,8 @@ async def test_upload_scada_image_invalid_content_type(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             f"/scada_setting/scadas/{test_scada_id}/images/{str(GenericUUID.next_id())}",
             files={"file": (faker.word(), faker.image(image_format="pdf"), "application/pdf")},
         )
@@ -393,8 +393,8 @@ async def test_upload_scada_image_invalid_file_size(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             f"/scada_setting/scadas/{test_scada_id}/images/{str(GenericUUID.next_id())}",
             files={"file": (faker.word(), faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
         )
@@ -428,9 +428,9 @@ async def test_upload_scada_image(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
+    with create_api_client(metadata["account"]) as client:
         image_id = str(GenericUUID.next_id())
-        response = await scada_setting_client.post(
+        response = await client.post(
             f"/scada_setting/scadas/{test_scada_id}/images/{image_id}",
             files={"file": (faker.word(), faker.image(image_format="png"), "image/png")},
         )
@@ -446,6 +446,6 @@ async def test_get_all_scada_modules(
     async with setup_user_for_scada_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as scada_setting_client:
-        response = await scada_setting_client.get("/scada_setting/scada_modules")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/scada_setting/scada_modules")
     assert response.status_code == 200
