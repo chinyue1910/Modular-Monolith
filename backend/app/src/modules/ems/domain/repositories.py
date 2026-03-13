@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
-from datetime import date, datetime
-from typing import Literal
+from datetime import date
 
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID

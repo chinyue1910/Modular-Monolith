@@ -4,12 +4,13 @@ from typing import override
 from sqlalchemy import select
 
 from ...models import TimeOfUse as TimeOfUseModel
+from ...models import Tariff as TariffModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import TimeOfUse as TimeOfUseEntity
 from ....domain.entities import Tariff as TariffEntity
-from ....domain.value_objects import BasicFee
+from ....domain.value_objects import BasicFee, SeasonTimeConfig, EnergyRateConfig, DemandRateConfig
 from ....domain.repositories import TimeOfUseRepository
 
 
@@ -20,9 +21,7 @@ class SqlAlchemyTimeOfUseRepository(
 
     @override
     async def get_by_tariff_id(self, tariff_id: GenericUUID) -> TimeOfUseEntity | None:
-        stmt = select(TimeOfUseModel).where(
-            TimeOfUseModel.config["tariffs"].op("@>")([{"id": str(tariff_id)}])
-        )
+        stmt = select(TimeOfUseModel).where(TimeOfUseModel.tariffs.any(TariffModel.id == tariff_id))
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
@@ -41,10 +40,7 @@ class SqlAlchemyTimeOfUseRepository(
                 start_date=entity.start_date,
                 summer_start=entity.summer_start,
                 summer_end=entity.summer_end,
-                config={
-                    "basic_fee": asdict(entity.basic_fee),
-                    "tariffs": [asdict(tariff) for tariff in entity.tariffs],
-                },
+                tariffs=[asdict(tariff) for tariff in entity.tariffs],
             )
         else:
             instance.version = entity.version
@@ -52,10 +48,19 @@ class SqlAlchemyTimeOfUseRepository(
             instance.start_date = entity.start_date
             instance.summer_start = entity.summer_start
             instance.summer_end = entity.summer_end
-            instance.config = {
-                "basic_fee": asdict(entity.basic_fee),
-                "tariffs": [asdict(tariff) for tariff in entity.tariffs],
-            }
+            instance.tariffs = [
+                TariffModel(
+                    id=tariff.id,
+                    name=tariff.name,
+                    config={
+                        "basic_fee": asdict(tariff.basic_fee),
+                        "time_range": asdict(tariff.time_range),
+                        "energy_rate": asdict(tariff.energy_rate),
+                        "demand_rate": asdict(tariff.demand_rate),
+                    },
+                )
+                for tariff in entity.tariffs
+            ]
         return instance
 
     @override
@@ -67,9 +72,19 @@ class SqlAlchemyTimeOfUseRepository(
             start_date=model.start_date,
             summer_start=model.summer_start,
             summer_end=model.summer_end,
-            basic_fee=BasicFee.load_config(model.currency, model.config["basic_fee"]),
             tariffs=[
-                TariffEntity.load_config(model.currency, tariff)
-                for tariff in model.config["tariffs"]
+                TariffEntity(
+                    id=GenericUUID(tariff.id.hex),
+                    name=tariff.name,
+                    basic_fee=BasicFee.load_config(model.currency, tariff.config["basic_fee"]),
+                    time_range=SeasonTimeConfig.load_config(tariff.config["time_range"]),
+                    energy_rate=EnergyRateConfig.load_config(
+                        model.currency, tariff.config["energy_rate"]
+                    ),
+                    demand_rate=DemandRateConfig.load_config(
+                        model.currency, tariff.config["demand_rate"]
+                    ),
+                )
+                for tariff in model.tariffs
             ],
         )

@@ -1,25 +1,46 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
+from collections.abc import Callable
 
 from src.seedwork.domain.entities import AggregateRoot, Entity
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .value_objects import BasicFee, SeasonTimeConfig, EnergyRateConfig, DemandRateConfig
+from .value_objects import BasicFee, SeasonTimeConfig, EnergyRateConfig, DemandRateConfig, RangeBand
 
 
 @dataclass(kw_only=True)
 class Tariff(Entity):
     name: str = field(metadata={"description": "電價方案名稱"})
+    basic_fee: BasicFee = field(metadata={"description": "基本費配置"})
     time_range: SeasonTimeConfig = field(metadata={"description": "時間範圍配置"})
     energy_rate: EnergyRateConfig = field(metadata={"description": "電價費率配置"})
     demand_rate: DemandRateConfig = field(metadata={"description": "需量費率配置"})
 
+    def _get_day_type(self, dt: datetime) -> Literal["weekday", "saturday", "sunday"]:
+        match dt.weekday():
+            case 0 | 1 | 2 | 3 | 4:
+                return "weekday"
+            case 5:
+                return "saturday"
+            case 6:
+                return "sunday"
+            case _:
+                raise ValueError(f"Invalid weekday: {dt.weekday()}")
+
+    def _get_energy_rate(self, dt: datetime, is_summer: bool) -> float:
+        band_type = self.time_range.get_band_type(dt, is_summer, self._get_day_type)
+        return self.energy_rate.get_energy_rate(is_summer, self._get_day_type(dt), band_type)
+
+    def get_daily_schedule(self, dt: datetime, is_summer: bool) -> list[RangeBand]:
+        period_config = self.time_range.get_period_config(dt, is_summer, self._get_day_type)
+
     @staticmethod
-    def load_config(currency: str, setting: dict[str, Any]) -> "Tariff":
+    def create(currency: str, setting: dict[str, Any]) -> "Tariff":
         return Tariff(
-            id=GenericUUID(setting["id"]),
             name=setting["name"],
+            basic_fee=BasicFee.load_config(currency, setting["basic_fee"]),
             time_range=SeasonTimeConfig.load_config(setting["time_range"]),
             energy_rate=EnergyRateConfig.load_config(currency, setting["energy_rate"]),
             demand_rate=DemandRateConfig.load_config(currency, setting["demand_rate"]),
@@ -33,7 +54,6 @@ class TimeOfUse(AggregateRoot):
     start_date: date = field(metadata={"description": "開始日期"})
     summer_start: date = field(metadata={"description": "夏季開始日期"})
     summer_end: date = field(metadata={"description": "夏季結束日期"})
-    basic_fee: BasicFee = field(metadata={"description": "基本費配置"})
     tariffs: list[Tariff] = field(metadata={"description": "電價方案字典，至少需要一個方案"})
 
     def __post_init__(self):
@@ -43,8 +63,14 @@ class TimeOfUse(AggregateRoot):
         if self.summer_start > self.summer_end:
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
-    def is_summer(self, datetime: datetime) -> bool:
-        return self.summer_start <= datetime.date() <= self.summer_end
+    def _is_summer(self, dt: "datetime") -> bool:
+        """判斷日期是否為夏季"""
+        dt = (
+            dt.replace(tzinfo=ZoneInfo("Asia/Taipei"))
+            if dt.tzinfo is None
+            else dt.astimezone(ZoneInfo("Asia/Taipei"))
+        )
+        return self.summer_start <= dt.date() <= self.summer_end
 
     @staticmethod
     def create(
@@ -61,8 +87,7 @@ class TimeOfUse(AggregateRoot):
             start_date=start_date,
             summer_start=summer_start,
             summer_end=summer_end,
-            basic_fee=BasicFee.load_config(currency, config["basic_fee"]),
-            tariffs=[Tariff.load_config(currency, tariff) for tariff in config["tariffs"]],
+            tariffs=[Tariff.create(currency, tariff) for tariff in config["tariffs"]],
         )
 
 

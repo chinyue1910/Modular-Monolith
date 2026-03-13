@@ -1,11 +1,13 @@
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from .tariff import Tariff
 
 
 class TimeOfUse(Base, TimestampMixin):
@@ -15,4 +17,5 @@ class TimeOfUse(Base, TimestampMixin):
     start_date: Mapped[date] = mapped_column(nullable=False)
     summer_start: Mapped[date] = mapped_column(nullable=False)
     summer_end: Mapped[date] = mapped_column(nullable=False)
-    config: Mapped[Any] = mapped_column(JSONB, nullable=False)
+
+    tariffs: Mapped[list["Tariff"]] = relationship(back_populates="time_of_use")
