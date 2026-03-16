@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -57,7 +58,7 @@ async def setup_plant_for_maintenance_review(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
+        create_plant_command = CreatePlantCommand(plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex)
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -84,9 +85,9 @@ async def setup_device_for_maintenance_review(
         )
 
         create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.uuid4(),
-            vendor=faker.uuid4(),
+            client_id=uuid.uuid4().hex,
+            name=uuid.uuid4().hex,
+            vendor=uuid.uuid4().hex,
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -106,7 +107,7 @@ async def setup_device_for_maintenance_review(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_maintenance_review.id,
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -134,7 +135,7 @@ async def setup_role_for_maintenance_review(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             plant_ids=[setup_plant_for_maintenance_review.id],
             permissions=["maintenance_review:view_page"],
         )
@@ -158,8 +159,8 @@ def setup_user_for_maintenance_review(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.uuid4(),
-                name=faker.uuid4(),
+                account=uuid.uuid4().hex,
+                name=uuid.uuid4().hex,
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_maintenance_review.id],
@@ -208,13 +209,13 @@ async def test_get_creators(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -239,13 +240,13 @@ async def test_get_under_review_maintenance_rules(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -299,13 +300,13 @@ async def test_get_rejected_maintenance_rules(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -329,7 +330,7 @@ async def test_get_rejected_maintenance_rules(
 
         reject_maintenance_rule_command = RejectMaintenanceRuleCommand(
             maintenance_rule_id=test_maintenance_rule_id,
-            message=faker.uuid4(),
+            message=uuid.uuid4().hex,
         )
         await ctx.execute_command(reject_maintenance_rule_command)
 
@@ -386,13 +387,13 @@ async def test_get_approved_maintenance_rules(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -447,13 +448,13 @@ async def test_get_cancelled_maintenance_rules(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -477,7 +478,7 @@ async def test_get_cancelled_maintenance_rules(
 
         cancel_maintenance_rule_command = CancelMaintenanceRuleCommand(
             maintenance_rule_id=test_maintenance_rule_id,
-            message=faker.uuid4(),
+            message=uuid.uuid4().hex,
         )
         await ctx.execute_command(cancel_maintenance_rule_command)
 
@@ -500,7 +501,7 @@ async def test_get_cancelled_maintenance_rules(
         ) is not None
 
         cancel_work_order_command = CancelWorkOrderCommand(
-            work_order_id=test_work_order_id, message=faker.uuid4()
+            work_order_id=test_work_order_id, message=uuid.uuid4().hex
         )
         await ctx.execute_command(cancel_work_order_command)
 
@@ -556,13 +557,13 @@ async def test_get_cancelled_maintenance_rule_detail(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -586,7 +587,7 @@ async def test_get_cancelled_maintenance_rule_detail(
 
         cancel_maintenance_rule_command = CancelMaintenanceRuleCommand(
             maintenance_rule_id=test_maintenance_rule_id,
-            message=faker.uuid4(),
+            message=uuid.uuid4().hex,
         )
         await ctx.execute_command(cancel_maintenance_rule_command)
 
@@ -610,7 +611,7 @@ async def test_get_cancelled_maintenance_rule_detail(
 
         cancel_work_order_command = CancelWorkOrderCommand(
             work_order_id=test_work_order_id,
-            message=faker.uuid4(),
+            message=uuid.uuid4().hex,
         )
         await ctx.execute_command(cancel_work_order_command)
 
@@ -692,13 +693,13 @@ async def get_maintenance_rule_detail(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
             recurrence_type=RecurrenceType.interval_days,
             recurrence_period=1,
             recurrence_unit=IntervalUnit.days,
@@ -760,13 +761,13 @@ async def get_maintenance_rule_audit_logs(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -821,13 +822,13 @@ async def test_approve_maintenance_rule(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -868,13 +869,13 @@ async def test_reject_maintenance_rule(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -899,7 +900,7 @@ async def test_reject_maintenance_rule(
     with create_api_client("root") as client:
         response = await client.post(
             f"/maintenance_review/maintenance_rules/{test_maintenance_rule_id}/reject",
-            json={"message": faker.uuid4()},
+            json={"message": uuid.uuid4().hex},
         )
     assert response.status_code == 204
 
@@ -913,13 +914,13 @@ async def test_cancel_maintenance_rule(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_maintenance_review.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -953,9 +954,9 @@ async def test_cancel_maintenance_rule(
         response = await client.post(
             f"/maintenance_review/maintenance_rules/{test_maintenance_rule_id}/cancel",
             json={
-                "message": faker.uuid4(),
+                "message": uuid.uuid4().hex,
                 "cancelled_work_orders": [
-                    {"id": str(test_work_order.id), "message": faker.uuid4()}
+                    {"id": str(test_work_order.id), "message": uuid.uuid4().hex}
                     for test_work_order in test_work_orders
                 ],
             },

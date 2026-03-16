@@ -2,6 +2,7 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
 from decimal import Decimal, ROUND_HALF_UP
+import uuid
 
 import pytest
 from faker import Faker
@@ -43,7 +44,7 @@ async def setup_plant_for_alarm_setting(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
+        create_plant_command = CreatePlantCommand(plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex)
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -70,9 +71,9 @@ async def setup_device_for_alarm_setting(
         )
 
         create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.uuid4(),
-            vendor=faker.uuid4(),
+            client_id=uuid.uuid4().hex,
+            name=uuid.uuid4().hex,
+            vendor=uuid.uuid4().hex,
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -92,7 +93,7 @@ async def setup_device_for_alarm_setting(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_alarm_setting.id,
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -120,7 +121,7 @@ async def setup_role_for_alarm_setting(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             permissions=[
                 "alarm_setting:view_page",
                 "alarm_setting:create_alert_rule",
@@ -150,8 +151,8 @@ def setup_user_for_alarm_setting(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.uuid4(),
-                name=faker.uuid4(),
+                account=uuid.uuid4().hex,
+                name=uuid.uuid4().hex,
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_alarm_setting.id],
@@ -204,9 +205,9 @@ async def test_get_plant_alert_rules(
 
         create_alert_rule_command = CreateAlertRuleCommand(
             plant_id=setup_plant_for_alarm_setting.id,
-            name=faker.uuid4(),
-            code=faker.uuid4(),
-            message=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            code=uuid.uuid4().hex,
+            message=uuid.uuid4().hex,
             alert_severity=AlertSeverity.high,
             active=False,
             auto_create_work_order=False,
@@ -290,9 +291,9 @@ async def test_get_alert_rule_detail(
 
         create_alert_rule_command = CreateAlertRuleCommand(
             plant_id=setup_plant_for_alarm_setting.id,
-            name=faker.uuid4(),
-            code=faker.uuid4(),
-            message=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            code=uuid.uuid4().hex,
+            message=uuid.uuid4().hex,
             alert_severity=AlertSeverity.high,
             active=False,
             auto_create_work_order=False,
@@ -420,11 +421,11 @@ async def test_create_alert_rule(
         response = await client.post(
             f"/alarm_setting/plants/{setup_plant_for_alarm_setting.id}/alert_rules",
             json={
-                "name": faker.uuid4(),
+                "name": uuid.uuid4().hex,
                 "alert_severity": faker.random_element(AlertSeverity),
-                "code": faker.uuid4(),
+                "code": uuid.uuid4().hex,
                 "active": False,
-                "message": faker.uuid4(),
+                "message": uuid.uuid4().hex,
                 "auto_create_work_order": False,
                 "condition_strategy": faker.random_element(ConditionStrategy),
                 "required_consecutive_occurrences": faker.pyint(min_value=1, max_value=10),
@@ -465,9 +466,9 @@ async def test_update_alert_rule(
 
         create_alert_rule_command = CreateAlertRuleCommand(
             plant_id=setup_plant_for_alarm_setting.id,
-            name=faker.uuid4(),
-            code=faker.uuid4(),
-            message=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            code=uuid.uuid4().hex,
+            message=uuid.uuid4().hex,
             alert_severity=AlertSeverity.high,
             active=False,
             auto_create_work_order=False,
@@ -515,11 +516,11 @@ async def test_update_alert_rule(
         response = await client.patch(
             f"/alarm_setting/alert_rules/{test_alert_rule_id}",
             json={
-                "name": faker.uuid4(),
+                "name": uuid.uuid4().hex,
                 "alert_severity": faker.random_element(AlertSeverity),
-                "code": faker.uuid4(),
+                "code": uuid.uuid4().hex,
                 "active": False,
-                "message": faker.uuid4(),
+                "message": uuid.uuid4().hex,
                 "auto_create_work_order": False,
                 "condition_strategy": faker.random_element(ConditionStrategy),
                 "required_consecutive_occurrences": faker.pyint(min_value=1, max_value=10),
@@ -560,9 +561,9 @@ async def test_delete_alert_rule(
 
         create_alert_rule_command = CreateAlertRuleCommand(
             plant_id=setup_plant_for_alarm_setting.id,
-            name=faker.uuid4(),
-            code=faker.uuid4(),
-            message=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            code=uuid.uuid4().hex,
+            message=uuid.uuid4().hex,
             alert_severity=AlertSeverity.high,
             active=False,
             auto_create_work_order=False,

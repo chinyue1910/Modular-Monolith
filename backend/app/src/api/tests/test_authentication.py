@@ -1,4 +1,5 @@
 import re
+import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncContextManager, ContextManager
@@ -27,7 +28,7 @@ async def setup_plant_for_authentication(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
+        create_plant_command = CreatePlantCommand(plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex)
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         plant = next((plant for plant in plants if plant.name == create_plant_command.name))
@@ -41,7 +42,7 @@ async def setup_role_for_authentication(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             permissions=["custom_overview:view_page"],
             plant_ids=[setup_plant_for_authentication.id],
         )
@@ -63,8 +64,8 @@ async def setup_user_for_authentication(
     ) -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.uuid4(),
-                name=faker.uuid4(),
+                account=uuid.uuid4().hex,
+                name=uuid.uuid4().hex,
                 email=faker.email(),
                 password="a1234567",
                 two_factor=pyotp.random_base32(),

@@ -1,3 +1,4 @@
+import uuid
 import json
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
@@ -32,7 +33,7 @@ async def setup_plant_for_scada_setting(
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
         create_plant_command = CreatePlantCommand(
-            plant_uid=faker.uuid4(), name=faker.uuid4(), city=faker.city()
+            plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex, city=faker.city()
         )
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
@@ -51,7 +52,7 @@ async def setup_role_for_scada_setting(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             permissions=[
                 "scada_setting:view_page",
                 "scada_setting:create_scada",
@@ -80,8 +81,8 @@ def setup_user_for_scada_setting(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.uuid4(),
-                name=faker.uuid4(),
+                account=uuid.uuid4().hex,
+                name=uuid.uuid4().hex,
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_scada_setting.id],
@@ -112,9 +113,9 @@ async def test_get_plant_scadas(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -158,9 +159,9 @@ async def test_get_scada_detail(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -205,9 +206,9 @@ async def test_create_scada(
         response = await client.post(
             f"/scada_setting/plants/{setup_plant_for_scada_setting.id}/scadas",
             json={
-                "name": faker.uuid4(),
-                "page": faker.uuid4(),
-                "path": faker.uuid4(),
+                "name": uuid.uuid4().hex,
+                "page": uuid.uuid4().hex,
+                "path": uuid.uuid4().hex,
                 "active": faker.boolean(),
             },
         )
@@ -225,9 +226,9 @@ async def test_update_scada(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -244,11 +245,11 @@ async def test_update_scada(
         response = await client.patch(
             f"/scada_setting/scadas/{test_scada_id}",
             json={
-                "name": faker.uuid4(),
-                "page": faker.uuid4(),
-                "path": faker.uuid4(),
+                "name": uuid.uuid4().hex,
+                "page": uuid.uuid4().hex,
+                "path": uuid.uuid4().hex,
                 "active": faker.boolean(),
-                "json_setting": json.dumps({faker.uuid4(): faker.uuid4() for _ in range(10)}),
+                "json_setting": json.dumps({uuid.uuid4().hex: uuid.uuid4().hex for _ in range(10)}),
             },
         )
     assert response.status_code == 204
@@ -265,9 +266,9 @@ async def test_delete_scada(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -295,9 +296,9 @@ async def test_get_scada_image(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -316,7 +317,7 @@ async def test_get_scada_image(
             scada_id=test_scada_id,
             image_id=str(GenericUUID.next_id()),
             file=FileObject(
-                filename=faker.uuid4(),
+                filename=uuid.uuid4().hex,
                 content_type="image/png",
                 stream=BytesIO(image_bytes),
                 size=len(image_bytes),
@@ -344,9 +345,9 @@ async def test_upload_scada_image_invalid_content_type(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -362,7 +363,7 @@ async def test_upload_scada_image_invalid_content_type(
     with create_api_client(metadata["account"]) as client:
         response = await client.post(
             f"/scada_setting/scadas/{test_scada_id}/images/{str(GenericUUID.next_id())}",
-            files={"file": (faker.uuid4(), faker.image(image_format="pdf"), "application/pdf")},
+            files={"file": (uuid.uuid4().hex, faker.image(image_format="pdf"), "application/pdf")},
         )
     assert response.status_code == 400
 
@@ -378,9 +379,9 @@ async def test_upload_scada_image_invalid_file_size(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -396,7 +397,7 @@ async def test_upload_scada_image_invalid_file_size(
     with create_api_client(metadata["account"]) as client:
         response = await client.post(
             f"/scada_setting/scadas/{test_scada_id}/images/{str(GenericUUID.next_id())}",
-            files={"file": (faker.uuid4(), faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
+            files={"file": (uuid.uuid4().hex, faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
         )
     assert response.status_code == 400
 
@@ -413,9 +414,9 @@ async def test_upload_scada_image(
 
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_scada_setting.id,
-            name=faker.uuid4(),
-            page=faker.uuid4(),
-            path=faker.uuid4(),
+            name=uuid.uuid4().hex,
+            page=uuid.uuid4().hex,
+            path=uuid.uuid4().hex,
             active=faker.boolean(),
         )
         await ctx.execute_command(create_scada_command)
@@ -432,7 +433,7 @@ async def test_upload_scada_image(
         image_id = str(GenericUUID.next_id())
         response = await client.post(
             f"/scada_setting/scadas/{test_scada_id}/images/{image_id}",
-            files={"file": (faker.uuid4(), faker.image(image_format="png"), "image/png")},
+            files={"file": (uuid.uuid4().hex, faker.image(image_format="png"), "image/png")},
         )
     assert response.status_code == 200
     assert f"{test_scada_id}/{image_id}" in fake_storage_provider.files["scada"]

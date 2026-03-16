@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
@@ -36,7 +37,7 @@ async def setup_plant_for_realtime_monitor(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
+        create_plant_command = CreatePlantCommand(plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex)
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -63,9 +64,9 @@ async def setup_device_for_realtime_monitor(
         )
 
         create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.uuid4(),
-            vendor=faker.uuid4(),
+            client_id=uuid.uuid4().hex,
+            name=uuid.uuid4().hex,
+            vendor=uuid.uuid4().hex,
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -97,7 +98,7 @@ async def setup_device_for_realtime_monitor(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_realtime_monitor.id,
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -125,7 +126,7 @@ async def setup_role_for_realtime_monitor(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             permissions=["realtime_monitor:view_page"],
             plant_ids=[setup_plant_for_realtime_monitor.id],
         )
@@ -149,8 +150,8 @@ def setup_user_for_realtime_monitor(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.uuid4(),
-                name=faker.uuid4(),
+                account=uuid.uuid4().hex,
+                name=uuid.uuid4().hex,
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_realtime_monitor.id],

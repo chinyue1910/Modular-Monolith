@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from io import BytesIO
@@ -46,7 +47,7 @@ async def setup_plant_for_routine_maintaince(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
+        create_plant_command = CreatePlantCommand(plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex)
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -73,9 +74,9 @@ async def setup_device_for_routine_maintaince(
         )
 
         create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.uuid4(),
-            vendor=faker.uuid4(),
+            client_id=uuid.uuid4().hex,
+            name=uuid.uuid4().hex,
+            vendor=uuid.uuid4().hex,
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -95,7 +96,7 @@ async def setup_device_for_routine_maintaince(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_routine_maintaince.id,
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -127,13 +128,13 @@ async def test_get_work_orders_with_plant_id(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -203,13 +204,13 @@ async def test_get_virtual_work_orders_with_plant_id(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=(datetime.now() + timedelta(days=1)).date(),
             dispatched_at=(datetime.now() + timedelta(days=1)).time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
             recurrence_type=RecurrenceType.interval_days,
             recurrence_period=1,
             recurrence_unit=IntervalUnit.days,
@@ -308,13 +309,13 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -386,13 +387,13 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=(datetime.now() + timedelta(days=1)).date(),
             dispatched_at=(datetime.now() + timedelta(days=1)).time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
             recurrence_type=RecurrenceType.interval_days,
             recurrence_period=1,
             recurrence_unit=IntervalUnit.days,
@@ -484,13 +485,13 @@ async def test_get_work_order_detail(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -541,13 +542,13 @@ async def test_update_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=(datetime.now() + timedelta(days=1)).date(),
             dispatched_at=(datetime.now() + timedelta(days=1)).time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -575,10 +576,10 @@ async def test_update_work_order(
         response = await client.patch(
             f"/routine_maintenance/work_orders/{test_work_order.id}",
             json={
-                "info": faker.uuid4(),
+                "info": uuid.uuid4().hex,
                 "device_id": str(setup_device_for_routine_maintaince.id),
                 "dispatched_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "remark": faker.uuid4(),
+                "remark": uuid.uuid4().hex,
             },
         )
     assert response.status_code == 204
@@ -593,13 +594,13 @@ async def test_upload_work_order_image_invalid_content_type(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -624,7 +625,7 @@ async def test_upload_work_order_image_invalid_content_type(
     with create_api_client("root") as client:
         response = await client.post(
             f"/routine_maintenance/work_orders/{test_work_order_id}/images",
-            files={"file": (faker.uuid4(), faker.image(image_format="pdf"), "application/pdf")},
+            files={"file": (uuid.uuid4().hex, faker.image(image_format="pdf"), "application/pdf")},
         )
     assert response.status_code == 400
 
@@ -638,13 +639,13 @@ async def test_upload_work_order_image_invalid_file_size(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -669,7 +670,7 @@ async def test_upload_work_order_image_invalid_file_size(
     with create_api_client("root") as client:
         response = await client.post(
             f"/routine_maintenance/work_orders/{test_work_order_id}/images",
-            files={"file": (faker.uuid4(), faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
+            files={"file": (uuid.uuid4().hex, faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
         )
     assert response.status_code == 400
 
@@ -684,13 +685,13 @@ async def test_upload_work_order_image(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -715,7 +716,7 @@ async def test_upload_work_order_image(
     with create_api_client("root") as client:
         response = await client.post(
             f"/routine_maintenance/work_orders/{test_work_order_id}/images",
-            files={"file": (faker.uuid4(), faker.image(image_format="png"), "image/png")},
+            files={"file": (uuid.uuid4().hex, faker.image(image_format="png"), "image/png")},
         )
     assert response.status_code == 200
     assert f"{test_work_order_id}/{response.json()}" in fake_storage_provider.files["work_order"]
@@ -730,13 +731,13 @@ async def test_get_work_order_image(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -763,7 +764,7 @@ async def test_get_work_order_image(
             work_order_id=test_work_order_id,
             image_id=GenericUUID.next_id(),
             file=FileObject(
-                filename=faker.uuid4(),
+                filename=uuid.uuid4().hex,
                 content_type="image/png",
                 stream=BytesIO(image_bytes),
                 size=len(image_bytes),
@@ -794,13 +795,13 @@ async def test_assign_worker(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -845,13 +846,13 @@ async def test_start_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -898,13 +899,13 @@ async def test_complete_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -957,13 +958,13 @@ async def test_cancel_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.uuid4(),
-            info=faker.uuid4(),
+            title=uuid.uuid4().hex,
+            info=uuid.uuid4().hex,
             work_order_type=WorkOrderType.maintenance,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_routine_maintaince.id,
-            remark=faker.uuid4(),
+            remark=uuid.uuid4().hex,
         )
         await ctx.execute_command(create_maintenance_rule_command)
 

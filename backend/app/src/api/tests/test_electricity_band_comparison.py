@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, date
@@ -94,7 +95,7 @@ async def setup_plant_for_electricity_band_comparison(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
+        create_plant_command = CreatePlantCommand(plant_uid=uuid.uuid4().hex, name=uuid.uuid4().hex)
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -119,9 +120,9 @@ async def setup_device_for_electricity_band_comparison(
         topic_prefix = f"{setup_plant_for_electricity_band_comparison.plant_uid}/{faker.random_int(min=1, max=100)}"
 
         create_gateway_command = CreateGatewayCommand(
-            client_id=faker.uuid4(),
-            name=faker.uuid4(),
-            vendor=faker.uuid4(),
+            client_id=uuid.uuid4().hex,
+            name=uuid.uuid4().hex,
+            vendor=uuid.uuid4().hex,
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -142,7 +143,7 @@ async def setup_device_for_electricity_band_comparison(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_electricity_band_comparison.id,
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -211,7 +212,7 @@ async def setup_role_for_electricity_band_comparison(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.uuid4(),
+            name=uuid.uuid4().hex,
             permissions=["electricity_band_comparison:view_page"],
             plant_ids=[setup_plant_for_electricity_band_comparison.id],
         )
@@ -235,8 +236,8 @@ def setup_user_for_electricity_band_comparison(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.uuid4(),
-                name=faker.uuid4(),
+                account=uuid.uuid4().hex,
+                name=uuid.uuid4().hex,
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_electricity_band_comparison.id],
@@ -266,7 +267,7 @@ async def test_get_tariffs(
         metadata = ctx.metadata
 
         create_time_of_use_command = CreateTimeOfUseCommand(
-            version=faker.uuid4(),
+            version=uuid.uuid4().hex,
             currency="NTD",
             start_date=date.today() + relativedelta(years=1),
             summer_start="05-16",
@@ -342,7 +343,7 @@ async def test_get_band_summary(
         metadata = ctx.metadata
 
         create_time_of_use_command = CreateTimeOfUseCommand(
-            version=faker.uuid4(),
+            version=uuid.uuid4().hex,
             currency="NTD",
             start_date=date.today(),
             summer_start="05-16",
