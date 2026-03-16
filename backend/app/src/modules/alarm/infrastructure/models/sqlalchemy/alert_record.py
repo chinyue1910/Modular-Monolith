@@ -26,7 +26,7 @@ class AlertRecord(Base):
     alert_severity: Mapped[AlertSeverity] = mapped_column(Enum(AlertSeverity), nullable=False)
     acknowledged_at: Mapped[datetime | None] = mapped_column(nullable=True)
     acknowledged_message: Mapped[str | None] = mapped_column(nullable=True)
-    search_vector: Mapped[Vector] = mapped_column(Vector(768), nullable=False)
+    search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
     alert_rule_id: Mapped[UUID] = mapped_column(ForeignKey("alert_rules.id"), nullable=False)
     alert_rule: Mapped["AlertRule"] = relationship(back_populates="alert_records")

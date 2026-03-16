@@ -2,16 +2,15 @@ from datetime import date, datetime
 from typing import Literal, overload, override
 from uuid import UUID
 
-from google import genai
-from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
 
-from src.config import default_settings
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
+from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -38,14 +37,16 @@ from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel
 from ...models import WorkOrder as WorkOrderModel
 
-client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
-
 
 class SqlAlchemyMaintenanceRuleRepository(
     MaintenanceRuleRepository,
     SqlAlchemyGenericRepository[MaintenanceRuleEntity, MaintenanceRuleModel],
 ):
     orm_model: type[MaintenanceRuleModel] = MaintenanceRuleModel
+
+    def __init__(self, session: Session, embed_provider: EmbedProvider):
+        super().__init__(session)
+        self.embed_provider: EmbedProvider = embed_provider
 
     @overload
     async def get_by_plant_id(
@@ -188,7 +189,11 @@ class SqlAlchemyMaintenanceRuleRepository(
                     stmt = stmt.having(subquery < cancelled_work_orders)
 
         if search is not None:
-            stmt = stmt.order_by(MaintenanceRuleModel.search_vector.cosine_distance(search))
+            stmt = stmt.order_by(
+                MaintenanceRuleModel.search_vector.cosine_distance(
+                    self.embed_provider.embed(search)
+                )
+            )
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -345,7 +350,11 @@ class SqlAlchemyMaintenanceRuleRepository(
                     stmt = stmt.having(subquery < cancelled_work_orders)
 
         if search is not None:
-            stmt = stmt.order_by(MaintenanceRuleModel.search_vector.cosine_distance(search))
+            stmt = stmt.order_by(
+                MaintenanceRuleModel.search_vector.cosine_distance(
+                    self.embed_provider.embed(search)
+                )
+            )
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -448,12 +457,9 @@ class SqlAlchemyMaintenanceRuleRepository(
 
     @override
     async def _entity_to_model(self, entity: MaintenanceRuleEntity) -> MaintenanceRuleModel:
-        assert (
-            response := client.models.embed_content(
-                model="text-embedding-004",
-                contents=f"{entity.id} {entity.info.title} {entity.info.info} {entity.info.remark}",
-            )
-        ).embeddings is not None
+        embedding = self.embed_provider.embed(
+            f"{entity.id} {entity.info.title} {entity.info.info} {entity.info.remark}"
+        )
 
         if (
             instance := self._session.get(
@@ -487,7 +493,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
                 if isinstance(entity.end_rule, UntilEndRule)
                 else None,
-                search_vector=Vector(response.embeddings[0].values),
+                search_vector=embedding,
                 device_id=entity.device.id,
                 maintenance_rule_exceptions=[
                     MaintenanceRuleExceptionModel(
@@ -537,7 +543,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 if isinstance(entity.end_rule, UntilEndRule)
                 else None
             )
-            instance.search_vector = Vector(response.embeddings[0].values)
+            instance.search_vector = embedding
             instance.device_id = entity.device.id
             instance.maintenance_rule_exceptions = [
                 MaintenanceRuleExceptionModel(

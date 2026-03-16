@@ -2,16 +2,15 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Literal, cast, overload, override
 
-from google import genai
-from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
-from sqlalchemy import func, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from src.config import default_settings
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
+from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -28,13 +27,15 @@ from ....domain.value_objects import (
 from ...models.sqlalchemy import AlertRule as AlertRuleModel
 from ...models.sqlalchemy import Condition as ConditionModel
 
-client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
-
 
 class SqlAlchemyAlertRuleRepository(
     AlertRuleRepository, SqlAlchemyGenericRepository[AlertRuleEntity, AlertRuleModel]
 ):
     orm_model: type[AlertRuleModel] = AlertRuleModel
+
+    def __init__(self, session: Session, embed_provider: EmbedProvider):
+        super().__init__(session)
+        self.embed_provider: EmbedProvider = embed_provider
 
     @overload
     async def get_by_plant_id(
@@ -75,7 +76,9 @@ class SqlAlchemyAlertRuleRepository(
             )
 
         if search is not None:
-            stmt = stmt.order_by(AlertRuleModel.search_vector.cosine_distance(search))
+            stmt = stmt.order_by(
+                AlertRuleModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+            )
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -131,7 +134,9 @@ class SqlAlchemyAlertRuleRepository(
             )
 
         if search is not None:
-            stmt = stmt.order_by(AlertRuleModel.search_vector.cosine_distance(search))
+            stmt = stmt.order_by(
+                AlertRuleModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+            )
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -161,13 +166,9 @@ class SqlAlchemyAlertRuleRepository(
 
     @override
     async def _entity_to_model(self, entity: AlertRuleEntity) -> AlertRuleModel:
-        content_to_cut = f"{entity.id} {entity.name} {entity.alert_severity} {entity.code} {entity.message} {entity.description}"
-        assert (
-            response := client.models.embed_content(
-                model="text-embedding-004",
-                contents=content_to_cut,
-            )
-        ).embeddings is not None
+        embedding = self.embed_provider.embed(
+            f"{entity.id} {entity.name} {entity.alert_severity} {entity.code} {entity.message} {entity.description}"
+        )
 
         if (instance := self._session.get(AlertRuleModel, entity.id)) is None:
             instance = AlertRuleModel(
@@ -182,7 +183,7 @@ class SqlAlchemyAlertRuleRepository(
                 plant_id=entity.plant_id,
                 required_consecutive_occurrences=entity.notification_policy.required_consecutive_occurrences,
                 delay_between_notifications=entity.notification_policy.delay_between_notifications,
-                search_vector=Vector(response.embeddings[0].values),
+                search_vector=embedding,
                 conditions=[
                     ConditionModel(
                         id=condition.id,
@@ -215,7 +216,7 @@ class SqlAlchemyAlertRuleRepository(
             instance.delay_between_notifications = (
                 entity.notification_policy.delay_between_notifications
             )
-            instance.search_vector = Vector(response.embeddings[0].values)
+            instance.search_vector = embedding
             instance.conditions = [
                 ConditionModel(
                     id=condition.id,

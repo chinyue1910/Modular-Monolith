@@ -7,6 +7,7 @@ from src.modules.shared.application import shared_module
 
 from ..application.providers import (
     CacheProvider,
+    EmbedProvider,
     OtpProvider,
     PasswordProvider,
     StorageProvider,
@@ -16,6 +17,7 @@ from .providers import (
     PwdlibPasswordProvider,
     RedisCacheProvider,
     TotpProvider,
+    GenAIEmbedProvider,
 )
 
 
@@ -48,3 +50,8 @@ async def get_password_provider() -> PwdlibPasswordProvider:
 @shared_module.register_dependency(OtpProvider)
 async def get_otp_provider() -> TotpProvider:
     return TotpProvider()
+
+
+@shared_module.register_dependency(EmbedProvider)
+async def get_embed_provider() -> GenAIEmbedProvider:
+    return GenAIEmbedProvider()

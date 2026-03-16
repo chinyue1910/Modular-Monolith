@@ -1,15 +1,14 @@
 from datetime import datetime
 from typing import overload, override
 
-from google import genai
-from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from src.config import default_settings
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
+from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -24,13 +23,15 @@ from ...models.sqlalchemy import AlertRule as AlertRuleModel
 from ...models.sqlalchemy import Condition as ConditionModel
 from ...models.sqlalchemy import ObservedValue as ObservedValueModel
 
-client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
-
 
 class SqlAlchemyAlertRecordRepository(
     AlertRecordRepository, SqlAlchemyGenericRepository[AlertRecordEntity, AlertRecordModel]
 ):
     orm_model: type[AlertRecordModel] = AlertRecordModel
+
+    def __init__(self, session: Session, embed_provider: EmbedProvider):
+        super().__init__(session)
+        self.embed_provider: EmbedProvider = embed_provider
 
     @overload
     async def get_by_plant_id(
@@ -101,7 +102,9 @@ class SqlAlchemyAlertRecordRepository(
             stmt = stmt.where(AlertRecordModel.timestamp <= end_time)
 
         if search is not None:
-            stmt = stmt.order_by(AlertRecordModel.search_vector.cosine_distance(search))
+            stmt = stmt.order_by(
+                AlertRecordModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+            )
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -186,7 +189,9 @@ class SqlAlchemyAlertRecordRepository(
             stmt = stmt.where(AlertRecordModel.timestamp <= end_time)
 
         if search is not None:
-            stmt = stmt.order_by(AlertRecordModel.search_vector.cosine_distance(search))
+            stmt = stmt.order_by(
+                AlertRecordModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+            )
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -197,13 +202,9 @@ class SqlAlchemyAlertRecordRepository(
 
     @override
     async def _entity_to_model(self, entity: AlertRecordEntity) -> AlertRecordModel:
-        content_to_cut = f"{entity.id} {entity.timestamp.strftime('%Y-%m-%d %H:%M:%S')} {entity.alert_severity} {entity.code} {entity.message}"
-        assert (
-            response := client.models.embed_content(
-                model="text-embedding-004",
-                contents=content_to_cut,
-            )
-        ).embeddings is not None
+        embedding = self.embed_provider.embed(
+            f"{entity.id} {entity.timestamp.strftime('%Y-%m-%d %H:%M:%S')} {entity.alert_severity} {entity.code} {entity.message}"
+        )
 
         if (instance := self._session.get(AlertRecordModel, entity.id)) is None:
             instance = AlertRecordModel(
@@ -214,7 +215,7 @@ class SqlAlchemyAlertRecordRepository(
                 alert_severity=entity.alert_severity,
                 acknowledged_at=entity.ack.acknowledged_at if entity.ack else None,
                 acknowledged_message=entity.ack.message if entity.ack else None,
-                search_vector=Vector(response.embeddings[0].values),
+                search_vector=embedding,
                 alert_rule_id=entity.alert_rule_id,
                 acknowledged_by_id=entity.ack.acknowledged_by_id if entity.ack else None,
                 observed_values=[
@@ -234,7 +235,7 @@ class SqlAlchemyAlertRecordRepository(
             instance.alert_severity = entity.alert_severity
             instance.acknowledged_at = entity.ack.acknowledged_at if entity.ack else None
             instance.acknowledged_message = entity.ack.message if entity.ack else None
-            instance.search_vector = Vector(response.embeddings[0].values)
+            instance.search_vector = embedding
             instance.alert_rule_id = entity.alert_rule_id
             instance.acknowledged_by_id = entity.ack.acknowledged_by_id if entity.ack else None
             instance.observed_values = [

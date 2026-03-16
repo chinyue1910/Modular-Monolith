@@ -28,7 +28,7 @@ class AlertRule(Base, SoftDeleteMixin):
     )
     required_consecutive_occurrences: Mapped[int] = mapped_column(nullable=False)
     delay_between_notifications: Mapped[int] = mapped_column(nullable=False)
-    search_vector: Mapped[Vector] = mapped_column(Vector(768), nullable=False)
+    search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id"), nullable=False)
     plant: Mapped["Plant"] = relationship(back_populates="alert_rules")

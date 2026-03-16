@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from src.modules.shared.application.providers import CacheProvider
-from src.modules.shared.infrastructure import get_cache_provider
+from src.modules.shared.application.providers import CacheProvider, EmbedProvider
+from src.modules.shared.infrastructure import get_cache_provider, get_embed_provider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.infrastructure.database import get_generic_session, DataBaseSession
 
@@ -42,15 +42,17 @@ async def get_plant_repository(
 @work_order_module.register_dependency(MaintenanceRuleRepository)
 async def get_maintenance_rule_repository(
     session: Annotated[DataBaseSession, Depends(get_generic_session)],
+    embed_provider: Annotated[EmbedProvider, Depends(get_embed_provider)],
 ) -> SqlAlchemyMaintenanceRuleRepository:
-    return SqlAlchemyMaintenanceRuleRepository(session.connection)
+    return SqlAlchemyMaintenanceRuleRepository(session.connection, embed_provider)
 
 
 @work_order_module.register_dependency(WorkOrderRepository)
 async def get_work_order_repository(
     session: Annotated[DataBaseSession, Depends(get_generic_session)],
+    embed_provider: Annotated[EmbedProvider, Depends(get_embed_provider)],
 ) -> SqlAlchemyWorkOrderRepository:
-    return SqlAlchemyWorkOrderRepository(session.connection)
+    return SqlAlchemyWorkOrderRepository(session.connection, embed_provider)
 
 
 @work_order_module.register_dependency(AccessPolicyService)

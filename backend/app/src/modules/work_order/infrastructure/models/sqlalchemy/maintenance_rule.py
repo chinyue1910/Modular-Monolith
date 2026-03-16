@@ -53,7 +53,7 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     recurrence_unit: Mapped[IntervalUnit | None] = mapped_column(Enum(IntervalUnit), nullable=True)
     end_rule_type: Mapped[EndRuleType | None] = mapped_column(Enum(EndRuleType), nullable=True)
     end_rule_value: Mapped[int | None] = mapped_column(nullable=True)
-    search_vector: Mapped[Vector] = mapped_column(Vector(768), nullable=False)
+    search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
     device: Mapped["Node"] = relationship()

@@ -22,9 +22,13 @@ from src.modules.notification.application.providers import (
 )
 from src.modules.notification.domain.value_object import NotifyMessage
 from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
-from src.modules.shared.application.providers import CacheProvider, StorageProvider
+from src.modules.shared.application.providers import CacheProvider, StorageProvider, EmbedProvider
 from src.modules.shared.domain.value_objects import FileObject
-from src.modules.shared.infrastructure import get_cache_provider, get_storage_provider
+from src.modules.shared.infrastructure import (
+    get_cache_provider,
+    get_storage_provider,
+    get_embed_provider,
+)
 from src.seedwork.infrastructure import TransactionContext
 from src.seedwork.infrastructure.database import Base
 
@@ -145,6 +149,12 @@ class FakeStorageProvider(StorageProvider):
         self.files[bucket][object_name] = file
 
 
+class FakeEmbedProvider(EmbedProvider):
+    @override
+    def embed(self, content: str) -> list[float]:
+        return [0.0] * 768
+
+
 @pytest.fixture(scope="session")
 def engine() -> Generator[Engine, None, None]:
     engine = create_engine(str(database_settings.SQLALCHEMY_DATABASE_URI))
@@ -173,17 +183,24 @@ def fake_storage_provider() -> StorageProvider:
 
 
 @pytest.fixture(scope="session")
+def fake_embed_provider() -> EmbedProvider:
+    return FakeEmbedProvider()
+
+
+@pytest.fixture(scope="session")
 def api(
     fake_email_provider: EmailProvider,
     fake_cache_provider: CacheProvider,
     fake_notify_provider: NotifyProvider,
     fake_storage_provider: StorageProvider,
+    fake_embed_provider: EmbedProvider,
 ) -> FastAPI:
     app = get_application()
     app.dependency_overrides[get_email_provider] = lambda: fake_email_provider
     app.dependency_overrides[get_cache_provider] = lambda: fake_cache_provider
     app.dependency_overrides[get_notify_provider] = lambda: fake_notify_provider
     app.dependency_overrides[get_storage_provider] = lambda: fake_storage_provider
+    app.dependency_overrides[get_embed_provider] = lambda: fake_embed_provider
     return app
 
 

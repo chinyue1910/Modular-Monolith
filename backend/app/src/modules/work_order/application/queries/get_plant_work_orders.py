@@ -5,10 +5,11 @@ from datetime import date, datetime, timedelta
 from typing import Literal
 
 import numpy as np
-from google import genai  # pyright: ignore[reportUnusedImport]
+from google import genai
+from google.genai.types import EmbedContentConfig
 
 from src.config import default_settings
-from src.modules.shared.application.providers import CacheProvider
+from src.modules.shared.application.providers import CacheProvider, EmbedProvider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
@@ -78,9 +79,12 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
 
 
 def _get_content_embedding(content: str) -> np.ndarray:
-    assert (
-        response := client.models.embed_content(model="text-embedding-004", contents=content)
-    ).embeddings is not None
+    response = client.models.embed_content(
+        model="gemini-embedding-2-preview",
+        contents=content,
+        config=EmbedContentConfig(output_dimensionality=768),
+    )
+    assert response.embeddings is not None and response.embeddings[0].values is not None
     return np.array(response.embeddings[0].values)
 
 
@@ -134,21 +138,26 @@ async def _get_virtual_work_orders(
     start_datetime: datetime | None,
     end_datetime: datetime | None,
     search: str | None,
+    embed_provider: EmbedProvider,
 ) -> list[WorkOrderDto]:
     virtual_work_orders: list[WorkOrderDto] = []
+    search_vec: np.ndarray | None = None
+    if search is not None:
+        search_vec = np.array(embed_provider.embed(search))
+
     for maintenance_rule in maintenance_rules:
-        if search is not None:
-            content_vec = _get_content_embedding(
+        content_vec = np.array(
+            embed_provider.embed(
                 f"{maintenance_rule.device.name} {maintenance_rule.info.info} {maintenance_rule.info.remark} {maintenance_rule.created_event.trigger_name if maintenance_rule.created_event else ''}".lower()
             )
-            search_vec = _get_content_embedding(search)
+        )
 
-            if (
-                np.dot(content_vec, search_vec)
-                / (np.linalg.norm(content_vec) * np.linalg.norm(search_vec))
-                < 0.7
-            ):
-                continue
+        if search_vec is not None and (
+            np.dot(content_vec, search_vec)
+            / (np.linalg.norm(content_vec) * np.linalg.norm(search_vec))
+            < 0.7
+        ):
+            continue
 
         exception_mapping: dict[datetime, MaintenanceRuleException] = {
             exception.recurrence_at: exception
@@ -284,6 +293,7 @@ async def get_plant_work_orders(
     plant_repository: PlantRepository,
     current_user: CurrentUser,
     cache_provider: CacheProvider,
+    embed_provider: EmbedProvider,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
     if query.plant_id:
         _ = await access_policy_service.can_access_plant(
@@ -352,6 +362,7 @@ async def get_plant_work_orders(
             else datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
             end_datetime=query.end_datetime,
             search=query.search,
+            embed_provider=embed_provider,
         )
 
         return [
@@ -421,6 +432,7 @@ async def get_plant_work_orders(
             else datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
             end_datetime=query.end_datetime,
             search=query.search,
+            embed_provider=embed_provider,
         )
 
         return len(virtual_work_orders), virtual_work_orders[: pagination.size]
@@ -451,6 +463,7 @@ async def get_plant_work_orders(
         else datetime.combine(date.today() + timedelta(days=1), datetime.min.time()),
         end_datetime=query.end_datetime,
         search=query.search,
+        embed_provider=embed_provider,
     )
 
     # instant_caches 補足該分頁不足的數量
