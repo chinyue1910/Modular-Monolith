@@ -79,8 +79,12 @@ class TimeOfUse(AggregateRoot):
     )
 
     def __post_init__(self):
-        self.summer_start_date = datetime.strptime(self.summer_start, "%m-%d").date()
-        self.summer_end_date = datetime.strptime(self.summer_end, "%m-%d").date()
+        self.summer_start_date = datetime.strptime(
+            f"{self.start_date.year}-{self.summer_start}", "%Y-%m-%d"
+        ).date()
+        self.summer_end_date = datetime.strptime(
+            f"{self.start_date.year}-{self.summer_end}", "%Y-%m-%d"
+        ).date()
         if self.summer_start_date > self.summer_end_date:
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
@@ -103,7 +107,7 @@ class TimeOfUse(AggregateRoot):
         start_date: date,
         summer_start: str,
         summer_end: str,
-        config: dict[str, Any],
+        tariffs: list[dict[str, Any]],
     ) -> "TimeOfUse":
         time_of_use = TimeOfUse(
             version=version,
@@ -113,7 +117,7 @@ class TimeOfUse(AggregateRoot):
             summer_end=summer_end,
         )
         time_of_use.tariffs = [
-            Tariff.create(currency, tariff, time_of_use.is_summer) for tariff in config["tariffs"]
+            Tariff.create(currency, tariff, time_of_use.is_summer) for tariff in tariffs
         ]
         return time_of_use
 

@@ -23,8 +23,8 @@ class TimeOfUseDto:
     version: str
     currency: str
     start_date: date
-    summer_start: date
-    summer_end: date
+    summer_start: str
+    summer_end: str
 
 
 @dataclass(kw_only=True)

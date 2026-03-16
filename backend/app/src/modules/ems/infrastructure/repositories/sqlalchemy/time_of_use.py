@@ -1,17 +1,20 @@
 from dataclasses import asdict
 from datetime import date
-from typing import override
+from typing import Any, override
+
 from sqlalchemy import select
 
-from ...models import TimeOfUse as TimeOfUseModel
-from ...models import Tariff as TariffModel
+from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import TimeOfUse as TimeOfUseEntity
 from ....domain.entities import Tariff as TariffEntity
-from ....domain.value_objects import BasicFee, SeasonTimeConfig, EnergyRateConfig, DemandRateConfig
+from ....domain.entities import TimeOfUse as TimeOfUseEntity
 from ....domain.repositories import TimeOfUseRepository
+from ....domain.value_objects import BasicFee, DemandRateConfig, EnergyRateConfig, SeasonTimeConfig
+from ...models import Tariff as TariffModel
+from ...models import TimeOfUse as TimeOfUseModel
+from src.seedwork.infrastructure.logging import logger
 
 
 class SqlAlchemyTimeOfUseRepository(
@@ -50,10 +53,10 @@ class SqlAlchemyTimeOfUseRepository(
                         id=tariff.id,
                         name=tariff.name,
                         config={
-                            "basic_fee": asdict(tariff.basic_fee),
-                            "time_range": asdict(tariff.time_range),
-                            "energy_rate": asdict(tariff.energy_rate),
-                            "demand_rate": asdict(tariff.demand_rate),
+                            "basic_fee": tariff.basic_fee.serialize() if tariff.basic_fee else None,
+                            "time_range": tariff.time_range.serialize(),
+                            "energy_rate": tariff.energy_rate.serialize(),
+                            "demand_rate": tariff.demand_rate.serialize(),
                         },
                     )
                     for tariff in entity.tariffs
@@ -70,10 +73,12 @@ class SqlAlchemyTimeOfUseRepository(
                     id=tariff.id,
                     name=tariff.name,
                     config={
-                        "basic_fee": asdict(tariff.basic_fee) if tariff.basic_fee else None,
-                        "time_range": asdict(tariff.time_range),
-                        "energy_rate": asdict(tariff.energy_rate),
-                        "demand_rate": asdict(tariff.demand_rate),
+                        "basic_fee": asdict(tariff.basic_fee, dict_factory=dict_factory)
+                        if tariff.basic_fee
+                        else None,
+                        "time_range": asdict(tariff.time_range, dict_factory=dict_factory),
+                        "energy_rate": asdict(tariff.energy_rate, dict_factory=dict_factory),
+                        "demand_rate": asdict(tariff.demand_rate, dict_factory=dict_factory),
                     },
                 )
                 for tariff in entity.tariffs

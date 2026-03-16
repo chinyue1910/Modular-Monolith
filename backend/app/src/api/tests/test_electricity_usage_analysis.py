@@ -10,7 +10,7 @@ from httpx import AsyncClient
 from src.conftest import FakeCacheProvider
 from src.modules.ems.application.commands import CreateTimeOfUseCommand
 from src.modules.authentication.application.commands import VerifyEmailCommand
-from src.modules.ems.application.queries import GetTariffsQuery
+from src.modules.ems.application.queries import GetTariffsQuery, GetTimeOfUseQuery
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery
@@ -33,6 +33,60 @@ from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure import TransactionContext
 
 faker = Faker()
+
+_TARIFF_CONFIG = {
+    "basic_fee": {"single": 129.10, "three": 262.50},
+    "time_range": {
+        "summer": {
+            "weekday": {
+                "peak": [{"start": "09:00", "end": "24:00"}],
+                "shoulder": [],
+                "off_peak": [{"start": "00:00", "end": "09:00"}],
+            },
+            "saturday": {
+                "peak": [],
+                "shoulder": [{"start": "09:00", "end": "24:00"}],
+                "off_peak": [{"start": "00:00", "end": "09:00"}],
+            },
+        },
+        "non_summer": {
+            "weekday": {
+                "peak": [
+                    {"start": "06:00", "end": "11:00"},
+                    {"start": "14:00", "end": "24:00"},
+                ],
+                "off_peak": [
+                    {"start": "00:00", "end": "06:00"},
+                    {"start": "11:00", "end": "14:00"},
+                ],
+            },
+            "saturday": {
+                "shoulder": [
+                    {"start": "06:00", "end": "11:00"},
+                    {"start": "14:00", "end": "24:00"},
+                ],
+                "off_peak": [
+                    {"start": "00:00", "end": "06:00"},
+                    {"start": "11:00", "end": "14:00"},
+                ],
+            },
+        },
+    },
+    "energy_rate": {
+        "summer": {
+            "weekday": {"peak": 5.54, "shoulder": 0, "off_peak": 2.27},
+            "saturday": {"peak": 0, "shoulder": 2.76, "off_peak": 2.27},
+        },
+        "non_summer": {
+            "weekday": {"peak": 5.39, "shoulder": 0, "off_peak": 2.15},
+            "saturday": {"peak": 0, "shoulder": 2.65, "off_peak": 2.15},
+        },
+    },
+    "demand_rate": {
+        "summer": {"contract": 236.2},
+        "non_summer": {"contract": 173.2},
+    },
+}
 
 
 @pytest.fixture(scope="module")
@@ -222,64 +276,7 @@ async def test_get_tariffs(
             start_date=date(2025, 11, 1),
             summer_start="05-16",
             summer_end="10-15",
-            config={
-                "tariffs": [
-                    {
-                        "name": "標準用電時間電價 二段式時間電價",
-                        "basic_fee": {"single": 129.10, "three": 262.50},
-                        "time_range": {
-                            "summer": {
-                                "weekday": {
-                                    "peak": [{"start": "09:00", "end": "24:00"}],
-                                    "shoulder": [],
-                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
-                                },
-                                "saturday": {
-                                    "peak": [],
-                                    "shoulder": [{"start": "09:00", "end": "24:00"}],
-                                    "off_peak": [{"start": "00:00", "end": "09:00"}],
-                                },
-                            },
-                            "non_summer": {
-                                "weekday": {
-                                    "peak": [
-                                        {"start": "06:00", "end": "11:00"},
-                                        {"start": "14:00", "end": "24:00"},
-                                    ],
-                                    "off_peak": [
-                                        {"start": "00:00", "end": "06:00"},
-                                        {"start": "11:00", "end": "14:00"},
-                                    ],
-                                },
-                                "saturday": {
-                                    "shoulder": [
-                                        {"start": "06:00", "end": "11:00"},
-                                        {"start": "14:00", "end": "24:00"},
-                                    ],
-                                    "off_peak": [
-                                        {"start": "00:00", "end": "06:00"},
-                                        {"start": "11:00", "end": "14:00"},
-                                    ],
-                                },
-                            },
-                        },
-                        "energy_rate": {
-                            "summer": {
-                                "weekday": {"peak": 5.54, "shoulder": 0, "off_peak": 2.27},
-                                "saturday": {"peak": 0, "shoulder": 2.76, "off_peak": 2.27},
-                            },
-                            "non_summer": {
-                                "weekday": {"peak": 5.39, "shoulder": 0, "off_peak": 2.15},
-                                "saturday": {"peak": 0, "shoulder": 2.65, "off_peak": 2.15},
-                            },
-                        },
-                        "demand_rate": {
-                            "summer": {"contract": 236.2},
-                            "non_summer": {"contract": 173.2},
-                        },
-                    }
-                ]
-            },
+            tariffs=[{"name": faker.company(), **_TARIFF_CONFIG}],
         )
         await ctx.execute_command(create_time_of_use_command)
 
@@ -290,7 +287,7 @@ async def test_get_tariffs(
                 (
                     tariff.id
                     for tariff in tariffs
-                    if tariff.name == create_time_of_use_command.config["tariffs"][0]["name"]
+                    if tariff.name == create_time_of_use_command.tariffs[0]["name"]
                 )
             )
         )
@@ -303,6 +300,46 @@ async def test_get_tariffs(
         assert response.json() == [
             {
                 "id": str(test_tariff_id),
-                "name": create_time_of_use_command.config["tariffs"][0]["name"],
+                "name": create_time_of_use_command.tariffs[0]["name"],
+            }
+        ]
+
+
+@pytest.mark.asyncio
+async def test_get_time_of_use(
+    setup_user_for_electricity_usage_analysis: Callable[
+        [], AsyncContextManager[TransactionContext]
+    ],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+) -> None:
+    async with setup_user_for_electricity_usage_analysis() as ctx:
+        metadata = ctx.metadata
+
+        create_time_of_use_command = CreateTimeOfUseCommand(
+            version="1.0",
+            currency="NTD",
+            start_date=date(2025, 11, 1),
+            summer_start="05-16",
+            summer_end="10-15",
+            tariffs=[{"name": faker.company(), **_TARIFF_CONFIG}],
+        )
+        await ctx.execute_command(create_time_of_use_command)
+
+        query = GetTimeOfUseQuery(date=date(2025, 11, 2))
+        test_time_of_use = await ctx.execute_query(query)
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            "/electricity_usage_analysis/time_of_use", params={"date": "2025-11-02"}
+        )
+        assert response.status_code == 200
+        assert response.json() == [
+            {
+                "id": str(test_time_of_use.id),
+                "version": test_time_of_use.version,
+                "currency": test_time_of_use.currency,
+                "start_date": test_time_of_use.start_date,
+                "summer_start": test_time_of_use.summer_start,
+                "summer_end": test_time_of_use.summer_end,
             }
         ]

@@ -18,18 +18,20 @@ class CreateTimeOfUseCommand(Command):
     summer_end: str = field(metadata={"description": "夏季結束日期(%m-%d)"})
     summer_start_date: date = field(init=False)
     summer_end_date: date = field(init=False)
-    config: dict[str, Any] = field(metadata={"description": "時間電價配置"})
+    tariffs: list[dict[str, Any]] = field(metadata={"description": "時間電價配置"})
 
     def __post_init__(self):
-        self.summer_start_date = datetime.strptime(self.summer_start, "%m-%d").date()
-        self.summer_end_date = datetime.strptime(self.summer_end, "%m-%d").date()
+        self.summer_start_date = datetime.strptime(
+            f"{self.start_date.year}-{self.summer_start}", "%Y-%m-%d"
+        ).date()
+        self.summer_end_date = datetime.strptime(
+            f"{self.start_date.year}-{self.summer_end}", "%Y-%m-%d"
+        ).date()
 
         if self.summer_start_date > self.summer_end_date:
             raise ValueError("夏季開始日期不能晚於夏季結束日期")
 
-        if len({tariff["name"] for tariff in self.config["tariffs"]}) != len(
-            self.config["tariffs"]
-        ):
+        if len({tariff["name"] for tariff in self.tariffs}) != len(self.tariffs):
             raise ValueError("每個電價的名稱都必須唯一")
 
 
@@ -43,6 +45,6 @@ async def create_time_of_use(
         start_date=command.start_date,
         summer_start=command.summer_start,
         summer_end=command.summer_end,
-        config=command.config,
+        tariffs=command.tariffs,
     )
     await time_of_use_repository.add(time_of_use)

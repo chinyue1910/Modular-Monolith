@@ -1,21 +1,32 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime, time
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, override
 
 from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.value_objects import ValueObject
+from src.seedwork.domain.utils import serialize_value
 
 
 @dataclass(frozen=True)
 class BasicFee(ValueObject):
     single: Money = field(metadata={"description": "單相基本費"})
-    three_phase: Money = field(metadata={"description": "三相基本費"})
+    three: Money = field(metadata={"description": "三相基本費"})
+
+    @override
+    def serialize(self) -> dict[str, Any]:
+        return {
+            field.name: field_value.amount
+            if isinstance(field_value, Money)
+            else serialize_value(field_value)
+            for field in fields(self)
+            if (field_value := getattr(self, field.name)) is not None
+        }
 
     @staticmethod
     def load_config(currency: str, setting: dict[str, Any]) -> "BasicFee":
         return BasicFee(
             single=Money(amount=setting["single"], currency=currency),
-            three_phase=Money(amount=setting["three"], currency=currency),
+            three=Money(amount=setting["three"], currency=currency),
         )
 
 
@@ -167,6 +178,16 @@ class EnergyRateDayType(ValueObject):
     def get_energy_rate(self, band_type: Literal["peak", "shoulder", "off_peak"]) -> Money:
         return getattr(self, band_type)
 
+    @override
+    def serialize(self) -> dict[str, Any]:
+        return {
+            field.name: field_value.amount
+            if isinstance(field_value, Money)
+            else serialize_value(field_value)
+            for field in fields(self)
+            if (field_value := getattr(self, field.name)) is not None
+        }
+
     @staticmethod
     def load_config(currency: str, setting: dict[str, Any]) -> "EnergyRateDayType":
         return EnergyRateDayType(
@@ -234,6 +255,16 @@ class EnergyRateConfig(ValueObject):
 @dataclass(frozen=True)
 class DemandRateSeason(ValueObject):
     contract: Money = field(metadata={"description": "契約需量電價/kW"})
+
+    @override
+    def serialize(self) -> dict[str, Any]:
+        return {
+            field.name: field_value.amount
+            if isinstance(field_value, Money)
+            else serialize_value(field_value)
+            for field in fields(self)
+            if (field_value := getattr(self, field.name)) is not None
+        }
 
     @staticmethod
     def load_config(currency: str, setting: dict[str, Any]) -> "DemandRateSeason":
