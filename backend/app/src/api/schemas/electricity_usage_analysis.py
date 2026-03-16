@@ -16,8 +16,12 @@ class TimeOfUseResponse(BaseModel):
     version: str
     currency: str
     start_date: date
-    summer_start: date
-    summer_end: date
+    summer_start: str
+    summer_end: str
+
+    @field_serializer("start_date")
+    def serialize_start_date(self, value: date) -> str:
+        return value.strftime("%Y-%m-%d")
 
 
 class AreaInfo(TariffInfo): ...

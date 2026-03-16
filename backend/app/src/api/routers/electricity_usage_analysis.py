@@ -107,6 +107,6 @@ async def get_demand_kw(
     )
     demand_kw = await application.execute(query)
     return [
-        DemandKwResponse(timestamp=item.timestamp, demand_kw=item.kw, kwh=item.kwh)
+        DemandKwResponse(timestamp=item.timestamp, demand_kw=item.demand_kw, kwh=item.kwh)
         for item in demand_kw
     ]

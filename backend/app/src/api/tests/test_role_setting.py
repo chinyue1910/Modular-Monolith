@@ -24,9 +24,7 @@ async def setup_plant_for_role_setting(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -45,7 +43,7 @@ async def setup_scada_for_role_setting(
     async with create_transaction_context("root") as ctx:
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_role_setting.id,
-            name=faker.company(),
+            name=faker.uuid4(),
             page=faker.uri_page(),
             path=faker.uri_path(),
         )
@@ -69,7 +67,7 @@ async def setup_role_for_role_setting(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=[
                 "role_setting:view_page",
                 "role_setting:create_role",
@@ -99,8 +97,8 @@ def setup_user_for_role_setting(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_role_setting.id],
@@ -128,7 +126,7 @@ async def test_get_all_created_roles(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-        create_role_command = CreateRoleCommand(name=faker.user_name())
+        create_role_command = CreateRoleCommand(name=faker.uuid4())
         await ctx.execute_command(create_role_command)
 
     async with create_transaction_context(metadata["account"]) as ctx:
@@ -139,8 +137,8 @@ async def test_get_all_created_roles(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/created_roles")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/created_roles")
     assert response.status_code == 200
     assert response.json()["page"] == 1
     assert response.json()["size"] == 10
@@ -165,7 +163,7 @@ async def test_get_role_detail(
         metadata = ctx.metadata
 
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=["role_setting:view_page"],
             plant_ids=[setup_plant_for_role_setting.id],
             scada_ids=[setup_scada_for_role_setting.id],
@@ -180,8 +178,8 @@ async def test_get_role_detail(
             )
         ) is not None
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get(f"/role_setting/roles/{test_role_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(f"/role_setting/roles/{test_role_id}")
     assert response.status_code == 200
     assert response.json()["id"] == str(test_role_id)
     assert response.json()["name"] == create_role_command.name
@@ -217,8 +215,8 @@ async def test_get_assignable_plants(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/plants")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/plants")
     assert response.status_code == 200
     assert response.json()[0] == {
         "id": str(setup_plant_for_role_setting.id),
@@ -235,8 +233,8 @@ async def test_get_assignable_permissions(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/permissions")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/permissions")
     assert response.status_code == 200
 
     actual_sorted = sorted(response.json(), key=lambda x: x["operation_en"])
@@ -266,8 +264,8 @@ async def test_get_assignable_scadas(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.get("/role_setting/scadas")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get("/role_setting/scadas")
     assert response.status_code == 200
     assert response.json()[0] == {
         "id": str(setup_scada_for_role_setting.id),
@@ -284,11 +282,11 @@ async def test_create_role(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.post(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
             "/role_setting/roles",
             json={
-                "name": faker.user_name(),
+                "name": faker.uuid4(),
                 "permissions": [
                     f"{permission.module_item_en_name}:{permission.operation_en_name}"
                     for permission in setup_role_for_role_setting.permissions
@@ -310,7 +308,7 @@ async def test_update_role(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-        create_role_command = CreateRoleCommand(name=faker.user_name())
+        create_role_command = CreateRoleCommand(name=faker.uuid4())
         await ctx.execute_command(create_role_command)
         created_roles = await ctx.execute_query(GetCreatedRolesQuery())
         assert (
@@ -319,19 +317,19 @@ async def test_update_role(
             )
         ) is not None
         create_user_command = CreateUserCommand(
-            account=faker.user_name(),
-            name=faker.user_name(),
+            account=faker.uuid4(),
+            name=faker.uuid4(),
             email=faker.email(),
             password="a1234567",
             role_ids=[test_role_id],
         )
         await ctx.execute_command(create_user_command)
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.patch(
+    with create_api_client(metadata["account"]) as client:
+        response = await client.patch(
             f"/role_setting/roles/{test_role_id}",
             json={
-                "name": faker.user_name(),
+                "name": faker.uuid4(),
                 "active": True,
                 "permissions": [
                     f"{permission.module_item_en_name}:{permission.operation_en_name}"
@@ -357,7 +355,7 @@ async def test_delete_role(
         metadata = ctx.metadata
 
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=[
                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
                 for permission in setup_role_for_role_setting.permissions
@@ -373,16 +371,16 @@ async def test_delete_role(
             )
         ) is not None
         create_user_command = CreateUserCommand(
-            account=faker.user_name(),
-            name=faker.user_name(),
+            account=faker.uuid4(),
+            name=faker.uuid4(),
             email=faker.email(),
             password="a1234567",
             role_ids=[test_role_id],
         )
         await ctx.execute_command(create_user_command)
 
-    with create_api_client(metadata["account"]) as role_setting_client:
-        response = await role_setting_client.delete(f"/role_setting/roles/{test_role_id}")
+    with create_api_client(metadata["account"]) as client:
+        response = await client.delete(f"/role_setting/roles/{test_role_id}")
     assert response.status_code == 204
 
     assert create_user_command.account in fake_notify_provider.sent_messages
