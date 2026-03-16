@@ -23,7 +23,7 @@ async def setup_role_for_plant_setting(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=[
                 "plant_setting:view_page",
                 "plant_setting:create_plant",
@@ -51,8 +51,8 @@ def setup_user_for_plant_setting(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_plant_setting.id],
@@ -80,7 +80,7 @@ async def test_get_all_plants(
         metadata = ctx.metadata
 
         create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city(), city=faker.city()
+            plant_uid=faker.uuid4(), name=faker.uuid4(), city=faker.city()
         )
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
@@ -112,7 +112,7 @@ async def test_get_plant_detail(
         metadata = ctx.metadata
 
         create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city(), city=faker.city()
+            plant_uid=faker.uuid4(), name=faker.uuid4(), city=faker.city()
         )
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
@@ -143,8 +143,8 @@ async def test_create_plant(
         response = await client.post(
             "/plant_setting/plants",
             json={
-                "plant_uid": faker.word().upper(),
-                "name": faker.unique.city(),
+                "plant_uid": faker.uuid4().upper(),
+                "name": faker.uuid4(),
             },
         )
     assert response.status_code == 201
@@ -161,9 +161,7 @@ async def test_update_plant(
     async with setup_user_for_plant_setting() as ctx:
         metadata = ctx.metadata
 
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -175,7 +173,7 @@ async def test_update_plant(
     with create_api_client(metadata["account"]) as client:
         response = await client.patch(
             f"/plant_setting/plants/{plant_id}",
-            json={"name": faker.unique.city()},
+            json={"name": faker.uuid4()},
         )
     assert response.status_code == 204
 
@@ -190,7 +188,7 @@ async def test_delete_plant(
         metadata = ctx.metadata
 
         create_plant_command = CreatePlantCommand(
-            plant_uid=faker.unique.word().upper(), name=faker.unique.city()
+            plant_uid=faker.unique.word().upper(), name=faker.uuid4()
         )
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())

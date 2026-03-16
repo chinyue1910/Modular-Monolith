@@ -33,9 +33,7 @@ async def setup_plant_for_sensor_tag_setting(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -54,8 +52,8 @@ async def setup_gateway_for_sensor_tag_setting(
     async with create_transaction_context("root") as ctx:
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
+            name=faker.uuid4(),
+            vendor=faker.uuid4(),
             topic=f"{setup_plant_for_sensor_tag_setting.plant_uid}/{faker.random_int(min=1, max=100)}/{faker.random_element(elements=list(DeviceTypeRegistry.get_by_type(DeviceTypeEnum.power_meter).required_attributes.keys()))}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -78,7 +76,7 @@ async def setup_role_for_sensor_tag_setting(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=["sensor_tag_setting:view_page", "sensor_tag_setting:update_sensor_tag"],
             plant_ids=[setup_plant_for_sensor_tag_setting.id],
         )
@@ -102,8 +100,8 @@ def setup_user_for_sensor_tag_setting(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_sensor_tag_setting.id],
@@ -259,6 +257,6 @@ async def test_update_sensor_tag(
     with create_api_client(metadata["account"]) as client:
         response = await client.patch(
             f"/sensor_tag_setting/sensor_tags/{test_sensor_tag_id}",
-            json={"name": faker.unique.city(), "control": True},
+            json={"name": faker.uuid4(), "control": True},
         )
     assert response.status_code == 204

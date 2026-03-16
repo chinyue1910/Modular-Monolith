@@ -36,7 +36,7 @@ class SqlAlchemyAreaRepository(AreaRepository, SqlAlchemyGenericRepository[AreaE
         recursive = select(NodeModel).join(cte, NodeModel.parent_id == cte.c.id)
         cte = aliased(NodeModel, cte.union_all(recursive))
 
-        stmt = select(cte).where(NodeModel.device_type.isnot(None))
+        stmt = select(cte).where(cte.device_type.isnot(None))
         devices = self._session.scalars(stmt).all()
         return AreaEntity(
             id=GenericUUID(model.id.hex),

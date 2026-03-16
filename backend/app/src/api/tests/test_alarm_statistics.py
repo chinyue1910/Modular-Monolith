@@ -45,9 +45,7 @@ async def setup_plant_for_alarm_statistics(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -75,8 +73,8 @@ async def setup_device_for_alarm_statistics(
 
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
+            name=faker.uuid4(),
+            vendor=faker.uuid4(),
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -97,7 +95,7 @@ async def setup_device_for_alarm_statistics(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_alarm_statistics.id,
-            name=faker.word(),
+            name=faker.uuid4(),
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -135,7 +133,7 @@ async def setup_role_for_alarm_statistics(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=["alarm_statistics:view_page"],
             plant_ids=[setup_plant_for_alarm_statistics.id],
         )
@@ -159,8 +157,8 @@ def setup_user_for_alarm_statistics(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_alarm_statistics.id],
@@ -192,9 +190,9 @@ async def test_get_plant_alert_records(
 
         create_alert_rule_command = CreateAlertRuleCommand(
             plant_id=setup_plant_for_alarm_statistics.id,
-            name=faker.word(),
-            code=faker.word(),
-            message=faker.sentence(),
+            name=faker.uuid4(),
+            code=faker.uuid4(),
+            message=faker.uuid4(),
             alert_severity=AlertSeverity.high,
             active=True,
             auto_create_work_order=False,
@@ -313,9 +311,9 @@ async def test_ack_alert_record(
 
         create_alert_rule_command = CreateAlertRuleCommand(
             plant_id=setup_plant_for_alarm_statistics.id,
-            name=faker.word(),
-            code=faker.word(),
-            message=faker.sentence(),
+            name=faker.uuid4(),
+            code=faker.uuid4(),
+            message=faker.uuid4(),
             alert_severity=AlertSeverity.high,
             active=True,
             auto_create_work_order=False,
@@ -358,7 +356,7 @@ async def test_ack_alert_record(
         response = await client.post(
             f"/alarm_statistics/alert_records/{test_alert_record_id}",
             json={
-                "message": faker.sentence(),
+                "message": faker.uuid4(),
                 "create_work_order": False,
             },
         )

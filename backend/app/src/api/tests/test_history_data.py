@@ -37,9 +37,7 @@ async def setup_plant_for_history_data(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -67,8 +65,8 @@ async def setup_device_for_history_data(
 
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
+            name=faker.uuid4(),
+            vendor=faker.uuid4(),
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -89,7 +87,7 @@ async def setup_device_for_history_data(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_history_data.id,
-            name=faker.word(),
+            name=faker.uuid4(),
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -124,7 +122,7 @@ async def setup_sensor_tags_raw_data_history_data(
         filter_sensor_tags: dict[GenericUUID, dict[datetime, float]] = {
             sensor_tag.id: {
                 datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-                + timedelta(minutes=i): 0
+                + timedelta(minutes=i): faker.pyint(min_value=0, max_value=100)
                 for i in range(5)
             }
             for sensor_tag in setup_device_for_history_data.sensor_tags
@@ -138,16 +136,13 @@ async def setup_sensor_tags_raw_data_history_data(
 
             gateway = await ctx.execute_query(GetGatewayQuery(sensor_tag.gateway_id))
 
-            for timestamp in raw_data:
-                filter_sensor_tags[sensor_tag_id][timestamp] = faker.pyint(
-                    min_value=0, max_value=100
-                )
+            for timestamp, value in raw_data.items():
                 await ctx.execute_command(
                     AppendTimeSeriesCommand(
                         client_id=gateway.client_id,
                         topic=sensor_tag.topic,
                         timestamp=timestamp,
-                        value=filter_sensor_tags[sensor_tag_id][timestamp],
+                        value=value,
                     )
                 )
 
@@ -161,7 +156,7 @@ async def setup_role_for_history_data(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=["history_data:view_page"],
             plant_ids=[setup_plant_for_history_data.id],
         )
@@ -185,8 +180,8 @@ def setup_user_for_history_data(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_history_data.id],

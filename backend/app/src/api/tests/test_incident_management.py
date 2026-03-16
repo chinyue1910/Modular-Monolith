@@ -45,9 +45,7 @@ async def setup_plant_for_incident_management(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -75,8 +73,8 @@ async def setup_device_for_incident_management(
 
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
+            name=faker.uuid4(),
+            vendor=faker.uuid4(),
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -96,7 +94,7 @@ async def setup_device_for_incident_management(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_incident_management.id,
-            name=faker.word(),
+            name=faker.uuid4(),
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -124,7 +122,7 @@ async def setup_role_for_incident_management(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             plant_ids=[setup_plant_for_incident_management.id],
             permissions=[
                 "incident_management:view_page",
@@ -153,8 +151,8 @@ def setup_user_for_incident_management(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_incident_management.id],
@@ -185,13 +183,13 @@ async def test_get_work_orders(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -259,13 +257,13 @@ async def test_get_work_order_detail(
         metadata = ctx.metadata
 
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -323,9 +321,9 @@ async def test_create_incident_work_order(
         response = await client.post(
             "/incident_management/work_orders",
             json={
-                "info": faker.word(),
+                "info": faker.uuid4(),
                 "device_id": str(setup_device_for_incident_management.id),
-                "remark": faker.word(),
+                "remark": faker.uuid4(),
             },
         )
     assert response.status_code == 201
@@ -340,13 +338,13 @@ async def test_upload_work_order_image_invalid_content_type(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -371,7 +369,7 @@ async def test_upload_work_order_image_invalid_content_type(
     with create_api_client("root") as client:
         response = await client.post(
             f"/incident_management/work_orders/{test_work_order_id}/images",
-            files={"file": (faker.word(), faker.image(image_format="pdf"), "application/pdf")},
+            files={"file": (faker.uuid4(), faker.image(image_format="pdf"), "application/pdf")},
         )
     assert response.status_code == 400
 
@@ -385,13 +383,13 @@ async def test_upload_work_order_image_invalid_file_size(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -416,7 +414,7 @@ async def test_upload_work_order_image_invalid_file_size(
     with create_api_client("root") as client:
         response = await client.post(
             f"/incident_management/work_orders/{test_work_order_id}/images",
-            files={"file": (faker.word(), faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
+            files={"file": (faker.uuid4(), faker.binary(length=1024 * 1024 * 10), "image/jpeg")},
         )
     assert response.status_code == 400
 
@@ -431,13 +429,13 @@ async def test_upload_work_order_image(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -462,7 +460,7 @@ async def test_upload_work_order_image(
     with create_api_client("root") as client:
         response = await client.post(
             f"/incident_management/work_orders/{test_work_order_id}/images",
-            files={"file": (faker.word(), faker.image(image_format="png"), "image/png")},
+            files={"file": (faker.uuid4(), faker.image(image_format="png"), "image/png")},
         )
     assert response.status_code == 200
     assert f"{test_work_order_id}/{response.json()}" in fake_storage_provider.files["work_order"]
@@ -477,13 +475,13 @@ async def test_get_work_order_image(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -510,7 +508,7 @@ async def test_get_work_order_image(
             work_order_id=test_work_order_id,
             image_id=GenericUUID.next_id(),
             file=FileObject(
-                filename=faker.word(),
+                filename=faker.uuid4(),
                 content_type="image/png",
                 stream=BytesIO(image_bytes),
                 size=len(image_bytes),
@@ -541,13 +539,13 @@ async def test_assign_worker(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -592,13 +590,13 @@ async def test_start_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -645,13 +643,13 @@ async def test_complete_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 
@@ -704,13 +702,13 @@ async def test_delete_work_order(
 ):
     async with create_transaction_context("root") as ctx:
         create_maintenance_rule_command = CreateMaintenanceRuleCommand(
-            title=faker.word(),
-            info=faker.word(),
+            title=faker.uuid4(),
+            info=faker.uuid4(),
             work_order_type=WorkOrderType.incident,
             start_at=datetime.now().date(),
             dispatched_at=datetime.now().time(),
             device_id=setup_device_for_incident_management.id,
-            remark=faker.word(),
+            remark=faker.uuid4(),
         )
         await ctx.execute_command(create_maintenance_rule_command)
 

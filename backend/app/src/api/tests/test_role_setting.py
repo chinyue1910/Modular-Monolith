@@ -24,9 +24,7 @@ async def setup_plant_for_role_setting(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -45,7 +43,7 @@ async def setup_scada_for_role_setting(
     async with create_transaction_context("root") as ctx:
         create_scada_command = CreateScadaCommand(
             plant_id=setup_plant_for_role_setting.id,
-            name=faker.company(),
+            name=faker.uuid4(),
             page=faker.uri_page(),
             path=faker.uri_path(),
         )
@@ -69,7 +67,7 @@ async def setup_role_for_role_setting(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=[
                 "role_setting:view_page",
                 "role_setting:create_role",
@@ -99,8 +97,8 @@ def setup_user_for_role_setting(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_role_setting.id],
@@ -128,7 +126,7 @@ async def test_get_all_created_roles(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-        create_role_command = CreateRoleCommand(name=faker.user_name())
+        create_role_command = CreateRoleCommand(name=faker.uuid4())
         await ctx.execute_command(create_role_command)
 
     async with create_transaction_context(metadata["account"]) as ctx:
@@ -165,7 +163,7 @@ async def test_get_role_detail(
         metadata = ctx.metadata
 
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=["role_setting:view_page"],
             plant_ids=[setup_plant_for_role_setting.id],
             scada_ids=[setup_scada_for_role_setting.id],
@@ -288,7 +286,7 @@ async def test_create_role(
         response = await client.post(
             "/role_setting/roles",
             json={
-                "name": faker.user_name(),
+                "name": faker.uuid4(),
                 "permissions": [
                     f"{permission.module_item_en_name}:{permission.operation_en_name}"
                     for permission in setup_role_for_role_setting.permissions
@@ -310,7 +308,7 @@ async def test_update_role(
     async with setup_user_for_role_setting() as ctx:
         metadata = ctx.metadata
 
-        create_role_command = CreateRoleCommand(name=faker.user_name())
+        create_role_command = CreateRoleCommand(name=faker.uuid4())
         await ctx.execute_command(create_role_command)
         created_roles = await ctx.execute_query(GetCreatedRolesQuery())
         assert (
@@ -319,8 +317,8 @@ async def test_update_role(
             )
         ) is not None
         create_user_command = CreateUserCommand(
-            account=faker.user_name(),
-            name=faker.user_name(),
+            account=faker.uuid4(),
+            name=faker.uuid4(),
             email=faker.email(),
             password="a1234567",
             role_ids=[test_role_id],
@@ -331,7 +329,7 @@ async def test_update_role(
         response = await client.patch(
             f"/role_setting/roles/{test_role_id}",
             json={
-                "name": faker.user_name(),
+                "name": faker.uuid4(),
                 "active": True,
                 "permissions": [
                     f"{permission.module_item_en_name}:{permission.operation_en_name}"
@@ -357,7 +355,7 @@ async def test_delete_role(
         metadata = ctx.metadata
 
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=[
                 f"{permission.module_item_en_name}:{permission.operation_en_name}"
                 for permission in setup_role_for_role_setting.permissions
@@ -373,8 +371,8 @@ async def test_delete_role(
             )
         ) is not None
         create_user_command = CreateUserCommand(
-            account=faker.user_name(),
-            name=faker.user_name(),
+            account=faker.uuid4(),
+            name=faker.uuid4(),
             email=faker.email(),
             password="a1234567",
             role_ids=[test_role_id],

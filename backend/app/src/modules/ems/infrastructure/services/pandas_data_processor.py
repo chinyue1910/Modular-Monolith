@@ -32,4 +32,15 @@ class PandasDataProcessor(ConsumptionDataProcessor):
         )
         time_series = self._session.scalars(stmt).all()
 
-        return pd.DataFrame(time_series).groupby("timestamp")["value"].sum().reset_index()  # pyright: ignore[reportUnknownMemberType]
+        if not time_series:
+            return pd.DataFrame(columns=["timestamp", "value"])
+
+        return (
+            pd.DataFrame(  # pyright: ignore[reportUnknownMemberType]
+                [{"timestamp": ts.timestamp, "value": ts.value} for ts in time_series],
+                columns=["timestamp", "value"],
+            )
+            .groupby("timestamp")["value"]
+            .sum()
+            .reset_index()
+        )

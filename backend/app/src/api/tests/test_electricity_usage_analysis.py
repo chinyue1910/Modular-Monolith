@@ -1,8 +1,8 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, date
-from decimal import ROUND_HALF_UP, Decimal
 from typing import AsyncContextManager, ContextManager
+from dateutil.relativedelta import relativedelta
 
 import pytest
 from faker import Faker
@@ -10,7 +10,12 @@ from httpx import AsyncClient
 from src.conftest import FakeCacheProvider
 from src.modules.ems.application.commands import CreateTimeOfUseCommand
 from src.modules.authentication.application.commands import VerifyEmailCommand
-from src.modules.ems.application.queries import GetTariffsQuery, GetTimeOfUseQuery
+from src.modules.ems.application.queries import (
+    GetTariffsQuery,
+    GetTimeOfUseQuery,
+    GetFeePredictQuery,
+    GetDemandKwTrendQuery,
+)
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
 from src.modules.identity.application.queries import GetCreatedRolesQuery
@@ -94,9 +99,7 @@ async def setup_plant_for_electricity_usage_analysis(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
     async with create_transaction_context("root") as ctx:
-        create_plant_command = CreatePlantCommand(
-            plant_uid=faker.word().upper(), name=faker.unique.city()
-        )
+        create_plant_command = CreatePlantCommand(plant_uid=faker.uuid4(), name=faker.uuid4())
         await ctx.execute_command(create_plant_command)
         plants = await ctx.execute_query(GetPlantsQuery())
         assert (
@@ -122,8 +125,8 @@ async def setup_device_for_electricity_usage_analysis(
 
         create_gateway_command = CreateGatewayCommand(
             client_id=faker.uuid4(),
-            name=faker.unique.city(),
-            vendor=faker.company(),
+            name=faker.uuid4(),
+            vendor=faker.uuid4(),
             topic=f"{topic_prefix}/{faker.random_element(elements=sensor_tag_attributes)}",
         )
         await ctx.execute_command(create_gateway_command)
@@ -144,7 +147,7 @@ async def setup_device_for_electricity_usage_analysis(
 
         create_device_command = CreateDeviceCommand(
             plant_id=setup_plant_for_electricity_usage_analysis.id,
-            name=faker.word(),
+            name=faker.uuid4(),
             device_type=DeviceTypeEnum.power_meter,
             sensor_tag_metadata={
                 sensor_tag.id: sensor_tag.topic.split("/")[-1] for sensor_tag in sensor_tags
@@ -179,8 +182,8 @@ async def setup_sensor_tags_raw_data_electricity_usage_analysis(
         filter_sensor_tags: dict[GenericUUID, dict[datetime, float]] = {
             sensor_tag.id: {
                 datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-                + timedelta(minutes=i): 0
-                for i in range(60 * 60 * 24 * 7)
+                + timedelta(minutes=i): faker.pyint(min_value=0, max_value=100)
+                for i in range(24 * 60)
             }
             for sensor_tag in setup_device_for_electricity_usage_analysis.sensor_tags
         }
@@ -193,16 +196,13 @@ async def setup_sensor_tags_raw_data_electricity_usage_analysis(
 
             gateway = await ctx.execute_query(GetGatewayQuery(sensor_tag.gateway_id))
 
-            for timestamp in raw_data:
-                filter_sensor_tags[sensor_tag_id][timestamp] = faker.pyint(
-                    min_value=0, max_value=100
-                )
+            for timestamp, value in raw_data.items():
                 await ctx.execute_command(
                     AppendTimeSeriesCommand(
                         client_id=gateway.client_id,
                         topic=sensor_tag.topic,
                         timestamp=timestamp,
-                        value=filter_sensor_tags[sensor_tag_id][timestamp],
+                        value=value,
                     )
                 )
 
@@ -216,7 +216,7 @@ async def setup_role_for_electricity_usage_analysis(
 ) -> RoleDto:
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
-            name=faker.user_name(),
+            name=faker.uuid4(),
             permissions=["electricity_usage_analysis:view_page"],
             plant_ids=[setup_plant_for_electricity_usage_analysis.id],
         )
@@ -240,8 +240,8 @@ def setup_user_for_electricity_usage_analysis(
     async def _make_transaction_context() -> AsyncGenerator[TransactionContext, None]:
         async with create_transaction_context("root") as ctx:
             create_user_command = CreateUserCommand(
-                account=faker.user_name(),
-                name=faker.user_name(),
+                account=faker.uuid4(),
+                name=faker.uuid4(),
                 email=faker.email(),
                 password="a1234567",
                 role_ids=[setup_role_for_electricity_usage_analysis.id],
@@ -271,16 +271,16 @@ async def test_get_tariffs(
         metadata = ctx.metadata
 
         create_time_of_use_command = CreateTimeOfUseCommand(
-            version="1.0",
+            version=faker.uuid4(),
             currency="NTD",
-            start_date=date(2025, 11, 1),
+            start_date=date.today() + relativedelta(years=1),
             summer_start="05-16",
             summer_end="10-15",
-            tariffs=[{"name": faker.company(), **_TARIFF_CONFIG}],
+            tariffs=[{"name": "標準用電時間電價 二段式時間電價", **_TARIFF_CONFIG}],
         )
         await ctx.execute_command(create_time_of_use_command)
 
-        query = GetTariffsQuery(date=date(2025, 11, 2))
+        query = GetTariffsQuery(date=create_time_of_use_command.start_date)
         tariffs = await ctx.execute_query(query)
         assert (
             test_tariff_id := next(
@@ -294,7 +294,8 @@ async def test_get_tariffs(
 
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
-            "/electricity_usage_analysis/tariffs", params={"date": "2025-11-02"}
+            "/electricity_usage_analysis/tariffs",
+            params={"date": create_time_of_use_command.start_date.strftime("%Y-%m-%d")},
         )
         assert response.status_code == 200
         assert response.json() == [
@@ -316,30 +317,157 @@ async def test_get_time_of_use(
         metadata = ctx.metadata
 
         create_time_of_use_command = CreateTimeOfUseCommand(
-            version="1.0",
+            version=faker.uuid4(),
             currency="NTD",
-            start_date=date(2025, 11, 1),
+            start_date=date.today() + relativedelta(years=2),
             summer_start="05-16",
             summer_end="10-15",
-            tariffs=[{"name": faker.company(), **_TARIFF_CONFIG}],
+            tariffs=[{"name": "標準用電時間電價 二段式時間電價", **_TARIFF_CONFIG}],
         )
         await ctx.execute_command(create_time_of_use_command)
 
-        query = GetTimeOfUseQuery(date=date(2025, 11, 2))
+        query = GetTimeOfUseQuery(date=create_time_of_use_command.start_date)
         test_time_of_use = await ctx.execute_query(query)
 
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
-            "/electricity_usage_analysis/time_of_use", params={"date": "2025-11-02"}
+            "/electricity_usage_analysis/time_of_use",
+            params={"date": create_time_of_use_command.start_date.strftime("%Y-%m-%d")},
         )
-        assert response.status_code == 200
-        assert response.json() == [
-            {
-                "id": str(test_time_of_use.id),
-                "version": test_time_of_use.version,
-                "currency": test_time_of_use.currency,
-                "start_date": test_time_of_use.start_date,
-                "summer_start": test_time_of_use.summer_start,
-                "summer_end": test_time_of_use.summer_end,
-            }
-        ]
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": str(test_time_of_use.id),
+        "version": test_time_of_use.version,
+        "currency": test_time_of_use.currency,
+        "start_date": test_time_of_use.start_date.strftime("%Y-%m-%d"),
+        "summer_start": test_time_of_use.summer_start,
+        "summer_end": test_time_of_use.summer_end,
+    }
+
+
+@pytest.mark.asyncio
+async def test_get_plant_areas(
+    setup_user_for_electricity_usage_analysis: Callable[
+        [], AsyncContextManager[TransactionContext]
+    ],
+    setup_plant_for_electricity_usage_analysis: PlantDto,
+    setup_device_for_electricity_usage_analysis: DeviceDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+) -> None:
+    async with setup_user_for_electricity_usage_analysis() as ctx:
+        metadata = ctx.metadata
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            f"/electricity_usage_analysis/plants/{setup_plant_for_electricity_usage_analysis.id}/areas"
+        )
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "id": str(setup_device_for_electricity_usage_analysis.id),
+            "name": setup_device_for_electricity_usage_analysis.name,
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_get_hourly_fee_predict(
+    setup_user_for_electricity_usage_analysis: Callable[
+        [], AsyncContextManager[TransactionContext]
+    ],
+    setup_device_for_electricity_usage_analysis: DeviceDto,
+    setup_sensor_tags_raw_data_electricity_usage_analysis: dict[GenericUUID, dict[datetime, float]],  # pyright: ignore[reportUnusedParameter]
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+) -> None:
+    async with setup_user_for_electricity_usage_analysis() as ctx:
+        metadata = ctx.metadata
+
+        create_time_of_use_command = CreateTimeOfUseCommand(
+            version=faker.uuid4(),
+            currency="NTD",
+            start_date=date.today(),
+            summer_start="05-16",
+            summer_end="10-15",
+            tariffs=[{"name": "標準用電時間電價 二段式時間電價", **_TARIFF_CONFIG}],
+        )
+        await ctx.execute_command(create_time_of_use_command)
+
+        query = GetTariffsQuery(date=create_time_of_use_command.start_date)
+        tariffs = await ctx.execute_query(query)
+        assert (
+            test_tariff_id := next(
+                (
+                    tariff.id
+                    for tariff in tariffs
+                    if tariff.name == create_time_of_use_command.tariffs[0]["name"]
+                )
+            )
+        )
+
+        hourly_fee_predict = await ctx.execute_query(
+            GetFeePredictQuery(
+                start=create_time_of_use_command.start_date,
+                end=create_time_of_use_command.start_date,
+                tariff_id=test_tariff_id,
+                area_ids=[setup_device_for_electricity_usage_analysis.id],
+                group_type="hours",
+            )
+        )
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            "/electricity_usage_analysis/get_hourly_fee_predict",
+            params={
+                "date": create_time_of_use_command.start_date.strftime("%Y-%m-%d"),
+                "tariff_id": str(test_tariff_id),
+                "area_ids": [str(setup_device_for_electricity_usage_analysis.id)],
+            },
+        )
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "timestamp": item.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+            "price": item.price,
+            "band": item.band,
+        }
+        for item in hourly_fee_predict
+    ]
+
+
+@pytest.mark.asyncio
+async def test_get_demand_kw(
+    setup_user_for_electricity_usage_analysis: Callable[
+        [], AsyncContextManager[TransactionContext]
+    ],
+    setup_device_for_electricity_usage_analysis: DeviceDto,
+    setup_sensor_tags_raw_data_electricity_usage_analysis: dict[GenericUUID, dict[datetime, float]],  # pyright: ignore[reportUnusedParameter]
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+) -> None:
+    async with setup_user_for_electricity_usage_analysis() as ctx:
+        metadata = ctx.metadata
+
+        query = GetDemandKwTrendQuery(
+            start=datetime.combine(date.today(), datetime.min.time()),
+            end=datetime.combine(date.today(), datetime.max.time()),
+            area_ids=[setup_device_for_electricity_usage_analysis.id],
+            group_type="hours",
+        )
+        demand_kw = await ctx.execute_query(query)
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            "/electricity_usage_analysis/get_demand_kw",
+            params={
+                "date": date.today().strftime("%Y-%m-%d"),
+                "area_ids": [str(setup_device_for_electricity_usage_analysis.id)],
+            },
+        )
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "timestamp": item.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+            "demand_kw": item.demand_kw,
+            "kwh": item.kwh,
+        }
+        for item in demand_kw
+    ]
