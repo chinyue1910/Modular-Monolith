@@ -182,8 +182,8 @@ class PermissionRegistry:
             zh_name="用電佔比",
             module=_modules["ems"],
         ),
-        "electricity_consumptio_statistics": ModuleItem(
-            en_name="electricity_consumptio_statistics",
+        "electricity_consumption_statistics": ModuleItem(
+            en_name="electricity_consumption_statistics",
             zh_name="用電統計",
             module=_modules["ems"],
         ),
@@ -575,10 +575,10 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["electricity_consumption_ratio"],
         ),
-        "electricity_consumptio_statistics:view_page": Permission(
+        "electricity_consumption_statistics:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",
-            module_item=_module_items["electricity_consumptio_statistics"],
+            module_item=_module_items["electricity_consumption_statistics"],
         ),
         "electricity_demand_trend:view_page": Permission(
             en_name="view_page",

@@ -43,7 +43,7 @@ class KwhUsageDto:
 @dataclass(kw_only=True)
 class DemandKwDto:
     timestamp: datetime
-    demand_kw: float
+    demand_kw: float | None
     kwh: float
 
 

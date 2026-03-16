@@ -179,8 +179,7 @@ async def test_get_plant_nodes(
         await ctx.execute_command(create_node_command)
 
     async with create_transaction_context(metadata["account"]) as ctx:
-        query = GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id)
-        nodes = await ctx.execute_query(query)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
         assert (
             test_node_id := next(
                 (node.id for node in nodes if node.name == create_node_command.name),
@@ -237,8 +236,7 @@ async def test_get_node_detail(
         await ctx.execute_command(create_node_command)
 
     async with create_transaction_context(metadata["account"]) as ctx:
-        query = GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id)
-        nodes = await ctx.execute_query(query)
+        nodes = await ctx.execute_query(GetPlantNodesQuery(plant_id=setup_plant_for_group_node.id))
         assert (
             test_node_id := next(
                 (node.id for node in nodes if node.name == create_node_command.name),

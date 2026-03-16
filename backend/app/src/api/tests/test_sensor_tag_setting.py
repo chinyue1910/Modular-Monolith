@@ -136,8 +136,9 @@ async def test_get_plant_sensor_tags(
         )
         await ctx.execute_command(create_sensor_tag_command)
 
-        query = GetPlantSensorTagsQuery(plant_id=setup_plant_for_sensor_tag_setting.id)
-        sensor_tags = await ctx.execute_query(query)
+        sensor_tags = await ctx.execute_query(
+            GetPlantSensorTagsQuery(plant_id=setup_plant_for_sensor_tag_setting.id)
+        )
         assert (
             test_sensor_tag_id := next(
                 (
@@ -196,8 +197,9 @@ async def test_get_sensor_tag_detail(
         await ctx.execute_command(create_sensor_tag_command)
 
     async with create_transaction_context(metadata["account"]) as ctx:
-        query = GetPlantSensorTagsQuery(plant_id=setup_plant_for_sensor_tag_setting.id)
-        sensor_tags = await ctx.execute_query(query)
+        sensor_tags = await ctx.execute_query(
+            GetPlantSensorTagsQuery(plant_id=setup_plant_for_sensor_tag_setting.id)
+        )
         assert (
             test_sensor_tag := next(
                 (
@@ -241,8 +243,9 @@ async def test_update_sensor_tag(
         )
         await ctx.execute_command(create_sensor_tag_command)
 
-        query = GetPlantSensorTagsQuery(plant_id=setup_plant_for_sensor_tag_setting.id)
-        sensor_tags = await ctx.execute_query(query)
+        sensor_tags = await ctx.execute_query(
+            GetPlantSensorTagsQuery(plant_id=setup_plant_for_sensor_tag_setting.id)
+        )
         assert (
             test_sensor_tag_id := next(
                 (

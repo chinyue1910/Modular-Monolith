@@ -10,7 +10,7 @@ class AreaInfo(BaseModel):
 
 class DemandKwInfo(BaseModel):
     timestamp: datetime
-    demand_kw: float
+    demand_kw: float | None
 
     @field_serializer("timestamp")
     def serialize_timestamp(self, timestamp: datetime | None) -> str | None:

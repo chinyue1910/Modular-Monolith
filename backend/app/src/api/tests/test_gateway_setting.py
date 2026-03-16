@@ -108,8 +108,9 @@ async def test_get_plant_gateways(
         )
         await ctx.execute_command(create_gateway_command)
 
-        query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
-        gateways = await ctx.execute_query(query)
+        gateways = await ctx.execute_query(
+            GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
+        )
         assert (
             test_gateway_id := next(
                 (
@@ -155,8 +156,9 @@ async def test_get_gateway_detail(
         )
         await ctx.execute_command(create_gateway_command)
 
-        query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
-        gateways = await ctx.execute_query(query)
+        gateways = await ctx.execute_query(
+            GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
+        )
         assert (
             test_gateway := next(
                 (
@@ -200,8 +202,9 @@ async def test_update_gateway(
         )
         await ctx.execute_command(create_gateway_command)
 
-        query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
-        gateways = await ctx.execute_query(query)
+        gateways = await ctx.execute_query(
+            GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
+        )
         assert (
             test_gateway_id := next(
                 (
@@ -238,8 +241,9 @@ async def test_delete_gateway(
         )
         await ctx.execute_command(create_gateway_command)
 
-        query = GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
-        gateways = await ctx.execute_query(query)
+        gateways = await ctx.execute_query(
+            GetPlantGatewaysQuery(plant_id=setup_plant_for_gateway_setting.id)
+        )
         assert (
             test_gateway_id := next(
                 (

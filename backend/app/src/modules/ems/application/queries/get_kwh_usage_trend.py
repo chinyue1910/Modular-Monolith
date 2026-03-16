@@ -12,7 +12,7 @@ from ..dtos import KwhUsageDto
 from ..services import ConsumptionDataProcessor
 import pandas as pd
 
-_GROUP_TYPE_FREQ = {"days": "1D", "months": "1M"}
+_GROUP_TYPE_FREQ = {"days": "1D", "months": "1ME"}
 
 
 @dataclass

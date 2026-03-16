@@ -280,8 +280,9 @@ async def test_get_tariffs(
         )
         await ctx.execute_command(create_time_of_use_command)
 
-        query = GetTariffsQuery(date=create_time_of_use_command.start_date)
-        tariffs = await ctx.execute_query(query)
+        tariffs = await ctx.execute_query(
+            GetTariffsQuery(date=create_time_of_use_command.start_date)
+        )
         assert (
             test_tariff_id := next(
                 (
@@ -326,8 +327,9 @@ async def test_get_time_of_use(
         )
         await ctx.execute_command(create_time_of_use_command)
 
-        query = GetTimeOfUseQuery(date=create_time_of_use_command.start_date)
-        test_time_of_use = await ctx.execute_query(query)
+        test_time_of_use = await ctx.execute_query(
+            GetTimeOfUseQuery(date=create_time_of_use_command.start_date)
+        )
 
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
@@ -392,8 +394,9 @@ async def test_get_hourly_fee_predict(
         )
         await ctx.execute_command(create_time_of_use_command)
 
-        query = GetTariffsQuery(date=create_time_of_use_command.start_date)
-        tariffs = await ctx.execute_query(query)
+        tariffs = await ctx.execute_query(
+            GetTariffsQuery(date=create_time_of_use_command.start_date)
+        )
         assert (
             test_tariff_id := next(
                 (
@@ -446,13 +449,14 @@ async def test_get_demand_kw(
     async with setup_user_for_electricity_usage_analysis() as ctx:
         metadata = ctx.metadata
 
-        query = GetDemandKwTrendQuery(
-            start=datetime.combine(date.today(), datetime.min.time()),
-            end=datetime.combine(date.today(), datetime.max.time()),
-            area_ids=[setup_device_for_electricity_usage_analysis.id],
-            group_type="hours",
+        demand_kw = await ctx.execute_query(
+            GetDemandKwTrendQuery(
+                start=datetime.combine(date.today(), datetime.min.time()),
+                end=datetime.combine(date.today(), datetime.max.time()),
+                area_ids=[setup_device_for_electricity_usage_analysis.id],
+                group_type="hours",
+            )
         )
-        demand_kw = await ctx.execute_query(query)
 
     with create_api_client(metadata["account"]) as client:
         response = await client.get(

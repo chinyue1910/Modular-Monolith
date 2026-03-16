@@ -52,7 +52,9 @@ async def get_demand_kw_comparison(
     areas_demand_kw: list[AreaDemandKwDto] = []
     demand_kw_per_timestamp = pd.Series(
         data=0,
-        index=pd.date_range(query.aligned_start, query.aligned_end, freq="15min", inclusive="both"),
+        index=pd.date_range(
+            query.aligned_start, query.aligned_end, freq="15min", inclusive="both", tz="Asia/Taipei"
+        ),
         dtype=float,
     )
 
@@ -98,7 +100,11 @@ async def get_demand_kw_comparison(
                 id=area.id,
                 name=area.name,
                 demand_kw_list=[
-                    DemandKwDto(timestamp=ts, demand_kw=kw, kwh=kwh_block_series[ts])
+                    DemandKwDto(
+                        timestamp=ts,
+                        demand_kw=kw if pd.notna(kw) else None,
+                        kwh=kwh_block_series[ts],
+                    )
                     for ts, kw in demand_kw_block_series.items()
                     if isinstance(ts, pd.Timestamp)
                 ],
@@ -106,6 +112,13 @@ async def get_demand_kw_comparison(
         )
 
     plant = next(plant for plant in plants if len(set(query.area_ids) - set(plant.area_ids)) == 0)
+
+    if not plant.contracted_demands:
+        return AreaDemandKwComparisonDto(
+            areas_demand_kw_list=areas_demand_kw,
+            exceeded_demand_kw_list=[],
+        )
+
     sorted_demands = sorted(plant.contracted_demands, key=lambda x: x.effective_date)
     demand_values = np.array([cd.value for cd in sorted_demands])
     indices = (
