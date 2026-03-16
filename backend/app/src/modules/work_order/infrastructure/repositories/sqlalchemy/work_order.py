@@ -2,9 +2,9 @@ from datetime import datetime
 from typing import Literal, overload, override
 from uuid import UUID
 
-import jieba  # pyright: ignore[reportMissingTypeStubs]
+from google import genai
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql.ext import to_tsvector
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
@@ -22,6 +22,8 @@ from ....domain.value_objects import ProcessLifeCycle, WorkOrderInfo, WorkOrderS
 from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import WorkOrder as WorkOrderModel
 from ...models import WorkOrderPicture as WorkOrderPictureModel
+
+client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
 
 
 class SqlAlchemyWorkOrderRepository(
@@ -100,9 +102,7 @@ class SqlAlchemyWorkOrderRepository(
                     stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_datetime)
 
         if search is not None:
-            stmt = stmt.where(
-                WorkOrderModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(WorkOrderModel.search_vector.cosine_distance(search))
 
         if is_completed is not None:
             stmt = stmt.where(
@@ -196,9 +196,7 @@ class SqlAlchemyWorkOrderRepository(
                     stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_datetime)
 
         if search is not None:
-            stmt = stmt.where(
-                WorkOrderModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(WorkOrderModel.search_vector.cosine_distance(search))
 
         if is_completed is not None:
             stmt = stmt.where(
@@ -226,8 +224,13 @@ class SqlAlchemyWorkOrderRepository(
 
     @override
     async def _entity_to_model(self, entity: WorkOrderEntity) -> WorkOrderModel:
-        content_to_cut = f"{entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.created_event.trigger_name if entity.created_event else ''}"
-        segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        content_to_cut = f"{entity.id} {entity.maintenance_rule_id} {entity.device.name or ''} {entity.info.info or ''} {entity.info.remark or ''} {entity.assignee or ''} {entity.created_event.trigger_name if entity.created_event else ''}"
+        assert (
+            response := client.models.embed_content(
+                model="text-embedding-004",
+                contents=content_to_cut,
+            )
+        ).embeddings is not None
         if (
             instance := self._session.get(
                 WorkOrderModel, entity.id, execution_options={"skip_filter": False}
@@ -247,9 +250,7 @@ class SqlAlchemyWorkOrderRepository(
                 cancelled_at=entity.process_life_cycle.cancelled_at,
                 cancelled_message=entity.process_life_cycle.cancelled_message,
                 assignee=entity.assignee,
-                search_vector=to_tsvector(
-                    "simple", f"{segmented_content} {entity.id} {entity.maintenance_rule_id}"
-                ),
+                search_vector=Vector(response.embeddings[0].values),
                 maintenance_rule_id=entity.maintenance_rule_id,
                 pictures=[
                     WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids or []
@@ -268,9 +269,7 @@ class SqlAlchemyWorkOrderRepository(
             instance.cancelled_at = entity.process_life_cycle.cancelled_at
             instance.cancelled_message = entity.process_life_cycle.cancelled_message
             instance.assignee = entity.assignee
-            instance.search_vector = to_tsvector(
-                "simple", f"{segmented_content} {entity.id} {entity.maintenance_rule_id}"
-            )
+            instance.search_vector = Vector(response.embeddings[0].values)
             instance.maintenance_rule_id = entity.maintenance_rule_id
             instance.pictures = [
                 WorkOrderPictureModel(id=picture_id) for picture_id in entity.picture_ids or []

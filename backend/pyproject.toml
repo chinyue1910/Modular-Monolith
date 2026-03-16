@@ -29,7 +29,6 @@ dependencies = [
     "requests>=2.32.3",
     "rich>=13.9.4",
     "sqlalchemy>=2.0.38",
-    "jieba>=0.42.1",
     "celery-types>=0.24.0",
     "flower>=2.0.1",
     "anyio>=4.9.0",
@@ -38,6 +37,8 @@ dependencies = [
     "pytest-trio>=0.8.0",
     "pytest-twisted>=1.14.3",
     "twisted>=25.5.0",
+    "google-genai>=1.67.0",
+    "pgvector>=0.4.2",
 ]
 
 [tool.uv]

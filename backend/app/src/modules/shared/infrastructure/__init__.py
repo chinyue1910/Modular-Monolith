@@ -10,10 +10,8 @@ from ..application.providers import (
     OtpProvider,
     PasswordProvider,
     StorageProvider,
-    TextAnalyzer,
 )
 from .providers import (
-    JiebaTextAnalyzer,
     MinioStorageProvider,
     PwdlibPasswordProvider,
     RedisCacheProvider,
@@ -50,8 +48,3 @@ async def get_password_provider() -> PwdlibPasswordProvider:
 @shared_module.register_dependency(OtpProvider)
 async def get_otp_provider() -> TotpProvider:
     return TotpProvider()
-
-
-@shared_module.register_dependency(TextAnalyzer)
-async def get_text_analyzer() -> JiebaTextAnalyzer:
-    return JiebaTextAnalyzer()

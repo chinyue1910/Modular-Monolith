@@ -2,9 +2,9 @@ from datetime import date, datetime
 from typing import Literal, overload, override
 from uuid import UUID
 
-import jieba  # pyright: ignore[reportMissingTypeStubs]
-from sqlalchemy import func, select, or_, and_
-from sqlalchemy.dialects.postgresql.ext import to_tsvector
+from google import genai
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
+from sqlalchemy import and_, func, or_, select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
@@ -13,7 +13,6 @@ from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-
 
 from ....domain.entities import AuditLog as AuditLogEntity
 from ....domain.entities import Device as DeviceEntity
@@ -37,6 +36,8 @@ from ....domain.value_objects import (
 from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel
 from ...models import WorkOrder as WorkOrderModel
+
+client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
 
 
 class SqlAlchemyMaintenanceRuleRepository(
@@ -186,9 +187,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                     stmt = stmt.having(subquery < cancelled_work_orders)
 
         if search is not None:
-            stmt = stmt.where(
-                MaintenanceRuleModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(MaintenanceRuleModel.search_vector.cosine_distance(search))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -345,9 +344,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                     stmt = stmt.having(subquery < cancelled_work_orders)
 
         if search is not None:
-            stmt = stmt.where(
-                MaintenanceRuleModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(MaintenanceRuleModel.search_vector.cosine_distance(search))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -450,10 +447,13 @@ class SqlAlchemyMaintenanceRuleRepository(
 
     @override
     async def _entity_to_model(self, entity: MaintenanceRuleEntity) -> MaintenanceRuleModel:
-        content_to_cut = (
-            f"{entity.info.title or ''} {entity.info.info or ''} {entity.info.remark or ''}"
-        )
-        segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        assert (
+            response := client.models.embed_content(
+                model="text-embedding-004",
+                contents=f"{entity.id} {entity.info.title} {entity.info.info} {entity.info.remark}",
+            )
+        ).embeddings is not None
+
         if (
             instance := self._session.get(
                 MaintenanceRuleModel, entity.id, execution_options={"skip_filter": False}
@@ -486,7 +486,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
                 if isinstance(entity.end_rule, UntilEndRule)
                 else None,
-                search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
+                search_vector=Vector(response.embeddings[0].values),
                 device_id=entity.device.id,
                 maintenance_rule_exceptions=[
                     MaintenanceRuleExceptionModel(
@@ -536,7 +536,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 if isinstance(entity.end_rule, UntilEndRule)
                 else None
             )
-            instance.search_vector = to_tsvector("simple", f"{segmented_content} {entity.id}")
+            instance.search_vector = Vector(response.embeddings[0].values)
             instance.device_id = entity.device.id
             instance.maintenance_rule_exceptions = [
                 MaintenanceRuleExceptionModel(

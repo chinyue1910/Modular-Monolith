@@ -2,8 +2,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import Enum, ForeignKey, Index
-from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import Base
@@ -26,7 +26,7 @@ class AlertRecord(Base):
     alert_severity: Mapped[AlertSeverity] = mapped_column(Enum(AlertSeverity), nullable=False)
     acknowledged_at: Mapped[datetime | None] = mapped_column(nullable=True)
     acknowledged_message: Mapped[str | None] = mapped_column(nullable=True)
-    search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
+    search_vector: Mapped[Vector] = mapped_column(Vector(768), nullable=False)
 
     alert_rule_id: Mapped[UUID] = mapped_column(ForeignKey("alert_rules.id"), nullable=False)
     alert_rule: Mapped["AlertRule"] = relationship(back_populates="alert_records")
@@ -44,7 +44,7 @@ class AlertRecord(Base):
         Index(
             "idx_alert_record_search_vector",
             "search_vector",
-            postgresql_using="gin",
-            postgresql_ops={"search_vector": "tsvector_ops"},
+            postgresql_using="hnsw",
+            postgresql_ops={"search_vector": "vector_cosine_ops"},
         ),
     )

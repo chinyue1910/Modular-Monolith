@@ -1,9 +1,9 @@
-from typing import overload, override
 from datetime import datetime
+from typing import overload, override
 
-import jieba  # pyright: ignore[reportMissingTypeStubs]
+from google import genai
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql.ext import to_tsvector
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
@@ -13,15 +13,17 @@ from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import AlertRecord as AlertRecordEntity
-from ....domain.entities import WorkOrder as WorkOrderEntity
-from ....domain.entities import SensorTag as SensorTagEntity
 from ....domain.entities import ObservedValue as ObservedValueEntity
+from ....domain.entities import SensorTag as SensorTagEntity
+from ....domain.entities import WorkOrder as WorkOrderEntity
 from ....domain.repositories import AlertRecordRepository
-from ....domain.value_objects import AlertSeverity, Acknowledgment
+from ....domain.value_objects import Acknowledgment, AlertSeverity
 from ...models.sqlalchemy import AlertRecord as AlertRecordModel
 from ...models.sqlalchemy import AlertRule as AlertRuleModel
 from ...models.sqlalchemy import Condition as ConditionModel
 from ...models.sqlalchemy import ObservedValue as ObservedValueModel
+
+client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
 
 
 class SqlAlchemyAlertRecordRepository(
@@ -98,9 +100,7 @@ class SqlAlchemyAlertRecordRepository(
             stmt = stmt.where(AlertRecordModel.timestamp <= end_time)
 
         if search is not None:
-            stmt = stmt.where(
-                AlertRecordModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(AlertRecordModel.search_vector.cosine_distance(search))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -185,9 +185,7 @@ class SqlAlchemyAlertRecordRepository(
             stmt = stmt.where(AlertRecordModel.timestamp <= end_time)
 
         if search is not None:
-            stmt = stmt.where(
-                AlertRecordModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(AlertRecordModel.search_vector.cosine_distance(search))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -198,8 +196,14 @@ class SqlAlchemyAlertRecordRepository(
 
     @override
     async def _entity_to_model(self, entity: AlertRecordEntity) -> AlertRecordModel:
-        content_to_cut = f"{entity.timestamp.strftime('%Y-%m-%d %H:%M:%S')} {entity.alert_severity} {entity.code} {entity.message}"
-        segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        content_to_cut = f"{entity.id} {entity.timestamp.strftime('%Y-%m-%d %H:%M:%S')} {entity.alert_severity} {entity.code} {entity.message}"
+        assert (
+            response := client.models.embed_content(
+                model="text-embedding-004",
+                contents=content_to_cut,
+            )
+        ).embeddings is not None
+
         if (instance := self._session.get(AlertRecordModel, entity.id)) is None:
             instance = AlertRecordModel(
                 id=entity.id,
@@ -209,7 +213,7 @@ class SqlAlchemyAlertRecordRepository(
                 alert_severity=entity.alert_severity,
                 acknowledged_at=entity.ack.acknowledged_at if entity.ack else None,
                 acknowledged_message=entity.ack.message if entity.ack else None,
-                search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
+                search_vector=Vector(response.embeddings[0].values),
                 alert_rule_id=entity.alert_rule_id,
                 acknowledged_by_id=entity.ack.acknowledged_by_id if entity.ack else None,
                 observed_values=[
@@ -229,7 +233,7 @@ class SqlAlchemyAlertRecordRepository(
             instance.alert_severity = entity.alert_severity
             instance.acknowledged_at = entity.ack.acknowledged_at if entity.ack else None
             instance.acknowledged_message = entity.ack.message if entity.ack else None
-            instance.search_vector = to_tsvector("simple", f"{segmented_content} {entity.id}")
+            instance.search_vector = Vector(response.embeddings[0].values)
             instance.alert_rule_id = entity.alert_rule_id
             instance.acknowledged_by_id = entity.ack.acknowledged_by_id if entity.ack else None
             instance.observed_values = [

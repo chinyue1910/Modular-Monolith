@@ -2,9 +2,9 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Literal, cast, overload, override
 
-import jieba  # pyright: ignore[reportMissingTypeStubs]
+from google import genai
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql.ext import to_tsvector
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
@@ -26,6 +26,8 @@ from ....domain.value_objects import (
 )
 from ...models.sqlalchemy import AlertRule as AlertRuleModel
 from ...models.sqlalchemy import Condition as ConditionModel
+
+client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
 
 
 class SqlAlchemyAlertRuleRepository(
@@ -72,9 +74,7 @@ class SqlAlchemyAlertRuleRepository(
             )
 
         if search is not None:
-            stmt = stmt.where(
-                AlertRuleModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(AlertRuleModel.search_vector.cosine_distance(search))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -130,9 +130,7 @@ class SqlAlchemyAlertRuleRepository(
             )
 
         if search is not None:
-            stmt = stmt.where(
-                AlertRuleModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
-            )
+            stmt = stmt.order_by(AlertRuleModel.search_vector.cosine_distance(search))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -162,8 +160,14 @@ class SqlAlchemyAlertRuleRepository(
 
     @override
     async def _entity_to_model(self, entity: AlertRuleEntity) -> AlertRuleModel:
-        content_to_cut = f"{entity.name} {entity.alert_severity} {entity.code} {entity.message} {entity.description}"
-        segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        content_to_cut = f"{entity.id} {entity.name} {entity.alert_severity} {entity.code} {entity.message} {entity.description}"
+        assert (
+            response := client.models.embed_content(
+                model="text-embedding-004",
+                contents=content_to_cut,
+            )
+        ).embeddings is not None
+
         if (instance := self._session.get(AlertRuleModel, entity.id)) is None:
             instance = AlertRuleModel(
                 id=entity.id,
@@ -177,7 +181,7 @@ class SqlAlchemyAlertRuleRepository(
                 plant_id=entity.plant_id,
                 required_consecutive_occurrences=entity.notification_policy.required_consecutive_occurrences,
                 delay_between_notifications=entity.notification_policy.delay_between_notifications,
-                search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
+                search_vector=Vector(response.embeddings[0].values),
                 conditions=[
                     ConditionModel(
                         id=condition.id,
@@ -210,7 +214,7 @@ class SqlAlchemyAlertRuleRepository(
             instance.delay_between_notifications = (
                 entity.notification_policy.delay_between_notifications
             )
-            instance.search_vector = to_tsvector("simple", f"{segmented_content} {entity.id}")
+            instance.search_vector = Vector(response.embeddings[0].values)
             instance.conditions = [
                 ConditionModel(
                     id=condition.id,

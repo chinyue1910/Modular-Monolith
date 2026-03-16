@@ -2,9 +2,11 @@ import json
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal
-from uuid import UUID, uuid5
+import uuid
+import numpy as np
 
-from src.modules.shared.application.providers import CacheProvider, TextAnalyzer
+from google import genai  # pyright: ignore[reportUnusedImport]
+from src.modules.shared.application.providers import CacheProvider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
@@ -21,6 +23,9 @@ from ...domain.value_objects import (
 )
 from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
+
+
+client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
 
 
 @dataclass(kw_only=True)
@@ -71,6 +76,13 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
             self.end_datetime = datetime.combine(self.end_date, datetime.max.time())
 
 
+def _get_content_embedding(content: str) -> np.ndarray:
+    assert (
+        response := client.models.embed_content(model="text-embedding-004", contents=content)
+    ).embeddings is not None
+    return np.array(response.embeddings[0].values)
+
+
 async def _convert_virtual_work_order_to_dto(
     cache_provider: CacheProvider,
     plant_repository: PlantRepository,
@@ -81,7 +93,7 @@ async def _convert_virtual_work_order_to_dto(
     plant = await plant_repository.get_by_device_id(maintenance_rule.device.id)
 
     work_order_id = GenericUUID(
-        uuid5(UUID(maintenance_rule.id.hex), str(recurrence_at.timestamp())).hex
+        uuid.uuid5(uuid.UUID(maintenance_rule.id.hex), str(recurrence_at.timestamp())).hex
     )
 
     _ = cache_provider.set_value(
@@ -117,7 +129,6 @@ async def _convert_virtual_work_order_to_dto(
 async def _get_virtual_work_orders(
     cache_provider: CacheProvider,
     plant_repository: PlantRepository,
-    text_analyzer: TextAnalyzer,
     maintenance_rules: list[MaintenanceRule],
     start_datetime: datetime | None,
     end_datetime: datetime | None,
@@ -125,12 +136,18 @@ async def _get_virtual_work_orders(
 ) -> list[WorkOrderDto]:
     virtual_work_orders: list[WorkOrderDto] = []
     for maintenance_rule in maintenance_rules:
-        content = f"{maintenance_rule.device.name} {maintenance_rule.info.info} {maintenance_rule.info.remark} {maintenance_rule.created_event.trigger_name if maintenance_rule.created_event else ''}".lower()
+        if search is not None:
+            content_vec = _get_content_embedding(
+                f"{maintenance_rule.device.name} {maintenance_rule.info.info} {maintenance_rule.info.remark} {maintenance_rule.created_event.trigger_name if maintenance_rule.created_event else ''}".lower()
+            )
+            search_vec = _get_content_embedding(search)
 
-        if search and not all(
-            keyword.lower() in content for keyword in text_analyzer.extract_keywords(search)
-        ):
-            continue
+            if (
+                np.dot(content_vec, search_vec)
+                / (np.linalg.norm(content_vec) * np.linalg.norm(search_vec))
+                < 0.7
+            ):
+                continue
 
         exception_mapping: dict[datetime, MaintenanceRuleException] = {
             exception.recurrence_at: exception
@@ -264,7 +281,6 @@ async def get_plant_work_orders(
     work_order_assembler: WorkOrderAssembler,
     maintenance_rule_repository: MaintenanceRuleRepository,
     plant_repository: PlantRepository,
-    text_analyzer: TextAnalyzer,
     current_user: CurrentUser,
     cache_provider: CacheProvider,
 ) -> list[WorkOrderDto] | tuple[int, list[WorkOrderDto]]:
@@ -326,7 +342,6 @@ async def get_plant_work_orders(
         virtual_work_orders = await _get_virtual_work_orders(
             plant_repository=plant_repository,
             cache_provider=cache_provider,
-            text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
             start_datetime=max(
                 query.start_datetime,
@@ -396,7 +411,6 @@ async def get_plant_work_orders(
         virtual_work_orders = await _get_virtual_work_orders(
             cache_provider=cache_provider,
             plant_repository=plant_repository,
-            text_analyzer=text_analyzer,
             maintenance_rules=maintenance_rules,
             start_datetime=max(
                 query.start_datetime,
@@ -427,7 +441,6 @@ async def get_plant_work_orders(
     virtual_work_orders = await _get_virtual_work_orders(
         cache_provider=cache_provider,
         plant_repository=plant_repository,
-        text_analyzer=text_analyzer,
         maintenance_rules=maintenance_rules,
         start_datetime=max(
             query.start_datetime,
