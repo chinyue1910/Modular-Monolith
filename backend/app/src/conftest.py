@@ -233,8 +233,8 @@ def create_transaction_context(
 async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
-        _ = conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
+        _ = conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector SCHEMA public;"))
         Base.metadata.create_all(conn)
 
     with Session(engine) as session:

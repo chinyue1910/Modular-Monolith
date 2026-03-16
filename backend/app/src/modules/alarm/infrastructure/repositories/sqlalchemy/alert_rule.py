@@ -6,6 +6,7 @@ from google import genai
 from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import func, select
 
+from src.config import default_settings
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
@@ -27,7 +28,7 @@ from ....domain.value_objects import (
 from ...models.sqlalchemy import AlertRule as AlertRuleModel
 from ...models.sqlalchemy import Condition as ConditionModel
 
-client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
+client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
 
 
 class SqlAlchemyAlertRuleRepository(

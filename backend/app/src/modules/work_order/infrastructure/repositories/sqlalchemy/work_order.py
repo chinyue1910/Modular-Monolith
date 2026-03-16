@@ -4,8 +4,9 @@ from uuid import UUID
 
 from google import genai
 from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
-from sqlalchemy import func, select
+from sqlalchemy import select
 
+from src.config import default_settings
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
@@ -23,7 +24,7 @@ from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import WorkOrder as WorkOrderModel
 from ...models import WorkOrderPicture as WorkOrderPictureModel
 
-client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
+client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
 
 
 class SqlAlchemyWorkOrderRepository(

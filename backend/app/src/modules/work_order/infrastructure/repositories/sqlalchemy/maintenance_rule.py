@@ -6,6 +6,7 @@ from google import genai
 from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import and_, func, or_, select
 
+from src.config import default_settings
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
@@ -37,7 +38,7 @@ from ...models import MaintenanceRule as MaintenanceRuleModel
 from ...models import MaintenanceRuleException as MaintenanceRuleExceptionModel
 from ...models import WorkOrder as WorkOrderModel
 
-client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
+client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
 
 
 class SqlAlchemyMaintenanceRuleRepository(

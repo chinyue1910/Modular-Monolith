@@ -1,11 +1,13 @@
 import json
+import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal
-import uuid
-import numpy as np
 
+import numpy as np
 from google import genai  # pyright: ignore[reportUnusedImport]
+
+from src.config import default_settings
 from src.modules.shared.application.providers import CacheProvider
 from src.modules.work_order.application import work_order_module
 from src.seedwork.application.queries import PaginationQuery, Query
@@ -24,8 +26,7 @@ from ...domain.value_objects import (
 from ..assemblers import WorkOrderAssembler
 from ..dtos import WorkOrderDto
 
-
-client = genai.Client(api_key="AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk")
+client = genai.Client(api_key=default_settings.GEMINI_API_KEY)
 
 
 @dataclass(kw_only=True)

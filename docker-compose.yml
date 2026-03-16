@@ -110,7 +110,7 @@ services:
         max-file: 3
 
   postgres:
-    image: pgvector/pgvector
+    image: pgvector/pgvector:pg18
     restart: always
     environment:
       TZ: Asia/Taipei
