@@ -189,10 +189,11 @@ class SqlAlchemyMaintenanceRuleRepository(
                     stmt = stmt.having(subquery < cancelled_work_orders)
 
         if search is not None:
-            stmt = stmt.order_by(
+            stmt = stmt.where(
                 MaintenanceRuleModel.search_vector.cosine_distance(
                     self.embed_provider.embed(search)
                 )
+                < 0.3
             )
 
         if page is not None and size is not None:
@@ -350,10 +351,11 @@ class SqlAlchemyMaintenanceRuleRepository(
                     stmt = stmt.having(subquery < cancelled_work_orders)
 
         if search is not None:
-            stmt = stmt.order_by(
+            stmt = stmt.where(
                 MaintenanceRuleModel.search_vector.cosine_distance(
                     self.embed_provider.embed(search)
                 )
+                < 0.3
             )
 
         if page is not None and size is not None:

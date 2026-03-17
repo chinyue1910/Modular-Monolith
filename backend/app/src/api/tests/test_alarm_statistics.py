@@ -41,7 +41,7 @@ from src.seedwork.infrastructure import TransactionContext
 faker = Faker()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_plant_for_alarm_statistics(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
@@ -58,7 +58,7 @@ async def setup_plant_for_alarm_statistics(
         return plant
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_device_for_alarm_statistics(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_alarm_statistics: PlantDto,
@@ -127,7 +127,7 @@ async def setup_device_for_alarm_statistics(
         return device
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_role_for_alarm_statistics(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_alarm_statistics: PlantDto,
@@ -148,7 +148,7 @@ async def setup_role_for_alarm_statistics(
         return role
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def setup_user_for_alarm_statistics(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_role_for_alarm_statistics: RoleDto,
@@ -217,9 +217,7 @@ async def test_get_plant_alert_records(
 
     async with create_transaction_context(metadata["account"]) as ctx:
         alert_records = await ctx.execute_query(
-            GetPlantAlertRecordsQuery(
-                plant_id=setup_plant_for_alarm_statistics.id, search=create_alert_rule_command.code
-            )
+            GetPlantAlertRecordsQuery(plant_id=setup_plant_for_alarm_statistics.id)
         )
         assert (
             test_alert_record := next(
@@ -285,6 +283,32 @@ async def test_get_devices(
     async with setup_user_for_alarm_statistics() as ctx:
         metadata = ctx.metadata
 
+        create_alert_rule_command = CreateAlertRuleCommand(
+            plant_id=setup_plant_for_alarm_statistics.id,
+            name=uuid.uuid4().hex,
+            code=uuid.uuid4().hex,
+            message=uuid.uuid4().hex,
+            alert_severity=AlertSeverity.high,
+            active=True,
+            auto_create_work_order=False,
+            condition_strategy=ConditionStrategy.any,
+            required_consecutive_occurrences=1,
+            delay_between_notifications=1,
+            formulas=[
+                AlertRuleFormulaDto(
+                    sensor_tag_id=sensor_tag.id,
+                    evaluation_type=EvaluationType.threshold,
+                    operator="gt",
+                    value=faker.pyint(min_value=0, max_value=100),
+                )
+                for sensor_tag in setup_device_for_alarm_statistics.sensor_tags
+            ],
+        )
+        await ctx.execute_command(create_alert_rule_command)
+
+        check_alert_rules_command = CheckAlertRulesCommand()
+        await ctx.execute_command(check_alert_rules_command)
+
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
             "/alarm_statistics/devices",
@@ -338,9 +362,7 @@ async def test_ack_alert_record(
 
     async with create_transaction_context(metadata["account"]) as ctx:
         alert_records = await ctx.execute_query(
-            GetPlantAlertRecordsQuery(
-                plant_id=setup_plant_for_alarm_statistics.id, search=create_alert_rule_command.code
-            )
+            GetPlantAlertRecordsQuery(plant_id=setup_plant_for_alarm_statistics.id)
         )
         assert (
             test_alert_record_id := next(

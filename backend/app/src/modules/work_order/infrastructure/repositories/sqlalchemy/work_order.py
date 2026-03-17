@@ -104,8 +104,9 @@ class SqlAlchemyWorkOrderRepository(
                     stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_datetime)
 
         if search is not None:
-            stmt = stmt.order_by(
+            stmt = stmt.where(
                 WorkOrderModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+                < 0.3
             )
 
         if is_completed is not None:
@@ -200,8 +201,9 @@ class SqlAlchemyWorkOrderRepository(
                     stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_datetime)
 
         if search is not None:
-            stmt = stmt.order_by(
+            stmt = stmt.where(
                 WorkOrderModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+                < 0.3
             )
 
         if is_completed is not None:

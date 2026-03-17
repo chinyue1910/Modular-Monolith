@@ -3,9 +3,9 @@ from dataclasses import dataclass, field
 from src.modules.alarm.application import alarm_module
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
-from ...domain.services import AccessPolicyService
 
 from ...domain.repositories import AlertRecordRepository, PlantRepository
+from ...domain.services import AccessPolicyService
 from ..dtos import DeviceDto
 
 

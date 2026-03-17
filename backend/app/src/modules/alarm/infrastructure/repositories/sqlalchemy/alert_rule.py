@@ -76,8 +76,9 @@ class SqlAlchemyAlertRuleRepository(
             )
 
         if search is not None:
-            stmt = stmt.order_by(
+            stmt = stmt.where(
                 AlertRuleModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+                < 0.3
             )
 
         if page is not None and size is not None:
@@ -134,8 +135,9 @@ class SqlAlchemyAlertRuleRepository(
             )
 
         if search is not None:
-            stmt = stmt.order_by(
+            stmt = stmt.where(
                 AlertRuleModel.search_vector.cosine_distance(self.embed_provider.embed(search))
+                < 0.3
             )
 
         if page is not None and size is not None:

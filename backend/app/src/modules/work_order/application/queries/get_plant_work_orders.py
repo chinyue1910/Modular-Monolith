@@ -78,16 +78,6 @@ class GetPlantWorkOrdersQuery(Query[list[WorkOrderDto]]):
             self.end_datetime = datetime.combine(self.end_date, datetime.max.time())
 
 
-def _get_content_embedding(content: str) -> np.ndarray:
-    response = client.models.embed_content(
-        model="gemini-embedding-2-preview",
-        contents=content,
-        config=EmbedContentConfig(output_dimensionality=768),
-    )
-    assert response.embeddings is not None and response.embeddings[0].values is not None
-    return np.array(response.embeddings[0].values)
-
-
 async def _convert_virtual_work_order_to_dto(
     cache_provider: CacheProvider,
     plant_repository: PlantRepository,
@@ -155,7 +145,7 @@ async def _get_virtual_work_orders(
         if search_vec is not None and (
             np.dot(content_vec, search_vec)
             / (np.linalg.norm(content_vec) * np.linalg.norm(search_vec))
-            < 0.7
+            > 0.7
         ):
             continue
 

@@ -179,7 +179,7 @@ async def setup_sensor_tags_raw_data_electricity_band_comparison(
             sensor_tag.id: {
                 datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
                 + timedelta(minutes=i): faker.pyint(min_value=0, max_value=100)
-                for i in range(24 * 60)
+                for i in range(3 * 60)
             }
             for sensor_tag in setup_device_for_electricity_band_comparison.sensor_tags
         }

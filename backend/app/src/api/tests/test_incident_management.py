@@ -199,7 +199,6 @@ async def test_get_work_orders(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_incident_management.id,
                 work_order_type=WorkOrderType.incident,
-                search=create_maintenance_rule_command.info,
             )
         )
         assert (
@@ -216,10 +215,7 @@ async def test_get_work_orders(
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
             "/incident_management/work_orders",
-            params={
-                "plant_id": str(setup_plant_for_incident_management.id),
-                "search": create_maintenance_rule_command.info,
-            },
+            params={"plant_id": str(setup_plant_for_incident_management.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -273,7 +269,6 @@ async def test_get_work_order_detail(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_incident_management.id,
                 work_order_type=WorkOrderType.incident,
-                search=create_maintenance_rule_command.info,
             )
         )
         assert (

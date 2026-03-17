@@ -1,14 +1,15 @@
+from collections import defaultdict
 from collections.abc import AsyncGenerator, Callable, Generator
 from contextlib import asynccontextmanager, contextmanager
 from typing import Any, AsyncContextManager, ContextManager, cast, override
 
+import numpy as np
 import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from init import init_platform
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
-from collections import defaultdict
 
 from src.api.main import get_application
 from src.config import database_settings
@@ -22,12 +23,12 @@ from src.modules.notification.application.providers import (
 )
 from src.modules.notification.domain.value_object import NotifyMessage
 from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
-from src.modules.shared.application.providers import CacheProvider, StorageProvider, EmbedProvider
+from src.modules.shared.application.providers import CacheProvider, EmbedProvider, StorageProvider
 from src.modules.shared.domain.value_objects import FileObject
 from src.modules.shared.infrastructure import (
     get_cache_provider,
-    get_storage_provider,
     get_embed_provider,
+    get_storage_provider,
 )
 from src.seedwork.infrastructure import TransactionContext
 from src.seedwork.infrastructure.database import Base
@@ -151,8 +152,8 @@ class FakeStorageProvider(StorageProvider):
 
 class FakeEmbedProvider(EmbedProvider):
     @override
-    def embed(self, content: str) -> list[float]:
-        return [0.0] * 768
+    def embed(self, content: str, output_dimensionality: int = 768) -> list[float]:
+        return np.random.randn(output_dimensionality).tolist()
 
 
 @pytest.fixture(scope="session")

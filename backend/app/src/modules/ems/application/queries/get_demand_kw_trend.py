@@ -88,7 +88,9 @@ async def get_demand_kw_trend(
     )
 
     return [
-        DemandKwDto(timestamp=ts, demand_kw=float(kw), kwh=float(period_kwh[ts]))
+        DemandKwDto(
+            timestamp=ts, demand_kw=float(kw) if pd.notna(kw) else None, kwh=float(period_kwh[ts])
+        )
         for ts, kw in kW_block_series.resample(
             _GROUP_TYPE_FREQ[query.group_type], label="left", closed="left"
         )
