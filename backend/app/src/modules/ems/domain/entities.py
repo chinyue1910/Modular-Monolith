@@ -138,6 +138,11 @@ class Plant(AggregateRoot):
         default_factory=list, metadata={"description": "契約需量列表"}
     )
 
+    def create_contracted_demand(self, contracted_demand: float, effective_date: date):
+        self.contracted_demands.append(
+            ContractedDemand(value=contracted_demand, effective_date=effective_date)
+        )
+
     @property
     def current_contracted_demand(self) -> ContractedDemand:
         return max(self.contracted_demands, key=lambda x: x.effective_date)

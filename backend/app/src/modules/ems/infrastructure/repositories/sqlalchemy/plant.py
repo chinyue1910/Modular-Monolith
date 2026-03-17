@@ -15,6 +15,8 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Plant as PlantEntity, ContractedDemand as ContractedDemandEntity
 from ....domain.repositories import PlantRepository
 
+from ...models import ContractedDemand as ContractedDemandModel
+
 
 class SqlAlchemyPlantRepository(
     PlantRepository, SqlAlchemyGenericRepository[PlantEntity, PlantModel]
@@ -38,6 +40,15 @@ class SqlAlchemyPlantRepository(
             raise EntityNotFoundException(
                 repository_name=self.__class__.__name__, entity_id=entity.id
             )
+        instance.contracted_demands.clear()
+        instance.contracted_demands = [
+            ContractedDemandModel(
+                id=contracted_demand.id,
+                value=contracted_demand.value,
+                effective_date=contracted_demand.effective_date,
+            )
+            for contracted_demand in entity.contracted_demands
+        ]
         return instance
 
     @override

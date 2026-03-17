@@ -19,12 +19,3 @@ class DemandKwInfo(BaseModel):
 
 class AreaDemandKwInfo(AreaInfo):
     demand_kw: list[DemandKwInfo]
-
-
-class AreaDemandKwResponse(BaseModel):
-    areas_demand_kw_list: list[AreaDemandKwInfo]
-    exceeded_demand_kw_list: list[datetime]
-
-    @field_serializer("exceeded_demand_kw_list")
-    def serialize_exceeded_demand_kw_list(self, timestamps: list[datetime]) -> list[str]:
-        return [ts.strftime("%Y-%m-%d %H:%M:%S") for ts in timestamps]

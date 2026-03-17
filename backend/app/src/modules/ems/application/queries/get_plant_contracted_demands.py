@@ -1,0 +1,74 @@
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Literal, cast, Any
+
+import pandas as pd
+from src.modules.ems.application import ems_module
+from src.seedwork.application.queries import Query
+from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
+
+from ...domain.services import AccessPolicyService
+from ..dtos import ContractedDemandsDto
+
+
+_GROUP_TYPE_FREQ = {"quarters": "15min", "hours": "1h", "days": "1d"}
+
+
+@dataclass
+class GetPlantContractedDemandsQuery(Query[list[ContractedDemandsDto]]):
+    plant_id: GenericUUID = field(metadata={"description": "案場ID"})
+    start: datetime = field(metadata={"description": "起始時間"})
+    end: datetime = field(metadata={"description": "結束時間"})
+    group_type: Literal["quarters", "hours"] = field(
+        default="quarters", metadata={"description": "分組方式"}
+    )
+    aligned_start: datetime = field(init=False, metadata={"description": "對齊15分鐘的起始時間"})
+    aligned_end: datetime = field(init=False, metadata={"description": "對齊15分鐘的結束時間"})
+
+    def __post_init__(self):
+        self.aligned_start = pd.Timestamp(self.start).ceil("15min").to_pydatetime()
+        self.aligned_end = (
+            (pd.Timestamp(self.end) - pd.Timedelta(minutes=15)).floor("15min").to_pydatetime()
+        )
+
+
+@ems_module.register_handler(GetPlantContractedDemandsQuery)
+async def get_plant_contracted_demands(
+    query: GetPlantContractedDemandsQuery,
+    access_policy_service: AccessPolicyService,
+    current_user: CurrentUser,
+) -> list[ContractedDemandsDto]:
+    plant = await access_policy_service.can_access_plant(query.plant_id, current_user.id)
+
+    full_range = pd.date_range(
+        query.aligned_start,
+        query.aligned_end,
+        freq=_GROUP_TYPE_FREQ[query.group_type],
+        inclusive="both",
+        tz="Asia/Taipei",
+    )
+
+    if not plant.contracted_demands:
+        return [
+            ContractedDemandsDto(timestamp=ts.to_pydatetime(), contracted_demand=None)
+            for ts in full_range
+        ]
+
+    demand_map = pd.Series(
+        data=[float(cd.value) for cd in plant.contracted_demands],
+        index=pd.to_datetime([cd.effective_date for cd in plant.contracted_demands]).tz_localize(
+            "Asia/Taipei"
+        ),
+    ).sort_index()
+
+    contracted_kw_series = demand_map.reindex(full_range.normalize(), method="ffill")
+    contracted_kw_series.index = full_range
+
+    return [
+        ContractedDemandsDto(
+            timestamp=ts.to_pydatetime(),
+            contracted_demand=float(cast(Any, val)) if pd.notna(val) else None,
+        )
+        for ts, val in contracted_kw_series.items()
+        if isinstance(ts, pd.Timestamp)
+    ]

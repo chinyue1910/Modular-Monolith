@@ -36,31 +36,19 @@ async def get_plant_nodes(
 
     if pagination is None:
         group_nodes = (
-            await node_repository.get_by_plant_id_with_device_type(
-                query.plant_id, query.device_type
-            )
-            if query.device_type
-            else (
-                await node_repository.get_by_plant_id(query.plant_id)
-                if query.plant_id
-                else await node_repository.get_by_user_id(current_user.id)
-            )
+            await node_repository.get_by_plant_id(query.plant_id, query.device_type)
+            if query.plant_id
+            else await node_repository.get_by_user_id(current_user.id, query.device_type)
         )
         return [await node_assembler.to_dto(group_node) for group_node in group_nodes]
 
     total, group_nodes = (
-        await node_repository.get_by_plant_id_with_device_type(
+        await node_repository.get_by_plant_id(
             query.plant_id, query.device_type, page=pagination.page, size=pagination.size
         )
-        if query.device_type
-        else (
-            await node_repository.get_by_plant_id(
-                query.plant_id, page=pagination.page, size=pagination.size
-            )
-            if query.plant_id
-            else await node_repository.get_by_user_id(
-                current_user.id, page=pagination.page, size=pagination.size
-            )
+        if query.plant_id
+        else await node_repository.get_by_user_id(
+            current_user.id, query.device_type, page=pagination.page, size=pagination.size
         )
     )
     return total, [await node_assembler.to_dto(group_node) for group_node in group_nodes]

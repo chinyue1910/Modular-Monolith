@@ -172,9 +172,9 @@ class PermissionRegistry:
             zh_name="操作導引",
             module=_modules["pgm"],
         ),
-        "usage_overview": ModuleItem(
-            en_name="usage_overview",
-            zh_name="用電總覽",
+        "ems_overview": ModuleItem(
+            en_name="ems_overview",
+            zh_name="電能總覽",
             module=_modules["ems"],
         ),
         "electricity_consumption_ratio": ModuleItem(
@@ -569,6 +569,11 @@ class PermissionRegistry:
             en_name="view_page",
             zh_name="查看頁面",
             module_item=_module_items["electricity_band_comparison"],
+        ),
+        "ems_overview:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["ems_overview"],
         ),
         "electricity_consumption_ratio:view_page": Permission(
             en_name="view_page",

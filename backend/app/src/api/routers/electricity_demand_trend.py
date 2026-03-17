@@ -5,14 +5,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from src.modules.ems.application.queries import GetDemandKwComparisonQuery
+from src.modules.ems.application.queries import (
+    GetDemandKwTrendQuery,
+    GetPlantContractedDemandsQuery,
+)
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
 from ..schemas.electricity_demand_trend import (
     AreaDemandKwInfo,
-    AreaDemandKwResponse,
     AreaInfo,
     DemandKwInfo,
 )
@@ -40,7 +42,7 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     "/get_areas_demand_kw",
     summary="取得區域內用電需量",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=AreaDemandKwResponse,
+    response_model=list[AreaDemandKwInfo],
 )
 async def get_areas_demand_kw(
     application: ApplicationDep,
@@ -48,19 +50,33 @@ async def get_areas_demand_kw(
     end: datetime,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetDemandKwComparisonQuery(start=start, end=end, area_ids=area_ids)
+    query = GetDemandKwTrendQuery(start=start, end=end, area_ids=area_ids)
     areas_demand_kw = await application.execute(query)
-    return AreaDemandKwResponse(
-        areas_demand_kw_list=[
-            AreaDemandKwInfo(
-                id=area_demand_kw.id,
-                name=area_demand_kw.name,
-                demand_kw=[
-                    DemandKwInfo(timestamp=demand_kw.timestamp, demand_kw=demand_kw.demand_kw)
-                    for demand_kw in area_demand_kw.demand_kw_list
-                ],
-            )
-            for area_demand_kw in areas_demand_kw.areas_demand_kw_list
-        ],
-        exceeded_demand_kw_list=areas_demand_kw.exceeded_demand_kw_list,
-    )
+    return [
+        AreaDemandKwInfo(
+            id=area_demand_kw.id,
+            name=area_demand_kw.name,
+            demand_kw=[
+                DemandKwInfo(timestamp=demand_kw.timestamp, demand_kw=demand_kw.demand_kw)
+                for demand_kw in area_demand_kw.demand_kw_list
+            ],
+        )
+        for area_demand_kw in areas_demand_kw
+    ]
+
+
+@router.get(
+    "/plants/{plant_id}/contracted_demands",
+    summary="取得案場契約需量",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DemandKwInfo],
+)
+async def get_plant_contracted_demands(
+    application: ApplicationDep, start: datetime, end: datetime, plant_id: GenericUUID
+):
+    query = GetPlantContractedDemandsQuery(plant_id=plant_id, start=start, end=end)
+    contracted_demands = await application.execute(query)
+    return [
+        DemandKwInfo(timestamp=demand_kw.timestamp, demand_kw=demand_kw.contracted_demand)
+        for demand_kw in contracted_demands
+    ]

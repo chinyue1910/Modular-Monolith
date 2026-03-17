@@ -1,10 +1,9 @@
 from dataclasses import asdict
 from datetime import date
-from typing import Any, override
+from typing import override
 
 from sqlalchemy import select
 
-from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -14,7 +13,6 @@ from ....domain.repositories import TimeOfUseRepository
 from ....domain.value_objects import BasicFee, DemandRateConfig, EnergyRateConfig, SeasonTimeConfig
 from ...models import Tariff as TariffModel
 from ...models import TimeOfUse as TimeOfUseModel
-from src.seedwork.infrastructure.logging import logger
 
 
 class SqlAlchemyTimeOfUseRepository(

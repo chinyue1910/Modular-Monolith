@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from typing import AsyncContextManager, ContextManager
 
+import pandas as pd
 import pytest
 from faker import Faker
 from httpx import AsyncClient
@@ -11,7 +12,11 @@ from src.conftest import FakeCacheProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
-from src.modules.ems.application.queries import GetDemandKwComparisonQuery
+from src.modules.ems.application.queries import (
+    GetDemandKwTrendQuery,
+    GetPlantContractedDemandsQuery,
+)
+from src.modules.ems.application.commands import CreateContractedDemandCommand
 from src.modules.identity.application.queries import GetCreatedRolesQuery
 from src.modules.iot_infra.application.commands import (
     AppendTimeSeriesCommand,
@@ -236,7 +241,7 @@ async def test_get_areas_demand_kw(
         metadata = ctx.metadata
 
         areas_demand_kw = await ctx.execute_query(
-            GetDemandKwComparisonQuery(
+            GetDemandKwTrendQuery(
                 start=datetime.now() - timedelta(hours=12),
                 end=datetime.now(),
                 area_ids=[setup_device_for_electricity_demand_trend.id],
@@ -253,9 +258,8 @@ async def test_get_areas_demand_kw(
             },
         )
 
-    print(response.text)
     assert response.status_code == 200
-    assert response.json()["areas_demand_kw_list"] == [
+    assert response.json() == [
         {
             "id": str(setup_device_for_electricity_demand_trend.id),
             "name": setup_device_for_electricity_demand_trend.name,
@@ -264,10 +268,49 @@ async def test_get_areas_demand_kw(
                     "timestamp": demand_kw.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
                     "demand_kw": demand_kw.demand_kw,
                 }
-                for demand_kw in areas_demand_kw.areas_demand_kw_list[0].demand_kw_list
+                for demand_kw in areas_demand_kw[0].demand_kw_list
             ],
         }
     ]
-    assert response.json()["exceeded_demand_kw_list"] == [
-        ts.strftime("%Y-%m-%d %H:%M:%S") for ts in areas_demand_kw.exceeded_demand_kw_list
+
+
+@pytest.mark.asyncio
+async def test_get_plant_contracted_demands(
+    setup_user_for_electricity_demand_trend: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_plant_for_electricity_demand_trend: PlantDto,
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+) -> None:
+    async with setup_user_for_electricity_demand_trend() as ctx:
+        metadata = ctx.metadata
+
+        create_contracted_demand_command = CreateContractedDemandCommand(
+            plant_id=setup_plant_for_electricity_demand_trend.id,
+            contracted_demand=100,
+            effective_date=datetime.today(),
+        )
+        await ctx.execute_command(create_contracted_demand_command)
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.get(
+            f"/electricity_demand_trend/plants/{setup_plant_for_electricity_demand_trend.id}/contracted_demands",
+            params={
+                "start": (datetime.now() - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S"),
+                "end": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "timestamp": demand_kw.to_pydatetime().strftime("%Y-%m-%d %H:%M:%S"),
+            "demand_kw": create_contracted_demand_command.contracted_demand
+            if demand_kw.to_pydatetime()
+            >= datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            else None,
+        }
+        for demand_kw in pd.date_range(
+            start=pd.Timestamp(datetime.now() - timedelta(hours=12)).ceil("15min"),
+            end=pd.Timestamp(datetime.now() - timedelta(minutes=15)).floor("15min"),
+            freq="15min",
+        )
     ]

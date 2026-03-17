@@ -5,7 +5,7 @@ from .get_kwh_usage_comparision import GetKwhUsageComparisionQuery
 from .get_kwh_usage_trend import GetKwhUsageTrendQuery
 from .get_tariffs import GetTariffsQuery
 from .get_time_of_use import GetTimeOfUseQuery
-from .get_demand_kw_comparision import GetDemandKwComparisonQuery
+from .get_plant_contracted_demands import GetPlantContractedDemandsQuery
 
 __all__ = [
     "GetBandSummaryQuery",
@@ -15,5 +15,5 @@ __all__ = [
     "GetTariffsQuery",
     "GetTimeOfUseQuery",
     "GetKwhUsageComparisionQuery",
-    "GetDemandKwComparisonQuery",
+    "GetPlantContractedDemandsQuery",
 ]

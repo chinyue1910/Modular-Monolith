@@ -10,7 +10,7 @@ from src.modules.identity.infrastructure.models import (
     User as UserModel,
 )
 from src.modules.shared.domain.value_objects import TimestampMetaData
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import Creator as CreatorEntity
@@ -44,37 +44,42 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         return [await self._get_entity(instance) for instance in instances]
 
     @overload
-    async def get_by_plant_id_with_device_type(
-        self, plant_id: GenericUUID | None, device_type: str, page: None = None, size: None = None
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[NodeEntity]: ...
 
     @overload
-    async def get_by_plant_id_with_device_type(
-        self, plant_id: GenericUUID | None, device_type: str, page: int = 1, size: int = 10
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
     ) -> tuple[int, list[NodeEntity]]: ...
 
     @override
-    async def get_by_plant_id_with_device_type(
+    async def get_by_plant_id(
         self,
-        plant_id: GenericUUID | None,
-        device_type: str,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
-        if plant_id is None:
-            condition = NodeModel.plant_id.is_not(None)
+        if device_type is None:
+            stmt = select(NodeModel).where(NodeModel.plant_id == plant_id)
         else:
-            condition = NodeModel.plant_id == plant_id
-
-        cte = (
-            select(NodeModel)
-            .where(condition, NodeModel.device_type == device_type)
-            .cte(name="ancestors", recursive=True)
-        )
-        recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
-        cte = aliased(NodeModel, cte.union_all(recursive))
-
-        stmt = select(cte)
+            cte = (
+                select(NodeModel)
+                .where(NodeModel.plant_id == plant_id, NodeModel.device_type == device_type.value)
+                .cte(name="ancestors", recursive=True)
+            )
+            recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
+            cte = aliased(NodeModel, cte.union_all(recursive))
+            stmt = select(cte)
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -84,57 +89,62 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         return [await self._get_entity(instance) for instance in instances]
 
     @overload
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[NodeEntity]: ...
-
-    @overload
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[NodeEntity]]: ...
-
-    @override
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
-        stmt = select(NodeModel).where(NodeModel.plant_id == plant_id)
-
-        if page is not None and size is not None:
-            total, items = await self._paginate(stmt, page, size)
-            return total, [await self._get_entity(item) for item in items]
-
-        instances = self._session.scalars(stmt).all()
-        return [await self._get_entity(instance) for instance in instances]
-
-    @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[NodeEntity]: ...
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int = 1, size: int = 10
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
     ) -> tuple[int, list[NodeEntity]]: ...
 
     @override
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
-        stmt = (
-            select(NodeModel)
-            .join(NodeModel.plant)
-            .join(PlantModel.roles)
-            .where(
-                RoleModel.users.any(UserModel.id == user_id),
-                RoleModel.active.is_(True),
+        if device_type is None:
+            stmt = (
+                select(NodeModel)
+                .join(NodeModel.plant)
+                .join(PlantModel.roles)
+                .where(
+                    RoleModel.users.any(UserModel.id == user_id),
+                    RoleModel.active.is_(True),
+                )
             )
-        )
+        else:
+            cte = (
+                select(NodeModel)
+                .join(NodeModel.plant)
+                .join(PlantModel.roles)
+                .where(
+                    RoleModel.users.any(UserModel.id == user_id),
+                    RoleModel.active.is_(True),
+                    NodeModel.device_type == device_type.value,
+                )
+                .cte(name="ancestors", recursive=True)
+            )
+            recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
+            cte = aliased(NodeModel, cte.union_all(recursive))
+            stmt = select(cte)
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
             return total, [await self._get_entity(item) for item in items]
 
-        instances = self._session.scalars(stmt).all()
+        instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
     @override

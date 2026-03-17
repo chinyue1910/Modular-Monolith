@@ -1,3 +1,4 @@
+from collections import defaultdict
 from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
@@ -105,8 +106,22 @@ async def get_demand_kw(
         area_ids=area_ids,
         group_type="hours",
     )
-    demand_kw = await application.execute(query)
+    areas_demand_kw = await application.execute(query)
+    mapping: dict[datetime, dict[str, float | None]] = defaultdict(
+        lambda: {"demand_kw": None, "kwh": None}
+    )
+    for area_demand_kw in areas_demand_kw:
+        for demand_kw in area_demand_kw.demand_kw_list:
+            if demand_kw.demand_kw is not None:
+                mapping[demand_kw.timestamp]["demand_kw"] = max(
+                    mapping[demand_kw.timestamp]["demand_kw"] or 0,
+                    demand_kw.demand_kw,
+                )
+            if demand_kw.kwh is not None:
+                mapping[demand_kw.timestamp]["kwh"] = (
+                    mapping[demand_kw.timestamp]["kwh"] or 0
+                ) + demand_kw.kwh
     return [
-        DemandKwResponse(timestamp=item.timestamp, demand_kw=item.demand_kw, kwh=item.kwh)
-        for item in demand_kw
+        DemandKwResponse(timestamp=timestamp, demand_kw=value["demand_kw"], kwh=value["kwh"])
+        for timestamp, value in sorted(mapping.items())
     ]

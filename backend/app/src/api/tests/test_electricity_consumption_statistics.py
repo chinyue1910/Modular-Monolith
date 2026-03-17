@@ -1,3 +1,4 @@
+from collections import defaultdict
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
@@ -262,10 +263,14 @@ async def test_get_kwh_usage(
         )
 
     assert response.status_code == 200
+
+    mapping: defaultdict[datetime, float] = defaultdict(float)
+    for kwh_usage in kwh_usages[0].kwh_list:
+        mapping[kwh_usage.timestamp] += kwh_usage.kwh
     assert response.json() == [
         {
-            "timestamp": kwh_usage.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
-            "kwh": kwh_usage.kwh,
+            "timestamp": timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+            "kwh": kwh,
         }
-        for kwh_usage in kwh_usages
+        for timestamp, kwh in sorted(mapping.items())
     ]

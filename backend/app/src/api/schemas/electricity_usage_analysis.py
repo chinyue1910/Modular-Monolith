@@ -40,7 +40,7 @@ class HourlyFeePredictResponse(BaseModel):
 class DemandKwResponse(BaseModel):
     timestamp: datetime
     demand_kw: float | None = None
-    kwh: float
+    kwh: float | None = None
 
     @field_serializer("timestamp")
     def serialize_timestamp(self, value: datetime) -> str:

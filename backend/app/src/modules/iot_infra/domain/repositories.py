@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Literal, overload
+from typing import overload
 from datetime import datetime
 
 from src.seedwork.domain.repositories import GenericRepository
@@ -92,56 +92,58 @@ class NodeRepository(GenericRepository[Node], ABC):
         raise NotImplementedError()
 
     @overload
-    async def get_by_plant_id_with_device_type(
-        self, plant_id: GenericUUID | None, device_type: str, page: None = None, size: None = None
-    ) -> list[Node]:
-        raise NotImplementedError()
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
+    ) -> list[Node]: ...
 
     @overload
-    async def get_by_plant_id_with_device_type(
-        self, plant_id: GenericUUID | None, device_type: str, page: int = 1, size: int = 10
-    ) -> tuple[int, list[Node]]:
-        raise NotImplementedError()
+    async def get_by_plant_id(
+        self,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
+    ) -> tuple[int, list[Node]]: ...
 
     @abstractmethod
-    async def get_by_plant_id_with_device_type(
+    async def get_by_plant_id(
         self,
-        plant_id: GenericUUID | None,
-        device_type: str,
+        plant_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[Node] | tuple[int, list[Node]]:
         raise NotImplementedError()
 
     @overload
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: None = None, size: None = None
-    ) -> list[Node]: ...
-
-    @overload
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int = 1, size: int = 10
-    ) -> tuple[int, list[Node]]: ...
-
-    @abstractmethod
-    async def get_by_plant_id(
-        self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
-    ) -> list[Node] | tuple[int, list[Node]]:
-        raise NotImplementedError()
-
-    @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: None = None, size: None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: None = None,
+        size: None = None,
     ) -> list[Node]: ...
 
     @overload
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int = 1, size: int = 10
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int = 1,
+        size: int = 10,
     ) -> tuple[int, list[Node]]: ...
 
     @abstractmethod
     async def get_by_user_id(
-        self, user_id: GenericUUID, page: int | None = None, size: int | None = None
+        self,
+        user_id: GenericUUID,
+        device_type: DeviceTypeEnum | None = None,
+        page: int | None = None,
+        size: int | None = None,
     ) -> list[Node] | tuple[int, list[Node]]:
         raise NotImplementedError()
 

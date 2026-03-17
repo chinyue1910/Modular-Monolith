@@ -3,6 +3,7 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, date
 from typing import AsyncContextManager, ContextManager
+from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 
 import pytest
@@ -450,7 +451,7 @@ async def test_get_demand_kw(
     async with setup_user_for_electricity_usage_analysis() as ctx:
         metadata = ctx.metadata
 
-        demand_kw = await ctx.execute_query(
+        areas_demand_kw = await ctx.execute_query(
             GetDemandKwTrendQuery(
                 start=datetime.combine(date.today(), datetime.min.time()),
                 end=datetime.combine(date.today(), datetime.max.time()),
@@ -468,11 +469,26 @@ async def test_get_demand_kw(
             },
         )
     assert response.status_code == 200
+
+    mapping: defaultdict[datetime, dict[str, float | None]] = defaultdict(
+        lambda: {"demand_kw": None, "kwh": None}
+    )
+    for area_demand_kw in areas_demand_kw:
+        for demand_kw in area_demand_kw.demand_kw_list:
+            if demand_kw.demand_kw is not None:
+                mapping[demand_kw.timestamp]["demand_kw"] = max(
+                    mapping[demand_kw.timestamp]["demand_kw"] or 0,
+                    demand_kw.demand_kw,
+                )
+            if demand_kw.kwh is not None:
+                mapping[demand_kw.timestamp]["kwh"] = (
+                    mapping[demand_kw.timestamp]["kwh"] or 0
+                ) + demand_kw.kwh
     assert response.json() == [
         {
-            "timestamp": item.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
-            "demand_kw": item.demand_kw,
-            "kwh": item.kwh,
+            "timestamp": timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+            "demand_kw": value["demand_kw"],
+            "kwh": value["kwh"],
         }
-        for item in demand_kw
+        for timestamp, value in sorted(mapping.items())
     ]

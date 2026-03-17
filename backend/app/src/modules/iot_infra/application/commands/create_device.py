@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from src.modules.iot_infra.application import iot_infra_module
 from src.seedwork.application.commands import Command
 from src.seedwork.application.exceptions import ApplicationException
-from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import CurrentUser, DeviceTypeEnum, GenericUUID
 
 from ...domain.entities import Device
