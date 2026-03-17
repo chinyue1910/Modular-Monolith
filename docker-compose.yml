@@ -3,6 +3,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    env_file:
+      - .env
     environment:
       TZ: Asia/Taipei
       PYDEVD_DISABLE_FILE_VALIDATION: 1
@@ -28,6 +30,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    env_file:
+      - .env
     environment:
       TZ: Asia/Taipei
     working_dir: /code/app
@@ -44,33 +48,13 @@ services:
         max-size: "10m"
         max-file: 3
 
-  flower:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    environment:
-      TZ: Asia/Taipei
-    working_dir: /code/app
-    ports:
-      - 5555:5555
-    volumes:
-      - ./backend/app:/code/app
-    tty: true
-    command: celery -A src.api.worker flower
-    depends_on:
-      - redis
-    logging:
-      options:
-        max-size: "10m"
-        max-file: 3
-
   rabbitmq:
     image: rabbitmq:management
     restart: always
     environment:
       TZ: Asia/Taipei
-      RABBITMQ_DEFAULT_USER: acmepoint
-      RABBITMQ_DEFAULT_PASS: 93614849
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
     ports:
       - 5672:5672
       - 15672:15672
@@ -86,9 +70,9 @@ services:
     restart: always
     environment:
       TZ: Asia/Taipei
-      MONGO_INITDB_ROOT_USERNAME: acmepoint
-      MONGO_INITDB_ROOT_PASSWORD: 93614849
-      MONGO_INITDB_DATABASE: ACMEPOINT
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
     ports:
       - 27017:27017
     volumes:
@@ -114,9 +98,9 @@ services:
     restart: always
     environment:
       TZ: Asia/Taipei
-      POSTGRES_USER: acmepoint
-      POSTGRES_PASSWORD: 93614849
-      POSTGRES_DB: ACMEPOINT
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - 5432:5432
     volumes:
@@ -163,8 +147,8 @@ services:
     restart: always
     environment:
       TZ: Asia/Taipei
-      MINIO_ROOT_USER: acmepoint
-      MINIO_ROOT_PASSWORD: 93614849
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - minio_data:/data
     ports:
@@ -179,7 +163,7 @@ services:
   ngrok:
     image: ngrok/ngrok
     environment:
-      NGROK_AUTHTOKEN: 1b9P8tU0KP18opg8GJmshUNB1wt_7YcxYkpaN2tsedLp6DDe7
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     command:
       - "http"
       - "http://host.docker.internal:5102"

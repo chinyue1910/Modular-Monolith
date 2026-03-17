@@ -1,9 +1,9 @@
 from functools import cache
-from typing import Literal
+from typing import Literal, ClassVar
 
 from pydantic import PostgresDsn, computed_field
 from pydantic_core import MultiHostUrl
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -14,6 +14,12 @@ class Settings(BaseSettings):
     POSTGRES_USER: str = "acmepoint"
     POSTGRES_PASSWORD: str = "93614849"
     POSTGRES_DB: str = "ACMEPOINT"
+
+    model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     @computed_field
     @property
