@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import Enum, ForeignKey, Index
-from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import Base, SoftDeleteMixin
@@ -28,7 +28,7 @@ class AlertRule(Base, SoftDeleteMixin):
     )
     required_consecutive_occurrences: Mapped[int] = mapped_column(nullable=False)
     delay_between_notifications: Mapped[int] = mapped_column(nullable=False)
-    search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
+    search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id"), nullable=False)
     plant: Mapped["Plant"] = relationship(back_populates="alert_rules")
@@ -40,7 +40,7 @@ class AlertRule(Base, SoftDeleteMixin):
         Index(
             "idx_alert_rule_search_vector",
             "search_vector",
-            postgresql_using="gin",
-            postgresql_ops={"search_vector": "tsvector_ops"},
+            postgresql_using="hnsw",
+            postgresql_ops={"search_vector": "vector_cosine_ops"},
         ),
     )

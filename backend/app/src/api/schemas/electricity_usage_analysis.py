@@ -39,7 +39,7 @@ class HourlyFeePredictResponse(BaseModel):
 
 class DemandKwResponse(BaseModel):
     timestamp: datetime
-    demand_kw: float
+    demand_kw: float | None = None
     kwh: float
 
     @field_serializer("timestamp")

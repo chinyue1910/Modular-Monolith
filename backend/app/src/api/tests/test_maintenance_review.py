@@ -53,7 +53,7 @@ from src.seedwork.infrastructure import TransactionContext
 faker = Faker()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_plant_for_maintenance_review(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
@@ -70,7 +70,7 @@ async def setup_plant_for_maintenance_review(
         return plant
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_device_for_maintenance_review(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_maintenance_review: PlantDto,
@@ -128,7 +128,7 @@ async def setup_device_for_maintenance_review(
         return device
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_role_for_maintenance_review(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_maintenance_review: PlantDto,
@@ -149,7 +149,7 @@ async def setup_role_for_maintenance_review(
         return role
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def setup_user_for_maintenance_review(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_role_for_maintenance_review: RoleDto,
@@ -252,10 +252,7 @@ async def test_get_under_review_maintenance_rules(
 
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantUnderReviewMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule := next(
@@ -271,7 +268,7 @@ async def test_get_under_review_maintenance_rules(
     with create_api_client("root") as client:
         response = await client.get(
             "/maintenance_review/maintenance_rules/under_review",
-            params={"search": create_maintenance_rule_command.title},
+            params={"plant_id": str(setup_plant_for_maintenance_review.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -312,10 +309,7 @@ async def test_get_rejected_maintenance_rules(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantUnderReviewMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -336,10 +330,7 @@ async def test_get_rejected_maintenance_rules(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantRejectedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantRejectedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule := next(
@@ -355,7 +346,7 @@ async def test_get_rejected_maintenance_rules(
     with create_api_client("root") as client:
         response = await client.get(
             "/maintenance_review/maintenance_rules/rejected",
-            params={"search": create_maintenance_rule_command.title},
+            params={"plant_id": str(setup_plant_for_maintenance_review.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -399,10 +390,7 @@ async def test_get_approved_maintenance_rules(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantApprovedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule := next(
@@ -418,7 +406,7 @@ async def test_get_approved_maintenance_rules(
     with create_api_client("root") as client:
         response = await client.get(
             "/maintenance_review/maintenance_rules/approved",
-            params={"search": create_maintenance_rule_command.title},
+            params={"plant_id": str(setup_plant_for_maintenance_review.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -460,10 +448,7 @@ async def test_get_cancelled_maintenance_rules(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantApprovedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -486,7 +471,6 @@ async def test_get_cancelled_maintenance_rules(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_maintenance_review.id,
                 work_order_type=WorkOrderType.maintenance,
-                search=create_maintenance_rule_command.info,
             )
         )
         assert (
@@ -507,10 +491,7 @@ async def test_get_cancelled_maintenance_rules(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantCancelledMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantCancelledMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule := next(
@@ -526,7 +507,7 @@ async def test_get_cancelled_maintenance_rules(
     with create_api_client("root") as client:
         response = await client.get(
             "/maintenance_review/maintenance_rules/cancelled",
-            params={"search": create_maintenance_rule_command.title},
+            params={"plant_id": str(setup_plant_for_maintenance_review.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -569,10 +550,7 @@ async def test_get_cancelled_maintenance_rule_detail(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantApprovedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -595,7 +573,6 @@ async def test_get_cancelled_maintenance_rule_detail(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_maintenance_review.id,
                 work_order_type=WorkOrderType.maintenance,
-                search=create_maintenance_rule_command.info,
             )
         )
         assert (
@@ -617,10 +594,7 @@ async def test_get_cancelled_maintenance_rule_detail(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantCancelledMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantCancelledMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule := next(
@@ -637,7 +611,6 @@ async def test_get_cancelled_maintenance_rule_detail(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_maintenance_review.id,
                 work_order_type=WorkOrderType.maintenance,
-                search=create_maintenance_rule_command.info,
             )
         )
         assert (
@@ -710,10 +683,7 @@ async def get_maintenance_rule_detail(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantApprovedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -773,10 +743,7 @@ async def get_maintenance_rule_audit_logs(
 
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantApprovedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -834,10 +801,7 @@ async def test_approve_maintenance_rule(
 
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantUnderReviewMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -881,10 +845,7 @@ async def test_reject_maintenance_rule(
 
     async with create_transaction_context(metadata["account"]) as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantUnderReviewMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantUnderReviewMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -926,10 +887,7 @@ async def test_cancel_maintenance_rule(
 
     async with create_transaction_context("root") as ctx:
         maintenance_rules = await ctx.execute_query(
-            GetPlantApprovedMaintenanceRulesQuery(
-                plant_id=setup_plant_for_maintenance_review.id,
-                search=create_maintenance_rule_command.title,
-            )
+            GetPlantApprovedMaintenanceRulesQuery(plant_id=setup_plant_for_maintenance_review.id)
         )
         assert (
             test_maintenance_rule_id := next(
@@ -946,7 +904,6 @@ async def test_cancel_maintenance_rule(
             GetPlantWorkOrdersQuery(
                 plant_id=setup_plant_for_maintenance_review.id,
                 work_order_type=WorkOrderType.maintenance,
-                search=create_maintenance_rule_command.info,
             )
         )
 

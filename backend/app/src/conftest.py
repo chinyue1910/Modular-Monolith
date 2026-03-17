@@ -1,14 +1,15 @@
+from collections import defaultdict
 from collections.abc import AsyncGenerator, Callable, Generator
 from contextlib import asynccontextmanager, contextmanager
 from typing import Any, AsyncContextManager, ContextManager, cast, override
 
+import numpy as np
 import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from init import init_platform
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
-from collections import defaultdict
 
 from src.api.main import get_application
 from src.config import database_settings
@@ -22,9 +23,13 @@ from src.modules.notification.application.providers import (
 )
 from src.modules.notification.domain.value_object import NotifyMessage
 from src.modules.notification.infrastructure import get_email_provider, get_notify_provider
-from src.modules.shared.application.providers import CacheProvider, StorageProvider
+from src.modules.shared.application.providers import CacheProvider, EmbedProvider, StorageProvider
 from src.modules.shared.domain.value_objects import FileObject
-from src.modules.shared.infrastructure import get_cache_provider, get_storage_provider
+from src.modules.shared.infrastructure import (
+    get_cache_provider,
+    get_embed_provider,
+    get_storage_provider,
+)
 from src.seedwork.infrastructure import TransactionContext
 from src.seedwork.infrastructure.database import Base
 
@@ -145,6 +150,12 @@ class FakeStorageProvider(StorageProvider):
         self.files[bucket][object_name] = file
 
 
+class FakeEmbedProvider(EmbedProvider):
+    @override
+    def embed(self, content: str, output_dimensionality: int = 768) -> list[float]:
+        return np.random.randn(output_dimensionality).tolist()
+
+
 @pytest.fixture(scope="session")
 def engine() -> Generator[Engine, None, None]:
     engine = create_engine(str(database_settings.SQLALCHEMY_DATABASE_URI))
@@ -173,17 +184,24 @@ def fake_storage_provider() -> StorageProvider:
 
 
 @pytest.fixture(scope="session")
+def fake_embed_provider() -> EmbedProvider:
+    return FakeEmbedProvider()
+
+
+@pytest.fixture(scope="session")
 def api(
     fake_email_provider: EmailProvider,
     fake_cache_provider: CacheProvider,
     fake_notify_provider: NotifyProvider,
     fake_storage_provider: StorageProvider,
+    fake_embed_provider: EmbedProvider,
 ) -> FastAPI:
     app = get_application()
     app.dependency_overrides[get_email_provider] = lambda: fake_email_provider
     app.dependency_overrides[get_cache_provider] = lambda: fake_cache_provider
     app.dependency_overrides[get_notify_provider] = lambda: fake_notify_provider
     app.dependency_overrides[get_storage_provider] = lambda: fake_storage_provider
+    app.dependency_overrides[get_embed_provider] = lambda: fake_embed_provider
     return app
 
 
@@ -234,6 +252,7 @@ async def setup(engine: Engine):
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
         _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
+        _ = conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector SCHEMA public;"))
         Base.metadata.create_all(conn)
 
     with Session(engine) as session:

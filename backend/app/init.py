@@ -591,6 +591,7 @@ async def main():
     with engine.begin() as conn:
         _ = conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE;"))
         _ = conn.execute(text("CREATE SCHEMA IF NOT EXISTS public;"))
+        _ = conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector SCHEMA public;"))
         Base.metadata.create_all(conn)
 
     redis_provider.flushall()

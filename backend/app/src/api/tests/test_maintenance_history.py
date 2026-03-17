@@ -42,7 +42,7 @@ from src.seedwork.infrastructure import TransactionContext
 faker = Faker()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_plant_for_maintenance_history(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
@@ -59,7 +59,7 @@ async def setup_plant_for_maintenance_history(
         return plant
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_device_for_maintenance_history(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_maintenance_history: PlantDto,
@@ -117,7 +117,7 @@ async def setup_device_for_maintenance_history(
         return device
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_role_for_maintenance_history(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_maintenance_history: PlantDto,
@@ -138,7 +138,7 @@ async def setup_role_for_maintenance_history(
         return role
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def setup_user_for_maintenance_history(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_role_for_maintenance_history: RoleDto,
@@ -191,10 +191,7 @@ async def test_get_work_orders(
 
     async with create_transaction_context("root") as ctx:
         work_orders = await ctx.execute_query(
-            GetPlantWorkOrdersQuery(
-                plant_id=setup_plant_for_maintenance_history.id,
-                search=create_maintenance_rule_command.info,
-            )
+            GetPlantWorkOrdersQuery(plant_id=setup_plant_for_maintenance_history.id)
         )
         assert (
             test_work_order_id := next(
@@ -226,9 +223,7 @@ async def test_get_work_orders(
     async with create_transaction_context("root") as ctx:
         work_orders = await ctx.execute_query(
             GetPlantWorkOrdersQuery(
-                plant_id=setup_plant_for_maintenance_history.id,
-                search=create_maintenance_rule_command.info,
-                is_completed=True,
+                plant_id=setup_plant_for_maintenance_history.id, is_completed=True
             )
         )
         assert (
@@ -245,10 +240,7 @@ async def test_get_work_orders(
     with create_api_client("root") as client:
         response = await client.get(
             "/maintenance_history/work_orders",
-            params={
-                "plant_id": str(setup_plant_for_maintenance_history.id),
-                "search": create_maintenance_rule_command.info,
-            },
+            params={"plant_id": str(setup_plant_for_maintenance_history.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -301,10 +293,7 @@ async def test_get_work_order_detail(
 
     async with create_transaction_context("root") as ctx:
         work_orders = await ctx.execute_query(
-            GetPlantWorkOrdersQuery(
-                plant_id=setup_plant_for_maintenance_history.id,
-                search=create_maintenance_rule_command.info,
-            )
+            GetPlantWorkOrdersQuery(plant_id=setup_plant_for_maintenance_history.id)
         )
         assert (
             test_work_order_id := next(

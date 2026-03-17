@@ -2,18 +2,17 @@ from datetime import date, datetime
 from typing import Literal, overload, override
 from uuid import UUID
 
-import jieba  # pyright: ignore[reportMissingTypeStubs]
-from sqlalchemy import func, select, or_, and_
-from sqlalchemy.dialects.postgresql.ext import to_tsvector
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
+from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-
 
 from ....domain.entities import AuditLog as AuditLogEntity
 from ....domain.entities import Device as DeviceEntity
@@ -44,6 +43,10 @@ class SqlAlchemyMaintenanceRuleRepository(
     SqlAlchemyGenericRepository[MaintenanceRuleEntity, MaintenanceRuleModel],
 ):
     orm_model: type[MaintenanceRuleModel] = MaintenanceRuleModel
+
+    def __init__(self, session: Session, embed_provider: EmbedProvider):
+        super().__init__(session)
+        self.embed_provider: EmbedProvider = embed_provider
 
     @overload
     async def get_by_plant_id(
@@ -187,7 +190,10 @@ class SqlAlchemyMaintenanceRuleRepository(
 
         if search is not None:
             stmt = stmt.where(
-                MaintenanceRuleModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
+                MaintenanceRuleModel.search_vector.cosine_distance(
+                    self.embed_provider.embed(search)
+                )
+                < 0.3
             )
 
         if page is not None and size is not None:
@@ -346,7 +352,10 @@ class SqlAlchemyMaintenanceRuleRepository(
 
         if search is not None:
             stmt = stmt.where(
-                MaintenanceRuleModel.search_vector.op("@@")(func.plainto_tsquery("simple", search))
+                MaintenanceRuleModel.search_vector.cosine_distance(
+                    self.embed_provider.embed(search)
+                )
+                < 0.3
             )
 
         if page is not None and size is not None:
@@ -450,10 +459,10 @@ class SqlAlchemyMaintenanceRuleRepository(
 
     @override
     async def _entity_to_model(self, entity: MaintenanceRuleEntity) -> MaintenanceRuleModel:
-        content_to_cut = (
-            f"{entity.info.title or ''} {entity.info.info or ''} {entity.info.remark or ''}"
+        embedding = self.embed_provider.embed(
+            f"{entity.id} {entity.info.title} {entity.info.info} {entity.info.remark}"
         )
-        segmented_content = " ".join(jieba.cut(content_to_cut))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+
         if (
             instance := self._session.get(
                 MaintenanceRuleModel, entity.id, execution_options={"skip_filter": False}
@@ -486,7 +495,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 else int(datetime.combine(entity.end_rule.end_at, datetime.min.time()).timestamp())
                 if isinstance(entity.end_rule, UntilEndRule)
                 else None,
-                search_vector=to_tsvector("simple", f"{segmented_content} {entity.id}"),
+                search_vector=embedding,
                 device_id=entity.device.id,
                 maintenance_rule_exceptions=[
                     MaintenanceRuleExceptionModel(
@@ -536,7 +545,7 @@ class SqlAlchemyMaintenanceRuleRepository(
                 if isinstance(entity.end_rule, UntilEndRule)
                 else None
             )
-            instance.search_vector = to_tsvector("simple", f"{segmented_content} {entity.id}")
+            instance.search_vector = embedding
             instance.device_id = entity.device.id
             instance.maintenance_rule_exceptions = [
                 MaintenanceRuleExceptionModel(

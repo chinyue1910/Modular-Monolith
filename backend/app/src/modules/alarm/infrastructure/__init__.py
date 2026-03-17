@@ -3,6 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 
 from src.modules.alarm.application import alarm_module
+from src.modules.shared.application.providers import EmbedProvider
+from src.modules.shared.infrastructure import get_embed_provider
 from src.seedwork.infrastructure.database import DataBaseSession, get_generic_session
 
 from ..domain.repositories import AlertRuleRepository, PlantRepository, AlertRecordRepository
@@ -18,8 +20,9 @@ from ..application.assemblers import AlertRuleAssembler, AlertRecordAssembler
 @alarm_module.register_dependency(AlertRuleRepository)
 async def get_alert_rule_repository(
     session: Annotated[DataBaseSession, Depends(get_generic_session)],
+    embed_provider: Annotated[EmbedProvider, Depends(get_embed_provider)],
 ) -> SqlAlchemyAlertRuleRepository:
-    return SqlAlchemyAlertRuleRepository(session.connection)
+    return SqlAlchemyAlertRuleRepository(session.connection, embed_provider)
 
 
 @alarm_module.register_dependency(PlantRepository)
@@ -32,8 +35,9 @@ async def get_plant_repository(
 @alarm_module.register_dependency(AlertRecordRepository)
 async def get_alert_record_repository(
     session: Annotated[DataBaseSession, Depends(get_generic_session)],
+    embed_provider: Annotated[EmbedProvider, Depends(get_embed_provider)],
 ) -> SqlAlchemyAlertRecordRepository:
-    return SqlAlchemyAlertRecordRepository(session.connection)
+    return SqlAlchemyAlertRecordRepository(session.connection, embed_provider)
 
 
 @alarm_module.register_dependency(AccessPolicyService)

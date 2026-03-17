@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Dafin"
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
+    GEMINI_API_KEY: str = "AIzaSyCR8Y7bJeHViUBCcub5WIxIbhmxjYUpxUk"
 
 
 @cache

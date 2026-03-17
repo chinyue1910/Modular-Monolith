@@ -7,17 +7,17 @@ from src.modules.shared.application import shared_module
 
 from ..application.providers import (
     CacheProvider,
+    EmbedProvider,
     OtpProvider,
     PasswordProvider,
     StorageProvider,
-    TextAnalyzer,
 )
 from .providers import (
-    JiebaTextAnalyzer,
     MinioStorageProvider,
     PwdlibPasswordProvider,
     RedisCacheProvider,
     TotpProvider,
+    GenAIEmbedProvider,
 )
 
 
@@ -52,6 +52,6 @@ async def get_otp_provider() -> TotpProvider:
     return TotpProvider()
 
 
-@shared_module.register_dependency(TextAnalyzer)
-async def get_text_analyzer() -> JiebaTextAnalyzer:
-    return JiebaTextAnalyzer()
+@shared_module.register_dependency(EmbedProvider)
+async def get_embed_provider() -> GenAIEmbedProvider:
+    return GenAIEmbedProvider()

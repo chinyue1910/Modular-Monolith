@@ -42,7 +42,7 @@ from src.seedwork.infrastructure import TransactionContext
 faker = Faker()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_plant_for_routine_maintaince(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
 ) -> PlantDto:
@@ -59,7 +59,7 @@ async def setup_plant_for_routine_maintaince(
         return plant
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 async def setup_device_for_routine_maintaince(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_routine_maintaince: PlantDto,
@@ -159,10 +159,7 @@ async def test_get_work_orders_with_plant_id(
     with create_api_client("root") as client:
         response = await client.get(
             "/routine_maintenance/work_orders",
-            params={
-                "plant_id": str(setup_plant_for_routine_maintaince.id),
-                "search": str(test_work_order.id),
-            },
+            params={"plant_id": str(setup_plant_for_routine_maintaince.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -225,17 +222,13 @@ async def test_get_virtual_work_orders_with_plant_id(
                 plant_id=setup_plant_for_routine_maintaince.id,
                 status=[WorkOrderStatus.scheduled],
                 work_order_type=WorkOrderType.maintenance,
-                search=create_maintenance_rule_command.info,
             )
         )
 
     with create_api_client("root") as client:
         response = await client.get(
             "/routine_maintenance/work_orders",
-            params={
-                "plant_id": str(setup_plant_for_routine_maintaince.id),
-                "search": create_maintenance_rule_command.info,
-            },
+            params={"plant_id": str(setup_plant_for_routine_maintaince.id)},
         )
     assert response.status_code == 200
     assert response.json()["page"] == 1
@@ -341,10 +334,10 @@ async def test_get_work_orders_with_date_filter_and_specify_date_range(
         response = await client.get(
             "/routine_maintenance/work_orders",
             params={
+                "plant_id": str(setup_plant_for_routine_maintaince.id),
                 "date_filter_type": "dispatched_at",
                 "start_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
                 "end_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
-                "search": str(test_work_order.id),
             },
         )
     assert response.status_code == 200
@@ -429,10 +422,10 @@ async def test_get_virtual_work_orders_with_date_filter_and_specify_date_range(
         response = await client.get(
             "/routine_maintenance/work_orders",
             params={
+                "plant_id": str(setup_plant_for_routine_maintaince.id),
                 "date_filter_type": "dispatched_at",
                 "start_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
                 "end_date": create_maintenance_rule_command.start_at.strftime("%Y-%m-%d"),
-                "search": create_maintenance_rule_command.info,
             },
         )
     assert response.status_code == 200

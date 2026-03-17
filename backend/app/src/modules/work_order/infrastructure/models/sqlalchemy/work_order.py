@@ -2,9 +2,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
 from sqlalchemy import Enum, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import TSVECTOR
 
 from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
@@ -32,7 +32,7 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
     cancelled_at: Mapped[datetime | None] = mapped_column(nullable=True)
     cancelled_message: Mapped[str | None] = mapped_column(nullable=True)
     assignee: Mapped[str | None] = mapped_column(nullable=True)
-    search_vector: Mapped[TSVECTOR] = mapped_column(TSVECTOR, nullable=False)
+    search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
     device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id"), nullable=False)
     device: Mapped["Node"] = relationship()
@@ -55,7 +55,7 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
         Index(
             "idx_work_order_search_vector",
             "search_vector",
-            postgresql_using="gin",
-            postgresql_ops={"search_vector": "tsvector_ops"},
+            postgresql_using="hnsw",
+            postgresql_ops={"search_vector": "vector_cosine_ops"},
         ),
     )
