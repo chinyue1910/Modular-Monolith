@@ -22,9 +22,17 @@ class DeviceKwhUsageTrend(DeviceInfo):
     kwh_list: list[KwhUsage]
 
 
+class DeviceKwhTotalUsage(DeviceInfo):
+    kwh: float
+
+
+class DeviceCarbonEmission(DeviceInfo):
+    co2: float
+
+
 class DemandKw(BaseModel):
     timestamp: datetime
-    demand_kw: float
+    demand_kw: float | None = None
 
     @field_serializer("timestamp")
     def serialize_timestamp(self, timestamp: datetime) -> str:

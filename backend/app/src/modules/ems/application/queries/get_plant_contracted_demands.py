@@ -19,7 +19,7 @@ class GetPlantContractedDemandsQuery(Query[list[ContractedDemandsDto]]):
     plant_id: GenericUUID = field(metadata={"description": "案場ID"})
     start: datetime = field(metadata={"description": "起始時間"})
     end: datetime = field(metadata={"description": "結束時間"})
-    group_type: Literal["quarters", "hours"] = field(
+    group_type: Literal["quarters", "hours", "days"] = field(
         default="quarters", metadata={"description": "分組方式"}
     )
     aligned_start: datetime = field(init=False, metadata={"description": "對齊15分鐘的起始時間"})
@@ -48,27 +48,26 @@ async def get_plant_contracted_demands(
         tz="Asia/Taipei",
     )
 
-    if not plant.contracted_demands:
+    if not len(plant.contracted_demands):
         return [
-            ContractedDemandsDto(timestamp=ts.to_pydatetime(), contracted_demand=None)
-            for ts in full_range
+            ContractedDemandsDto(timestamp=ts.to_pydatetime(), demand_kw=None) for ts in full_range
         ]
 
-    demand_map = pd.Series(
-        data=[float(cd.value) for cd in plant.contracted_demands],
-        index=pd.to_datetime([cd.effective_date for cd in plant.contracted_demands]).tz_localize(
-            "Asia/Taipei"
-        ),
+    demand_kw_map = pd.Series(
+        data=[float(contracted_demand.demand_kw) for contracted_demand in plant.contracted_demands],
+        index=pd.to_datetime(
+            [contracted_demand.effective_date for contracted_demand in plant.contracted_demands]
+        ).tz_localize("Asia/Taipei"),
     ).sort_index()
 
-    contracted_kw_series = demand_map.reindex(full_range.normalize(), method="ffill")
-    contracted_kw_series.index = full_range
+    contracted_demand_series = demand_kw_map.reindex(full_range.normalize(), method="ffill")
+    contracted_demand_series.index = full_range
 
     return [
         ContractedDemandsDto(
             timestamp=ts.to_pydatetime(),
-            contracted_demand=float(cast(Any, val)) if pd.notna(val) else None,
+            demand_kw=float(cast(Any, val)) if pd.notna(val) else None,
         )
-        for ts, val in contracted_kw_series.items()
+        for ts, val in contracted_demand_series.sort_index().items()
         if isinstance(ts, pd.Timestamp)
     ]

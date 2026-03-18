@@ -136,7 +136,7 @@ async def get_demand_kw_trend(
                         else None,
                         kwh=float(cast(Any, row.kwh)) if pd.notna(row.kwh) else None,
                     )
-                    for row in period_df.itertuples()
+                    for row in period_df.sort_index().itertuples()
                     if isinstance(row.Index, pd.Timestamp)
                 ],
             )

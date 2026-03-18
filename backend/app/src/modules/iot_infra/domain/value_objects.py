@@ -3,6 +3,7 @@ from datetime import datetime
 import re
 
 from src.seedwork.domain.value_objects import ValueObject
+from enum import StrEnum
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -60,3 +61,12 @@ class UiRoute(ValueObject):
 class TimeSeries(ValueObject):
     timestamp: datetime = field(metadata={"description": "The timestamp of the time series data"})
     value: float = field(metadata={"description": "The value of the time series data"})
+
+
+class EmissionFactorCategory(StrEnum):
+    electricity = "electricity"
+    natural_gas = "natural_gas"
+    diesel = "diesel"
+    lpg = "lpg"
+    coal = "coal"
+    other = "other"

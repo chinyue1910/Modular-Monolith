@@ -125,7 +125,13 @@ class TimeOfUse(AggregateRoot):
 @dataclass(kw_only=True)
 class ContractedDemand(Entity):
     effective_date: date = field(metadata={"description": "生效日期"})
-    value: float = field(metadata={"description": "契約需量"})
+    demand_kw: float = field(metadata={"description": "契約需量"})
+
+
+@dataclass(kw_only=True)
+class CarbonEmissionFactor(Entity):
+    effective_date: date = field(metadata={"description": "生效日期"})
+    factor: float = field(metadata={"description": "排放因子"})
 
 
 @dataclass(kw_only=True)
@@ -137,10 +143,13 @@ class Plant(AggregateRoot):
     contracted_demands: list[ContractedDemand] = field(
         default_factory=list, metadata={"description": "契約需量列表"}
     )
+    carbon_emission_factors: list[CarbonEmissionFactor] = field(
+        default_factory=list, metadata={"description": "碳排放因子列表"}
+    )
 
-    def create_contracted_demand(self, contracted_demand: float, effective_date: date):
+    def create_contracted_demand(self, demand_kw: float, effective_date: date):
         self.contracted_demands.append(
-            ContractedDemand(value=contracted_demand, effective_date=effective_date)
+            ContractedDemand(demand_kw=demand_kw, effective_date=effective_date)
         )
 
     @property

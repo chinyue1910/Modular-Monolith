@@ -12,7 +12,7 @@ from ...domain.repositories import PlantRepository
 @dataclass
 class CreateContractedDemandCommand(Command):
     plant_id: GenericUUID = field(metadata={"description": "案場ID"})
-    contracted_demand: float = field(metadata={"description": "契約需量"})
+    demand_kw: float = field(metadata={"description": "契約需量"})
     effective_date: date = field(metadata={"description": "生效日期"})
 
 
@@ -27,6 +27,6 @@ async def create_contracted_demand(
         plant_id=command.plant_id, current_user_id=current_user.id
     )
     plant.create_contracted_demand(
-        contracted_demand=command.contracted_demand, effective_date=command.effective_date
+        demand_kw=command.demand_kw, effective_date=command.effective_date
     )
     await plant_repository.persist(plant)

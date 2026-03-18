@@ -6,7 +6,6 @@ from typing import Literal
 
 import numpy as np
 from google import genai
-from google.genai.types import EmbedContentConfig
 
 from src.config import default_settings
 from src.modules.shared.application.providers import CacheProvider, EmbedProvider

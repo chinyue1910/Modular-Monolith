@@ -51,6 +51,7 @@ from .routers import (
     electricity_consumption_ratio_router,
     electricity_consumption_statistics_router,
     electricity_demand_trend_router,
+    ems_overview_router,
 )
 
 
@@ -96,6 +97,7 @@ def get_application() -> FastAPI:
     app.include_router(electricity_consumption_ratio_router)
     app.include_router(electricity_consumption_statistics_router)
     app.include_router(electricity_demand_trend_router)
+    app.include_router(ems_overview_router)
 
     @app.exception_handler(DomainException)
     @app.exception_handler(EntityNotFoundException)

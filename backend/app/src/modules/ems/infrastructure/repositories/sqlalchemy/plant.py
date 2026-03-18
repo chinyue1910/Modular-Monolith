@@ -11,8 +11,13 @@ from src.modules.identity.infrastructure.models import (
 from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
+from src.modules.iot_infra.domain.value_objects import EmissionFactorCategory
 
-from ....domain.entities import Plant as PlantEntity, ContractedDemand as ContractedDemandEntity
+from ....domain.entities import (
+    Plant as PlantEntity,
+    ContractedDemand as ContractedDemandEntity,
+    CarbonEmissionFactor as CarbonEmissionFactorEntity,
+)
 from ....domain.repositories import PlantRepository
 
 from ...models import ContractedDemand as ContractedDemandModel
@@ -44,7 +49,7 @@ class SqlAlchemyPlantRepository(
         instance.contracted_demands = [
             ContractedDemandModel(
                 id=contracted_demand.id,
-                value=contracted_demand.value,
+                demand_kw=contracted_demand.demand_kw,
                 effective_date=contracted_demand.effective_date,
             )
             for contracted_demand in entity.contracted_demands
@@ -59,8 +64,19 @@ class SqlAlchemyPlantRepository(
             area_ids=[GenericUUID(node.id.hex) for node in model.nodes],
             contracted_demands=[
                 ContractedDemandEntity(
-                    id=GenericUUID(cd.id.hex), effective_date=cd.effective_date, value=cd.value
+                    id=GenericUUID(cd.id.hex),
+                    effective_date=cd.effective_date,
+                    demand_kw=cd.demand_kw,
                 )
                 for cd in model.contracted_demands
+            ],
+            carbon_emission_factors=[
+                CarbonEmissionFactorEntity(
+                    id=GenericUUID(emission_factor.id.hex),
+                    effective_date=emission_factor.effective_date,
+                    factor=emission_factor.factor,
+                )
+                for emission_factor in model.emission_factors
+                if emission_factor.category == EmissionFactorCategory.electricity
             ],
         )

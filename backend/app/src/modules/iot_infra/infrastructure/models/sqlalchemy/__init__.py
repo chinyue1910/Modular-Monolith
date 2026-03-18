@@ -6,6 +6,7 @@ from .scada_module import ScadaModule
 from .scada import Scada
 from .sensor_tag import SensorTag
 from .time_series import TimeSeries
+from .emission_factor import EmissionFactor
 
 
 __all__ = [
@@ -17,4 +18,5 @@ __all__ = [
     "ScadaModuleItem",
     "SensorTag",
     "TimeSeries",
+    "EmissionFactor",
 ]

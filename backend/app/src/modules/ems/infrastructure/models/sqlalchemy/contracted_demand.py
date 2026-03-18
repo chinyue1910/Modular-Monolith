@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 class ContractedDemand(Base, TimestampMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     effective_date: Mapped[date] = mapped_column(nullable=False)
-    value: Mapped[float] = mapped_column(nullable=False)
+    demand_kw: Mapped[float] = mapped_column(nullable=False)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id"), nullable=False)
     plant: Mapped["Plant"] = relationship(back_populates="contracted_demands")

@@ -23,6 +23,7 @@ from .history_data import router as history_data_router
 from .electricity_consumption_ratio import router as electricity_consumption_ratio_router
 from .electricity_consumption_statistics import router as electricity_consumption_statistics_router
 from .electricity_demand_trend import router as electricity_demand_trend_router
+from .ems_overview import router as ems_overview_router
 
 __all__ = [
     "authentication_router",
@@ -50,4 +51,5 @@ __all__ = [
     "electricity_consumption_ratio_router",
     "electricity_consumption_statistics_router",
     "electricity_demand_trend_router",
+    "ems_overview_router",
 ]

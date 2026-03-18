@@ -12,7 +12,7 @@ from ..dtos import KwhUsageDto, AreaKwhUsageTrendDto
 from ..services import ConsumptionDataProcessor
 import pandas as pd
 
-_GROUP_TYPE_FREQ = {"hours": "1H", "days": "1D", "months": "1ME"}
+_GROUP_TYPE_FREQ = {"hours": "1h", "days": "1D", "months": "1ME"}
 
 
 @dataclass
@@ -84,7 +84,7 @@ async def get_kwh_usage_trend(
                 name=area.name,
                 kwh_list=[
                     KwhUsageDto(timestamp=ts.to_pydatetime(), kwh=kwh)
-                    for ts, kwh in grouped.items()
+                    for ts, kwh in grouped.sort_index().items()
                     if isinstance(ts, pd.Timestamp)
                 ],
             )

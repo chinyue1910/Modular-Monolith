@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from .node import Node
     from .scada import Scada
     from .sensor_tag import SensorTag
+    from .emission_factor import EmissionFactor
 
 
 class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
@@ -56,6 +57,9 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
     alarm_notifications: Mapped[list["AlarmNotification"]] = relationship(back_populates="plant")
     alert_rules: Mapped[list["AlertRule"]] = relationship(back_populates="plant")
     contracted_demands: Mapped[list["ContractedDemand"]] = relationship(
+        back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
+    )
+    emission_factors: Mapped[list["EmissionFactor"]] = relationship(
         back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
 

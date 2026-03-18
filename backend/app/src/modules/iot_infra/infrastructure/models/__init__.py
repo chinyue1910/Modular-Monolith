@@ -7,6 +7,7 @@ from .sqlalchemy import (
     Scada,
     SensorTag,
     TimeSeries,
+    EmissionFactor,
 )
 
 
@@ -19,4 +20,5 @@ __all__ = [
     "Scada",
     "SensorTag",
     "TimeSeries",
+    "EmissionFactor",
 ]

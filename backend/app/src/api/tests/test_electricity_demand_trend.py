@@ -285,7 +285,7 @@ async def test_get_plant_contracted_demands(
 
         create_contracted_demand_command = CreateContractedDemandCommand(
             plant_id=setup_plant_for_electricity_demand_trend.id,
-            contracted_demand=100,
+            demand_kw=100,
             effective_date=datetime.today(),
         )
         await ctx.execute_command(create_contracted_demand_command)
@@ -303,7 +303,7 @@ async def test_get_plant_contracted_demands(
     assert response.json() == [
         {
             "timestamp": demand_kw.to_pydatetime().strftime("%Y-%m-%d %H:%M:%S"),
-            "demand_kw": create_contracted_demand_command.contracted_demand
+            "demand_kw": create_contracted_demand_command.demand_kw
             if demand_kw.to_pydatetime()
             >= datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
             else None,

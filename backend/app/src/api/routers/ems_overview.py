@@ -6,7 +6,13 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 
 from src.modules.iot_infra.application.queries import GetPlantNodesQuery
-from src.modules.ems.application.queries import GetKwhUsageTrendQuery, GetDemandKwTrendQuery
+from src.modules.ems.application.queries import (
+    GetKwhUsageTrendQuery,
+    GetDemandKwTrendQuery,
+    GetPlantContractedDemandsQuery,
+    GetKwhUsageComparisionQuery,
+    GetCarbonEmissionComparisionQuery,
+)
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
@@ -16,6 +22,8 @@ from ..schemas.ems_overview import (
     KwhUsage,
     DeviceDemandKwTrend,
     DemandKw,
+    DeviceKwhTotalUsage,
+    DeviceCarbonEmission,
 )
 
 module_item = Path(__file__).stem
@@ -38,37 +46,56 @@ async def get_plant_devices(application: ApplicationDep, plant_id: GenericUUID):
 
 
 @router.get(
-    "/get_devices_kwh_usage",
-    summary="取得設備用電量",
+    "/get_devices_carbon_emission_comparison",
+    summary="取得設備碳排放量比較",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[DeviceKwhUsageTrend],
+    response_model=list[DeviceCarbonEmission],
 )
-async def get_devices_kwh_usage(
+async def get_devices_carbon_emission_comparison(
     application: ApplicationDep,
     start: date,
     end: date,
     device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
-    range_type: Literal["hours", "days"],
 ):
-    query = GetKwhUsageTrendQuery(start=start, end=end, area_ids=device_ids, group_type=range_type)
+    query = GetCarbonEmissionComparisionQuery(start=start, end=end, area_ids=device_ids)
+    devices_carbon_emission = await application.execute(query)
+    return [
+        DeviceCarbonEmission(
+            id=device_carbon_emission.id,
+            name=device_carbon_emission.name,
+            co2=device_carbon_emission.co2,
+        )
+        for device_carbon_emission in devices_carbon_emission
+    ]
+
+
+@router.get(
+    "/get_devices_kwh_usage_comparison",
+    summary="取得設備用電量比較",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DeviceKwhTotalUsage],
+)
+async def get_devices_kwh_usage_comparison(
+    application: ApplicationDep,
+    start: date,
+    end: date,
+    device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
+):
+    query = GetKwhUsageComparisionQuery(start=start, end=end, area_ids=device_ids)
     devices_kwh = await application.execute(query)
     return [
-        DeviceKwhUsageTrend(
-            id=device_kwh.id,
-            name=device_kwh.name,
-            kwh_list=[KwhUsage(**asdict(kwh_usage)) for kwh_usage in device_kwh.kwh_list],
-        )
+        DeviceKwhTotalUsage(id=device_kwh.id, name=device_kwh.name, kwh=device_kwh.kwh)
         for device_kwh in devices_kwh
     ]
 
 
 @router.get(
-    "/get_devices_demand_kw",
+    "/get_devices_demand_kw_trend",
     summary="取得設備用電需量",
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
-    response_model=list[DeviceKwhUsageTrend],
+    response_model=list[DeviceDemandKwTrend],
 )
-async def get_devices_demand_kw(
+async def get_devices_demand_kw_trend(
     application: ApplicationDep,
     start: date,
     end: date,
@@ -91,4 +118,54 @@ async def get_devices_demand_kw(
             ],
         )
         for device_demand_kw in devices_demand_kw
+    ]
+
+
+@router.get(
+    "/plants/{plant_id}/contracted_demands",
+    summary="取得案場契約需量",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DemandKw],
+)
+async def get_plant_contracted_demands(
+    application: ApplicationDep, plant_id: GenericUUID, start: date, end: date
+):
+    query = GetPlantContractedDemandsQuery(
+        plant_id=plant_id,
+        start=datetime.combine(start, datetime.min.time()),
+        end=datetime.combine(end, datetime.max.time()),
+        group_type="days",
+    )
+    plant_contracted_demands = await application.execute(query)
+    return [
+        DemandKw(
+            timestamp=plant_contracted_demand.timestamp,
+            demand_kw=plant_contracted_demand.demand_kw,
+        )
+        for plant_contracted_demand in plant_contracted_demands
+    ]
+
+
+@router.get(
+    "/get_devices_kwh_usage_trend",
+    summary="取得設備用電量",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
+    response_model=list[DeviceKwhUsageTrend],
+)
+async def get_devices_kwh_usage_trend(
+    application: ApplicationDep,
+    start: date,
+    end: date,
+    device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
+    range_type: Literal["hours", "days"],
+):
+    query = GetKwhUsageTrendQuery(start=start, end=end, area_ids=device_ids, group_type=range_type)
+    devices_kwh = await application.execute(query)
+    return [
+        DeviceKwhUsageTrend(
+            id=device_kwh.id,
+            name=device_kwh.name,
+            kwh_list=[KwhUsage(**asdict(kwh_usage)) for kwh_usage in device_kwh.kwh_list],
+        )
+        for device_kwh in devices_kwh
     ]

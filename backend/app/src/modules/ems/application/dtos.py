@@ -41,9 +41,7 @@ class KwhUsageDto:
 
 
 @dataclass(kw_only=True)
-class AreaKwhUsageTrendDto:
-    id: GenericUUID
-    name: str
+class AreaKwhUsageTrendDto(NodeDto):
     kwh_list: list[KwhUsageDto]
 
 
@@ -62,16 +60,12 @@ class BandSummaryDto:
 
 
 @dataclass(kw_only=True)
-class AreaKwhTotalUsageDto:
-    id: GenericUUID
-    name: str
+class AreaKwhTotalUsageDto(NodeDto):
     kwh: float
 
 
 @dataclass(kw_only=True)
-class AreaDemandKwTrendDto:
-    id: GenericUUID
-    name: str
+class AreaDemandKwTrendDto(NodeDto):
     demand_kw_list: list[DemandKwDto]
 
 
@@ -84,4 +78,9 @@ class AreaDemandKwContractedDto:
 @dataclass(kw_only=True)
 class ContractedDemandsDto:
     timestamp: datetime
-    contracted_demand: float | None = None
+    demand_kw: float | None = None
+
+
+@dataclass(kw_only=True)
+class AreaCarbonEmissionDto(NodeDto):
+    co2: float
