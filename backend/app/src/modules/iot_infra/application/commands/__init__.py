@@ -17,6 +17,7 @@ from .update_scada import UpdateScadaCommand
 from .update_sensor_tag import UpdateSensorTagCommand
 from .upload_scada_image import UploadScadaImageCommand
 from .append_time_series import AppendTimeSeriesCommand
+from .export_raw_data import ExportRawDataCommand
 
 __all__ = [
     "CreateDeviceCommand",
@@ -38,4 +39,5 @@ __all__ = [
     "UpdateSensorTagCommand",
     "UploadScadaImageCommand",
     "AppendTimeSeriesCommand",
+    "ExportRawDataCommand",
 ]

@@ -11,18 +11,16 @@ from .creator import Creator
 
 @dataclass(kw_only=True)
 class Device(AggregateRoot):
-    name: str = field(metadata={"description": "Node name"})
-    device_category: DeviceCategory = field(metadata={"description": "Category of the device"})
+    name: str = field(metadata={"description": "設備名稱"})
+    device_category: DeviceCategory = field(metadata={"description": "設備類別"})
 
-    plant_id: GenericUUID = field(metadata={"description": "ID of the associated plant"})
+    plant_id: GenericUUID = field(metadata={"description": "所屬案場ID"})
     sensor_tag_ids: list[GenericUUID] = field(
-        default_factory=list, repr=False, metadata={"description": "List of sensor_tag IDs"}
+        default_factory=list, repr=False, metadata={"description": "感測器標籤ID列表"}
     )
-    creator: Creator | None = field(
-        default=None, repr=False, metadata={"description": "Creator information"}
-    )
+    creator: Creator | None = field(default=None, repr=False, metadata={"description": "建立者"})
     timestamp: TimestampMetaData = field(
-        default_factory=TimestampMetaData, metadata={"description": "Timestamp metadata"}
+        default_factory=TimestampMetaData, metadata={"description": "時間戳"}
     )
 
     def rename(self, new_name: str) -> None:
