@@ -9,5 +9,13 @@ from ...domain.repositories import DocumentRepository
 async def export_raw_data_requested(
     event: ExportRawDataRequested, document_repository: DocumentRepository
 ):
-    document = Document.create(event.name)
+    document = Document.create(
+        event.name,
+        {
+            "access_token": event.access_token,
+            "sensor_tag_ids": event.sensor_tag_ids,
+            "start_datetime": event.start_datetime,
+            "end_datetime": event.end_datetime,
+        },
+    )
     await document_repository.add(document)

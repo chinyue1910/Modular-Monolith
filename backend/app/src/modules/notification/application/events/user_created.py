@@ -16,8 +16,7 @@ async def user_created(
     email_provider: EmailProvider,
     cache_provider: CacheProvider,
 ):
-    user = await user_repository.get_by_id(event.aggregate_id)
-    if user is None:
+    if (user := await user_repository.get_by_id(event.aggregate_id)) is None:
         return
 
     verify_code = otp_provider.generate_totp(user.two_factor.secret)

@@ -74,17 +74,18 @@ class WorkOrderMessage(NotifyMessage):
 @dataclass(kw_only=True, frozen=True)
 class DownloadMessage(NotifyMessage):
     type: NotifyType = NotifyType.DOCUMENT
-    access_token: str = field(metadata={"description": "The access token of the notification"})
-    success: bool = field(metadata={"description": "The success of the notification"})
-    filename: str | None = field(
-        default=None, metadata={"description": "The filename of the notification"}
+    document_id: GenericUUID | None = field(
+        default=None, metadata={"description": "The ID of the document"}
     )
+    reason: str | None = field(default=None, metadata={"description": "錯誤訊息"})
 
-    def __init__(self, access_token: str, success: bool, filename: str | None = None):
+    def __init__(
+        self, message: str, document_id: GenericUUID | None = None, reason: str | None = None
+    ):
         super().__init__(type=NotifyType.DOCUMENT)
-        object.__setattr__(self, "access_token", access_token)
-        object.__setattr__(self, "success", success)
-        object.__setattr__(self, "filename", filename)
+        object.__setattr__(self, "message", message)
+        object.__setattr__(self, "document_id", document_id)
+        object.__setattr__(self, "reason", reason)
 
 
 @dataclass(kw_only=True, frozen=True)

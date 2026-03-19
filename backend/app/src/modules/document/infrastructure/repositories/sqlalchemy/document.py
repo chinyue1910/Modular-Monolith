@@ -54,12 +54,17 @@ class SqlAlchemyDocumentRepository(
     async def _entity_to_model(self, entity: DocumentEntity) -> DocumentModel:
         if (instance := self._session.get(DocumentModel, entity.id)) is None:
             instance = DocumentModel(
-                id=entity.id, name=entity.name, size=entity.size, status=entity.status
+                id=entity.id,
+                name=entity.name,
+                size=entity.size,
+                status=entity.status,
+                reason=entity.reason,
             )
         else:
             instance.name = entity.name
             instance.size = entity.size
             instance.status = entity.status
+            instance.reason = entity.reason
         return instance
 
     @override
@@ -69,6 +74,7 @@ class SqlAlchemyDocumentRepository(
             name=model.name,
             size=model.size,
             status=model.status,
+            reason=model.reason,
             creator=CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
             if model.created_by and model.created_by_id
             else None,

@@ -390,6 +390,11 @@ class PermissionRegistry:
             zh_name="查看頁面",
             module_item=_module_items["history_data"],
         ),
+        "history_data:export_raw_data": Permission(
+            en_name="export_raw_data",
+            zh_name="匯出原始資料",
+            module_item=_module_items["history_data"],
+        ),
         "user_manage:view_page": Permission(
             en_name="view_page",
             zh_name="查看頁面",

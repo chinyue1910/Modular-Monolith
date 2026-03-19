@@ -19,6 +19,7 @@ class Document(Base, OperationMixin, TimestampMixin):
     status: Mapped[DocumentStatus] = mapped_column(
         Enum(DocumentStatus), default=DocumentStatus.pending, nullable=False
     )
+    reason: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Document.created_by_id")
 

@@ -16,6 +16,7 @@ from src.modules.notification.infrastructure import ConnectionProviderDep, Notif
 from src.modules.notification.infrastructure.models import *  # noqa: F403
 from src.modules.ems.infrastructure.models import *  # noqa: F403
 from src.modules.work_order.infrastructure.models import *  # noqa: F403
+from src.modules.document.infrastructure.models import *  # noqa: F403
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.domain.exceptions import (
     BusinessRuleValidationException,

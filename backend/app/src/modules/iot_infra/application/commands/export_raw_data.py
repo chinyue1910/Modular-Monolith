@@ -44,6 +44,8 @@ async def export_raw_data(
             aggregate_id=command.id,
             aggregate_type=command.__class__.__name__,
             event_type=ExportRawDataRequested.__name__,
+            access_token=current_user.access_token,
+            name=f"感測器原始資料{command.start}-{command.end}.xlsx",
             sensor_tag_ids=command.sensor_tag_ids,
             start_datetime=command.start_datetime,
             end_datetime=command.end_datetime,

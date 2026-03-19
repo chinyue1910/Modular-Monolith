@@ -12,8 +12,7 @@ async def user_permission_changed(
     user_repository: UserRepository,
     notify_provider: NotifyProvider,
 ):
-    user = await user_repository.get_by_id(event.aggregate_id)
-    if user is None:
+    if (user := await user_repository.get_by_id(event.aggregate_id)) is None:
         return
 
     # TODO: 實做避免重複發放通知

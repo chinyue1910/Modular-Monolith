@@ -1,10 +1,11 @@
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, status
 
+from src.modules.iot_infra.application.commands import ExportRawDataCommand
 from src.modules.iot_infra.application.queries import (
     GetSensorTagRawDataQuery,
     GetPlantDevicesQuery,
@@ -66,3 +67,19 @@ async def get_sensor_tag_raw_data(
     )
     raw_data = await application.execute(query)
     return [RawDataInfo(**asdict(data)) for data in raw_data]
+
+
+@router.post(
+    "/sensor_tags/raw_data/export",
+    summary="匯出感測標籤的原始資料",
+    dependencies=[Depends(authenticate(module_item=module_item, permissions=["export_raw_data"]))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def export_sensor_tag_raw_data(
+    application: ApplicationDep,
+    sensor_tag_ids: Annotated[list[GenericUUID], Query(min_items=1)],
+    start: date,
+    end: date,
+):
+    command = ExportRawDataCommand(sensor_tag_ids=sensor_tag_ids, start=start, end=end)
+    await application.execute(command)

@@ -76,3 +76,4 @@ class DeviceTypeEnum(StrEnum):
 @dataclass(kw_only=True, frozen=True)
 class CurrentUser(ValueObject):
     id: GenericUUID
+    access_token: str

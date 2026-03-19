@@ -6,6 +6,13 @@ from faker import Faker
 from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 from src.config import redis_settings
+from src.modules.alarm.infrastructure.models import (
+    AlertRecord,
+    AlertRule,
+    Condition,
+    ObservedValue,
+    AlarmNotification,
+)
 from src.modules.identity.infrastructure.models import (
     Role,
     RolePermission,
@@ -18,16 +25,17 @@ from src.modules.iot_infra.infrastructure.models import (
     Gateway,
     Node,
     Plant,
-    Scada,
-    ScadaModule,
     ScadaModuleItem,
+    ScadaModule,
+    Scada,
     SensorTag,
     TimeSeries,
+    EmissionFactor,
 )
 from src.modules.notification.infrastructure.models import (
     LineAccount,
-    LineBot,
     LineBotAccount,
+    LineBot,
     PlantLineBot,
     RichMenu,
 )
@@ -36,13 +44,15 @@ from src.modules.shared.infrastructure.providers import (
     RedisCacheProvider,
     TotpProvider,
 )
-from src.modules.ems.infrastructure.models import TimeOfUse, Tariff
+from src.modules.ems.infrastructure.models import TimeOfUse, ContractedDemand, Tariff
 from src.modules.work_order.infrastructure.models import (
     MaintenanceRule,
     MaintenanceRuleException,
     WorkOrder,
+    WorkOrderNotification,
     WorkOrderPicture,
 )
+from src.modules.document.infrastructure.models import Document
 from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.database import Base, engine

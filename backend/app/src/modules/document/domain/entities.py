@@ -1,9 +1,12 @@
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import AggregateRoot, Entity
 
 from .value_objects import DocumentStatus
+from .events import ExportRawDataRequestAccepted
 
 
 @dataclass(kw_only=True)
@@ -20,7 +23,30 @@ class Document(AggregateRoot):
     )
     creator: Creator | None = field(default=None, metadata={"description": "建立者"})
     status: DocumentStatus = field(default=DocumentStatus.pending, metadata={"description": "狀態"})
+    reason: str | None = field(default=None, metadata={"description": "失敗原因"})
 
     @staticmethod
-    def create(name: str) -> "Document":
-        return Document(name=name)
+    def create(name: str, metadata: dict[str, Any]) -> "Document":
+        document = Document(name=name)
+        document.register_event(
+            ExportRawDataRequestAccepted(
+                aggregate_id=document.id,
+                aggregate_type=Document.__name__,
+                event_type=ExportRawDataRequestAccepted.__name__,
+                access_token=metadata["access_token"],
+                name=name,
+                sensor_tag_ids=metadata["sensor_tag_ids"],
+                start_datetime=metadata["start_datetime"],
+                end_datetime=metadata["end_datetime"],
+                # eta=datetime.now() + timedelta(minutes=1),
+            )
+        )
+        return document
+
+    def mark_success(self, size: int) -> None:
+        self.size = size
+        self.status = DocumentStatus.success
+
+    def mark_failed(self, reason: str) -> None:
+        self.reason = reason
+        self.status = DocumentStatus.failed

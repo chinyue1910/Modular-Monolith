@@ -39,6 +39,9 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     from src.modules.alarm.application import alarm_module
 
     import_module("src.modules.alarm.infrastructure")  # pyright: ignore[reportUnusedCallResult]
+    from src.modules.document.application import document_module
+
+    import_module("src.modules.document.infrastructure")  # pyright: ignore[reportUnusedCallResult]
 
     application = Application(
         name="Application", celery_app=celery_app, active_request=active_request
@@ -52,6 +55,7 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
     application.include_module(work_order_module)
     application.include_module(alarm_module)
     application.include_module(shared_module)
+    application.include_module(document_module)
 
     @application.on_enter_transaction_context
     async def on_enter_transaction_context(context: TransactionContext) -> None:  # pyright: ignore[reportUnusedFunction]
@@ -100,6 +104,8 @@ def create_application(celery_app: Celery, active_request: ContextVar[Request]) 
 
     @application.register_dependency(CurrentUser)
     async def get_current_user(request: Request) -> CurrentUser:  # pyright: ignore[reportUnusedFunction]
-        return CurrentUser(id=request.state.current_user_id)
+        return CurrentUser(
+            id=request.state.current_user_id, access_token=request.state.access_token
+        )
 
     return application

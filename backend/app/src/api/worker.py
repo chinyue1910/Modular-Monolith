@@ -5,6 +5,7 @@ from celery import Celery
 from celery.schedules import crontab
 from fastapi import Request
 
+from src.config import default_settings
 from src.config.container import Container
 from src.modules.work_order.application.commands import (
     CheckRunningHoursRulesCommand,
@@ -19,21 +20,22 @@ celery_app = container.celery_app
 
 @celery_app.on_after_configure.connect
 def setup_periodic_tasks(sender: Celery, **kwargs: object):
-    _ = sender.add_periodic_task(
-        5 * 60,
-        ddd_bridge_task.s(**CheckRunningHoursRulesCommand().serialize()),
-        name="check_running_hours_rules",
-    )
-    _ = sender.add_periodic_task(
-        crontab(hour=0, minute=0),
-        ddd_bridge_task.s(**CheckIntervalDaysRulesCommand().serialize()),
-        name="check_interval_day_rules",
-    )
-    _ = sender.add_periodic_task(
-        60,
-        ddd_bridge_task.s(**CheckAlertRulesCommand().serialize()),
-        name="check_alert_rules",
-    )
+    if default_settings.ENVIRONMENT == "production":
+        _ = sender.add_periodic_task(
+            5 * 60,
+            ddd_bridge_task.s(**CheckRunningHoursRulesCommand().serialize()),
+            name="check_running_hours_rules",
+        )
+        _ = sender.add_periodic_task(
+            crontab(hour=0, minute=0),
+            ddd_bridge_task.s(**CheckIntervalDaysRulesCommand().serialize()),
+            name="check_interval_day_rules",
+        )
+        _ = sender.add_periodic_task(
+            60,
+            ddd_bridge_task.s(**CheckAlertRulesCommand().serialize()),
+            name="check_alert_rules",
+        )
 
 
 @celery_app.task(name="ddd_bridge_task")

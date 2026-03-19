@@ -64,6 +64,7 @@ async def get_current_user(
     query = GetCurrentUserQuery(token=token)
     current_user = await application.execute(query)
     request.state.current_user_id = current_user.id
+    request.state.access_token = token
     return current_user
 
 
