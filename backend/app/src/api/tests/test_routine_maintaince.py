@@ -271,11 +271,6 @@ async def test_get_virtual_work_orders_with_plant_id(
         key=lambda x: str(x["id"]),
     )
 
-    from src.seedwork.infrastructure.logging import logger
-
-    logger.info(actual_sorted)
-    logger.info(expected_sorted)
-
     assert actual_sorted == expected_sorted
 
 

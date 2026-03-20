@@ -11,6 +11,7 @@ async def export_raw_data_requested(
 ):
     document = Document.create(
         event.name,
+        event,
         {
             "access_token": event.access_token,
             "sensor_tag_ids": event.sensor_tag_ids,

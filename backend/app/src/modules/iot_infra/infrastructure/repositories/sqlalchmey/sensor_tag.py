@@ -1,4 +1,4 @@
-from typing import Literal, overload, override
+from typing import overload, override
 
 from sqlalchemy import select, insert
 from datetime import datetime, timedelta
