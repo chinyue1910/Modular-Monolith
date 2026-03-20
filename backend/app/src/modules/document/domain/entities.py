@@ -38,7 +38,7 @@ class Document(AggregateRoot):
                 sensor_tag_ids=metadata["sensor_tag_ids"],
                 start_datetime=metadata["start_datetime"],
                 end_datetime=metadata["end_datetime"],
-                # eta=datetime.now() + timedelta(minutes=1),
+                eta=datetime.now() + timedelta(minutes=1),
             )
         )
         return document

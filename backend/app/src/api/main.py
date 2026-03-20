@@ -2,8 +2,9 @@ from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import time
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request, Response, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
@@ -12,7 +13,8 @@ from src.config.container import Container
 from src.modules.alarm.infrastructure.models import *  # noqa: F403
 from src.modules.identity.infrastructure.models import *  # noqa: F403
 from src.modules.iot_infra.infrastructure.models import *  # noqa: F403
-from src.modules.notification.infrastructure import ConnectionProviderDep, NotifyProviderDep
+from src.modules.notification.application.providers import NotifyProvider, ConnectionProvider
+from src.modules.notification.infrastructure import get_connection_provider, get_notify_provider
 from src.modules.notification.infrastructure.models import *  # noqa: F403
 from src.modules.ems.infrastructure.models import *  # noqa: F403
 from src.modules.work_order.infrastructure.models import *  # noqa: F403
@@ -153,10 +155,12 @@ async def root():
 @app.websocket("/ws/{access_token}")
 async def websocket_endpoint(
     access_token: str,
-    notify_provider: NotifyProviderDep,
-    connection_provider: ConnectionProviderDep,
+    notify_provider: Annotated[NotifyProvider, Depends(get_notify_provider)],
+    connection_provider: Annotated[ConnectionProvider, Depends(get_connection_provider)],
 ):
     await notify_provider.connect(connection=connection_provider, access_token=access_token)
+    app.dependency_overrides[get_notify_provider] = lambda: notify_provider
+
     try:
         while True:
             _ = await connection_provider.receive_text()

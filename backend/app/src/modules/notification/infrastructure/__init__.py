@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import Depends, WebSocket
-from sqlalchemy.orm import Session
 
 from src.config import email_settings
 from src.modules.authentication.infrastructure.providers import JwtTokenProvider
@@ -60,15 +59,9 @@ async def get_notify_provider() -> WebSocketNotifyProvider:
     return WebSocketNotifyProvider(JwtTokenProvider())
 
 
-NotifyProviderDep = Annotated[NotifyProvider, Depends(get_notify_provider)]
-
-
 @notification_module.register_dependency(ConnectionProvider)
 async def get_connection_provider(websocket: WebSocket) -> WebSocketConnectionProvider:
     return WebSocketConnectionProvider(websocket)
-
-
-ConnectionProviderDep = Annotated[ConnectionProvider, Depends(get_connection_provider)]
 
 
 @notification_module.register_dependency(LineBotAssembler)

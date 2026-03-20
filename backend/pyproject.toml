@@ -39,6 +39,7 @@ dependencies = [
     "twisted>=25.5.0",
     "google-genai>=1.67.0",
     "pgvector>=0.4.2",
+    "openpyxl>=3.1.5",
 ]
 
 [tool.uv]

@@ -106,7 +106,7 @@ def authenticate(module_item: str, permissions: list[str] | None = None):
                     f"user:{current_user.id}:permissions", *module_item_permissions
                 )
                 cache_provider.expire(f"user:{current_user.id}:permissions", 60 * 60 * 24)
-                cache_provider.set_value(
+                _ = cache_provider.set_value(
                     f"user:{current_user.id}:id", current_user.id.hex, 60 * 60 * 24
                 )
         except Exception:

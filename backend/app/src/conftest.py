@@ -240,6 +240,7 @@ def create_transaction_context(
                     "id": str(current_user.id),
                     "account": current_user.account,
                     "name": current_user.name,
+                    "access_token": access_token,
                 }
                 yield ctx
         finally:

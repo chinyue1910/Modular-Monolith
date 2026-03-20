@@ -1,8 +1,10 @@
 import io
 from collections.abc import Awaitable
 from typing import Callable
+from datetime import datetime
 
 import pandas as pd
+import numpy as np
 
 from src.modules.document.application import document_module
 from src.modules.document.domain.events import ExportRawDataRequestAccepted
@@ -23,22 +25,34 @@ async def export_raw_data_accepted(
 ):
     sensor_tags = await sensor_tag_repository.get_by_ids(event.sensor_tag_ids)
 
-    # 建立完整的分鐘級時間索引，預設值為 None
-    full_index = pd.date_range(event.start_datetime, event.end_datetime, freq="min")
-
     io_data = io.BytesIO()
     try:
         with pd.ExcelWriter(io_data, engine="openpyxl") as writer:
-            for sensor_tag in sensor_tags:
+            for date in pd.date_range(event.start_datetime, event.end_datetime, freq="1D"):
+                full_index = pd.date_range(
+                    datetime.combine(date, datetime.min.time()),
+                    datetime.combine(date, datetime.max.time()),
+                    freq="min",
+                )
+                df = pd.DataFrame(index=full_index)
                 time_series = await sensor_tag_repository.get_latest_values(
-                    [sensor_tag.id], event.start_datetime, event.end_datetime
+                    sensor_tag_ids=event.sensor_tag_ids,
+                    start_time=datetime.combine(date, datetime.min.time()),
+                    end_time=datetime.combine(date, datetime.max.time()),
                 )
 
-                full_series = pd.Series(data=None, index=full_index, dtype="object")
-                actual_series = pd.Series(time_series[sensor_tag.id], dtype="object")
-                full_series.update(actual_series)
-                full_series.to_excel(writer, sheet_name=sensor_tag.name, index=False)  # pyright: ignore[reportUnknownMemberType]
+                for sensor_tag in sensor_tags:
+                    full_series = pd.Series(data=np.nan, index=full_index, dtype="object")
+                    actual_series = pd.Series(time_series[sensor_tag.id], dtype="object")
+                    full_series.update(actual_series)
+                    df[sensor_tag.name] = full_series
 
+                df.index.name = "時間"
+                df.to_excel(  # pyright: ignore[reportUnknownMemberType]
+                    writer, sheet_name=date.strftime("%Y-%m-%d"), na_rep="=NA()"
+                )
+
+        file_size = io_data.tell()
         _ = io_data.seek(0)
         storage_provider.upload_file(
             bucket="document",
@@ -46,7 +60,7 @@ async def export_raw_data_accepted(
             file=FileObject(
                 filename=event.name,
                 content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                size=io_data.tell(),
+                size=file_size,
                 stream=io_data,
             ),
         )
@@ -69,7 +83,7 @@ async def export_raw_data_accepted(
                 event_type=ExportRawDataCompleted.__name__,
                 access_token=event.access_token,
                 name=event.name,
-                size=io_data.tell(),
+                size=file_size,
             )
         )
     finally:

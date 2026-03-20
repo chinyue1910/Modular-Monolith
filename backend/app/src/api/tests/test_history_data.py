@@ -1,13 +1,13 @@
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from typing import AsyncContextManager, ContextManager
 
 import pytest
 from faker import Faker
 from httpx import AsyncClient
-from src.conftest import FakeCacheProvider
+from src.conftest import FakeCacheProvider, FakeNotifyProvider, FakeStorageProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
@@ -110,7 +110,7 @@ async def setup_device_for_history_data(
 
 
 @pytest.fixture(scope="module")
-async def setup_sensor_tags_raw_data_history_data(
+async def setup_sensor_tags_raw_data_for_history_data(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_history_data: PlantDto,
     setup_device_for_history_data: DeviceDto,
@@ -234,13 +234,13 @@ async def test_get_plant_devices(
 @pytest.mark.asyncio
 async def test_sensor_tag_raw_data(
     setup_user_for_history_data: Callable[[], AsyncContextManager[TransactionContext]],
-    setup_sensor_tags_raw_data_history_data: dict[GenericUUID, dict[datetime, float]],
+    setup_sensor_tags_raw_data_for_history_data: dict[GenericUUID, dict[datetime, float]],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with setup_user_for_history_data() as ctx:
         metadata = ctx.metadata
 
-    sensor_tag_id = faker.random_element(setup_sensor_tags_raw_data_history_data.keys())
+    sensor_tag_id = faker.random_element(setup_sensor_tags_raw_data_for_history_data.keys())
 
     with create_api_client(metadata["account"]) as client:
         response = await client.get(
@@ -258,5 +258,35 @@ async def test_sensor_tag_raw_data(
             "timestamp": timestamp.strftime("%Y-%m-%d %H:%M:%S"),
             "value": value,
         }
-        for timestamp, value in setup_sensor_tags_raw_data_history_data[sensor_tag_id].items()
+        for timestamp, value in setup_sensor_tags_raw_data_for_history_data[sensor_tag_id].items()
     ]
+
+
+@pytest.mark.asyncio
+async def test_export_sensor_tag_raw_data(
+    setup_user_for_history_data: Callable[[], AsyncContextManager[TransactionContext]],
+    setup_sensor_tags_raw_data_for_history_data: dict[GenericUUID, dict[datetime, float]],
+    create_api_client: Callable[[str], ContextManager[AsyncClient]],
+    fake_notify_provider: FakeNotifyProvider,
+    fake_storage_provider: FakeStorageProvider,
+):
+    async with setup_user_for_history_data() as ctx:
+        metadata = ctx.metadata
+
+    sensor_tag_id = faker.random_element(setup_sensor_tags_raw_data_for_history_data.keys())
+
+    with create_api_client(metadata["account"]) as client:
+        response = await client.post(
+            "/history_data/sensor_tags/raw_data/export",
+            params={
+                "sensor_tag_ids": [str(sensor_tag_id)],
+                "start": date.today().strftime("%Y-%m-%d"),
+                "end": date.today().strftime("%Y-%m-%d"),
+            },
+        )
+    assert response.status_code == 204
+    assert metadata["access_token"] in fake_notify_provider.sent_messages
+    assert (
+        f"感測器原始資料{date.today()}-{date.today()}.xlsx"
+        in fake_storage_provider.files["document"]
+    )

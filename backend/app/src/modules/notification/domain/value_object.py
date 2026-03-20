@@ -30,17 +30,11 @@ class RichMenuType(IntEnum):
     MEMBER = 2
 
 
-class NotifyType(IntEnum):
-    ALARM = 1
-    DOCUMENT = 2
-    PERMISSION = 3
-    WORK_ORDER = 4
-
-
-class NotifyTypeMapper(StrEnum):
-    ALARM = "alarm"
-    DOCUMENT = "document"
-    PERMISSION = "permission"
+class NotifyType(StrEnum):
+    alarm = "alarm"
+    document = "document"
+    permission = "permission"
+    work_order = "work_order"
 
 
 @dataclass(frozen=True)
@@ -53,27 +47,27 @@ class NotifyMessage(ValueObject, ABC):
 
 @dataclass(frozen=True)
 class PermissionMessage(NotifyMessage):
-    type: NotifyType = NotifyType.PERMISSION
+    type: NotifyType = NotifyType.permission
     message: str = "Your permissions have been updated. Please log out and log in again to refresh your session."
 
     def __init__(self, message: str):
-        super().__init__(type=NotifyType.PERMISSION)
+        super().__init__(type=NotifyType.permission)
         object.__setattr__(self, "message", message)
 
 
 @dataclass(frozen=True)
 class WorkOrderMessage(NotifyMessage):
-    type: NotifyType = NotifyType.WORK_ORDER
+    type: NotifyType = NotifyType.work_order
     message: str = "Work order has been updated."
 
     def __init__(self, message: str):
-        super().__init__(type=NotifyType.WORK_ORDER)
+        super().__init__(type=NotifyType.work_order)
         object.__setattr__(self, "message", message)
 
 
 @dataclass(kw_only=True, frozen=True)
 class DownloadMessage(NotifyMessage):
-    type: NotifyType = NotifyType.DOCUMENT
+    type: NotifyType = NotifyType.document
     document_id: GenericUUID | None = field(
         default=None, metadata={"description": "The ID of the document"}
     )
@@ -82,7 +76,7 @@ class DownloadMessage(NotifyMessage):
     def __init__(
         self, message: str, document_id: GenericUUID | None = None, reason: str | None = None
     ):
-        super().__init__(type=NotifyType.DOCUMENT)
+        super().__init__(type=NotifyType.document)
         object.__setattr__(self, "message", message)
         object.__setattr__(self, "document_id", document_id)
         object.__setattr__(self, "reason", reason)
@@ -90,7 +84,7 @@ class DownloadMessage(NotifyMessage):
 
 @dataclass(kw_only=True, frozen=True)
 class AlarmMessage(NotifyMessage):
-    type: NotifyType = NotifyType.ALARM
+    type: NotifyType = NotifyType.alarm
     id: GenericUUID = field(metadata={"description": "The ID of the notification"})
     event_msg: str = field(metadata={"description": "The event message of the notification"})
     created_at: datetime = field(metadata={"description": "The created at of the notification"})
@@ -107,7 +101,7 @@ class AlarmMessage(NotifyMessage):
         plant_name: str | None = None,
         confirmed: datetime | None = None,
     ):
-        super().__init__(type=NotifyType.ALARM)
+        super().__init__(type=NotifyType.alarm)
         object.__setattr__(self, "id", id)
         object.__setattr__(self, "event_msg", event_msg)
         object.__setattr__(self, "created_at", created_at)
