@@ -26,6 +26,7 @@ async def get_documents(
                 name=document.name,
                 size=document.size,
                 created_at=document.timestamp.created_at,
+                updated_at=document.timestamp.updated_at,
                 creator=document.creator.name if document.creator else None,
                 status=document.status,
             )
@@ -41,6 +42,7 @@ async def get_documents(
             name=document.name,
             size=document.size,
             created_at=document.timestamp.created_at,
+            updated_at=document.timestamp.updated_at,
             creator=document.creator.name if document.creator else None,
             status=document.status,
         )

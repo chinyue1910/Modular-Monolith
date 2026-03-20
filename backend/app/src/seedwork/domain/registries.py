@@ -252,9 +252,9 @@ class PermissionRegistry:
             zh_name="我的保管資產",
             module=_modules["assets"],
         ),
-        "data_export": ModuleItem(
-            en_name="data_export",
-            zh_name="資料下載",
+        "file_manage": ModuleItem(
+            en_name="file_manage",
+            zh_name="檔案管理",
             module=_modules["file_manage"],
         ),
         "income_overview": ModuleItem(
@@ -394,6 +394,11 @@ class PermissionRegistry:
             en_name="export_raw_data",
             zh_name="匯出原始資料",
             module_item=_module_items["history_data"],
+        ),
+        "file_manage:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["file_manage"],
         ),
         "user_manage:view_page": Permission(
             en_name="view_page",
