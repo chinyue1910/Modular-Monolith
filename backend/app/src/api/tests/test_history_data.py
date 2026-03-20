@@ -158,7 +158,7 @@ async def setup_role_for_history_data(
     async with create_transaction_context("root") as ctx:
         create_role_command = CreateRoleCommand(
             name=uuid.uuid4().hex,
-            permissions=["history_data:view_page"],
+            permissions=["history_data:view_page", "history_data:export_raw_data"],
             plant_ids=[setup_plant_for_history_data.id],
         )
         await ctx.execute_command(create_role_command)
