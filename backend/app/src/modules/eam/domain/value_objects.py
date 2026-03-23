@@ -1,17 +1,23 @@
+from abc import ABC
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import Literal
 
-from src.seedwork.domain.value_objects import ValueObject
+from src.seedwork.domain.value_objects import ValueObject, GenericUUID
 
 
 class AssetStatus(StrEnum):
     general = "general"
     transferring = "transferring"
-    waiting_for_binding = "waiting_for_binding"
     scrapped = "scrapped"
-    saled = "saled"
+    sold = "sold"
+
+
+class InventoryType(StrEnum):
+    routine = "routine"
+    emergency = "emergency"
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -49,3 +55,21 @@ class InventoryLevel(ValueObject):
 
     def __post_init__(self):
         object.__setattr__(self, "is_low_stock", self.quantity < self.safety_stock)
+
+
+@dataclass(kw_only=True, frozen=True)
+class InventoryRecord(ValueObject, ABC):
+    type: Literal["asset", "material"] = field(metadata={"description": "盤點類型"})
+    completed_at: datetime | None = field(default=None, metadata={"description": "完成時間"})
+
+
+@dataclass(kw_only=True, frozen=True)
+class AssetInventoryRecord(InventoryRecord):
+    type: Literal["asset"] = field(default="asset", init=False)
+    asset_id: GenericUUID = field(metadata={"description": "資產ID"})
+
+
+@dataclass(kw_only=True, frozen=True)
+class MaterialInventoryRecord(InventoryRecord):
+    type: Literal["material"] = field(default="material", init=False)
+    material_id: GenericUUID = field(metadata={"description": "物料ID"})

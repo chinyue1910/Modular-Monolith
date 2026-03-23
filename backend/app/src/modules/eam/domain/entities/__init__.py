@@ -5,6 +5,7 @@ from .depository import Depository
 from .material import Material
 from .material_type import MaterialType
 from .plant import Plant
+from .inventory import Inventory
 
 __all__ = [
     "Asset",
@@ -14,4 +15,5 @@ __all__ = [
     "Material",
     "MaterialType",
     "Plant",
+    "Inventory",
 ]

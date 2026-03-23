@@ -1,8 +1,36 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, time
 
+from dateutil.relativedelta import relativedelta
+
+from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
+
+from .value_objects import InventoryType
+
+
+@dataclass(kw_only=True)
+class InventoryRuleCreatedEvent(DomainEvent):
+    inventory_type: InventoryType = field(metadata={"description": "盤點類型"})
+    start: date = field(metadata={"description": "開始日期"})
+    end: date = field(metadata={"description": "結束日期"})
+    inventor_id: GenericUUID = field(metadata={"description": "盤點人ID"})
+    interval: relativedelta = field(metadata={"description": "間隔"})
+    inventory_time: time = field(metadata={"description": "盤點時間"})
+    asset_ids: list[GenericUUID] = field(metadata={"description": "資產ID列表"})
+    material_ids: list[GenericUUID] = field(metadata={"description": "物料ID列表"})
+
+
+@dataclass(kw_only=True)
+class InventoryRuleUpdatedEvent(DomainEvent):
+    start: date = field(metadata={"description": "開始日期"})
+    end: date = field(metadata={"description": "結束日期"})
+    inventor_id: GenericUUID = field(metadata={"description": "盤點人ID"})
+    interval: relativedelta = field(metadata={"description": "間隔"})
+    inventory_time: time = field(metadata={"description": "盤點時間"})
+    asset_ids: list[GenericUUID] = field(metadata={"description": "資產ID列表"})
+    material_ids: list[GenericUUID] = field(metadata={"description": "物料ID列表"})
 
 
 @dataclass(kw_only=True)
@@ -51,4 +79,24 @@ class AssetTransferredEvent(DomainEvent):
 
 
 @dataclass(kw_only=True)
+class AssetTransferAcceptedEvent(DomainEvent): ...
+
+
+@dataclass(kw_only=True)
+class AssetTransferRejectedEvent(DomainEvent): ...
+
+
+@dataclass(kw_only=True)
 class AssetDeletedEvent(DomainEvent): ...
+
+
+@dataclass(kw_only=True)
+class AssetSoldEvent(DomainEvent):
+    reason: str = field(metadata={"description": "出售原因"})
+    price: Money = field(metadata={"description": "出售價格"})
+    date: "date" = field(metadata={"description": "出售日期"})
+    buyer: str = field(metadata={"description": "購買者"})
+
+
+@dataclass(kw_only=True)
+class AssetScrappedEvent(DomainEvent): ...

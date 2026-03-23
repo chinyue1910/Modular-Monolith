@@ -47,44 +47,28 @@ class NotifyMessage(ValueObject, ABC):
 
 @dataclass(frozen=True)
 class PermissionMessage(NotifyMessage):
-    type: NotifyType = NotifyType.permission
+    type: NotifyType = field(default=NotifyType.permission, init=False)
     message: str = "Your permissions have been updated. Please log out and log in again to refresh your session."
-
-    def __init__(self, message: str):
-        super().__init__(type=NotifyType.permission)
-        object.__setattr__(self, "message", message)
 
 
 @dataclass(frozen=True)
 class WorkOrderMessage(NotifyMessage):
-    type: NotifyType = NotifyType.work_order
+    type: NotifyType = field(default=NotifyType.work_order, init=False)
     message: str = "Work order has been updated."
-
-    def __init__(self, message: str):
-        super().__init__(type=NotifyType.work_order)
-        object.__setattr__(self, "message", message)
 
 
 @dataclass(kw_only=True, frozen=True)
 class DownloadMessage(NotifyMessage):
-    type: NotifyType = NotifyType.document
+    type: NotifyType = field(default=NotifyType.document, init=False)
     document_id: GenericUUID | None = field(
         default=None, metadata={"description": "The ID of the document"}
     )
     reason: str | None = field(default=None, metadata={"description": "錯誤訊息"})
 
-    def __init__(
-        self, message: str, document_id: GenericUUID | None = None, reason: str | None = None
-    ):
-        super().__init__(type=NotifyType.document)
-        object.__setattr__(self, "message", message)
-        object.__setattr__(self, "document_id", document_id)
-        object.__setattr__(self, "reason", reason)
-
 
 @dataclass(kw_only=True, frozen=True)
 class AlarmMessage(NotifyMessage):
-    type: NotifyType = NotifyType.alarm
+    type: NotifyType = field(default=NotifyType.alarm, init=False)
     id: GenericUUID = field(metadata={"description": "The ID of the notification"})
     event_msg: str = field(metadata={"description": "The event message of the notification"})
     created_at: datetime = field(metadata={"description": "The created at of the notification"})
@@ -92,18 +76,3 @@ class AlarmMessage(NotifyMessage):
     confirmed: datetime | None = field(
         default=None, metadata={"description": "The confirmed of the notification"}
     )
-
-    def __init__(
-        self,
-        id: GenericUUID,
-        event_msg: str,
-        created_at: datetime,
-        plant_name: str | None = None,
-        confirmed: datetime | None = None,
-    ):
-        super().__init__(type=NotifyType.alarm)
-        object.__setattr__(self, "id", id)
-        object.__setattr__(self, "event_msg", event_msg)
-        object.__setattr__(self, "created_at", created_at)
-        object.__setattr__(self, "plant_name", plant_name)
-        object.__setattr__(self, "confirmed", confirmed)

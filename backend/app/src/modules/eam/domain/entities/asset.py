@@ -1,15 +1,34 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, date
 from typing import cast, final, override
 
+from src.modules.shared.domain.value_objects import Money
 from src.seedwork.domain.entities import EventSourced
 from src.seedwork.domain.events import DomainEvent
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..events import AssetCreatedEvent, AssetDeletedEvent, AssetTransferredEvent, AssetUpdatedEvent
+from ..events import (
+    AssetTransferAcceptedEvent,
+    AssetTransferRejectedEvent,
+    AssetCreatedEvent,
+    AssetDeletedEvent,
+    AssetSoldEvent,
+    AssetScrappedEvent,
+    AssetTransferredEvent,
+    AssetUpdatedEvent,
+)
+from ..rules import (
+    AssetCannotBeTransferredToItselfRule,
+    OnlyGeneralAssetCanBeTransferredRule,
+    ScrappedOrSoldAssetCannotBeSoldRule,
+    ScrappedOrSoldAssetCannotBeScrappedRule,
+    OnlyTransferringAssetCanBeAcceptedRule,
+    OnlyTransferringAssetCanBeRejectedRule,
+    OnlyTransferringAssetCanBeAcceptedByCustodianRule,
+    OnlyTransferringAssetCanBeRejectedByCustodianRule,
+)
 from ..value_objects import AssetStatus, FinancialInfo, Geolocation, Specification
 from .depository import Depository
-from ..rules import AssetCannotBeTransferredToItselfRule, OnlyGeneralAssetCanBeTransferredRule
 
 
 @final
@@ -27,6 +46,20 @@ class Asset(EventSourced):
     remark: str | None = field(default=None, metadata={"description": "備註"})
     picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
     is_deleted: bool = field(default=False, metadata={"description": "是否已刪除"})
+    audit_logs: list[DomainEvent] = field(
+        default_factory=list, metadata={"description": "異動紀錄"}
+    )
+
+    @property
+    def transferring_custodian_id(self) -> GenericUUID | None:
+        return next(
+            (
+                event.new_custodian_id
+                for event in sorted(self.audit_logs, key=lambda x: x.version, reverse=True)
+                if isinstance(event, AssetTransferredEvent)
+            ),
+            None,
+        )
 
     @staticmethod
     def create(
@@ -151,6 +184,64 @@ class Asset(EventSourced):
         self.register_event(event)
         self.apply(event)
 
+    def accept(self, current_user_id: GenericUUID) -> None:
+        self.check_rule(OnlyTransferringAssetCanBeAcceptedRule(asset=self))
+        self.check_rule(
+            OnlyTransferringAssetCanBeAcceptedByCustodianRule(
+                custodian_id=self.transferring_custodian_id, current_user_id=current_user_id
+            )
+        )
+        event = AssetTransferAcceptedEvent(
+            aggregate_id=self.id,
+            aggregate_type=Asset.__name__,
+            event_type=AssetTransferAcceptedEvent.__name__,
+            version=self._version + 1,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def reject(self, current_user_id: GenericUUID) -> None:
+        self.check_rule(OnlyTransferringAssetCanBeRejectedRule(asset=self))
+        self.check_rule(
+            OnlyTransferringAssetCanBeRejectedByCustodianRule(
+                custodian_id=self.transferring_custodian_id, current_user_id=current_user_id
+            )
+        )
+        event = AssetTransferRejectedEvent(
+            aggregate_id=self.id,
+            aggregate_type=Asset.__name__,
+            event_type=AssetTransferRejectedEvent.__name__,
+            version=self._version + 1,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def sale(self, reason: str, price: Money, date: date, buyer: str) -> None:
+        self.check_rule(ScrappedOrSoldAssetCannotBeSoldRule(asset=self))
+        event = AssetSoldEvent(
+            aggregate_id=self.id,
+            aggregate_type=Asset.__name__,
+            event_type=AssetSoldEvent.__name__,
+            version=self._version + 1,
+            reason=reason,
+            price=price,
+            date=date,
+            buyer=buyer,
+        )
+        self.register_event(event)
+        self.apply(event)
+
+    def scrap(self) -> None:
+        self.check_rule(ScrappedOrSoldAssetCannotBeScrappedRule(asset=self))
+        event = AssetScrappedEvent(
+            aggregate_id=self.id,
+            aggregate_type=Asset.__name__,
+            event_type=AssetScrappedEvent.__name__,
+            version=self._version + 1,
+        )
+        self.register_event(event)
+        self.apply(event)
+
     def delete(self) -> None:
         event = AssetDeletedEvent(
             aggregate_id=self.id,
@@ -169,7 +260,15 @@ class Asset(EventSourced):
             case AssetUpdatedEvent.__name__:
                 self._when_asset_updated(cast(AssetUpdatedEvent, event))
             case AssetTransferredEvent.__name__:
-                self._when_asset_transferred(cast(AssetTransferredEvent, event))
+                self._when_asset_transferred()
+            case AssetTransferAcceptedEvent.__name__:
+                self._when_asset_transfer_accepted()
+            case AssetTransferRejectedEvent.__name__:
+                self._when_asset_transfer_rejected()
+            case AssetSoldEvent.__name__:
+                self._when_asset_sold()
+            case AssetScrappedEvent.__name__:
+                self._when_asset_scrapped()
             case AssetDeletedEvent.__name__:
                 self._when_asset_deleted()
             case _:
@@ -218,8 +317,20 @@ class Asset(EventSourced):
         self.remark = event.remark
         self.picture_ids = event.picture_ids
 
-    def _when_asset_transferred(self, event: AssetTransferredEvent) -> None:
-        self.custodian_id = event.new_custodian_id
+    def _when_asset_transferred(self) -> None:
+        self.status = AssetStatus.transferring
+
+    def _when_asset_transfer_accepted(self) -> None:
+        self.status = AssetStatus.general
+
+    def _when_asset_transfer_rejected(self) -> None:
+        self.status = AssetStatus.general
+
+    def _when_asset_sold(self) -> None:
+        self.status = AssetStatus.sold
+
+    def _when_asset_scrapped(self) -> None:
+        self.status = AssetStatus.scrapped
 
     def _when_asset_deleted(self) -> None:
         self.is_deleted = True
