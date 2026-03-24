@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from typing import final, override, cast
 
@@ -541,7 +541,8 @@ class MaintenanceRule(EventSourced):
 
     def _when_maintenance_rule_resubmitted(self):
         self.status = MaintenanceRuleStatus.under_review
-        self.review_life_cycle = ReviewLifeCycle(
+        self.review_life_cycle = replace(
+            self.review_life_cycle,
             approved_at=None,
             rejected_at=None,
             rejected_message=None,
@@ -589,41 +590,21 @@ class MaintenanceRule(EventSourced):
 
     def _when_maintenance_rule_approved(self, event: MaintenanceRuleApprovedEvent):
         self.status = MaintenanceRuleStatus.approved
-        self.review_life_cycle = ReviewLifeCycle(
-            approved_at=event.occurred_on,
-            rejected_at=self.review_life_cycle.rejected_at,
-            rejected_message=self.review_life_cycle.rejected_message,
-            cancelled_at=self.review_life_cycle.cancelled_at,
-            cancelled_message=self.review_life_cycle.cancelled_message,
-        )
+        self.review_life_cycle = replace(self.review_life_cycle, approved_at=event.occurred_on)
 
     def _when_maintenance_rule_rejected(self, event: MaintenanceRuleRejectedEvent):
         self.status = MaintenanceRuleStatus.rejected
-        self.review_life_cycle = ReviewLifeCycle(
-            approved_at=self.review_life_cycle.approved_at,
-            rejected_at=event.occurred_on,
-            rejected_message=event.message,
-            cancelled_at=self.review_life_cycle.cancelled_at,
-            cancelled_message=self.review_life_cycle.cancelled_message,
+        self.review_life_cycle = replace(
+            self.review_life_cycle, rejected_at=event.occurred_on, rejected_message=event.message
         )
 
     def _when_maintenance_rule_add_reject_message(
         self, event: MaintenanceRuleAddRejectMessageEvent
     ):
-        self.review_life_cycle = ReviewLifeCycle(
-            approved_at=self.review_life_cycle.approved_at,
-            rejected_at=self.review_life_cycle.rejected_at,
-            rejected_message=event.message,
-            cancelled_at=self.review_life_cycle.cancelled_at,
-            cancelled_message=self.review_life_cycle.cancelled_message,
-        )
+        self.review_life_cycle = replace(self.review_life_cycle, rejected_message=event.message)
 
     def _when_maintenance_rule_cancelled(self, event: MaintenanceRuleCancelledEvent):
         self.status = MaintenanceRuleStatus.cancelled
-        self.review_life_cycle = ReviewLifeCycle(
-            approved_at=self.review_life_cycle.approved_at,
-            rejected_at=self.review_life_cycle.rejected_at,
-            rejected_message=self.review_life_cycle.rejected_message,
-            cancelled_at=event.occurred_on,
-            cancelled_message=event.message,
+        self.review_life_cycle = replace(
+            self.review_life_cycle, cancelled_at=event.occurred_on, cancelled_message=event.message
         )
