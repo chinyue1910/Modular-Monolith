@@ -77,6 +77,6 @@ async def get_plant_contracted_demands(
     query = GetPlantContractedDemandsQuery(plant_id=plant_id, start=start, end=end)
     contracted_demands = await application.execute(query)
     return [
-        DemandKwInfo(timestamp=demand_kw.timestamp, demand_kw=demand_kw.contracted_demand)
-        for demand_kw in contracted_demands
+        DemandKwInfo(timestamp=contracted_demand.timestamp, demand_kw=contracted_demand.demand_kw)
+        for contracted_demand in contracted_demands
     ]
