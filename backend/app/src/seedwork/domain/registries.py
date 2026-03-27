@@ -735,6 +735,21 @@ class PermissionRegistry:
             zh_name="更新資產",
             module_item=_module_items["asset_list"],
         ),
+        "asset_list:transfer_asset": Permission(
+            en_name="transfer_asset",
+            zh_name="轉移資產",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:scrap_asset": Permission(
+            en_name="scrap_asset",
+            zh_name="報廢資產",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:sell_asset": Permission(
+            en_name="sell_asset",
+            zh_name="出售資產",
+            module_item=_module_items["asset_list"],
+        ),
         "asset_list:delete_asset": Permission(
             en_name="delete_asset",
             zh_name="刪除資產",

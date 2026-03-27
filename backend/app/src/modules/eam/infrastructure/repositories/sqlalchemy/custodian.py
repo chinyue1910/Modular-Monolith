@@ -5,6 +5,7 @@ from sqlalchemy.orm import aliased
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as CustodianModel
+from src.modules.iot_infra.infrastructure.models import Node as NodeModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
@@ -49,6 +50,17 @@ class SqlAlchemyCustodianRepository(
             .where(RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id))
         )
         instances = self._session.scalars(stmt).all()
+        return [await self._get_entity(instance) for instance in instances]
+
+    @override
+    async def get_by_depository_id(self, depository_id: GenericUUID) -> list[CustodianEntity]:
+        stmt = (
+            select(CustodianModel)
+            .join(CustodianModel.roles)
+            .join(RoleModel.plants)
+            .where(RoleModel.active.is_(True), PlantModel.nodes.any(NodeModel.id == depository_id))
+        )
+        instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 
     @override

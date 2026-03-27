@@ -25,6 +25,6 @@ async def sell_asset(
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
 ):
-    asset = await access_policy_service.can_dispose_asset(command.asset_id, current_user.id)
+    asset = await access_policy_service.can_access_asset(command.asset_id, current_user.id)
     asset.sell(command.reason, command.price, command.sale_date, command.buyer)
     await asset_repository.persist(asset)

@@ -23,6 +23,6 @@ async def scrap_asset(
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
 ):
-    asset = await access_policy_service.can_dispose_asset(command.asset_id, current_user.id)
+    asset = await access_policy_service.can_access_asset(command.asset_id, current_user.id)
     asset.scrap(command.reason, command.scrap_date)
     await asset_repository.persist(asset)

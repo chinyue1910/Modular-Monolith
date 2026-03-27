@@ -71,6 +71,20 @@ class Asset(EventSourced):
             None,
         )
 
+    @property
+    def sold_event(self) -> AssetSoldEvent | None:
+        return next(
+            (event for event in self.audit_logs if isinstance(event, AssetSoldEvent)),
+            None,
+        )
+
+    @property
+    def scrapped_event(self) -> AssetScrappedEvent | None:
+        return next(
+            (event for event in self.audit_logs if isinstance(event, AssetScrappedEvent)),
+            None,
+        )
+
     @staticmethod
     def create(
         code: str,
@@ -233,7 +247,7 @@ class Asset(EventSourced):
         self.register_event(event)
         self.apply(event)
 
-    def sell(self, reason: str, price: float, timestamp: date, buyer: str) -> None:
+    def sell(self, reason: str, price: float, sale_date: date, buyer: str) -> None:
         self.check_rule(ScrappedOrSoldAssetCannotBeSoldRule(asset=self))
         event = AssetSoldEvent(
             aggregate_id=self.id,
@@ -242,13 +256,13 @@ class Asset(EventSourced):
             version=self._version + 1,
             reason=reason,
             price=Money(price),
-            timestamp=timestamp,
+            sale_date=sale_date,
             buyer=buyer,
         )
         self.register_event(event)
         self.apply(event)
 
-    def scrap(self, reason: str, timestamp: date) -> None:
+    def scrap(self, reason: str, scrap_date: date) -> None:
         self.check_rule(ScrappedOrSoldAssetCannotBeScrappedRule(asset=self))
         event = AssetScrappedEvent(
             aggregate_id=self.id,
@@ -256,7 +270,7 @@ class Asset(EventSourced):
             event_type=AssetScrappedEvent.__name__,
             version=self._version + 1,
             reason=reason,
-            timestamp=timestamp,
+            scrap_date=scrap_date,
         )
         self.register_event(event)
         self.apply(event)

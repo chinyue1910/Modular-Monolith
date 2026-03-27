@@ -25,10 +25,11 @@ class AssetRepository(GenericRepository[Asset], ABC):
         self,
         plant_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: None = None,
         size: None = None,
     ) -> list[Asset]: ...
@@ -38,10 +39,11 @@ class AssetRepository(GenericRepository[Asset], ABC):
         self,
         plant_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> tuple[int, list[Asset]]: ...
@@ -51,10 +53,11 @@ class AssetRepository(GenericRepository[Asset], ABC):
         self,
         plant_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[Asset] | tuple[int, list[Asset]]:
@@ -65,10 +68,11 @@ class AssetRepository(GenericRepository[Asset], ABC):
         self,
         user_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: None = None,
         size: None = None,
     ) -> list[Asset]: ...
@@ -78,10 +82,11 @@ class AssetRepository(GenericRepository[Asset], ABC):
         self,
         user_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> tuple[int, list[Asset]]: ...
@@ -91,10 +96,11 @@ class AssetRepository(GenericRepository[Asset], ABC):
         self,
         user_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[Asset] | tuple[int, list[Asset]]:
@@ -110,6 +116,10 @@ class CustodianRepository(GenericRepository[Custodian], ABC):
 
     @abstractmethod
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[Custodian]:
+        raise NotImplementedError()
+
+    @abstractmethod
+    async def get_by_depository_id(self, depository_id: GenericUUID) -> list[Custodian]:
         raise NotImplementedError()
 
 

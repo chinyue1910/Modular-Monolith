@@ -21,9 +21,7 @@ async def transfer_asset(
     access_policy_service: AccessPolicyService,
     current_user: CurrentUser,
 ):
-    asset = await access_policy_service.can_dispose_asset(command.asset_id, current_user.id)
-
-    _ = await access_policy_service.can_access_depository(asset.depository.id, command.custodian_id)
-
+    asset = await access_policy_service.can_access_asset(command.asset_id, current_user.id)
+    asset = await access_policy_service.can_access_asset(command.asset_id, command.custodian_id)
     asset.transfer(custodian_id=command.custodian_id)
     await asset_repository.persist(asset)

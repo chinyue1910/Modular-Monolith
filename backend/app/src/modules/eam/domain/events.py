@@ -72,11 +72,11 @@ class AssetDeletedEvent(DomainEvent): ...
 class AssetSoldEvent(DomainEvent):
     reason: str = field(metadata={"description": "出售原因"})
     price: Money = field(metadata={"description": "出售價格"})
-    timestamp: date = field(metadata={"description": "出售日期"})
+    sale_date: date = field(metadata={"description": "出售日期"})
     buyer: str = field(metadata={"description": "購買者"})
 
 
 @dataclass(kw_only=True)
 class AssetScrappedEvent(DomainEvent):
     reason: str = field(metadata={"description": "報廢原因"})
-    timestamp: date = field(metadata={"description": "報廢日期"})
+    scrap_date: date = field(metadata={"description": "報廢日期"})

@@ -2,7 +2,8 @@ from datetime import date
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey
+from pgvector.sqlalchemy import Vector  # pyright: ignore[reportMissingTypeStubs]
+from sqlalchemy import Enum, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.seedwork.infrastructure.database import Base, SoftDeleteMixin
@@ -33,6 +34,7 @@ class Asset(Base, SoftDeleteMixin):
     longitude: Mapped[float | None] = mapped_column(default=None, nullable=True)
     latitude: Mapped[float | None] = mapped_column(default=None, nullable=True)
     remark: Mapped[str | None] = mapped_column(default=None, nullable=True)
+    search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
     asset_type_id: Mapped[UUID] = mapped_column(ForeignKey("asset_types.id"), nullable=False)
     asset_type: Mapped["AssetType"] = relationship()
@@ -46,3 +48,12 @@ class Asset(Base, SoftDeleteMixin):
     pictures: Mapped[list["AssetPicture"]] = relationship(back_populates="asset")
 
     inventory_records: Mapped[list["InventoryRecord"]] = relationship(back_populates="asset")
+
+    __table_args__: tuple[Index] = (
+        Index(
+            "idx_asset_search_vector",
+            "search_vector",
+            postgresql_using="hnsw",
+            postgresql_ops={"search_vector": "vector_cosine_ops"},
+        ),
+    )

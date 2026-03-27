@@ -27,11 +27,11 @@ class OnlyRoutineInventoryCanUpdateInventoryTimeRule(BusinessRule):
     _message: str = "只有定期盤點可以更新盤點時間"
 
     inventory: "Inventory" = field(metadata={"description": "The inventory to check"})
-    inventory_time: datetime | None = field(metadata={"description": "The inventory time to check"})
+    inventory_at: datetime | None = field(metadata={"description": "The inventory at to check"})
 
     @override
     def is_broken(self) -> bool:
-        if self.inventory_time is None:
+        if self.inventory_at is None:
             return False
         return self.inventory.inventory_type != InventoryType.routine
 

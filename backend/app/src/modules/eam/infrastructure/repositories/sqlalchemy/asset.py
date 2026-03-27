@@ -1,36 +1,45 @@
-from datetime import date, datetime
+from datetime import date
 from typing import overload, override
 
-from sqlalchemy import and_, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as NodeModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
-from src.seedwork.domain.exceptions import EntityNotFoundException
+from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
 from ....domain.entities import (
     Asset as AssetEntity,
+)
+from ....domain.entities import (
     Depository as DepositoryEntity,
+)
+from ....domain.entities import (
     InventoryRecord as InventoryRecordEntity,
 )
 from ....domain.repositories import AssetRepository
 from ....domain.value_objects import (
     AssetStatus,
-    Specification,
     FinancialInfo,
     Geolocation,
     InventoryRecordStatus,
+    Specification,
 )
-from ...models import Asset as AssetModel
+from ...models import Asset as AssetModel, AssetPicture as AssetPictureModel
 
 
 class SqlAlchemyAssetRepository(
     AssetRepository, SqlAlchemyGenericRepository[AssetEntity, AssetModel]
 ):
     orm_model: type[AssetModel] = AssetModel
+
+    def __init__(self, session: Session, embed_provider: EmbedProvider):
+        super().__init__(session)
+        self.embed_provider: EmbedProvider = embed_provider
 
     @override
     async def get_by_code(self, code: str) -> AssetEntity | None:
@@ -43,10 +52,11 @@ class SqlAlchemyAssetRepository(
         self,
         plant_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: None = None,
         size: None = None,
     ) -> list[AssetEntity]: ...
@@ -56,10 +66,11 @@ class SqlAlchemyAssetRepository(
         self,
         plant_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> tuple[int, list[AssetEntity]]: ...
@@ -69,10 +80,11 @@ class SqlAlchemyAssetRepository(
         self,
         plant_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[AssetEntity] | tuple[int, list[AssetEntity]]:
@@ -81,8 +93,8 @@ class SqlAlchemyAssetRepository(
         if asset_type_id is not None:
             stmt = stmt.where(AssetModel.asset_type_id == asset_type_id)
 
-        if custodian_id is not None:
-            stmt = stmt.where(AssetModel.custodian_id == custodian_id)
+        if custodian_ids is not None:
+            stmt = stmt.where(AssetModel.custodian_id.in_(custodian_ids))
 
         if status is not None:
             stmt = stmt.where(AssetModel.status == status)
@@ -92,6 +104,11 @@ class SqlAlchemyAssetRepository(
 
         if purchase_end_date is not None:
             stmt = stmt.where(AssetModel.purchase_date <= purchase_end_date)
+
+        if search is not None:
+            stmt = stmt.where(
+                AssetModel.search_vector.cosine_distance(self.embed_provider.embed(search)) < 0.3
+            )
 
         if page is not None and size is not None:
             stmt = stmt.offset((page - 1) * size).limit(size)
@@ -103,10 +120,11 @@ class SqlAlchemyAssetRepository(
         self,
         user_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: None = None,
         size: None = None,
     ) -> list[AssetEntity]: ...
@@ -116,10 +134,11 @@ class SqlAlchemyAssetRepository(
         self,
         user_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> tuple[int, list[AssetEntity]]: ...
@@ -129,10 +148,11 @@ class SqlAlchemyAssetRepository(
         self,
         user_id: GenericUUID,
         asset_type_id: GenericUUID | None = None,
-        custodian_id: GenericUUID | None = None,
+        custodian_ids: list[GenericUUID] | None = None,
         status: AssetStatus | None = None,
         purchase_start_date: date | None = None,
         purchase_end_date: date | None = None,
+        search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[AssetEntity] | tuple[int, list[AssetEntity]]:
@@ -147,8 +167,8 @@ class SqlAlchemyAssetRepository(
         if asset_type_id is not None:
             stmt = stmt.where(AssetModel.asset_type_id == asset_type_id)
 
-        if custodian_id is not None:
-            stmt = stmt.where(AssetModel.custodian_id == custodian_id)
+        if custodian_ids is not None:
+            stmt = stmt.where(AssetModel.custodian_id.in_(custodian_ids))
 
         if status is not None:
             stmt = stmt.where(AssetModel.status == status)
@@ -166,8 +186,51 @@ class SqlAlchemyAssetRepository(
 
     @override
     async def _entity_to_model(self, entity: AssetEntity) -> AssetModel:
+        embedding = self.embed_provider.embed(
+            f"{entity.id} {entity.name} {entity.code} {entity.specification.serial_number} {entity.depository.name} {entity.financial_info.purchase_date}"
+        )
+
         if (instance := self._session.get(AssetModel, entity.id)) is None:
-            raise EntityNotFoundException(self.__class__.__name__, entity_id=entity.id)
+            instance = AssetModel(
+                id=entity.id,
+                code=entity.code,
+                status=entity.status,
+                name=entity.name,
+                vendor=entity.specification.vendor,
+                model=entity.specification.model,
+                serial_number=entity.specification.serial_number,
+                purchase_price=entity.financial_info.purchase_price,
+                useful_life=entity.financial_info.useful_life,
+                longitude=entity.geolocation.longitude,
+                latitude=entity.geolocation.latitude,
+                remark=entity.remark,
+                search_vector=embedding,
+                asset_type_id=entity.asset_type_id,
+                custodian_id=entity.custodian_id,
+                depository_id=entity.depository.id,
+                pictures=[
+                    AssetPictureModel(id=picture_id) for picture_id in entity.picture_ids or []
+                ],
+            )
+        else:
+            instance.code = entity.code
+            instance.status = entity.status
+            instance.name = entity.name
+            instance.vendor = entity.specification.vendor
+            instance.model = entity.specification.model
+            instance.serial_number = entity.specification.serial_number
+            instance.purchase_price = entity.financial_info.purchase_price
+            instance.useful_life = entity.financial_info.useful_life
+            instance.longitude = entity.geolocation.longitude
+            instance.latitude = entity.geolocation.latitude
+            instance.remark = entity.remark
+            instance.search_vector = embedding
+            instance.asset_type_id = entity.asset_type_id
+            instance.custodian_id = entity.custodian_id
+            instance.depository_id = entity.depository.id
+            instance.pictures = [
+                AssetPictureModel(id=picture_id) for picture_id in entity.picture_ids or []
+            ]
         return instance
 
     @override
@@ -198,6 +261,7 @@ class SqlAlchemyAssetRepository(
             inventory_records=[
                 InventoryRecordEntity(
                     id=GenericUUID(inventory_record.id.hex),
+                    inventory_id=GenericUUID(inventory_record.inventory_id.hex),
                     completed_at=inventory_record.completed_at,
                     status=InventoryRecordStatus(inventory_record.status),
                     stocktaker_id=GenericUUID(inventory_record.inventory.stocktaker_id.hex),

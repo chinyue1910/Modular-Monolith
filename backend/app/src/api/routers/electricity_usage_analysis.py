@@ -37,8 +37,8 @@ router = APIRouter(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[TariffInfo],
 )
-async def get_tariffs(application: ApplicationDep, timestamp: date):
-    query = GetTariffsQuery(timestamp=timestamp)
+async def get_tariffs(application: ApplicationDep, date: date):
+    query = GetTariffsQuery(date=date)
     tariffs = await application.execute(query)
     return [TariffInfo(**asdict(tariff)) for tariff in tariffs]
 
@@ -49,8 +49,8 @@ async def get_tariffs(application: ApplicationDep, timestamp: date):
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=TimeOfUseResponse,
 )
-async def get_time_of_use(application: ApplicationDep, timestamp: date):
-    query = GetTimeOfUseQuery(timestamp=timestamp)
+async def get_time_of_use(application: ApplicationDep, date: date):
+    query = GetTimeOfUseQuery(date=date)
     time_of_use = await application.execute(query)
     return TimeOfUseResponse(**asdict(time_of_use))
 
@@ -77,7 +77,7 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_hourly_fee_predict(
     application: ApplicationDep,
-    timestamp: date,
+    date: date,
     tariff_id: GenericUUID,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
@@ -99,7 +99,7 @@ async def get_hourly_fee_predict(
 )
 async def get_demand_kw(
     application: ApplicationDep,
-    timestamp: date,
+    date: date,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetDemandKwTrendQuery(

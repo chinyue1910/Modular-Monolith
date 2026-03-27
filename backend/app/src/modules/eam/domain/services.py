@@ -74,13 +74,3 @@ class AccessPolicyService(DomainService):
         _ = await self.can_access_depository(asset.depository.id, current_user_id)
 
         return asset
-
-    async def can_dispose_asset(self, asset_id: GenericUUID, current_user_id: GenericUUID) -> Asset:
-        custodians = await self._custodian_repository.get_descendants(current_user_id)
-
-        asset = await self.can_access_asset(asset_id, current_user_id)
-
-        if not any((custodian for custodian in custodians if custodian.id == asset.custodian_id)):
-            raise DomainException("無權限異動資產。", 403)
-
-        return asset

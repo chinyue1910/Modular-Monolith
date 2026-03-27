@@ -2,7 +2,6 @@ from src.seedwork.domain.value_objects import CurrentUser
 
 from ...domain.entities import Asset
 from ...domain.repositories import AssetTypeRepository, CustodianRepository, PlantRepository
-from ...domain.services import AccessPolicyService
 from ..dtos import AssetDto, AssetTypeDto, DepositoryDto
 
 
@@ -12,13 +11,11 @@ class AssetAssembler:
         asset_type_repository: AssetTypeRepository,
         custodian_repository: CustodianRepository,
         plant_repository: PlantRepository,
-        access_policy_service: AccessPolicyService,
         current_user: CurrentUser,
     ) -> None:
         self._asset_type_repository: AssetTypeRepository = asset_type_repository
         self._custodian_repository: CustodianRepository = custodian_repository
         self._plant_repository: PlantRepository = plant_repository
-        self._access_policy_service: AccessPolicyService = access_policy_service
         self._current_user: CurrentUser = current_user
 
     async def to_dto(self, asset: Asset) -> AssetDto:
@@ -29,13 +26,6 @@ class AssetAssembler:
         assert asset_type is not None
         assert plant is not None and plant.name is not None
         assert custodian is not None and custodian.name is not None
-
-        can_dispose = False
-        try:
-            _ = await self._access_policy_service.can_dispose_asset(asset.id, self._current_user.id)
-            can_dispose = True
-        except Exception:
-            can_dispose = False
 
         return AssetDto(
             id=asset.id,
@@ -57,5 +47,4 @@ class AssetAssembler:
             remark=asset.remark,
             picture_ids=asset.picture_ids or [],
             status=asset.status,
-            can_dispose=can_dispose,
         )

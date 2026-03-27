@@ -397,7 +397,6 @@ async def test_get_work_order_image(
             ),
         )
         await ctx.execute_command(upload_work_order_image_command)
-
         assign_worker_command = AssignWorkOrderCommand(
             work_order_id=test_work_order_id,
             expect_completed_at=datetime.now() + timedelta(days=1),

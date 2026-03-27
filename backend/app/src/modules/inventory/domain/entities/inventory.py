@@ -15,7 +15,7 @@ from .depository_inventory import DepositoryInventory
 
 @dataclass(kw_only=True)
 class Inventory(AggregateRoot):
-    inventory_time: datetime = field(metadata={"description": "預計盤點時間"})
+    inventory_at: datetime = field(metadata={"description": "預計盤點時間"})
     inventory_type: InventoryType = field(metadata={"description": "盤點類型"})
     stocktaker_id: GenericUUID = field(metadata={"description": "盤點人ID"})
     inventory_rule_id: GenericUUID = field(metadata={"description": "盤點規則ID"})
@@ -33,14 +33,14 @@ class Inventory(AggregateRoot):
 
     @staticmethod
     def create(
-        inventory_time: datetime,
+        inventory_at: datetime,
         inventory_type: InventoryType,
         stocktaker_id: GenericUUID,
         inventory_rule_id: GenericUUID,
         inventory_items: dict[GenericUUID, list[GenericUUID]],
     ) -> "Inventory":
         return Inventory(
-            inventory_time=inventory_time,
+            inventory_at=inventory_at,
             inventory_type=inventory_type,
             stocktaker_id=stocktaker_id,
             inventory_rule_id=inventory_rule_id,
@@ -52,7 +52,7 @@ class Inventory(AggregateRoot):
 
     def update(
         self,
-        inventory_time: datetime | None,
+        inventory_at: datetime | None,
         stocktaker_id: GenericUUID,
         inventory_items: dict[GenericUUID, list[GenericUUID]],
     ) -> None:
@@ -61,11 +61,11 @@ class Inventory(AggregateRoot):
 
         self.check_rule(
             OnlyRoutineInventoryCanUpdateInventoryTimeRule(
-                inventory=self, inventory_time=inventory_time
+                inventory=self, inventory_at=inventory_at
             )
         )
-        if inventory_time is not None:
-            self.inventory_time = inventory_time
+        if inventory_at is not None:
+            self.inventory_at = inventory_at
 
         self.check_rule(InventoryAtLeastOneInventoryItemRule(inventory_items=inventory_items))
         self.depository_inventories = [

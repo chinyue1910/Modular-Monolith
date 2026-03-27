@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date
 
 from src.modules.eam.application import eam_module
 from src.seedwork.application.queries import PaginationQuery, Query
@@ -16,10 +16,13 @@ from ..dtos import AssetDto
 class GetPlantAssetsQuery(Query[list[AssetDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "廠區"})
     asset_type_id: GenericUUID | None = field(default=None, metadata={"description": "資產類別"})
-    custodian_id: GenericUUID | None = field(default=None, metadata={"description": "保管人"})
+    custodian_ids: list[GenericUUID] | None = field(
+        default=None, metadata={"description": "保管人"}
+    )
     status: AssetStatus | None = field(default=None, metadata={"description": "狀態"})
     purchase_start_date: date | None = field(default=None, metadata={"description": "購置日期"})
     purchase_end_date: date | None = field(default=None, metadata={"description": "購置日期"})
+    search: str | None = field(default=None, metadata={"description": "搜尋"})
 
 
 @eam_module.register_handler(GetPlantAssetsQuery)
@@ -39,19 +42,21 @@ async def get_plant_assets(
             await asset_repository.get_by_plant_id(
                 plant_id=query.plant_id,
                 asset_type_id=query.asset_type_id,
-                custodian_id=query.custodian_id,
+                custodian_ids=query.custodian_ids,
                 status=query.status,
                 purchase_start_date=query.purchase_start_date,
                 purchase_end_date=query.purchase_end_date,
+                search=query.search,
             )
             if query.plant_id
             else await asset_repository.get_by_user_id(
                 user_id=current_user.id,
                 asset_type_id=query.asset_type_id,
-                custodian_id=query.custodian_id,
+                custodian_ids=query.custodian_ids,
                 status=query.status,
                 purchase_start_date=query.purchase_start_date,
                 purchase_end_date=query.purchase_end_date,
+                search=query.search,
             )
         )
         return [await asset_assembler.to_dto(asset) for asset in assets]
@@ -60,22 +65,25 @@ async def get_plant_assets(
         await asset_repository.get_by_plant_id(
             plant_id=query.plant_id,
             asset_type_id=query.asset_type_id,
-            custodian_id=query.custodian_id,
-            status=query.status,
-            purchase_start_date=query.purchase_start_date,
-            purchase_end_date=query.purchase_end_date,
-            page=pagination.page,
-        )
-        if query.plant_id
-        else await asset_repository.get_by_user_id(
-            user_id=current_user.id,
-            asset_type_id=query.asset_type_id,
-            custodian_id=query.custodian_id,
+            custodian_ids=query.custodian_ids,
             status=query.status,
             purchase_start_date=query.purchase_start_date,
             purchase_end_date=query.purchase_end_date,
             page=pagination.page,
             size=pagination.size,
+            search=query.search,
+        )
+        if query.plant_id
+        else await asset_repository.get_by_user_id(
+            user_id=current_user.id,
+            asset_type_id=query.asset_type_id,
+            custodian_ids=query.custodian_ids,
+            status=query.status,
+            purchase_start_date=query.purchase_start_date,
+            purchase_end_date=query.purchase_end_date,
+            page=pagination.page,
+            size=pagination.size,
+            search=query.search,
         )
     )
     return (

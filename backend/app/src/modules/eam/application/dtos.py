@@ -1,9 +1,9 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from src.seedwork.domain.value_objects import GenericUUID
 
-from ..domain.value_objects import AssetStatus
+from ..domain.value_objects import AssetStatus, InventoryRecordStatus
 
 
 @dataclass(kw_only=True)
@@ -39,4 +39,39 @@ class AssetDto:
     remark: str | None
     picture_ids: list[GenericUUID]
     status: AssetStatus
-    can_dispose: bool
+
+
+@dataclass(kw_only=True)
+class CustodianDto:
+    id: GenericUUID
+    name: str | None
+
+
+@dataclass(kw_only=True)
+class AssetSoldDto:
+    id: GenericUUID
+    name: str
+    sale_date: date
+    buyer: str
+    price: float
+    reason: str
+
+
+@dataclass(kw_only=True)
+class AssetScrappedDto:
+    id: GenericUUID
+    name: str
+    scrap_date: date
+    reason: str
+    scrapper: str | None
+
+
+@dataclass(kw_only=True)
+class AssetInventoryDto:
+    id: GenericUUID
+    name: str
+    inventory_id: GenericUUID
+    status: InventoryRecordStatus
+    completed_at: datetime | None
+    stocktaker: str | None
+    depository: str | None

@@ -47,7 +47,7 @@ class WorkOrder(Base, OperationMixin, TimestampMixin):
     )
     maintenance_rule: Mapped["MaintenanceRule"] = relationship(back_populates="work_orders")
 
-    pictures: Mapped[list["WorkOrderPicture"]] = relationship()
+    pictures: Mapped[list["WorkOrderPicture"]] = relationship(cascade="all, delete-orphan")
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="WorkOrder.created_by_id")
 
