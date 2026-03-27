@@ -15,8 +15,8 @@ async def export_raw_data_requested(
         {
             "access_token": event.access_token,
             "sensor_tag_ids": event.sensor_tag_ids,
-            "start_datetime": event.start_datetime,
-            "end_datetime": event.end_datetime,
+            "start_at": event.start_at,
+            "end_at": event.end_at,
         },
     )
     await document_repository.add(document)

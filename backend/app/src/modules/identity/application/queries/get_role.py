@@ -11,7 +11,7 @@ from ..dtos import RoleDto
 
 @dataclass
 class GetRoleQuery(Query[RoleDto]):
-    role_id: GenericUUID = field(metadata={"description": "The ID of the role to retrieve"})
+    role_id: GenericUUID = field(metadata={"description": "角色 ID"})
 
 
 @identity_module.register_handler(GetRoleQuery)

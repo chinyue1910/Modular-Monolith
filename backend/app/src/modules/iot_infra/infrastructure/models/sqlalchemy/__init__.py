@@ -1,3 +1,4 @@
+from .device import Device
 from .gateway import Gateway
 from .node import Node
 from .plant import Plant
@@ -10,6 +11,7 @@ from .emission_factor import EmissionFactor
 
 
 __all__ = [
+    "Device",
     "Gateway",
     "Node",
     "Plant",

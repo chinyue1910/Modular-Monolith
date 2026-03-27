@@ -17,8 +17,8 @@ _GROUP_TYPE_FREQ = {"quarters": "15min", "hours": "1h", "days": "1d"}
 @dataclass
 class GetPlantContractedDemandsQuery(Query[list[ContractedDemandsDto]]):
     plant_id: GenericUUID = field(metadata={"description": "案場ID"})
-    start: datetime = field(metadata={"description": "起始時間"})
-    end: datetime = field(metadata={"description": "結束時間"})
+    start_at: datetime = field(metadata={"description": "起始時間"})
+    end_at: datetime = field(metadata={"description": "結束時間"})
     group_type: Literal["quarters", "hours", "days"] = field(
         default="quarters", metadata={"description": "分組方式"}
     )
@@ -26,9 +26,9 @@ class GetPlantContractedDemandsQuery(Query[list[ContractedDemandsDto]]):
     aligned_end: datetime = field(init=False, metadata={"description": "對齊15分鐘的結束時間"})
 
     def __post_init__(self):
-        self.aligned_start = pd.Timestamp(self.start).ceil("15min").to_pydatetime()
+        self.aligned_start = pd.Timestamp(self.start_at).ceil("15min").to_pydatetime()
         self.aligned_end = (
-            (pd.Timestamp(self.end) - pd.Timedelta(minutes=15)).floor("15min").to_pydatetime()
+            (pd.Timestamp(self.end_at) - pd.Timedelta(minutes=15)).floor("15min").to_pydatetime()
         )
 
 

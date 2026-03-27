@@ -10,7 +10,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteNodeCommand(Command):
-    node_id: GenericUUID = field(metadata={"description": "The ID of the node to be deleted"})
+    node_id: GenericUUID = field(metadata={"description": "節點 ID"})
 
 
 @iot_infra_module.register_handler(DeleteNodeCommand)

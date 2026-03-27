@@ -1,13 +1,11 @@
 from typing import overload, override
 
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
+from sqlalchemy.sql import Select
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -25,6 +23,13 @@ class SqlAlchemyScadaRepository(
 ):
     orm_model: type[ScadaModel] = ScadaModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[ScadaModel]]:
+        return select(ScadaModel).options(
+            joinedload(ScadaModel.created_by),
+        )
+
     @overload
     async def get_by_plant_id(
         self, plant_id: GenericUUID, page: None = None, size: None = None
@@ -39,7 +44,7 @@ class SqlAlchemyScadaRepository(
     async def get_by_plant_id(
         self, plant_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
-        stmt = select(ScadaModel).where(ScadaModel.plant_id == plant_id)
+        stmt = self._default_stmt.where(ScadaModel.plant_id == plant_id)
 
         if page is not None and size is not None:
             total, scadas = await self._paginate(stmt, page, size)
@@ -63,7 +68,7 @@ class SqlAlchemyScadaRepository(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
         stmt = (
-            select(ScadaModel)
+            self._default_stmt
             .join(ScadaModel.plant)
             .join(PlantModel.roles)
             .where(

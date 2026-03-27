@@ -10,24 +10,20 @@ from ...domain.repositories import PlantRepository
 
 @dataclass(kw_only=True)
 class CreatePlantCommand(Command):
-    plant_uid: str = field(metadata={"description": "The unique identifier for the plant"})
-    name: str = field(metadata={"description": "The name of the plant"})
-    country: str | None = field(default=None, metadata={"description": "The country of the plant"})
-    state: str | None = field(default=None, metadata={"description": "The state of the plant"})
-    city: str | None = field(default=None, metadata={"description": "The city of the plant"})
-    address: str | None = field(default=None, metadata={"description": "The address of the plant"})
-    longitude: float | None = field(
-        default=None, metadata={"description": "The longitude of the plant"}
-    )
-    latitude: float | None = field(
-        default=None, metadata={"description": "The latitude of the plant"}
-    )
+    plant_uid: str = field(metadata={"description": "案場 UID"})
+    name: str = field(metadata={"description": "案場名稱"})
+    country: str | None = field(default=None, metadata={"description": "國家"})
+    state: str | None = field(default=None, metadata={"description": "州"})
+    city: str | None = field(default=None, metadata={"description": "城市"})
+    address: str | None = field(default=None, metadata={"description": "地址"})
+    longitude: float | None = field(default=None, metadata={"description": "經度"})
+    latitude: float | None = field(default=None, metadata={"description": "緯度"})
 
     def __post_init__(self):
         if self.longitude and not (-180.0 <= self.longitude <= 180.0):
-            raise ApplicationException("Longitude must be between -180 and 180 degrees.", 400)
+            raise ApplicationException("經度必須介於 -180 和 180 度之間。", 400)
         if self.latitude and not (-90.0 <= self.latitude <= 90.0):
-            raise ApplicationException("Latitude must be between -90 and 90 degrees.", 400)
+            raise ApplicationException("緯度必須介於 -90 和 90 度之間。", 400)
 
 
 @iot_infra_module.register_handler(CreatePlantCommand)

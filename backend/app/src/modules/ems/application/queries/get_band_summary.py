@@ -11,7 +11,7 @@ from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
-from ...domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
+from ...domain.repositories import PlantRepository, TimeOfUseRepository
 from ..dtos import BandSummaryDto
 from ..services import ConsumptionDataProcessor
 
@@ -37,17 +37,16 @@ async def get_band_summary(
     query: GetBandSummaryQuery,
     time_of_use_repository: TimeOfUseRepository,
     plant_repository: PlantRepository,
-    area_repository: AreaRepository,
     consumption_data_processor: ConsumptionDataProcessor,
     current_user: CurrentUser,
 ) -> list[BandSummaryDto]:
     plants = await plant_repository.get_by_user_id(current_user.id)
-    if set(query.area_ids) - {area_id for plant in plants for area_id in plant.area_ids}:
+    if set(query.area_ids) - {area.id for plant in plants for area in plant.areas}:
         raise ApplicationException(
             "Some area IDs do not belong to the current user.", status_code=403
         )
 
-    areas = await area_repository.get_by_ids(query.area_ids)
+    areas = [area for plant in plants for area in plant.areas if area.id in query.area_ids]
     energy_cumulative_sensor_tag_ids = {
         sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
     }
@@ -73,8 +72,8 @@ async def get_band_summary(
     for day in query.dates:
         df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
-            start=datetime.combine(day, datetime.min.time()),
-            end=datetime.combine(day, datetime.max.time()),
+            start_at=datetime.combine(day, datetime.min.time()),
+            end_at=datetime.combine(day, datetime.max.time()),
             ts_col="timestamp",
             kwh_col="value",
             maximum_interpolation_gap_minutes=30,

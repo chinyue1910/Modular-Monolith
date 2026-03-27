@@ -11,8 +11,8 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class GetScadaImageQuery(Query[FileObject]):
-    scada_id: GenericUUID = field(metadata={"description": "The ID of the SCADA system"})
-    image_id: str = field(metadata={"description": "The ID of the image to retrieve"})
+    scada_id: GenericUUID = field(metadata={"description": "SCADA ID"})
+    image_id: str = field(metadata={"description": "圖片 ID"})
 
 
 @iot_infra_module.register_handler(GetScadaImageQuery)

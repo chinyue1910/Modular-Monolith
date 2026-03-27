@@ -1,6 +1,8 @@
 from typing import overload, override
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import Scada as ScadaModel
@@ -20,6 +22,15 @@ from ...models import User as UserModel
 class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleEntity, RoleModel]):
     orm_model: type[RoleModel] = RoleModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[RoleModel]]:
+        return select(RoleModel).options(
+            selectinload(RoleModel.permission_links),
+            selectinload(RoleModel.plants),
+            selectinload(RoleModel.scadas),
+        )
+
     @overload
     async def get_by_creator_id(
         self, user_id: GenericUUID, page: None = None, size: None = None
@@ -36,7 +47,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
     async def get_by_creator_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[RoleEntity] | tuple[int, list[RoleEntity]]:
-        stmt = select(RoleModel).where(RoleModel.created_by_id == user_id)
+        stmt = self._default_stmt.where(RoleModel.created_by_id == user_id)
 
         if page is not None and size is not None:
             total, roles = await self._paginate(stmt, page, size)
@@ -47,7 +58,7 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
 
     @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[RoleEntity]:
-        stmt = select(RoleModel).where(RoleModel.users.any(UserModel.id == user_id))
+        stmt = self._default_stmt.where(RoleModel.users.any(UserModel.id == user_id))
         instances = self._session.scalars(stmt).unique().all()
         return [await self._get_entity(instance) for instance in instances]
 

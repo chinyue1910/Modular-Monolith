@@ -12,8 +12,8 @@ from src.modules.shared.domain.value_objects import FileObject
 
 @dataclass(kw_only=True)
 class GetScadaModuleImageQuery(Query[FileObject]):
-    scada_module_id: GenericUUID = field(metadata={"description": "The ID of the SCADA module"})
-    image_id: str = field(metadata={"description": "The ID of the image to retrieve"})
+    scada_module_id: GenericUUID = field(metadata={"description": "SCADA 模組 ID"})
+    image_id: str = field(metadata={"description": "圖片 ID"})
 
 
 @iot_infra_module.register_handler(GetScadaModuleImageQuery)

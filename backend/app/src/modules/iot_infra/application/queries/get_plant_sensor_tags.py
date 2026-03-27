@@ -12,9 +12,7 @@ from ..dtos import SensorTagDto
 
 @dataclass
 class GetPlantSensorTagsQuery(Query[list[SensorTagDto]]):
-    plant_id: GenericUUID | None = field(
-        default=None, metadata={"description": "The ID of the plant to filter sensor_tags"}
-    )
+    plant_id: GenericUUID | None = field(default=None, metadata={"description": "案場 ID"})
 
 
 @iot_infra_module.register_handler(GetPlantSensorTagsQuery)

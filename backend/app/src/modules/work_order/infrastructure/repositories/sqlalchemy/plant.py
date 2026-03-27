@@ -1,29 +1,19 @@
 from typing import override
 
 from sqlalchemy import and_, select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
-from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
-from src.modules.iot_infra.infrastructure.models import (
-    Plant as PlantModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import (
-    Device as DeviceEntity,
-)
-from ....domain.entities import (
-    Notification as NotificationEntity,
-)
-from ....domain.entities import (
-    Plant as PlantEntity,
-)
+from ....domain.entities import Device as DeviceEntity
+from ....domain.entities import Notification as NotificationEntity
+from ....domain.entities import Plant as PlantEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import NotificationConfig
 from ...models import WorkOrderNotification as WorkOrderNotificationModel
@@ -34,9 +24,17 @@ class SqlAlchemyPlantRepository(
 ):
     orm_model: type[PlantModel] = PlantModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[PlantModel]]:
+        return select(PlantModel).options(
+            selectinload(PlantModel.work_order_notifications),
+            selectinload(PlantModel.devices),
+        )
+
     @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[PlantEntity]:
-        stmt = select(PlantModel).where(
+        stmt = self._default_stmt.where(
             PlantModel.roles.any(
                 and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
             )
@@ -47,7 +45,7 @@ class SqlAlchemyPlantRepository(
 
     @override
     async def get_by_device_id(self, device_id: GenericUUID) -> PlantEntity | None:
-        stmt = select(PlantModel).where(PlantModel.nodes.any(DeviceModel.id == device_id))
+        stmt = self._default_stmt.where(PlantModel.nodes.any(DeviceModel.id == device_id))
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
@@ -94,9 +92,8 @@ class SqlAlchemyPlantRepository(
             id=GenericUUID(model.id.hex),
             name=model.name,
             devices=[
-                DeviceEntity(id=GenericUUID(node.id.hex), name=node.name)
-                for node in model.nodes
-                if node.is_device
+                DeviceEntity(id=GenericUUID(device.id.hex), name=device.name)
+                for device in model.devices
             ],
             notification=NotificationEntity(
                 id=GenericUUID(work_order_notification.id.hex),

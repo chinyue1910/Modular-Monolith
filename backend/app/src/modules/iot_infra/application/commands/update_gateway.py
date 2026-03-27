@@ -10,10 +10,8 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateGatewayCommand(Command):
-    gateway_id: GenericUUID = field(metadata={"description": "The ID of the gateway to be updated"})
-    description: str | None = field(
-        metadata={"description": "The new description of the gateway"}, default=None
-    )
+    gateway_id: GenericUUID = field(metadata={"description": "收集器 ID"})
+    description: str | None = field(metadata={"description": "收集器描述"}, default=None)
 
 
 @iot_infra_module.register_handler(UpdateGatewayCommand)

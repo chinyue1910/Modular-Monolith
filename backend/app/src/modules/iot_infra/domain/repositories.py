@@ -293,7 +293,7 @@ class SensorTagRepository(GenericRepository[SensorTag], ABC):
 
     @abstractmethod
     async def get_latest_values(
-        self, sensor_tag_ids: list[GenericUUID], start_time: datetime, end_time: datetime
+        self, sensor_tag_ids: list[GenericUUID], start_at: datetime, end_at: datetime
     ) -> dict[GenericUUID, dict[datetime, float | None]]:
         raise NotImplementedError()
 

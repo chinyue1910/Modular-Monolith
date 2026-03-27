@@ -1,7 +1,8 @@
 from typing import overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, joinedload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
@@ -18,6 +19,13 @@ class SqlAlchemyDocumentRepository(
     DocumentRepository, SqlAlchemyGenericRepository[DocumentEntity, DocumentModel]
 ):
     orm_model: type[DocumentModel] = DocumentModel
+
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[DocumentModel]]:
+        return select(DocumentModel).options(
+            joinedload(DocumentModel.created_by),
+        )
 
     @overload
     async def get_by_creator(
@@ -41,7 +49,7 @@ class SqlAlchemyDocumentRepository(
         recursive = select(UserModel).join(cte, UserModel.created_by_id == cte.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
-        stmt = select(DocumentModel).join(cte, DocumentModel.created_by_id.in_(select(cte.id)))
+        stmt = self._default_stmt.join(cte, DocumentModel.created_by_id.in_(select(cte.id)))
 
         if page is not None and size is not None:
             total, documents = await self._paginate(stmt, page, size)

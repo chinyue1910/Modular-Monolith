@@ -10,7 +10,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteDeviceCommand(Command):
-    device_id: GenericUUID = field(metadata={"description": "The ID of the device to be deleted"})
+    device_id: GenericUUID = field(metadata={"description": "設備 ID"})
 
 
 @iot_infra_module.register_handler(DeleteDeviceCommand)

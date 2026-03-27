@@ -2,14 +2,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, cast, Any
 
-import numpy as np
 import pandas as pd
 from src.modules.ems.application import ems_module
 from src.seedwork.application.exceptions import ApplicationException
 from src.seedwork.application.queries import Query
 from src.seedwork.domain.value_objects import CurrentUser, GenericUUID
 
-from ...domain.repositories import AreaRepository, PlantRepository
+from ...domain.repositories import PlantRepository
 from ..dtos import DemandKwDto, AreaDemandKwTrendDto
 from ..services import ConsumptionDataProcessor
 
@@ -19,8 +18,8 @@ _GROUP_TYPE_FREQ = {"quarters": "15min", "hours": "1h", "days": "1d"}
 
 @dataclass
 class GetDemandKwTrendQuery(Query[list[AreaDemandKwTrendDto]]):
-    start: datetime = field(metadata={"description": "起始時間"})
-    end: datetime = field(metadata={"description": "結束時間"})
+    start_at: datetime = field(metadata={"description": "起始時間"})
+    end_at: datetime = field(metadata={"description": "結束時間"})
     area_ids: list[GenericUUID] = field(metadata={"description": "區域ID列表"})
     coverage_th: float = field(
         default=0.8, metadata={"description": "需求計算可用覆蓋率門檻，預設0.8"}
@@ -32,9 +31,9 @@ class GetDemandKwTrendQuery(Query[list[AreaDemandKwTrendDto]]):
     aligned_end: datetime = field(init=False, metadata={"description": "對齊15分鐘的結束時間"})
 
     def __post_init__(self):
-        self.aligned_start = pd.Timestamp(self.start).ceil("15min").to_pydatetime()
+        self.aligned_start = pd.Timestamp(self.start_at).ceil("15min").to_pydatetime()
         self.aligned_end = (
-            (pd.Timestamp(self.end) - pd.Timedelta(minutes=15)).floor("15min").to_pydatetime()
+            (pd.Timestamp(self.end_at) - pd.Timedelta(minutes=15)).floor("15min").to_pydatetime()
         )
 
 
@@ -42,12 +41,11 @@ class GetDemandKwTrendQuery(Query[list[AreaDemandKwTrendDto]]):
 async def get_demand_kw_trend(
     query: GetDemandKwTrendQuery,
     plant_repository: PlantRepository,
-    area_repository: AreaRepository,
     consumption_data_processor: ConsumptionDataProcessor,
     current_user: CurrentUser,
 ) -> list[AreaDemandKwTrendDto]:
     plants = await plant_repository.get_by_user_id(current_user.id)
-    if set(query.area_ids) - {area_id for plant in plants for area_id in plant.area_ids}:
+    if set(query.area_ids) - {area.id for plant in plants for area in plant.areas}:
         raise ApplicationException("Some area IDs do not belong to the plant.", status_code=403)
 
     full_range = pd.date_range(
@@ -62,7 +60,7 @@ async def get_demand_kw_trend(
 
     result: list[AreaDemandKwTrendDto] = []
 
-    areas = await area_repository.get_by_ids(query.area_ids)
+    areas = [area for plant in plants for area in plant.areas if area.id in query.area_ids]
     for area in areas:
         energy_cumulative_sensor_tag_ids = {
             sensor_tag.id for sensor_tag in area.energy_cumulative_sensor_tags
@@ -70,7 +68,7 @@ async def get_demand_kw_trend(
 
         df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
             sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),
-            ranges=[(query.start, query.end)],
+            ranges=[(query.start_at, query.end_at)],
         )
 
         if df_raw.empty:
@@ -81,8 +79,8 @@ async def get_demand_kw_trend(
 
         df_min = consumption_data_processor.regularize_minutely_with_flags(
             df_raw=df_raw,
-            start=query.aligned_start,
-            end=query.aligned_end,
+            start_at=query.aligned_start,
+            end_at=query.aligned_end,
             ts_col="timestamp",
             kwh_col="value",
             maximum_interpolation_gap_minutes=30,

@@ -11,7 +11,7 @@ from ..dtos import GatewayDto
 
 @dataclass
 class GetGatewayQuery(Query[GatewayDto]):
-    gateway_id: GenericUUID = field(metadata={"description": "The ID of the gateway to retrieve"})
+    gateway_id: GenericUUID = field(metadata={"description": "收集器 ID"})
 
 
 @iot_infra_module.register_handler(GetGatewayQuery)

@@ -38,9 +38,9 @@ class Document(AggregateRoot):
                     access_token=metadata["access_token"],
                     name=name,
                     sensor_tag_ids=metadata["sensor_tag_ids"],
-                    start_datetime=metadata["start_datetime"],
-                    end_datetime=metadata["end_datetime"],
-                    # eta=datetime.now() + timedelta(minutes=1),
+                    start_at=metadata["start_at"],
+                    end_at=metadata["end_at"],
+                    eta=datetime.now() + timedelta(minutes=1),
                 )
             case _:
                 raise ValueError(f"Unknown event type: {event.event_type}")

@@ -11,7 +11,7 @@ from ..dtos import DeviceDto
 
 @dataclass
 class GetDeviceQuery(Query[DeviceDto]):
-    device_id: GenericUUID = field(metadata={"description": "The ID of the device to retrieve"})
+    device_id: GenericUUID = field(metadata={"description": "設備 ID"})
 
 
 @iot_infra_module.register_handler(GetDeviceQuery)

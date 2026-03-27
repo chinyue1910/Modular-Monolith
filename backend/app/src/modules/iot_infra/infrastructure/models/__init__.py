@@ -1,4 +1,5 @@
 from .sqlalchemy import (
+    Device,
     Gateway,
     Node,
     Plant,
@@ -12,6 +13,7 @@ from .sqlalchemy import (
 
 
 __all__ = [
+    "Device",
     "Gateway",
     "Node",
     "Plant",

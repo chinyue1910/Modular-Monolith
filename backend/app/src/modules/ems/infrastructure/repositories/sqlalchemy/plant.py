@@ -1,25 +1,33 @@
 from typing import override
-from sqlalchemy import select, and_
+from uuid import UUID
 
-from src.modules.iot_infra.infrastructure.models import (
-    Plant as PlantModel,
-)
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-    User as UserModel,
-)
+from sqlalchemy import and_, cte, select
+from sqlalchemy.orm import aliased, contains_eager, selectinload, with_loader_criteria
+from sqlalchemy.sql import Select
+
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
+from src.modules.iot_infra.domain.value_objects import EmissionFactorCategory
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
+from src.modules.iot_infra.infrastructure.models import Node as NodeModel
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
 from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
-from src.modules.iot_infra.domain.value_objects import EmissionFactorCategory
+from src.seedwork.domain.value_objects import DeviceTypeEnum
 
+from ....domain.entities import Area as AreaEntity
 from ....domain.entities import (
-    Plant as PlantEntity,
-    ContractedDemand as ContractedDemandEntity,
     CarbonEmissionFactor as CarbonEmissionFactorEntity,
 )
+from ....domain.entities import (
+    ContractedDemand as ContractedDemandEntity,
+)
+from ....domain.entities import (
+    Plant as PlantEntity,
+)
 from ....domain.repositories import PlantRepository
-
 from ...models import ContractedDemand as ContractedDemandModel
 
 
@@ -28,9 +36,23 @@ class SqlAlchemyPlantRepository(
 ):
     orm_model: type[PlantModel] = PlantModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[PlantModel]]:
+        return select(PlantModel).options(
+            selectinload(PlantModel.nodes).selectinload(NodeModel.devices),
+            selectinload(DeviceModel.sensor_tags),
+            selectinload(PlantModel.contracted_demands),
+            selectinload(PlantModel.emission_factors),
+            with_loader_criteria(
+                DeviceModel, DeviceModel.device_type == DeviceTypeEnum.power_meter
+            ),
+            with_loader_criteria(SensorTagModel, SensorTagModel.data_type == "energy_cumulative"),
+        )
+
     @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[PlantEntity]:
-        stmt = select(PlantModel).where(
+        stmt = self._default_stmt.where(
             PlantModel.roles.any(
                 and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
             )
@@ -58,17 +80,45 @@ class SqlAlchemyPlantRepository(
 
     @override
     async def _model_to_entity(self, model: PlantModel) -> PlantEntity:
+        def collect_sensor_tags(node: NodeModel) -> list[UUID]:
+            sensor_tag_ids: list[UUID] = []
+            for device in node.devices:
+                sensor_tag_ids.extend([sensor_tag.id for sensor_tag in device.sensor_tags])
+            for child in node.children:
+                sensor_tag_ids.extend(collect_sensor_tags(child))
+            return sensor_tag_ids
+
         return PlantEntity(
             id=GenericUUID(model.id.hex),
             name=model.name,
-            area_ids=[GenericUUID(node.id.hex) for node in model.nodes],
+            areas=[
+                AreaEntity(
+                    id=GenericUUID(device.id.hex),
+                    name=device.name,
+                    sensor_tag_ids=[
+                        GenericUUID(sensor_tag.id.hex) for sensor_tag in device.sensor_tags
+                    ],
+                )
+                for device in model.devices
+            ]
+            + [
+                AreaEntity(
+                    id=GenericUUID(node.id.hex),
+                    name=node.name,
+                    sensor_tag_ids=[
+                        GenericUUID(sensor_tag_id.hex)
+                        for sensor_tag_id in collect_sensor_tags(node)
+                    ],
+                )
+                for node in model.nodes
+            ],
             contracted_demands=[
                 ContractedDemandEntity(
-                    id=GenericUUID(cd.id.hex),
-                    effective_date=cd.effective_date,
-                    demand_kw=cd.demand_kw,
+                    id=GenericUUID(contracted_demand.id.hex),
+                    effective_date=contracted_demand.effective_date,
+                    demand_kw=contracted_demand.demand_kw,
                 )
-                for cd in model.contracted_demands
+                for contracted_demand in model.contracted_demands
             ],
             carbon_emission_factors=[
                 CarbonEmissionFactorEntity(

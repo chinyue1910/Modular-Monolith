@@ -13,13 +13,11 @@ from ...domain.repositories import RoleRepository, UserRepository
 
 @dataclass
 class CreateUserCommand(Command):
-    account: str = field(metadata={"description": "The account of the user"})
-    name: str = field(metadata={"description": "The name of the user"})
-    email: str = field(metadata={"description": "The email of the user"})
-    password: str = field(metadata={"description": "The password of the user"})
-    two_factor: str | None = field(
-        default=None, metadata={"description": "The two-factor authentication secret"}
-    )
+    account: str = field(metadata={"description": "使用者帳號"})
+    name: str = field(metadata={"description": "使用者名稱"})
+    email: str = field(metadata={"description": "使用者電子郵件"})
+    password: str = field(metadata={"description": "使用者密碼"})
+    two_factor: str | None = field(default=None, metadata={"description": "雙因素驗證密鑰"})
     role_ids: list[GenericUUID] = field(
         default_factory=list, metadata={"description": "List of role IDs"}
     )

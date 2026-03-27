@@ -28,7 +28,7 @@ async def export_raw_data_accepted(
     io_data = io.BytesIO()
     try:
         with pd.ExcelWriter(io_data, engine="openpyxl") as writer:
-            for date in pd.date_range(event.start_datetime, event.end_datetime, freq="1D"):
+            for date in pd.date_range(event.start_at, event.end_at, freq="1D"):
                 full_index = pd.date_range(
                     datetime.combine(date, datetime.min.time()),
                     datetime.combine(date, datetime.max.time()),
@@ -37,8 +37,8 @@ async def export_raw_data_accepted(
                 df = pd.DataFrame(index=full_index)
                 time_series = await sensor_tag_repository.get_latest_values(
                     sensor_tag_ids=event.sensor_tag_ids,
-                    start_time=datetime.combine(date, datetime.min.time()),
-                    end_time=datetime.combine(date, datetime.max.time()),
+                    start_at=datetime.combine(date, datetime.min.time()),
+                    end_at=datetime.combine(date, datetime.max.time()),
                 )
 
                 for sensor_tag in sensor_tags:

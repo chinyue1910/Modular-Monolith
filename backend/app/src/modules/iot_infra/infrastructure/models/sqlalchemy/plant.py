@@ -12,16 +12,17 @@ from src.seedwork.infrastructure.database import (
 
 if TYPE_CHECKING:
     from src.modules.alarm.infrastructure.models import AlarmNotification, AlertRule
+    from src.modules.ems.infrastructure.models import ContractedDemand
     from src.modules.identity.infrastructure.models import Role, User
     from src.modules.notification.infrastructure.models import LineBot
     from src.modules.work_order.infrastructure.models import WorkOrderNotification
-    from src.modules.ems.infrastructure.models import ContractedDemand
 
+    from .device import Device
+    from .emission_factor import EmissionFactor
     from .gateway import Gateway
     from .node import Node
     from .scada import Scada
     from .sensor_tag import SensorTag
-    from .emission_factor import EmissionFactor
 
 
 class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
@@ -37,6 +38,9 @@ class Plant(Base, SoftDeleteMixin, TimestampMixin, OperationMixin):
 
     roles: Mapped[list["Role"]] = relationship(back_populates="plants", secondary="role_plants")
     nodes: Mapped[list["Node"]] = relationship(
+        back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
+    )
+    devices: Mapped[list["Device"]] = relationship(
         back_populates="plant", cascade="all, delete-orphan", passive_deletes=True
     )
     scadas: Mapped[list["Scada"]] = relationship(

@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.iot_infra.application.queries import GetPlantNodesQuery, GetPlantDevicesQuery
 from src.modules.ems.application.queries import GetKwhUsageComparisionQuery
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
@@ -27,8 +27,10 @@ router = APIRouter(
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute(query)
-    return [AreaInfo(**asdict(area)) for area in areas]
+    nodes = await application.execute(query)
+    query = GetPlantDevicesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    devices = await application.execute(query)
+    return [AreaInfo(**asdict(area)) for area in nodes + devices]
 
 
 @router.get(
@@ -39,10 +41,10 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_areas_kwh_usage(
     application: ApplicationDep,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetKwhUsageComparisionQuery(start=start, end=end, area_ids=area_ids)
+    query = GetKwhUsageComparisionQuery(start_date=start_date, end_date=end_date, area_ids=area_ids)
     areas_kwh = await application.execute(query)
     return [AreaKwhUsage(**asdict(area_kwh)) for area_kwh in areas_kwh]

@@ -53,11 +53,13 @@ async def get_plant_devices(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_devices_carbon_emission_comparison(
     application: ApplicationDep,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetCarbonEmissionComparisionQuery(start=start, end=end, area_ids=device_ids)
+    query = GetCarbonEmissionComparisionQuery(
+        start_date=start_date, end_date=end_date, area_ids=device_ids
+    )
     devices_carbon_emission = await application.execute(query)
     return [
         DeviceCarbonEmission(
@@ -77,11 +79,13 @@ async def get_devices_carbon_emission_comparison(
 )
 async def get_devices_kwh_usage_comparison(
     application: ApplicationDep,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetKwhUsageComparisionQuery(start=start, end=end, area_ids=device_ids)
+    query = GetKwhUsageComparisionQuery(
+        start_date=start_date, end_date=end_date, area_ids=device_ids
+    )
     devices_kwh = await application.execute(query)
     return [
         DeviceKwhTotalUsage(id=device_kwh.id, name=device_kwh.name, kwh=device_kwh.kwh)
@@ -97,14 +101,14 @@ async def get_devices_kwh_usage_comparison(
 )
 async def get_devices_demand_kw_trend(
     application: ApplicationDep,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
     range_type: Literal["hours", "days"],
 ):
     query = GetDemandKwTrendQuery(
-        start=datetime.combine(start, datetime.min.time()),
-        end=datetime.combine(end, datetime.max.time()),
+        start_at=datetime.combine(start_date, datetime.min.time()),
+        end_at=datetime.combine(end_date, datetime.max.time()),
         area_ids=device_ids,
         group_type=range_type,
     )
@@ -128,12 +132,12 @@ async def get_devices_demand_kw_trend(
     response_model=list[DemandKw],
 )
 async def get_plant_contracted_demands(
-    application: ApplicationDep, plant_id: GenericUUID, start: date, end: date
+    application: ApplicationDep, plant_id: GenericUUID, start_date: date, end_date: date
 ):
     query = GetPlantContractedDemandsQuery(
         plant_id=plant_id,
-        start=datetime.combine(start, datetime.min.time()),
-        end=datetime.combine(end, datetime.max.time()),
+        start_at=datetime.combine(start_date, datetime.min.time()),
+        end_at=datetime.combine(end_date, datetime.max.time()),
         group_type="days",
     )
     plant_contracted_demands = await application.execute(query)
@@ -154,12 +158,14 @@ async def get_plant_contracted_demands(
 )
 async def get_devices_kwh_usage_trend(
     application: ApplicationDep,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     device_ids: Annotated[list[GenericUUID], Query(min_length=1)],
     range_type: Literal["hours", "days"],
 ):
-    query = GetKwhUsageTrendQuery(start=start, end=end, area_ids=device_ids, group_type=range_type)
+    query = GetKwhUsageTrendQuery(
+        start_date=start_date, end_date=end_date, area_ids=device_ids, group_type=range_type
+    )
     devices_kwh = await application.execute(query)
     return [
         DeviceKwhUsageTrend(
