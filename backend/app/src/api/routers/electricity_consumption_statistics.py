@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 
 from src.modules.ems.application.queries import GetKwhUsageTrendQuery
-from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.iot_infra.application.queries import GetPlantNodesQuery, GetPlantDevicesQuery
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
@@ -28,8 +28,10 @@ router = APIRouter(
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute(query)
-    return [AreaInfo(**asdict(area)) for area in areas]
+    nodes = await application.execute(query)
+    query = GetPlantDevicesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    devices = await application.execute(query)
+    return [AreaInfo(**asdict(area)) for area in nodes + devices]
 
 
 @router.get(
@@ -40,12 +42,14 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_kwh_usage(
     application: ApplicationDep,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
     range_type: Literal["days", "months"],
 ):
-    query = GetKwhUsageTrendQuery(start=start, end=end, area_ids=area_ids, group_type=range_type)
+    query = GetKwhUsageTrendQuery(
+        start_date=start_date, end_date=end_date, area_ids=area_ids, group_type=range_type
+    )
     area_kwhs = await application.execute(query)
     mapping: defaultdict[datetime, float] = defaultdict(float)
     for area_kwh in area_kwhs:

@@ -2,7 +2,8 @@ from ipaddress import IPv4Address
 from typing import overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import Scada as ScadaModel
@@ -20,10 +21,17 @@ from ...models import User as UserModel
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
     orm_model: type[UserModel] = UserModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[UserModel]]:
+        return select(UserModel).options(
+            selectinload(UserModel.roles),
+        )
+
     @override
     async def get_by_account(self, account: str, skip_filter: bool = False) -> UserEntity | None:
         stmt = (
-            select(UserModel)
+            self._default_stmt
             .where(UserModel.account == account)
             .execution_options(skip_filter=skip_filter)
         )
@@ -99,20 +107,20 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
     @override
     async def get_by_role_id(self, role_id: GenericUUID) -> list[UserEntity]:
-        stmt = select(UserModel).where(UserModel.roles.any(RoleModel.id == role_id))
+        stmt = self._default_stmt.where(UserModel.roles.any(RoleModel.id == role_id))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
     @override
     async def get_by_creator_id(self, user_id: GenericUUID) -> list[UserEntity]:
-        stmt = select(UserModel).where(UserModel.created_by_id == user_id)
+        stmt = self._default_stmt.where(UserModel.created_by_id == user_id)
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
     @override
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[UserEntity]:
         stmt = (
-            select(UserModel)
+            self._default_stmt
             .join(UserModel.roles)
             .where(RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id))
         )

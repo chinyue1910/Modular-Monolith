@@ -15,8 +15,8 @@ from ..dtos import DeviceStatusDto, DeviceUptimeDto
 class GetPlantDevicesStatusQuery(Query[list[DeviceStatusDto]]):
     plant_id: GenericUUID | None = field(default=None, metadata={"description": "設備所屬的廠區ID"})
     offset_minutes: int = field(metadata={"description": "與當前時間的偏移分鐘數"})
-    start_time: datetime = field(init=False, metadata={"description": "開始時間"})
-    end_time: datetime = field(init=False, metadata={"description": "結束時間"})
+    start_at: datetime = field(init=False, metadata={"description": "開始時間"})
+    end_at: datetime = field(init=False, metadata={"description": "結束時間"})
     connected: bool | None = field(default=None, metadata={"description": "設備是否 Online"})
     device_type: DeviceTypeEnum | None = field(default=None, metadata={"description": "設備類型"})
     node_id: GenericUUID | None = field(default=None, metadata={"description": "設備所屬的節點ID"})
@@ -24,10 +24,10 @@ class GetPlantDevicesStatusQuery(Query[list[DeviceStatusDto]]):
     def __post_init__(self):
         if self.offset_minutes < 1:
             raise ApplicationException("offset_minutes must be positive")
-        self.start_time = datetime.now().replace(second=0, microsecond=0) - timedelta(
+        self.start_at = datetime.now().replace(second=0, microsecond=0) - timedelta(
             minutes=self.offset_minutes
         )
-        self.end_time = datetime.now().replace(second=0, microsecond=0)
+        self.end_at = datetime.now().replace(second=0, microsecond=0)
 
 
 @iot_infra_module.register_handler(GetPlantDevicesStatusQuery)
@@ -55,8 +55,8 @@ async def get_plant_devices_status(
 
     time_series = await sensor_tag_repository.get_latest_values(
         [sensor_tag_id for device in devices for sensor_tag_id in device.sensor_tag_ids],
-        query.start_time,
-        query.end_time,
+        query.start_at,
+        query.end_at,
     )
 
     result = [

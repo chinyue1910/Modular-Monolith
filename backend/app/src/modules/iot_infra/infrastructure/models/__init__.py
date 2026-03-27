@@ -1,6 +1,8 @@
 from .sqlalchemy import (
+    Device,
     Gateway,
     Node,
+    NodeDevice,
     Plant,
     ScadaModuleItem,
     ScadaModule,
@@ -12,8 +14,10 @@ from .sqlalchemy import (
 
 
 __all__ = [
+    "Device",
     "Gateway",
     "Node",
+    "NodeDevice",
     "Plant",
     "ScadaModuleItem",
     "ScadaModule",

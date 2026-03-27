@@ -10,5 +10,5 @@ class ExportRawDataRequestAccepted(DomainEvent):
     access_token: str
     name: str
     sensor_tag_ids: list[GenericUUID]
-    start_datetime: datetime
-    end_datetime: datetime
+    start_at: datetime
+    end_at: datetime

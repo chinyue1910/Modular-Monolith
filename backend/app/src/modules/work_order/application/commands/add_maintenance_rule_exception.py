@@ -13,7 +13,7 @@ from ...domain.value_objects import WorkOrderStatus
 
 @dataclass(kw_only=True)
 class AddMaintenanceRuleExceptionCommand(Command):
-    work_order_id: GenericUUID = field(metadata={"description": "The ID of the work order"})
+    work_order_id: GenericUUID = field(metadata={"description": "工單 ID"})
     info: str = field(metadata={"description": "特例資訊"})
     device_id: GenericUUID = field(metadata={"description": "特例相關設備"})
     dispatched_at: datetime = field(metadata={"description": "特例派工時間"})
@@ -38,7 +38,7 @@ async def add_maintenance_rule_exception(
     )
 
     if work_order.status != WorkOrderStatus.scheduled:
-        raise ApplicationException("work_order must be scheduled")
+        raise ApplicationException("工單必須處於排程狀態")
 
     maintenance_rule = await access_policy_service.can_access_maintenance_rule(
         maintenance_rule_id=work_order.maintenance_rule_id,

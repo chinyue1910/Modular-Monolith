@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from typing import AsyncContextManager, ContextManager
 
 import pytest
@@ -17,15 +17,17 @@ from src.modules.iot_infra.application.commands import (
     AppendTimeSeriesCommand,
     CreateDeviceCommand,
     CreateGatewayCommand,
+    CreateNodeCommand,
     CreatePlantCommand,
     CreateSensorTagCommand,
 )
-from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto
+from src.modules.iot_infra.application.dtos import DeviceDto, NodeDto, PlantDto
 from src.modules.iot_infra.application.queries import (
     GetGatewayQuery,
     GetPlantDevicesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
+    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -106,6 +108,30 @@ async def setup_device_for_electricity_consumption_ratio(
         ) is not None
 
         return device
+
+
+@pytest.fixture(scope="module")
+async def setup_node_for_electricity_consumption_ratio(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_electricity_consumption_ratio: PlantDto,
+    setup_device_for_electricity_consumption_ratio: DeviceDto,
+) -> NodeDto:
+    async with create_transaction_context("root") as ctx:
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_electricity_consumption_ratio.id,
+            name=uuid.uuid4().hex,
+            device_ids=[setup_device_for_electricity_consumption_ratio.id],
+        )
+        await ctx.execute_command(create_node_command)
+
+        nodes = await ctx.execute_query(
+            GetPlantNodesQuery(plant_id=setup_plant_for_electricity_consumption_ratio.id)
+        )
+        assert (
+            node := next((node for node in nodes if node.name == create_node_command.name), None)
+        ) is not None
+
+        return node
 
 
 @pytest.fixture(scope="module")
@@ -207,6 +233,7 @@ async def test_get_plant_areas(
     ],
     setup_plant_for_electricity_consumption_ratio: PlantDto,
     setup_device_for_electricity_consumption_ratio: DeviceDto,
+    setup_node_for_electricity_consumption_ratio: NodeDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ) -> None:
     async with setup_user_for_electricity_consumption_ratio() as ctx:
@@ -217,12 +244,21 @@ async def test_get_plant_areas(
             f"/electricity_consumption_ratio/plants/{setup_plant_for_electricity_consumption_ratio.id}/areas"
         )
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "id": str(setup_device_for_electricity_consumption_ratio.id),
-            "name": setup_device_for_electricity_consumption_ratio.name,
-        }
-    ]
+    actual_sorted = sorted(response.json(), key=lambda x: str(x["id"]))
+    expected_sorted = sorted(
+        [
+            {
+                "id": str(setup_node_for_electricity_consumption_ratio.id),
+                "name": setup_node_for_electricity_consumption_ratio.name,
+            },
+            {
+                "id": str(setup_device_for_electricity_consumption_ratio.id),
+                "name": setup_device_for_electricity_consumption_ratio.name,
+            },
+        ],
+        key=lambda x: str(x["id"]),
+    )
+    assert actual_sorted == expected_sorted
 
 
 @pytest.mark.asyncio
@@ -231,7 +267,7 @@ async def test_get_areas_kwh_usage(
         [], AsyncContextManager[TransactionContext]
     ],
     setup_device_for_electricity_consumption_ratio: DeviceDto,
-    setup_sensor_tags_raw_data_electricity_consumption_ratio: dict[
+    setup_sensor_tags_raw_data_electricity_consumption_ratio: dict[  # pyright: ignore[reportUnusedParameter]
         GenericUUID, dict[datetime, float]
     ],
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
@@ -241,8 +277,8 @@ async def test_get_areas_kwh_usage(
 
         kwh_usage = await ctx.execute_query(
             GetKwhUsageComparisionQuery(
-                start=datetime.now() - timedelta(days=1),
-                end=datetime.now(),
+                start_date=date.today() - timedelta(days=1),
+                end_date=date.today(),
                 area_ids=[setup_device_for_electricity_consumption_ratio.id],
             )
         )
@@ -251,8 +287,8 @@ async def test_get_areas_kwh_usage(
         response = await client.get(
             "/electricity_consumption_ratio/get_areas_kwh_usage",
             params={
-                "start": (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d"),
-                "end": datetime.now().strftime("%Y-%m-%d"),
+                "start_date": (date.today() - timedelta(days=1)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "area_ids": [str(setup_device_for_electricity_consumption_ratio.id)],
             },
         )

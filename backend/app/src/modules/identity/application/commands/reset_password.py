@@ -13,10 +13,8 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class ResetPasswordCommand(Command):
-    user_id: GenericUUID = field(
-        metadata={"description": "The ID of the user to reset password for"}
-    )
-    new_password: str = field(metadata={"description": "The new password for the user"})
+    user_id: GenericUUID = field(metadata={"description": "使用者 ID"})
+    new_password: str = field(metadata={"description": "新密碼"})
 
     def __post_init__(self):
         if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.new_password) is None:

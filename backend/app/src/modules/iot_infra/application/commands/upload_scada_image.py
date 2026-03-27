@@ -11,9 +11,9 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UploadScadaImageCommand(Command):
-    scada_id: GenericUUID = field(metadata={"description": "The ID of the SCADA system"})
-    image_id: str = field(metadata={"description": "The ID of the image to be uploaded"})
-    file: FileObject = field(metadata={"description": "The image file to be uploaded"})
+    scada_id: GenericUUID = field(metadata={"description": "SCADA ID"})
+    image_id: str = field(metadata={"description": "圖片 ID"})
+    file: FileObject = field(metadata={"description": "圖片檔案"})
 
 
 @iot_infra_module.register_handler(UploadScadaImageCommand)

@@ -3,12 +3,14 @@ from datetime import datetime, timedelta
 from typing import Literal, cast, overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload, joinedload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
-from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
 from src.modules.iot_infra.infrastructure.models import TimeSeries as TimeSeriesModel
 from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -32,6 +34,16 @@ class SqlAlchemyAlertRuleRepository(
     AlertRuleRepository, SqlAlchemyGenericRepository[AlertRuleEntity, AlertRuleModel]
 ):
     orm_model: type[AlertRuleModel] = AlertRuleModel
+
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[AlertRuleModel]]:
+        return select(AlertRuleModel).options(
+            selectinload(AlertRuleModel.conditions).options(
+                joinedload(ConditionModel.sensor_tag).options(joinedload(SensorTagModel.device))
+            ),
+            joinedload(AlertRuleModel.plant),
+        )
 
     def __init__(self, session: Session, embed_provider: EmbedProvider):
         super().__init__(session)
@@ -66,7 +78,7 @@ class SqlAlchemyAlertRuleRepository(
         page: int | None = None,
         size: int | None = None,
     ) -> list[AlertRuleEntity] | tuple[int, list[AlertRuleEntity]]:
-        stmt = select(AlertRuleModel).where(AlertRuleModel.plant_id == plant_id)
+        stmt = self._default_stmt.where(AlertRuleModel.plant_id == plant_id)
 
         if device_types is not None:
             stmt = stmt.where(
@@ -118,8 +130,7 @@ class SqlAlchemyAlertRuleRepository(
         size: int | None = None,
     ) -> list[AlertRuleEntity] | tuple[int, list[AlertRuleEntity]]:
         stmt = (
-            select(AlertRuleModel)
-            .join(AlertRuleModel.plant)
+            self._default_stmt.join(AlertRuleModel.plant)
             .join(PlantModel.roles)
             .where(
                 RoleModel.users.any(UserModel.id == user_id),

@@ -1,13 +1,11 @@
 from typing import overload, override
 
 from sqlalchemy import and_, select
+from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.sql import Select
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -16,6 +14,7 @@ from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Plant as PlantEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import Address, Geolocation
+from ....infrastructure.models import Device as DeviceModel
 from ....infrastructure.models import Gateway as GatewayModel
 from ....infrastructure.models import Node as NodeModel
 from ....infrastructure.models import Plant as PlantModel
@@ -26,14 +25,23 @@ class SqlAlchemyPlantRepository(
 ):
     orm_model: type[PlantModel] = PlantModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[PlantModel]]:
+        return select(PlantModel).options(
+            selectinload(PlantModel.nodes),
+            selectinload(PlantModel.devices),
+            selectinload(PlantModel.gateways),
+            selectinload(PlantModel.sensor_tags),
+            joinedload(PlantModel.created_by),
+        )
+
     @override
     async def get_by_plant_uid(
         self, plant_uid: str, skip_filter: bool = False
     ) -> PlantEntity | None:
-        stmt = (
-            select(PlantModel)
-            .where(PlantModel.plant_uid == plant_uid)
-            .execution_options(skip_filter=skip_filter)
+        stmt = self._default_stmt.where(PlantModel.plant_uid == plant_uid).execution_options(
+            skip_filter=skip_filter
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
@@ -66,15 +74,11 @@ class SqlAlchemyPlantRepository(
         size: int | None = None,
         skip_filter: bool = False,
     ) -> list[PlantEntity] | tuple[int, list[PlantEntity]]:
-        stmt = (
-            select(PlantModel)
-            .where(
-                PlantModel.roles.any(
-                    and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
-                )
+        stmt = self._default_stmt.where(
+            PlantModel.roles.any(
+                and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
             )
-            .execution_options(skip_filter=skip_filter)
-        )
+        ).execution_options(skip_filter=skip_filter)
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
             return total, [await self._get_entity(item) for item in items]
@@ -88,6 +92,8 @@ class SqlAlchemyPlantRepository(
         nodes = self._session.scalars(stmt).all()
         stmt = select(GatewayModel).where(GatewayModel.id.in_(entity.gateway_ids))
         gateways = self._session.scalars(stmt).all()
+        stmt = select(DeviceModel).where(DeviceModel.id.in_(entity.device_ids))
+        devices = self._session.scalars(stmt).all()
 
         if (instance := self._session.get(PlantModel, entity.id)) is None:
             instance = PlantModel(
@@ -102,6 +108,7 @@ class SqlAlchemyPlantRepository(
                 latitude=entity.location.latitude,
                 nodes=nodes,
                 gateways=gateways,
+                devices=devices,
             )
         else:
             instance.name = entity.name
@@ -115,6 +122,8 @@ class SqlAlchemyPlantRepository(
             instance.nodes.extend(nodes)
             instance.gateways.clear()
             instance.gateways.extend(gateways)
+            instance.devices.clear()
+            instance.devices.extend(devices)
 
         return instance
 
@@ -129,6 +138,7 @@ class SqlAlchemyPlantRepository(
             ),
             location=Geolocation(longitude=model.longitude, latitude=model.latitude),
             node_ids=[GenericUUID(node.id.hex) for node in model.nodes],
+            device_ids=[GenericUUID(device.id.hex) for device in model.devices],
             gateway_ids=[GenericUUID(gateway.id.hex) for gateway in model.gateways],
             sensor_tag_ids=[GenericUUID(sensor_tag.id.hex) for sensor_tag in model.sensor_tags],
             creator=(

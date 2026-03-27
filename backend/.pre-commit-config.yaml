@@ -12,6 +12,8 @@ repos:
       types_or: [ python, pyi ]
 
 - repo: https://github.com/DetachHead/basedpyright-prek-mirror
+  rev: 1.38.4
   hooks:
     - id: basedpyright
+      args: ["--project", "backend"]
       types_or: [ python, pyi ]

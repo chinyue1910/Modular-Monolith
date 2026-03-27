@@ -24,7 +24,7 @@ from ....domain.value_objects import (
 
 if TYPE_CHECKING:
     from src.modules.identity.infrastructure.models import User
-    from src.modules.iot_infra.infrastructure.models import Node
+    from src.modules.iot_infra.infrastructure.models import Device
 
     from .maintenance_rule_exception import MaintenanceRuleException
     from .work_order import WorkOrder
@@ -55,8 +55,8 @@ class MaintenanceRule(Base, OperationMixin, SoftDeleteMixin, TimestampMixin):
     end_rule_value: Mapped[int | None] = mapped_column(nullable=True)
     search_vector: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
 
-    device_id: Mapped[UUID] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
-    device: Mapped["Node"] = relationship()
+    device_id: Mapped[UUID] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    device: Mapped["Device"] = relationship()
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="MaintenanceRule.created_by_id")
 

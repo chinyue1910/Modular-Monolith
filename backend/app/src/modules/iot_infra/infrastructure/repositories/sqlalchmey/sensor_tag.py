@@ -3,12 +3,8 @@ from typing import overload, override
 from sqlalchemy import select, insert
 from datetime import datetime, timedelta
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -16,15 +12,9 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import SensorTag as SensorTagEntity
 from ....domain.repositories import SensorTagRepository
 from ....domain.value_objects import MQTTTopic
-from ...models import (
-    Plant as PlantModel,
-)
-from ...models import (
-    SensorTag as SensorTagModel,
-)
-from ...models import (
-    TimeSeries as TimeSeriesModel,
-)
+from ...models import Plant as PlantModel
+from ...models import SensorTag as SensorTagModel
+from ...models import TimeSeries as TimeSeriesModel
 
 
 class SqlAlchemySensorTagRepository(
@@ -114,13 +104,13 @@ class SqlAlchemySensorTagRepository(
 
     @override
     async def get_latest_values(
-        self, sensor_tag_ids: list[GenericUUID], start_time: datetime, end_time: datetime
+        self, sensor_tag_ids: list[GenericUUID], start_at: datetime, end_at: datetime
     ) -> dict[GenericUUID, dict[datetime, float | None]]:
         stmt = (
             select(TimeSeriesModel)
             .where(
                 TimeSeriesModel.sensor_tag_id.in_(sensor_tag_ids),
-                TimeSeriesModel.timestamp.between(start_time, end_time),
+                TimeSeriesModel.timestamp.between(start_at, end_at),
             )
             .order_by(TimeSeriesModel.timestamp.desc())
         )
@@ -128,8 +118,8 @@ class SqlAlchemySensorTagRepository(
         instances = self._session.scalars(stmt).all()
         result: dict[GenericUUID, dict[datetime, float | None]] = {
             tag_id: {
-                start_time.replace(second=0, microsecond=0) + timedelta(minutes=i): None
-                for i in range(int((end_time - start_time).total_seconds() // 60) + 1)
+                start_at.replace(second=0, microsecond=0) + timedelta(minutes=i): None
+                for i in range(int((end_at - start_at).total_seconds() // 60) + 1)
             }
             for tag_id in sensor_tag_ids
         }

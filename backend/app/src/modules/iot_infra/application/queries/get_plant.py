@@ -11,7 +11,7 @@ from ..assemblers import PlantAssembler
 
 @dataclass
 class GetPlantQuery(Query[PlantDto]):
-    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to retrieve"})
+    plant_id: GenericUUID = field(metadata={"description": "案場 ID"})
 
 
 @iot_infra_module.register_handler(GetPlantQuery)

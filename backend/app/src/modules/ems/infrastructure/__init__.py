@@ -6,10 +6,9 @@ from src.modules.ems.application import ems_module
 from src.seedwork.infrastructure.database import get_generic_session, DataBaseSession
 
 from ..application.services import ConsumptionDataProcessor
-from ..domain.repositories import AreaRepository, PlantRepository, TimeOfUseRepository
+from ..domain.repositories import PlantRepository, TimeOfUseRepository
 from ..domain.services import AccessPolicyService
 from .repositories import (
-    SqlAlchemyAreaRepository,
     SqlAlchemyPlantRepository,
     SqlAlchemyTimeOfUseRepository,
 )
@@ -28,13 +27,6 @@ async def get_plant_repository(
     session: Annotated[DataBaseSession, Depends(get_generic_session)],
 ) -> SqlAlchemyPlantRepository:
     return SqlAlchemyPlantRepository(session.connection)
-
-
-@ems_module.register_dependency(AreaRepository)
-async def get_area_repository(
-    session: Annotated[DataBaseSession, Depends(get_generic_session)],
-) -> SqlAlchemyAreaRepository:
-    return SqlAlchemyAreaRepository(session.connection)
 
 
 @ems_module.register_dependency(AccessPolicyService)

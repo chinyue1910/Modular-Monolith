@@ -11,7 +11,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteGatewayCommand(Command):
-    gateway_id: GenericUUID = field(metadata={"description": "The ID of the gateway to be deleted"})
+    gateway_id: GenericUUID = field(metadata={"description": "收集器 ID"})
 
 
 @iot_infra_module.register_handler(DeleteGatewayCommand)

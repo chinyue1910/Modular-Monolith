@@ -14,14 +14,12 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class UpdateUserCommand(Command):
-    user_id: GenericUUID = field(metadata={"description": "The ID of the user to update"})
-    name: str = field(metadata={"description": "The name of the user"})
-    email: str = field(metadata={"description": "The email of the user"})
-    alert_severity: AlertSeverity | None = field(
-        default=None, metadata={"description": "The alert severity of the user"}
-    )
+    user_id: GenericUUID = field(metadata={"description": "使用者 ID"})
+    name: str = field(metadata={"description": "使用者名稱"})
+    email: str = field(metadata={"description": "使用者電子郵件"})
+    alert_severity: AlertSeverity | None = field(default=None, metadata={"description": "通知等級"})
     role_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "List of role IDs"}
+        default_factory=list, metadata={"description": "角色 ID 列表"}
     )
 
     def __post_init__(self):

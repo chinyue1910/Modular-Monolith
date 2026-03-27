@@ -13,10 +13,10 @@ from ...domain.value_objects import MQTTTopic
 
 @dataclass(kw_only=True)
 class CreateGatewayCommand(Command):
-    client_id: str = field(metadata={"description": "The client ID of the gateway"})
-    name: str = field(metadata={"description": "The name of the gateway"})
-    vendor: str = field(metadata={"description": "The vendor of the gateway"})
-    topic: str = field(metadata={"description": "The MQTT topic associated with the gateway"})
+    client_id: str = field(metadata={"description": "收集器ID"})
+    name: str = field(metadata={"description": "收集器名稱"})
+    vendor: str = field(metadata={"description": "收集器廠牌"})
+    topic: str = field(metadata={"description": "MQTT Topic"})
 
 
 @iot_infra_module.register_handler(CreateGatewayCommand)

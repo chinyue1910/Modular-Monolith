@@ -13,8 +13,8 @@ from ...domain.value_objects import MQTTTopic
 
 @dataclass(kw_only=True)
 class CreateSensorTagCommand(Command):
-    client_id: str = field(metadata={"description": "The client ID of the gateway"})
-    topic: str = field(metadata={"description": "The MQTT topic associated with the sensor_tag"})
+    client_id: str = field(metadata={"description": "收集器 ID"})
+    topic: str = field(metadata={"description": "MQTT Topic"})
 
 
 @iot_infra_module.register_handler(CreateSensorTagCommand)

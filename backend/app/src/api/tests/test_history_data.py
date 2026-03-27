@@ -246,8 +246,8 @@ async def test_sensor_tag_raw_data(
         response = await client.get(
             f"/history_data/sensor_tags/{sensor_tag_id}/raw_data",
             params={
-                "start": datetime.now().date().strftime("%Y-%m-%d"),
-                "end": datetime.now().date().strftime("%Y-%m-%d"),
+                "start_date": date.today().strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "group_type": "minutes",
                 "stat_type": "latest",
             },
@@ -280,8 +280,8 @@ async def test_export_sensor_tag_raw_data(
             "/history_data/sensor_tags/raw_data/export",
             params={
                 "sensor_tag_ids": [str(sensor_tag_id)],
-                "start": date.today().strftime("%Y-%m-%d"),
-                "end": date.today().strftime("%Y-%m-%d"),
+                "start_date": date.today().strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
             },
         )
     assert response.status_code == 204

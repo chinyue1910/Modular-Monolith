@@ -11,7 +11,7 @@ from ..dtos import UserDto
 
 @dataclass
 class GetUserQuery(Query[UserDto]):
-    user_id: GenericUUID = field(metadata={"description": "The ID of the user to retrieve"})
+    user_id: GenericUUID = field(metadata={"description": "使用者 ID"})
 
 
 @identity_module.register_handler(GetUserQuery)

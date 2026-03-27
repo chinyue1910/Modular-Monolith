@@ -23,7 +23,7 @@ class AssignWorkOrderCommand(Command):
 
     def __post_init__(self):
         if self.expect_completed_at and self.expect_completed_at < datetime.now():
-            raise ValueError("expect_completed_time cannot be in the past")
+            raise ValueError("預計完成時間不能是過去的時間")
 
 
 @work_order_module.register_handler(AssignWorkOrderCommand)

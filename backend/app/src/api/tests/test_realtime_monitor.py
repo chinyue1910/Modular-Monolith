@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import AsyncContextManager, ContextManager
 
 import pytest
@@ -16,12 +16,14 @@ from src.modules.iot_infra.application.commands import (
     AppendTimeSeriesCommand,
     CreateDeviceCommand,
     CreateGatewayCommand,
+    CreateNodeCommand,
     CreatePlantCommand,
     CreateSensorTagCommand,
 )
-from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto
+from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto, NodeDto
 from src.modules.iot_infra.application.queries import (
     GetPlantDevicesQuery,
+    GetPlantNodesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
 )
@@ -120,6 +122,28 @@ async def setup_device_for_realtime_monitor(
 
 
 @pytest.fixture(scope="module")
+async def setup_node_for_realtime_monitor(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_realtime_monitor: PlantDto,
+    setup_device_for_realtime_monitor: DeviceDto,
+) -> NodeDto:
+    async with create_transaction_context("root") as ctx:
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_realtime_monitor.id,
+            name=uuid.uuid4().hex,
+            device_ids=[setup_device_for_realtime_monitor.id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(
+            GetPlantNodesQuery(plant_id=setup_plant_for_realtime_monitor.id)
+        )
+        assert (
+            node := next((node for node in nodes if node.name == create_node_command.name), None)
+        ) is not None
+        return node
+
+
+@pytest.fixture(scope="module")
 async def setup_role_for_realtime_monitor(
     create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
     setup_plant_for_realtime_monitor: PlantDto,
@@ -174,7 +198,7 @@ def setup_user_for_realtime_monitor(
 async def test_get_plant_nodes(
     setup_user_for_realtime_monitor: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_realtime_monitor: PlantDto,
-    setup_device_for_realtime_monitor: DeviceDto,
+    setup_node_for_realtime_monitor: NodeDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ):
     async with setup_user_for_realtime_monitor() as ctx:
@@ -187,8 +211,8 @@ async def test_get_plant_nodes(
         assert response.status_code == 200
         assert response.json() == [
             {
-                "id": str(setup_device_for_realtime_monitor.id),
-                "name": setup_device_for_realtime_monitor.name,
+                "id": str(setup_node_for_realtime_monitor.id),
+                "name": setup_node_for_realtime_monitor.name,
             }
         ]
 
@@ -261,8 +285,8 @@ async def test_get_device_uptime(
         response = await client.get(
             f"/realtime_monitor/devices/{setup_device_for_realtime_monitor.id}/uptime",
             params={
-                "start": datetime.now().date().strftime("%Y-%m-%d"),
-                "end": datetime.now().date().strftime("%Y-%m-%d"),
+                "start_date": date.today().strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
             },
         )
         assert response.status_code == 200

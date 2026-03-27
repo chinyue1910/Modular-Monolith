@@ -27,13 +27,15 @@ from src.modules.iot_infra.application.commands import (
     CreateGatewayCommand,
     CreatePlantCommand,
     CreateSensorTagCommand,
+    CreateNodeCommand,
 )
-from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto
+from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto, NodeDto
 from src.modules.iot_infra.application.queries import (
     GetGatewayQuery,
     GetPlantDevicesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
+    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -168,6 +170,30 @@ async def setup_device_for_electricity_usage_analysis(
         ) is not None
 
         return device
+
+
+@pytest.fixture(scope="module")
+async def setup_node_for_electricity_usage_analysis(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_electricity_usage_analysis: PlantDto,
+    setup_device_for_electricity_usage_analysis: DeviceDto,
+) -> NodeDto:
+    async with create_transaction_context("root") as ctx:
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_electricity_usage_analysis.id,
+            name=uuid.uuid4().hex,
+            device_ids=[setup_device_for_electricity_usage_analysis.id],
+        )
+        await ctx.execute_command(create_node_command)
+
+        nodes = await ctx.execute_query(
+            GetPlantNodesQuery(plant_id=setup_plant_for_electricity_usage_analysis.id)
+        )
+        assert (
+            node := next((node for node in nodes if node.name == create_node_command.name), None)
+        ) is not None
+
+        return node
 
 
 @pytest.fixture(scope="module")
@@ -355,6 +381,7 @@ async def test_get_plant_areas(
         [], AsyncContextManager[TransactionContext]
     ],
     setup_plant_for_electricity_usage_analysis: PlantDto,
+    setup_node_for_electricity_usage_analysis: NodeDto,
     setup_device_for_electricity_usage_analysis: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ) -> None:
@@ -366,12 +393,21 @@ async def test_get_plant_areas(
             f"/electricity_usage_analysis/plants/{setup_plant_for_electricity_usage_analysis.id}/areas"
         )
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "id": str(setup_device_for_electricity_usage_analysis.id),
-            "name": setup_device_for_electricity_usage_analysis.name,
-        }
-    ]
+    actual_sorted = sorted(response.json(), key=lambda x: str(x["id"]))
+    expected_sorted = sorted(
+        [
+            {
+                "id": str(setup_node_for_electricity_usage_analysis.id),
+                "name": setup_node_for_electricity_usage_analysis.name,
+            },
+            {
+                "id": str(setup_device_for_electricity_usage_analysis.id),
+                "name": setup_device_for_electricity_usage_analysis.name,
+            },
+        ],
+        key=lambda x: str(x["id"]),
+    )
+    assert actual_sorted == expected_sorted
 
 
 @pytest.mark.asyncio
@@ -411,8 +447,8 @@ async def test_get_hourly_fee_predict(
 
         hourly_fee_predict = await ctx.execute_query(
             GetFeePredictQuery(
-                start=create_time_of_use_command.start_date,
-                end=create_time_of_use_command.start_date,
+                start_date=create_time_of_use_command.start_date,
+                end_date=create_time_of_use_command.start_date,
                 tariff_id=test_tariff_id,
                 area_ids=[setup_device_for_electricity_usage_analysis.id],
                 group_type="hours",
@@ -453,8 +489,8 @@ async def test_get_demand_kw(
 
         areas_demand_kw = await ctx.execute_query(
             GetDemandKwTrendQuery(
-                start=datetime.combine(date.today(), datetime.min.time()),
-                end=datetime.combine(date.today(), datetime.max.time()),
+                start_at=datetime.combine(date.today(), datetime.min.time()),
+                end_at=datetime.combine(date.today(), datetime.max.time()),
                 area_ids=[setup_device_for_electricity_usage_analysis.id],
                 group_type="hours",
             )

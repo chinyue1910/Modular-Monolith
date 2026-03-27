@@ -9,7 +9,7 @@ from src.modules.ems.application.queries import (
     GetDemandKwTrendQuery,
     GetPlantContractedDemandsQuery,
 )
-from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.iot_infra.application.queries import GetPlantNodesQuery, GetPlantDevicesQuery
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
 from ..dependencies import ApplicationDep, authenticate
@@ -34,8 +34,10 @@ router = APIRouter(
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute(query)
-    return [AreaInfo(**asdict(area)) for area in areas]
+    nodes = await application.execute(query)
+    query = GetPlantDevicesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    devices = await application.execute(query)
+    return [AreaInfo(**asdict(area)) for area in nodes + devices]
 
 
 @router.get(
@@ -46,11 +48,11 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_areas_demand_kw(
     application: ApplicationDep,
-    start: datetime,
-    end: datetime,
+    start_at: datetime,
+    end_at: datetime,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
-    query = GetDemandKwTrendQuery(start=start, end=end, area_ids=area_ids)
+    query = GetDemandKwTrendQuery(start_at=start_at, end_at=end_at, area_ids=area_ids)
     areas_demand_kw = await application.execute(query)
     return [
         AreaDemandKwInfo(
@@ -72,9 +74,9 @@ async def get_areas_demand_kw(
     response_model=list[DemandKwInfo],
 )
 async def get_plant_contracted_demands(
-    application: ApplicationDep, start: datetime, end: datetime, plant_id: GenericUUID
+    application: ApplicationDep, start_at: datetime, end_at: datetime, plant_id: GenericUUID
 ):
-    query = GetPlantContractedDemandsQuery(plant_id=plant_id, start=start, end=end)
+    query = GetPlantContractedDemandsQuery(plant_id=plant_id, start_at=start_at, end_at=end_at)
     contracted_demands = await application.execute(query)
     return [
         DemandKwInfo(timestamp=contracted_demand.timestamp, demand_kw=contracted_demand.demand_kw)

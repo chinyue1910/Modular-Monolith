@@ -18,6 +18,9 @@ class Node(AggregateRoot):
     node_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of child node IDs"}
     )
+    device_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of device IDs"}
+    )
     creator: Creator | None = field(
         default=None, repr=False, metadata={"description": "Creator information"}
     )
@@ -28,14 +31,16 @@ class Node(AggregateRoot):
     def rename(self, new_name: str) -> None:
         self.name = new_name
 
-    def sync_nodes(self, node_ids: list[GenericUUID]) -> None:
+    def sync(self, node_ids: list[GenericUUID], device_ids: list[GenericUUID]) -> None:
         self.node_ids = node_ids
+        self.device_ids = device_ids
 
     @staticmethod
     def create(
         name: str,
         plant_id: GenericUUID,
         node_ids: list[GenericUUID],
+        device_ids: list[GenericUUID],
     ) -> "Node":
-        node = Node(name=name, plant_id=plant_id, node_ids=node_ids)
+        node = Node(name=name, plant_id=plant_id, node_ids=node_ids, device_ids=device_ids)
         return node

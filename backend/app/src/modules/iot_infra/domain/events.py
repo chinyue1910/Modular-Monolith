@@ -22,8 +22,8 @@ class ExportRawDataRequested(DomainEvent):
     access_token: str = field(metadata={"description": "存取token"})
     name: str = field(metadata={"description": "檔案名稱"})
     sensor_tag_ids: list[GenericUUID] = field(metadata={"description": "感測器ID"})
-    start_datetime: datetime = field(metadata={"description": "開始時間"})
-    end_datetime: datetime = field(metadata={"description": "結束時間"})
+    start_at: datetime = field(metadata={"description": "開始時間"})
+    end_at: datetime = field(metadata={"description": "結束時間"})
 
 
 @dataclass(kw_only=True)

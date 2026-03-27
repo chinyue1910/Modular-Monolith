@@ -11,16 +11,14 @@ from ...domain.repositories import RoleRepository, UserRepository
 
 @dataclass
 class CreateRoleCommand(Command):
-    name: str = field(metadata={"description": "The name of the role"})
-    active: bool = field(default=True, metadata={"description": "Whether the role is active"})
-    permissions: list[str] = field(
-        default_factory=list, metadata={"description": "List of permissions"}
-    )
+    name: str = field(metadata={"description": "角色名稱"})
+    active: bool = field(default=True, metadata={"description": "是否啟用"})
+    permissions: list[str] = field(default_factory=list, metadata={"description": "權限列表"})
     plant_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "List of plant IDs"}
+        default_factory=list, metadata={"description": "案場 ID 列表"}
     )
     scada_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "List of SCADA IDs"}
+        default_factory=list, metadata={"description": "SCADA ID 列表"}
     )
 
 

@@ -1,15 +1,11 @@
 from typing import overload, override
 
 from sqlalchemy import and_, select
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
-from src.modules.iot_infra.infrastructure.models import (
-    Plant as PlantModel,
-)
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -30,9 +26,20 @@ class SqlAlchemyLineBotRepository(
 ):
     orm_model: type[LineBotModel] = LineBotModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[LineBotModel]]:
+        return select(LineBotModel).options(
+            selectinload(LineBotModel.plants),
+            selectinload(LineBotModel.rich_menus),
+            selectinload(LineBotModel.line_account_links).options(
+                selectinload(LineBotAccountModel.line_account)
+            ),
+        )
+
     @override
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[LineBotEntity]:
-        stmt = select(LineBotModel).where(LineBotModel.plants.any(PlantModel.id == plant_id))
+        stmt = self._default_stmt.where(LineBotModel.plants.any(PlantModel.id == plant_id))
         instance = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instance]
 
@@ -52,13 +59,9 @@ class SqlAlchemyLineBotRepository(
     async def get_by_user_id(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[LineBotEntity] | tuple[int, list[LineBotEntity]]:
-        stmt = (
-            select(LineBotModel)
-            .join(LineBotModel.plants)
-            .where(
-                PlantModel.roles.any(
-                    and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
-                )
+        stmt = self._default_stmt.join(LineBotModel.plants).where(
+            PlantModel.roles.any(
+                and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
             )
         )
         if page is not None and size is not None:
@@ -72,7 +75,7 @@ class SqlAlchemyLineBotRepository(
 
     @override
     async def get_by_channel_id(self, channel_id: str) -> LineBotEntity | None:
-        stmt = select(LineBotModel).where(LineBotModel.channel_id == channel_id)
+        stmt = self._default_stmt.where(LineBotModel.channel_id == channel_id)
         instance = self._session.scalars(stmt).first()
         if not instance:
             return None

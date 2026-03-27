@@ -16,14 +16,14 @@ from ...domain.repositories import PlantRepository
 @dataclass(kw_only=True)
 class ExportRawDataCommand(Command):
     sensor_tag_ids: list[GenericUUID] = field(metadata={"description": "感測器ID"})
-    start: date = field(metadata={"description": "開始日期"})
-    end: date = field(metadata={"description": "結束日期"})
-    start_datetime: datetime = field(init=False, metadata={"description": "開始時間"})
-    end_datetime: datetime = field(init=False, metadata={"description": "結束時間"})
+    start_date: date = field(metadata={"description": "開始日期"})
+    end_date: date = field(metadata={"description": "結束日期"})
+    start_at: datetime = field(init=False, metadata={"description": "開始時間"})
+    end_at: datetime = field(init=False, metadata={"description": "結束時間"})
 
     def __post_init__(self):
-        self.start_datetime = datetime.combine(self.start, datetime.min.time())
-        self.end_datetime = datetime.combine(self.end, datetime.max.time())
+        self.start_at = datetime.combine(self.start_date, datetime.min.time())
+        self.end_at = datetime.combine(self.end_date, datetime.max.time())
 
 
 @iot_infra_module.register_handler(ExportRawDataCommand)
@@ -45,9 +45,9 @@ async def export_raw_data(
             aggregate_type=command.__class__.__name__,
             event_type=ExportRawDataRequested.__name__,
             access_token=current_user.access_token,
-            name=f"感測器原始資料{command.start}-{command.end}.xlsx",
+            name=f"感測器原始資料{command.start_date}-{command.end_date}.xlsx",
             sensor_tag_ids=command.sensor_tag_ids,
-            start_datetime=command.start_datetime,
-            end_datetime=command.end_datetime,
+            start_at=command.start_at,
+            end_at=command.end_at,
         )
     )

@@ -135,11 +135,17 @@ class CarbonEmissionFactor(Entity):
 
 
 @dataclass(kw_only=True)
+class Area(Entity):
+    name: str = field(metadata={"description": "區域名稱"})
+    sensor_tag_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "感測標籤列表"}
+    )
+
+
+@dataclass(kw_only=True)
 class Plant(AggregateRoot):
     name: str = field(metadata={"description": "案場名稱"})
-    area_ids: list[GenericUUID] = field(
-        default_factory=list, metadata={"description": "區域ID列表"}
-    )
+    areas: list[Area] = field(default_factory=list, metadata={"description": "區域列表"})
     contracted_demands: list[ContractedDemand] = field(
         default_factory=list, metadata={"description": "契約需量列表"}
     )
@@ -155,25 +161,3 @@ class Plant(AggregateRoot):
     @property
     def current_contracted_demand(self) -> ContractedDemand:
         return max(self.contracted_demands, key=lambda x: x.effective_date)
-
-
-@dataclass(kw_only=True)
-class SensorTag(Entity):
-    name: str = field(metadata={"description": "感測標籤名稱"})
-    data_type: str | None = field(metadata={"description": "感測標籤屬性名稱"})
-
-
-@dataclass(kw_only=True)
-class Area(AggregateRoot):
-    name: str = field(metadata={"description": "區域名稱"})
-    sensor_tags: list[SensorTag] = field(
-        default_factory=list, metadata={"description": "感測標籤列表"}
-    )
-
-    @property
-    def energy_cumulative_sensor_tags(self) -> list[SensorTag]:
-        return [
-            sensor_tag
-            for sensor_tag in self.sensor_tags
-            if sensor_tag.data_type == "energy_cumulative"
-        ]

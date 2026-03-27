@@ -11,9 +11,9 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateDeviceCommand(Command):
-    device_id: GenericUUID = field(metadata={"description": "The ID of the device to be updated"})
-    name: str = field(metadata={"description": "The new name of the device"})
-    device_type: DeviceTypeEnum = field(metadata={"description": "裝置類型"})
+    device_id: GenericUUID = field(metadata={"description": "設備 ID"})
+    name: str = field(metadata={"description": "設備名稱"})
+    device_type: DeviceTypeEnum = field(metadata={"description": "設備類型"})
     sensor_tag_metadata: dict[GenericUUID, str] = field(
         metadata={"description": "關聯的感測標籤列表，鍵為感測標籤 ID，值為屬性名稱"}
     )
