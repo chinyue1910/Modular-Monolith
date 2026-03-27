@@ -45,7 +45,7 @@ class SqlAlchemyPlantRepository(
 
     @override
     async def get_by_device_id(self, device_id: GenericUUID) -> PlantEntity | None:
-        stmt = self._default_stmt.where(PlantModel.nodes.any(DeviceModel.id == device_id))
+        stmt = self._default_stmt.where(PlantModel.devices.any(DeviceModel.id == device_id))
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 

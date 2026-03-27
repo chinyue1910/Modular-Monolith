@@ -19,15 +19,17 @@ from src.modules.iot_infra.application.commands import (
     AppendTimeSeriesCommand,
     CreateDeviceCommand,
     CreateGatewayCommand,
+    CreateNodeCommand,
     CreatePlantCommand,
     CreateSensorTagCommand,
 )
-from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto
+from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto, NodeDto
 from src.modules.iot_infra.application.queries import (
     GetGatewayQuery,
     GetPlantDevicesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
+    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -162,6 +164,29 @@ async def setup_device_for_electricity_band_comparison(
         ) is not None
 
         return device
+
+
+@pytest.fixture(scope="module")
+async def setup_node_for_electricity_band_comparison(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_electricity_band_comparison: PlantDto,
+    setup_device_for_electricity_band_comparison: DeviceDto,
+) -> NodeDto:
+    async with create_transaction_context("root") as ctx:
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_electricity_band_comparison.id,
+            name=uuid.uuid4().hex,
+            device_ids=[setup_device_for_electricity_band_comparison.id],
+        )
+        await ctx.execute_command(create_node_command)
+        nodes = await ctx.execute_query(
+            GetPlantNodesQuery(plant_id=setup_plant_for_electricity_band_comparison.id)
+        )
+        assert (
+            node := next((node for node in nodes if node.name == create_node_command.name), None)
+        ) is not None
+
+        return node
 
 
 @pytest.fixture(scope="module")
@@ -309,6 +334,7 @@ async def test_get_plant_areas(
         [], AsyncContextManager[TransactionContext]
     ],
     setup_plant_for_electricity_band_comparison: PlantDto,
+    setup_node_for_electricity_band_comparison: NodeDto,
     setup_device_for_electricity_band_comparison: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ) -> None:
@@ -320,12 +346,22 @@ async def test_get_plant_areas(
             f"/electricity_band_comparison/plants/{setup_plant_for_electricity_band_comparison.id}/areas"
         )
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "id": str(setup_device_for_electricity_band_comparison.id),
-            "name": setup_device_for_electricity_band_comparison.name,
-        }
-    ]
+
+    actual_sorted = sorted(response.json(), key=lambda x: str(x["id"]))
+    expected_sorted = sorted(
+        [
+            {
+                "id": str(setup_node_for_electricity_band_comparison.id),
+                "name": setup_node_for_electricity_band_comparison.name,
+            },
+            {
+                "id": str(setup_device_for_electricity_band_comparison.id),
+                "name": setup_device_for_electricity_band_comparison.name,
+            },
+        ],
+        key=lambda x: str(x["id"]),
+    )
+    assert actual_sorted == expected_sorted
 
 
 @pytest.mark.asyncio

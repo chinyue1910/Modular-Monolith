@@ -62,9 +62,7 @@ async def get_demand_kw_trend(
 
     areas = [area for plant in plants for area in plant.areas if area.id in query.area_ids]
     for area in areas:
-        energy_cumulative_sensor_tag_ids = {
-            sensor_tag.id for sensor_tag in area.energy_cumulative_sensor_tags
-        }
+        energy_cumulative_sensor_tag_ids = {sensor_tag_id for sensor_tag_id in area.sensor_tag_ids}
 
         df_raw = await consumption_data_processor.get_minute_data_by_sensor_tags(
             sensor_tag_ids=list(energy_cumulative_sensor_tag_ids),

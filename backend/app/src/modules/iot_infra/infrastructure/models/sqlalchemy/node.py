@@ -24,7 +24,7 @@ class Node(Base, TimestampMixin, OperationMixin):
     parent: Mapped["Node | None"] = relationship(remote_side=[id], back_populates="children")
     children: Mapped[list["Node"]] = relationship(back_populates="parent")
 
-    devices: Mapped[list["Device"]] = relationship(back_populates="node")
+    devices: Mapped[list["Device"]] = relationship(secondary="node_devices", back_populates="nodes")
 
     created_by: Mapped["User | None"] = relationship(foreign_keys="Node.created_by_id")
 

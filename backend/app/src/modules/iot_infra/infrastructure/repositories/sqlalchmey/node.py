@@ -111,8 +111,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         size: int | None = None,
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
         stmt = (
-            self._default_stmt
-            .join(NodeModel.plant)
+            self._default_stmt.join(NodeModel.plant)
             .join(PlantModel.roles)
             .where(
                 RoleModel.users.any(UserModel.id == user_id),

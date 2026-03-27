@@ -48,7 +48,7 @@ async def get_band_summary(
 
     areas = [area for plant in plants for area in plant.areas if area.id in query.area_ids]
     energy_cumulative_sensor_tag_ids = {
-        sensor_tag.id for area in areas for sensor_tag in area.energy_cumulative_sensor_tags
+        sensor_tag_id for area in areas for sensor_tag_id in area.sensor_tag_ids
     }
 
     if (time_of_use := await time_of_use_repository.get_by_tariff_id(query.tariff_id)) is None:

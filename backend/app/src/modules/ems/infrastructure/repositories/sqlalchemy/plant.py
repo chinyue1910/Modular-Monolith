@@ -1,8 +1,8 @@
 from typing import override
 from uuid import UUID
 
-from sqlalchemy import and_, cte, select
-from sqlalchemy.orm import aliased, contains_eager, selectinload, with_loader_criteria
+from sqlalchemy import and_, select
+from sqlalchemy.orm import selectinload, with_loader_criteria
 from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
@@ -41,7 +41,7 @@ class SqlAlchemyPlantRepository(
     def _default_stmt(self) -> Select[tuple[PlantModel]]:
         return select(PlantModel).options(
             selectinload(PlantModel.nodes).selectinload(NodeModel.devices),
-            selectinload(DeviceModel.sensor_tags),
+            selectinload(PlantModel.devices).selectinload(DeviceModel.sensor_tags),
             selectinload(PlantModel.contracted_demands),
             selectinload(PlantModel.emission_factors),
             with_loader_criteria(

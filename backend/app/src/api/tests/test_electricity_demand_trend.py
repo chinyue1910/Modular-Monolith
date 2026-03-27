@@ -12,10 +12,7 @@ from src.conftest import FakeCacheProvider
 from src.modules.authentication.application.commands import VerifyEmailCommand
 from src.modules.identity.application.commands import CreateRoleCommand, CreateUserCommand
 from src.modules.identity.application.dtos import RoleDto
-from src.modules.ems.application.queries import (
-    GetDemandKwTrendQuery,
-    GetPlantContractedDemandsQuery,
-)
+from src.modules.ems.application.queries import GetDemandKwTrendQuery
 from src.modules.ems.application.commands import CreateContractedDemandCommand
 from src.modules.identity.application.queries import GetCreatedRolesQuery
 from src.modules.iot_infra.application.commands import (
@@ -24,13 +21,15 @@ from src.modules.iot_infra.application.commands import (
     CreateGatewayCommand,
     CreatePlantCommand,
     CreateSensorTagCommand,
+    CreateNodeCommand,
 )
-from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto
+from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto, NodeDto
 from src.modules.iot_infra.application.queries import (
     GetGatewayQuery,
     GetPlantDevicesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
+    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -111,6 +110,30 @@ async def setup_device_for_electricity_demand_trend(
         ) is not None
 
         return device
+
+
+@pytest.fixture(scope="module")
+async def setup_node_for_electricity_demand_trend(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_electricity_demand_trend: PlantDto,
+    setup_device_for_electricity_demand_trend: DeviceDto,
+) -> NodeDto:
+    async with create_transaction_context("root") as ctx:
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_electricity_demand_trend.id,
+            name=uuid.uuid4().hex,
+            device_ids=[setup_device_for_electricity_demand_trend.id],
+        )
+        await ctx.execute_command(create_node_command)
+
+        nodes = await ctx.execute_query(
+            GetPlantNodesQuery(plant_id=setup_plant_for_electricity_demand_trend.id)
+        )
+        assert (
+            node := next((node for node in nodes if node.name == create_node_command.name), None)
+        ) is not None
+
+        return node
 
 
 @pytest.fixture(scope="module")
@@ -209,6 +232,7 @@ def setup_user_for_electricity_demand_trend(
 async def test_get_plant_areas(
     setup_user_for_electricity_demand_trend: Callable[[], AsyncContextManager[TransactionContext]],
     setup_plant_for_electricity_demand_trend: PlantDto,
+    setup_node_for_electricity_demand_trend: NodeDto,
     setup_device_for_electricity_demand_trend: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ) -> None:
@@ -220,12 +244,21 @@ async def test_get_plant_areas(
             f"/electricity_demand_trend/plants/{setup_plant_for_electricity_demand_trend.id}/areas"
         )
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "id": str(setup_device_for_electricity_demand_trend.id),
-            "name": setup_device_for_electricity_demand_trend.name,
-        }
-    ]
+    actual_sorted = sorted(response.json(), key=lambda x: str(x["id"]))
+    expected_sorted = sorted(
+        [
+            {
+                "id": str(setup_node_for_electricity_demand_trend.id),
+                "name": setup_node_for_electricity_demand_trend.name,
+            },
+            {
+                "id": str(setup_device_for_electricity_demand_trend.id),
+                "name": setup_device_for_electricity_demand_trend.name,
+            },
+        ],
+        key=lambda x: str(x["id"]),
+    )
+    assert actual_sorted == expected_sorted
 
 
 @pytest.mark.asyncio
@@ -242,8 +275,8 @@ async def test_get_areas_demand_kw(
 
         areas_demand_kw = await ctx.execute_query(
             GetDemandKwTrendQuery(
-                start=datetime.now() - timedelta(hours=12),
-                end=datetime.now(),
+                start_at=datetime.now() - timedelta(hours=12),
+                end_at=datetime.now(),
                 area_ids=[setup_device_for_electricity_demand_trend.id],
             )
         )
@@ -252,8 +285,8 @@ async def test_get_areas_demand_kw(
         response = await client.get(
             "/electricity_demand_trend/get_areas_demand_kw",
             params={
-                "start": (datetime.now() - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S"),
-                "end": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "start_at": (datetime.now() - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S"),
+                "end_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "area_ids": [str(setup_device_for_electricity_demand_trend.id)],
             },
         )
@@ -294,8 +327,8 @@ async def test_get_plant_contracted_demands(
         response = await client.get(
             f"/electricity_demand_trend/plants/{setup_plant_for_electricity_demand_trend.id}/contracted_demands",
             params={
-                "start": (datetime.now() - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S"),
-                "end": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "start_at": (datetime.now() - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S"),
+                "end_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             },
         )
 

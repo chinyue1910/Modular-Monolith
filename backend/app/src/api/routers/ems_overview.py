@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.iot_infra.application.queries import GetPlantDevicesQuery
 from src.modules.ems.application.queries import (
     GetKwhUsageTrendQuery,
     GetDemandKwTrendQuery,
@@ -40,7 +40,7 @@ router = APIRouter(
     response_model=list[DeviceInfo],
 )
 async def get_plant_devices(application: ApplicationDep, plant_id: GenericUUID):
-    query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    query = GetPlantDevicesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
     devices = await application.execute(query)
     return [DeviceInfo(**asdict(device)) for device in devices]
 

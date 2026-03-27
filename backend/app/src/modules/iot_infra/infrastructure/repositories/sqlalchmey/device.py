@@ -16,6 +16,7 @@ from ....domain.entities import Device as DeviceEntity
 from ....domain.repositories import DeviceRepository
 from ...models import Device as DeviceModel
 from ...models import Node as NodeModel
+from ...models import NodeDevice as NodeDeviceModel
 from ...models import Plant as PlantModel
 from ...models import SensorTag as SensorTagModel
 
@@ -103,7 +104,11 @@ class SqlAlchemyDeviceRepository(
         recursive = select(NodeModel).join(cte, NodeModel.parent_id == cte.c.id)
         cte = aliased(NodeModel, cte.union_all(recursive))
 
-        stmt = select(DeviceModel).join(cte, DeviceModel.node_id == cte.id)
+        stmt = (
+            select(DeviceModel)
+            .join(NodeDeviceModel, DeviceModel.id == NodeDeviceModel.device_id)
+            .join(cte, NodeDeviceModel.node_id == cte.id)
+        )
         if device_type is not None:
             stmt = stmt.where(DeviceModel.device_type == device_type)
 
@@ -141,8 +146,7 @@ class SqlAlchemyDeviceRepository(
         size: int | None = None,
     ) -> list[DeviceEntity] | tuple[int, list[DeviceEntity]]:
         stmt = (
-            self._default_stmt
-            .join(DeviceModel.plant)
+            self._default_stmt.join(DeviceModel.plant)
             .join(PlantModel.roles)
             .where(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
         )

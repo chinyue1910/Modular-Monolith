@@ -13,8 +13,8 @@ from ...domain.services import AccessPolicyService
 class UpdateNodeCommand(Command):
     node_id: GenericUUID = field(metadata={"description": "節點 ID"})
     name: str = field(metadata={"description": "節點名稱"})
-    node_ids: list[GenericUUID] = field(metadata={"description": "子節點 ID"})
-    device_ids: list[GenericUUID] = field(metadata={"description": "設備 ID"})
+    node_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "子節點 ID"})
+    device_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "設備 ID"})
 
 
 @iot_infra_module.register_handler(UpdateNodeCommand)

@@ -23,8 +23,7 @@ class Device(Base, TimestampMixin, OperationMixin):
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="devices")
 
-    node_id: Mapped[UUID | None] = mapped_column(ForeignKey("nodes.id", ondelete="SET NULL"))
-    node: Mapped["Node | None"] = relationship(back_populates="devices")
+    nodes: Mapped[list["Node"]] = relationship(secondary="node_devices", back_populates="devices")
 
     sensor_tags: Mapped[list["SensorTag"]] = relationship(back_populates="device")
 

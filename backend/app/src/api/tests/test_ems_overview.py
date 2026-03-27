@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from typing import AsyncContextManager, ContextManager, Literal
 
 import pandas as pd
@@ -244,8 +244,8 @@ async def test_get_devices_carbon_emission(
 
         carbon_emission = await ctx.execute_query(
             GetCarbonEmissionComparisionQuery(
-                start=datetime.today() - timedelta(days=365),
-                end=datetime.today(),
+                start_date=date.today() - timedelta(days=365),
+                end_date=date.today(),
                 area_ids=[setup_device_for_ems_overview.id],
             )
         )
@@ -254,8 +254,8 @@ async def test_get_devices_carbon_emission(
         response = await client.get(
             "/ems_overview/get_devices_carbon_emission_comparison",
             params={
-                "start": (datetime.today() - timedelta(days=365)).strftime("%Y-%m-%d"),
-                "end": datetime.today().strftime("%Y-%m-%d"),
+                "start_date": (date.today() - timedelta(days=365)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "device_ids": [str(setup_device_for_ems_overview.id)],
             },
         )
@@ -282,8 +282,8 @@ async def test_get_devices_kwh_usage_comparison(
 
         kwh_usage = await ctx.execute_query(
             GetKwhUsageComparisionQuery(
-                start=datetime.now() - timedelta(days=1),
-                end=datetime.now(),
+                start_date=date.today() - timedelta(days=1),
+                end_date=date.today(),
                 area_ids=[setup_device_for_ems_overview.id],
             )
         )
@@ -292,8 +292,8 @@ async def test_get_devices_kwh_usage_comparison(
         response = await client.get(
             "/ems_overview/get_devices_kwh_usage_comparison",
             params={
-                "start": (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d"),
-                "end": datetime.now().strftime("%Y-%m-%d"),
+                "start_date": (date.today() - timedelta(days=1)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "device_ids": [str(setup_device_for_ems_overview.id)],
             },
         )
@@ -322,10 +322,10 @@ async def test_get_devices_demand_kw_trend(
 
         devices_demand_kw_trend = await ctx.execute_query(
             GetDemandKwTrendQuery(
-                start=(datetime.now() - timedelta(days=1)).replace(
+                start_at=(datetime.now() - timedelta(days=1)).replace(
                     hour=0, minute=0, second=0, microsecond=0
                 ),
-                end=datetime.now().replace(hour=23, minute=59, second=59, microsecond=999999),
+                end_at=datetime.now().replace(hour=23, minute=59, second=59, microsecond=999999),
                 area_ids=[setup_device_for_ems_overview.id],
                 group_type=range_type,
             )
@@ -335,8 +335,8 @@ async def test_get_devices_demand_kw_trend(
         response = await client.get(
             "/ems_overview/get_devices_demand_kw_trend",
             params={
-                "start": (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d"),
-                "end": datetime.now().strftime("%Y-%m-%d"),
+                "start_date": (date.today() - timedelta(days=1)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "device_ids": [str(setup_device_for_ems_overview.id)],
                 "range_type": range_type,
             },
@@ -369,7 +369,7 @@ async def test_get_plant_contracted_demands(
 
         create_contracted_demand_command = CreateContractedDemandCommand(
             plant_id=setup_device_for_ems_overview.plant_id,
-            effective_date=datetime.today() - timedelta(days=1),
+            effective_date=date.today() - timedelta(days=1),
             demand_kw=float(100),
         )
         await ctx.execute_command(create_contracted_demand_command)
@@ -378,8 +378,8 @@ async def test_get_plant_contracted_demands(
         response = await client.get(
             f"/ems_overview/plants/{setup_device_for_ems_overview.plant_id}/contracted_demands",
             params={
-                "start": (datetime.today().replace(day=1)).strftime("%Y-%m-%d"),
-                "end": datetime.today().strftime("%Y-%m-%d"),
+                "start_date": (date.today().replace(day=1)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
             },
         )
 
@@ -389,14 +389,14 @@ async def test_get_plant_contracted_demands(
             "timestamp": timestamp.to_pydatetime().strftime("%Y-%m-%d %H:%M:%S"),
             "demand_kw": create_contracted_demand_command.demand_kw
             if timestamp.to_pydatetime()
-            >= (datetime.today() - timedelta(days=1)).replace(
+            >= (datetime.now() - timedelta(days=1)).replace(
                 hour=0, minute=0, second=0, microsecond=0
             )
             else None,
         }
         for timestamp in pd.date_range(
-            start=datetime.today().replace(day=1),
-            end=datetime.today(),
+            start=date.today().replace(day=1),
+            end=date.today(),
             normalize=True,
             freq="D",
         )
@@ -417,8 +417,8 @@ async def test_get_devices_kwh_usage_trend(
 
         devices_kwh_usage_trend = await ctx.execute_query(
             GetKwhUsageTrendQuery(
-                start=datetime.now() - timedelta(days=1),
-                end=datetime.now(),
+                start_date=date.today() - timedelta(days=1),
+                end_date=date.today(),
                 area_ids=[setup_device_for_ems_overview.id],
                 group_type=range_type,
             )
@@ -428,8 +428,8 @@ async def test_get_devices_kwh_usage_trend(
         response = await client.get(
             "/ems_overview/get_devices_kwh_usage_trend",
             params={
-                "start": (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d"),
-                "end": datetime.now().strftime("%Y-%m-%d"),
+                "start_date": (date.today() - timedelta(days=1)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "device_ids": [str(setup_device_for_ems_overview.id)],
                 "range_type": range_type,
             },
