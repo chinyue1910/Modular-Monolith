@@ -12,12 +12,8 @@ from ..dtos import DeviceDto
 
 @dataclass
 class GetPlantDevicesQuery(Query[list[DeviceDto]]):
-    plant_id: GenericUUID | None = field(
-        default=None, metadata={"description": "The ID of the plant to filter devices"}
-    )
-    device_type: DeviceTypeEnum | None = field(
-        default=None, metadata={"description": "The type of the device to filter devices"}
-    )
+    plant_id: GenericUUID | None = field(default=None, metadata={"description": "案場 ID"})
+    device_type: DeviceTypeEnum | None = field(default=None, metadata={"description": "設備類型"})
 
 
 @iot_infra_module.register_handler(GetPlantDevicesQuery)

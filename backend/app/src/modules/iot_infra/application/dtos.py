@@ -51,7 +51,8 @@ class NodeDto:
     name: str
     plant_id: GenericUUID
     plant_name: str | None = None
-    nodes: list["NodeDto | DeviceDto"]
+    nodes: list["NodeDto"]
+    devices: list["DeviceDto"]
     creator: str | None = None
 
 

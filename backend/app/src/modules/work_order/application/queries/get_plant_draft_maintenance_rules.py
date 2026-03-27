@@ -19,8 +19,8 @@ class GetPlantDraftMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     device_ids: list[GenericUUID] | None = field(
         default=None, metadata={"description": "設備 ID 列表"}
     )
-    start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
-    end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
+    start_at: datetime | None = field(default=None, metadata={"description": "開始日期"})
+    end_at: datetime | None = field(default=None, metadata={"description": "結束日期"})
     review_filter_type: Literal["overdue", "normal"] | None = field(
         default=None, metadata={"description": "審核過濾類型"}
     )
@@ -30,10 +30,10 @@ class GetPlantDraftMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     search: str | None = field(default=None, metadata={"description": "搜索"})
 
     def __post_init__(self):
-        if (self.start_datetime is not None and self.end_datetime is not None) and (
-            self.start_datetime > self.end_datetime
+        if (self.start_at is not None and self.end_at is not None) and (
+            self.start_at > self.end_at
         ):
-            raise ValueError("start_datetime cannot be later than end_datetime")
+            raise ValueError("start_at cannot be later than end_at")
 
 
 @work_order_module.register_handler(GetPlantDraftMaintenanceRulesQuery)
@@ -58,8 +58,8 @@ async def get_plant_draft_maintenance_rules(
                 device_ids=query.device_ids,
                 created_by_ids=[current_user.id],
                 date_filter_type="created_at",
-                start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
+                start_at=query.start_at,
+                end_at=query.end_at,
                 review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
@@ -71,8 +71,8 @@ async def get_plant_draft_maintenance_rules(
                 device_ids=query.device_ids,
                 created_by_ids=[current_user.id],
                 date_filter_type="created_at",
-                start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
+                start_at=query.start_at,
+                end_at=query.end_at,
                 review_filter_type=query.review_filter_type,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
@@ -90,8 +90,8 @@ async def get_plant_draft_maintenance_rules(
             device_ids=query.device_ids,
             created_by_ids=[current_user.id],
             date_filter_type="created_at",
-            start_datetime=query.start_datetime,
-            end_datetime=query.end_datetime,
+            start_at=query.start_at,
+            end_at=query.end_at,
             review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
             search=query.search,
@@ -105,8 +105,8 @@ async def get_plant_draft_maintenance_rules(
             device_ids=query.device_ids,
             created_by_ids=[current_user.id],
             date_filter_type="created_at",
-            start_datetime=query.start_datetime,
-            end_datetime=query.end_datetime,
+            start_at=query.start_at,
+            end_at=query.end_at,
             review_filter_type=query.review_filter_type,
             recurrence_type=query.recurrence_type,
             search=query.search,

@@ -1,5 +1,10 @@
 from typing import override
 
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
+
+from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
@@ -11,6 +16,13 @@ from ....domain.repositories import UserRepository
 
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
     orm_model: type[UserModel] = UserModel
+
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[UserModel]]:
+        return select(UserModel).options(
+            selectinload(UserModel.roles).options(selectinload(RoleModel.permission_links)),
+        )
 
     @override
     async def _entity_to_model(self, entity: UserEntity) -> UserModel:

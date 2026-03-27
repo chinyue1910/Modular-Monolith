@@ -11,9 +11,7 @@ from ..dtos import RoleDto
 
 @dataclass
 class GetCreatedRolesQuery(Query[list[RoleDto]]):
-    user_id: GenericUUID | None = field(
-        default=None, metadata={"description": "The ID of the user whose created roles to retrieve"}
-    )
+    user_id: GenericUUID | None = field(default=None, metadata={"description": "使用者 ID"})
 
 
 @identity_module.register_handler(GetCreatedRolesQuery)

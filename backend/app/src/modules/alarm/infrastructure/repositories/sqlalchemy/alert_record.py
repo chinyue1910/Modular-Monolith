@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
@@ -29,6 +30,17 @@ class SqlAlchemyAlertRecordRepository(
 ):
     orm_model: type[AlertRecordModel] = AlertRecordModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[AlertRecordModel]]:
+        return select(AlertRecordModel).options(
+            selectinload(AlertRecordModel.observed_values).options(
+                joinedload(ObservedValueModel.sensor_tag).options(joinedload(SensorTagModel.device))
+            ),
+            selectinload(AlertRecordModel.work_orders),
+            joinedload(AlertRecordModel.acknowledged_by),
+        )
+
     def __init__(self, session: Session, embed_provider: EmbedProvider):
         super().__init__(session)
         self.embed_provider: EmbedProvider = embed_provider
@@ -40,8 +52,8 @@ class SqlAlchemyAlertRecordRepository(
         alert_severity: list[AlertSeverity] | None = None,
         device_ids: list[GenericUUID] | None = None,
         acked_status: bool | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         page: None = None,
         size: None = None,
@@ -54,8 +66,8 @@ class SqlAlchemyAlertRecordRepository(
         alert_severity: list[AlertSeverity] | None = None,
         device_ids: list[GenericUUID] | None = None,
         acked_status: bool | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         page: int = 1,
         size: int = 10,
@@ -68,13 +80,13 @@ class SqlAlchemyAlertRecordRepository(
         alert_severity: list[AlertSeverity] | None = None,
         device_ids: list[GenericUUID] | None = None,
         acked_status: bool | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[AlertRecordEntity] | tuple[int, list[AlertRecordEntity]]:
-        stmt = select(AlertRecordModel).where(
+        stmt = self._default_stmt.where(
             AlertRecordModel.alert_rule.has(AlertRuleModel.plant_id == plant_id)
         )
 
@@ -95,11 +107,11 @@ class SqlAlchemyAlertRecordRepository(
                 else AlertRecordModel.acknowledged_at.is_(None)
             )
 
-        if start_time is not None:
-            stmt = stmt.where(AlertRecordModel.timestamp >= start_time)
+        if start_at is not None:
+            stmt = stmt.where(AlertRecordModel.timestamp >= start_at)
 
-        if end_time is not None:
-            stmt = stmt.where(AlertRecordModel.timestamp <= end_time)
+        if end_at is not None:
+            stmt = stmt.where(AlertRecordModel.timestamp <= end_at)
 
         if search is not None:
             stmt = stmt.where(
@@ -121,8 +133,8 @@ class SqlAlchemyAlertRecordRepository(
         alert_severity: list[AlertSeverity] | None = None,
         device_ids: list[GenericUUID] | None = None,
         acked_status: bool | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         page: None = None,
         size: None = None,
@@ -135,8 +147,8 @@ class SqlAlchemyAlertRecordRepository(
         alert_severity: list[AlertSeverity] | None = None,
         device_ids: list[GenericUUID] | None = None,
         acked_status: bool | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         page: int = 1,
         size: int = 10,
@@ -149,15 +161,14 @@ class SqlAlchemyAlertRecordRepository(
         alert_severity: list[AlertSeverity] | None = None,
         device_ids: list[GenericUUID] | None = None,
         acked_status: bool | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[AlertRecordEntity] | tuple[int, list[AlertRecordEntity]]:
         stmt = (
-            select(AlertRecordModel)
-            .join(AlertRecordModel.alert_rule)
+            self._default_stmt.join(AlertRecordModel.alert_rule)
             .join(AlertRuleModel.plant)
             .join(PlantModel.roles)
             .where(
@@ -183,11 +194,11 @@ class SqlAlchemyAlertRecordRepository(
                 else AlertRecordModel.acknowledged_at.is_(None)
             )
 
-        if start_time is not None:
-            stmt = stmt.where(AlertRecordModel.timestamp >= start_time)
+        if start_at is not None:
+            stmt = stmt.where(AlertRecordModel.timestamp >= start_at)
 
-        if end_time is not None:
-            stmt = stmt.where(AlertRecordModel.timestamp <= end_time)
+        if end_at is not None:
+            stmt = stmt.where(AlertRecordModel.timestamp <= end_at)
 
         if search is not None:
             stmt = stmt.where(

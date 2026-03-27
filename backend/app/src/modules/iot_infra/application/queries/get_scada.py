@@ -11,9 +11,7 @@ from ..assemblers import ScadaAssembler
 
 @dataclass
 class GetScadaQuery(Query[ScadaDto]):
-    scada_id: GenericUUID = field(
-        metadata={"description": "The ID of the SCADA system to retrieve"}
-    )
+    scada_id: GenericUUID = field(metadata={"description": "SCADA ID"})
 
 
 @iot_infra_module.register_handler(GetScadaQuery)

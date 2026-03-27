@@ -1,11 +1,12 @@
 from typing import override
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.alarm.domain.value_objects import AlertSeverity
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -18,15 +19,22 @@ from ....domain.repositories import UserRepository
 class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserEntity, UserModel]):
     orm_model: type[UserModel] = UserModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[UserModel]]:
+        return select(UserModel).options(
+            selectinload(UserModel.roles).options(selectinload(RoleModel.plants)),
+        )
+
     @override
     async def get_by_account(self, account: str) -> UserEntity | None:
-        stmt = select(UserModel).where(UserModel.account == account)
+        stmt = self._default_stmt.where(UserModel.account == account)
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
     @override
     async def get_by_two_factor_secret(self, secret: str) -> UserEntity | None:
-        stmt = select(UserModel).where(UserModel.two_factor == secret)
+        stmt = self._default_stmt.where(UserModel.two_factor == secret)
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 

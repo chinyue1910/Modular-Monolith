@@ -16,7 +16,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeletePlantCommand(Command):
-    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant to be deleted"})
+    plant_id: GenericUUID = field(metadata={"description": "案場 ID"})
 
 
 @iot_infra_module.register_handler(DeletePlantCommand)

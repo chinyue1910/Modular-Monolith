@@ -35,6 +35,10 @@ REMOVED = Removed()
 class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, TModel], ABC):
     orm_model: type[TModel]
 
+    @property
+    def _default_stmt(self) -> Select[tuple[TModel]]:
+        return select(self.orm_model)
+
     def __init__(self, session: Session):
         self._session: Session = session
         self._identity_map: dict[GenericUUID, TEntity | Removed] = dict()
@@ -51,13 +55,9 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
 
     @override
     async def get_by_id(self, entity_id: GenericUUID, skip_filter: bool = False) -> TEntity | None:
-        stmt = (
-            select(self.orm_model)
-            .where(getattr(self.orm_model, "id") == entity_id)
-            .execution_options(
-                skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin)
-            )
-        )
+        stmt = self._default_stmt.where(
+            getattr(self.orm_model, "id") == entity_id
+        ).execution_options(skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin))
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
@@ -65,13 +65,9 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
     async def get_by_ids(
         self, entity_ids: list[GenericUUID], skip_filter: bool = False
     ) -> list[TEntity]:
-        stmt = (
-            select(self.orm_model)
-            .where(getattr(self.orm_model, "id").in_(entity_ids))
-            .execution_options(
-                skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin)
-            )
-        )
+        stmt = self._default_stmt.where(
+            getattr(self.orm_model, "id").in_(entity_ids)
+        ).execution_options(skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin))
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 
@@ -89,7 +85,7 @@ class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, T
     async def get_all(
         self, page: int | None = None, size: int | None = None, skip_filter: bool = False
     ) -> list[TEntity] | tuple[int, list[TEntity]]:
-        stmt = select(self.orm_model).execution_options(
+        stmt = self._default_stmt.execution_options(
             skip_filter=skip_filter and issubclass(self.orm_model, SoftDeleteMixin)
         )
         if page is not None and size is not None:

@@ -20,21 +20,19 @@ class GetPlantAlertRecordsQuery(Query[list[AlertRecordDto]]):
     )
     device_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "設備 ID"})
     acked_status: bool | None = field(default=None, metadata={"description": "是否已確認"})
-    start: date | None = field(default=None, metadata={"description": "開始日期"})
-    end: date | None = field(default=None, metadata={"description": "結束日期"})
+    start_date: date | None = field(default=None, metadata={"description": "開始日期"})
+    end_date: date | None = field(default=None, metadata={"description": "結束日期"})
     search: str | None = field(default=None, metadata={"description": "搜索"})
-    start_datetime: datetime | None = field(
+    start_at: datetime | None = field(
         default=None, init=False, metadata={"description": "開始時間"}
     )
-    end_datetime: datetime | None = field(
-        default=None, init=False, metadata={"description": "結束時間"}
-    )
+    end_at: datetime | None = field(default=None, init=False, metadata={"description": "結束時間"})
 
     def __post_init__(self) -> None:
-        if self.start:
-            self.start_datetime = datetime.combine(self.start, datetime.min.time())
-        if self.end:
-            self.end_datetime = datetime.combine(self.end, datetime.max.time())
+        if self.start_date:
+            self.start_at = datetime.combine(self.start_date, datetime.min.time())
+        if self.end_date:
+            self.end_at = datetime.combine(self.end_date, datetime.max.time())
 
 
 @alarm_module.register_handler(GetPlantAlertRecordsQuery)
@@ -58,8 +56,8 @@ async def get_plant_alert_records(
                 alert_severity=query.alert_severity,
                 device_ids=query.device_ids,
                 acked_status=query.acked_status,
-                start_time=query.start_datetime,
-                end_time=query.end_datetime,
+                start_at=query.start_at,
+                end_at=query.end_at,
                 search=query.search,
             )
             if query.plant_id
@@ -68,8 +66,8 @@ async def get_plant_alert_records(
                 alert_severity=query.alert_severity,
                 device_ids=query.device_ids,
                 acked_status=query.acked_status,
-                start_time=query.start_datetime,
-                end_time=query.end_datetime,
+                start_at=query.start_at,
+                end_at=query.end_at,
                 search=query.search,
             )
         )
@@ -81,8 +79,8 @@ async def get_plant_alert_records(
             alert_severity=query.alert_severity,
             device_ids=query.device_ids,
             acked_status=query.acked_status,
-            start_time=query.start_datetime,
-            end_time=query.end_datetime,
+            start_at=query.start_at,
+            end_at=query.end_at,
             search=query.search,
             page=pagination.page,
             size=pagination.size,
@@ -93,8 +91,8 @@ async def get_plant_alert_records(
             alert_severity=query.alert_severity,
             device_ids=query.device_ids,
             acked_status=query.acked_status,
-            start_time=query.start_datetime,
-            end_time=query.end_datetime,
+            start_at=query.start_at,
+            end_at=query.end_at,
             search=query.search,
             page=pagination.page,
             size=pagination.size,

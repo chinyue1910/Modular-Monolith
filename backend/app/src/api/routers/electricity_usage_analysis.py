@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.iot_infra.application.queries import GetPlantNodesQuery, GetPlantDevicesQuery
 from src.modules.ems.application.queries import (
     GetDemandKwTrendQuery,
     GetFeePredictQuery,
@@ -63,8 +63,10 @@ async def get_time_of_use(application: ApplicationDep, timestamp: date):
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute(query)
-    return [AreaInfo(**asdict(area)) for area in areas]
+    nodes = await application.execute(query)
+    query = GetPlantDevicesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    devices = await application.execute(query)
+    return [AreaInfo(**asdict(area)) for area in nodes + devices]
 
 
 @router.get(
@@ -80,7 +82,7 @@ async def get_hourly_fee_predict(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetFeePredictQuery(
-        start=timestamp, end=timestamp, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
+        start_date=date, end_date=date, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
     )
     hourly_fee_predict = await application.execute(query)
     return [
@@ -101,8 +103,8 @@ async def get_demand_kw(
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetDemandKwTrendQuery(
-        start=datetime.combine(timestamp, datetime.min.time()),
-        end=datetime.combine(timestamp, datetime.max.time()),
+        start_at=datetime.combine(date, datetime.min.time()),
+        end_at=datetime.combine(date, datetime.max.time()),
         area_ids=area_ids,
         group_type="hours",
     )

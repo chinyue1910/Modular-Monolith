@@ -35,10 +35,10 @@ _STAT_TYPE_AGG: dict[str, str] = {
 @dataclass
 class GetSensorTagRawDataQuery(Query[list[SensorTagRawDataDto]]):
     sensor_tag_id: GenericUUID = field(metadata={"description": "感測器ID"})
-    start: date = field(metadata={"description": "開始日期"})
-    end: date = field(metadata={"description": "結束日期"})
-    start_datetime: datetime = field(init=False, metadata={"description": "開始時間"})
-    end_datetime: datetime = field(init=False, metadata={"description": "結束時間"})
+    start_date: date = field(metadata={"description": "開始日期"})
+    end_date: date = field(metadata={"description": "結束日期"})
+    start_at: datetime = field(init=False, metadata={"description": "開始時間"})
+    end_at: datetime = field(init=False, metadata={"description": "結束時間"})
     group_type: Literal["minutes", "quarters", "hours", "days"] = field(
         default="minutes", metadata={"description": "分組類型"}
     )
@@ -47,15 +47,15 @@ class GetSensorTagRawDataQuery(Query[list[SensorTagRawDataDto]]):
     )
 
     def __post_init__(self):
-        self.start_datetime = datetime.combine(self.start, datetime.min.time())
-        self.end_datetime = datetime.combine(self.end, datetime.max.time())
+        self.start_at = datetime.combine(self.start_date, datetime.min.time())
+        self.end_at = datetime.combine(self.end_date, datetime.max.time())
 
         match self.group_type:
             case "minutes" | "quarters":
-                if self.start != self.end:
+                if self.start_date != self.end_date:
                     raise ApplicationException("start and end must be the same day")
             case "days":
-                if self.start == self.end:
+                if self.start_date == self.end_date:
                     raise ApplicationException("start and end must be different days")
             case _:
                 pass
@@ -73,7 +73,7 @@ async def get_sensor_tag_raw_data(
     )
 
     time_series = await sensor_tag_repository.get_latest_values(
-        [query.sensor_tag_id], query.start_datetime, query.end_datetime
+        [query.sensor_tag_id], query.start_at, query.end_at
     )
 
     raw_data = time_series[query.sensor_tag_id]
@@ -83,7 +83,7 @@ async def get_sensor_tag_raw_data(
 
     # 產生完整時間區間索引
     freq = _GROUP_TYPE_FREQ[query.group_type]
-    full_index = pd.date_range(start=query.start_datetime, end=query.end_datetime, freq=freq)
+    full_index = pd.date_range(start=query.start_at, end=query.end_at, freq=freq)
 
     if series.empty:
         return [

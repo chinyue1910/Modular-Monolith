@@ -11,12 +11,10 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class CreateScadaCommand(Command):
-    plant_id: GenericUUID = field(metadata={"description": "The ID of the plant"})
-    name: str = field(metadata={"description": "The name of the SCADA system"})
-    active: bool = field(
-        default=True, metadata={"description": "Whether the SCADA system is active"}
-    )
-    page: str = field(metadata={"description": "The page of the SCADA system"})
+    plant_id: GenericUUID = field(metadata={"description": "案場 ID"})
+    name: str = field(metadata={"description": "SCADA 名稱"})
+    active: bool = field(default=True, metadata={"description": "是否啟用"})
+    page: str = field(metadata={"description": "SCADA 頁面"})
     path: str = field(metadata={"description": "The path of the SCADA system"})
 
 

@@ -80,8 +80,8 @@ async def get_creators(application: ApplicationDep, maintenance_rule_status: Mai
 async def get_under_review_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime | None = None,
-    end: datetime | None = None,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -91,8 +91,8 @@ async def get_under_review_maintenance_rules(
         plant_id=plant_id,
         device_ids=device_ids,
         created_by_ids=creator_ids,
-        start_datetime=start,
-        end_datetime=end,
+        start_at=start_at,
+        end_at=end_at,
         search=search,
     )
     total, maintenance_rules = await application.execute(query, pagination)
@@ -112,8 +112,8 @@ async def get_under_review_maintenance_rules(
 async def get_rejected_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime | None = None,
-    end: datetime | None = None,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -127,8 +127,8 @@ async def get_rejected_maintenance_rules(
         device_ids=device_ids,
         created_by_ids=creator_ids,
         date_filter_type=date_filter_type,
-        start_datetime=start,
-        end_datetime=end,
+        start_at=start_at,
+        end_at=end_at,
         review_filter_type=review_filter_type,
         recurrence_type=recurrence_type,
         search=search,
@@ -150,8 +150,8 @@ async def get_rejected_maintenance_rules(
 async def get_approved_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime | None = None,
-    end: datetime | None = None,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -164,8 +164,8 @@ async def get_approved_maintenance_rules(
         device_ids=device_ids,
         created_by_ids=creator_ids,
         date_filter_type=date_filter_type,
-        start_datetime=start,
-        end_datetime=end,
+        start_at=start_at,
+        end_at=end_at,
         recurrence_type=recurrence_type,
         search=search,
     )
@@ -186,8 +186,8 @@ async def get_approved_maintenance_rules(
 async def get_cancelled_maintenance_rules(
     application: ApplicationDep,
     pagination: PaginationQueryDep,
-    start: datetime | None = None,
-    end: datetime | None = None,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
     device_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     creator_ids: Annotated[list[GenericUUID] | None, Query()] = None,
     plant_id: GenericUUID | None = None,
@@ -205,8 +205,8 @@ async def get_cancelled_maintenance_rules(
         remain_status=remain_status,
         cancelled_work_orders_operator=cancelled_work_orders_operator,
         cancelled_work_orders=cancelled_work_orders,
-        start_datetime=start,
-        end_datetime=end,
+        start_at=start_at,
+        end_at=end_at,
         search=search,
     )
     total, maintenance_rules = await application.execute(query, pagination)

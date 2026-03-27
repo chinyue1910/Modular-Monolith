@@ -150,5 +150,12 @@ async def get_device_assembler(
 async def get_node_assembler(
     node_repository: Annotated[NodeRepository, Depends(get_node_repository)],
     plant_repository: Annotated[PlantRepository, Depends(get_plant_repository)],
+    device_repository: Annotated[DeviceRepository, Depends(get_device_repository)],
+    device_assembler: Annotated[DeviceAssembler, Depends(get_device_assembler)],
 ) -> NodeAssembler:
-    return NodeAssembler(node_repository=node_repository, plant_repository=plant_repository)
+    return NodeAssembler(
+        node_repository=node_repository,
+        plant_repository=plant_repository,
+        device_repository=device_repository,
+        device_assembler=device_assembler,
+    )

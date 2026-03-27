@@ -36,8 +36,8 @@ async def get_plant_alert_records(
     ] = None,
     device_ids: Annotated[list[GenericUUID] | None, Query(..., description="設備ID")] = None,
     acked_status: bool | None = None,
-    start: date | None = None,
-    end: date | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
     search: str | None = None,
 ):
     query = GetPlantAlertRecordsQuery(
@@ -45,8 +45,8 @@ async def get_plant_alert_records(
         alert_severity=alert_severity,
         device_ids=device_ids,
         acked_status=acked_status,
-        start=start,
-        end=end,
+        start_date=start_date,
+        end_date=end_date,
         search=search,
     )
     total, alert_records = await application.execute(query, pagination)

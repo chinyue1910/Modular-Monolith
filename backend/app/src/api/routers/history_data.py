@@ -53,15 +53,15 @@ async def get_plant_devices(application: ApplicationDep, plant_id: GenericUUID):
 async def get_sensor_tag_raw_data(
     application: ApplicationDep,
     sensor_tag_id: GenericUUID,
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
     group_type: Literal["minutes", "quarters", "hours", "days"] = "minutes",
     stat_type: Literal["latest", "max", "min", "avg", "oldest"] = "latest",
 ):
     query = GetSensorTagRawDataQuery(
         sensor_tag_id=sensor_tag_id,
-        start=start,
-        end=end,
+        start_date=start_date,
+        end_date=end_date,
         group_type=group_type,
         stat_type=stat_type,
     )
@@ -78,8 +78,10 @@ async def get_sensor_tag_raw_data(
 async def export_sensor_tag_raw_data(
     application: ApplicationDep,
     sensor_tag_ids: Annotated[list[GenericUUID], Query(min_items=1)],
-    start: date,
-    end: date,
+    start_date: date,
+    end_date: date,
 ):
-    command = ExportRawDataCommand(sensor_tag_ids=sensor_tag_ids, start=start, end=end)
+    command = ExportRawDataCommand(
+        sensor_tag_ids=sensor_tag_ids, start_date=start_date, end_date=end_date
+    )
     await application.execute(command)

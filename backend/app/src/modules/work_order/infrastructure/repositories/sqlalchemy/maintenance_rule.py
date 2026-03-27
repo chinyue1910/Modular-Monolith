@@ -3,11 +3,12 @@ from typing import Literal, overload, override
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
-from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.modules.shared.application.providers import EmbedProvider
@@ -44,6 +45,16 @@ class SqlAlchemyMaintenanceRuleRepository(
 ):
     orm_model: type[MaintenanceRuleModel] = MaintenanceRuleModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[MaintenanceRuleModel]]:
+        return select(MaintenanceRuleModel).options(
+            joinedload(MaintenanceRuleModel.device),
+            selectinload(MaintenanceRuleModel.maintenance_rule_exceptions).options(
+                joinedload(MaintenanceRuleExceptionModel.device)
+            ),
+        )
+
     def __init__(self, session: Session, embed_provider: EmbedProvider):
         super().__init__(session)
         self.embed_provider: EmbedProvider = embed_provider
@@ -56,8 +67,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         review_filter_type: Literal["overdue", "normal"] | None = None,
         recurrence_type: Literal["single", "recurring"] | None = None,
         remain_status: Literal["ongoing", "terminated"] | None = None,
@@ -76,8 +87,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         review_filter_type: Literal["overdue", "normal"] | None = None,
         recurrence_type: Literal["single", "recurring"] | None = None,
         remain_status: Literal["ongoing", "terminated"] | None = None,
@@ -96,8 +107,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         review_filter_type: Literal["overdue", "normal"] | None = None,
         recurrence_type: Literal["single", "recurring"] | None = None,
         remain_status: Literal["ongoing", "terminated"] | None = None,
@@ -107,7 +118,7 @@ class SqlAlchemyMaintenanceRuleRepository(
         page: int | None = None,
         size: int | None = None,
     ) -> list[MaintenanceRuleEntity] | tuple[int, list[MaintenanceRuleEntity]]:
-        stmt = select(MaintenanceRuleModel).where(
+        stmt = self._default_stmt.where(
             MaintenanceRuleModel.device.has(DeviceModel.plant_id == plant_id),
         )
 
@@ -123,20 +134,20 @@ class SqlAlchemyMaintenanceRuleRepository(
         if date_filter_type is not None:
             match date_filter_type:
                 case "created_at":
-                    if start_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.created_at >= start_datetime)
-                    if end_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.created_at <= end_datetime)
+                    if start_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.created_at >= start_at)
+                    if end_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.created_at <= end_at)
                 case "reviewed_at":
-                    if start_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at >= start_datetime)
-                    if end_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at <= end_datetime)
+                    if start_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at >= start_at)
+                    if end_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at <= end_at)
                 case "cancelled_at":
-                    if start_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at >= start_datetime)
-                    if end_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at <= end_datetime)
+                    if start_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at >= start_at)
+                    if end_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at <= end_at)
 
         if review_filter_type is not None:
             match review_filter_type:
@@ -211,8 +222,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         review_filter_type: Literal["overdue", "normal"] | None = None,
         recurrence_type: Literal["single", "recurring"] | None = None,
         remain_status: Literal["ongoing", "terminated"] | None = None,
@@ -231,8 +242,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         review_filter_type: Literal["overdue", "normal"] | None = None,
         recurrence_type: Literal["single", "recurring"] | None = None,
         remain_status: Literal["ongoing", "terminated"] | None = None,
@@ -251,8 +262,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         device_ids: list[GenericUUID] | None = None,
         created_by_ids: list[GenericUUID] | None = None,
         date_filter_type: Literal["created_at", "reviewed_at", "cancelled_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         review_filter_type: Literal["overdue", "normal"] | None = None,
         recurrence_type: Literal["single", "recurring"] | None = None,
         remain_status: Literal["ongoing", "terminated"] | None = None,
@@ -263,7 +274,7 @@ class SqlAlchemyMaintenanceRuleRepository(
         size: int | None = None,
     ) -> list[MaintenanceRuleEntity] | tuple[int, list[MaintenanceRuleEntity]]:
         stmt = (
-            select(MaintenanceRuleModel)
+            self._default_stmt
             .join(MaintenanceRuleModel.device)
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
@@ -285,20 +296,20 @@ class SqlAlchemyMaintenanceRuleRepository(
         if date_filter_type is not None:
             match date_filter_type:
                 case "created_at":
-                    if start_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.created_at >= start_datetime)
-                    if end_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.created_at <= end_datetime)
+                    if start_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.created_at >= start_at)
+                    if end_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.created_at <= end_at)
                 case "reviewed_at":
-                    if start_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at >= start_datetime)
-                    if end_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at <= end_datetime)
+                    if start_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at >= start_at)
+                    if end_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.reviewed_at <= end_at)
                 case "cancelled_at":
-                    if start_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at >= start_datetime)
-                    if end_datetime is not None:
-                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at <= end_datetime)
+                    if start_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at >= start_at)
+                    if end_at is not None:
+                        stmt = stmt.where(MaintenanceRuleModel.cancelled_at <= end_at)
 
         if review_filter_type is not None:
             match review_filter_type:
@@ -369,7 +380,7 @@ class SqlAlchemyMaintenanceRuleRepository(
     async def get_active_rules(
         self, recurrence_type: RecurrenceType | None = None
     ) -> list[MaintenanceRuleEntity]:
-        stmt = select(MaintenanceRuleModel).where(
+        stmt = self._default_stmt.where(
             MaintenanceRuleModel.status == MaintenanceRuleStatus.approved,
             MaintenanceRuleModel.start_at <= date.today(),
             or_(
@@ -413,9 +424,9 @@ class SqlAlchemyMaintenanceRuleRepository(
         self,
         plant_id: GenericUUID,
         work_order_type: WorkOrderType | None = None,
-        start_datetime: datetime | None = None,
+        start_at: datetime | None = None,
     ) -> list[MaintenanceRuleEntity]:
-        stmt = select(MaintenanceRuleModel).where(
+        stmt = self._default_stmt.where(
             MaintenanceRuleModel.device.has(DeviceModel.plant_id == plant_id),
             MaintenanceRuleModel.status == MaintenanceRuleStatus.approved,
         )
@@ -423,8 +434,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         if work_order_type is not None:
             stmt = stmt.where(MaintenanceRuleModel.work_order_type == work_order_type)
 
-        if start_datetime is not None:
-            stmt = stmt.where(MaintenanceRuleModel.start_at <= start_datetime)
+        if start_at is not None:
+            stmt = stmt.where(MaintenanceRuleModel.start_at <= start_at)
 
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
@@ -434,10 +445,10 @@ class SqlAlchemyMaintenanceRuleRepository(
         self,
         user_id: GenericUUID,
         work_order_type: WorkOrderType | None = None,
-        start_datetime: datetime | None = None,
+        start_at: datetime | None = None,
     ) -> list[MaintenanceRuleEntity]:
         stmt = (
-            select(MaintenanceRuleModel)
+            self._default_stmt
             .join(MaintenanceRuleModel.device)
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
@@ -451,8 +462,8 @@ class SqlAlchemyMaintenanceRuleRepository(
         if work_order_type is not None:
             stmt = stmt.where(MaintenanceRuleModel.work_order_type == work_order_type)
 
-        if start_datetime is not None:
-            stmt = stmt.where(MaintenanceRuleModel.start_at <= start_datetime)
+        if start_at is not None:
+            stmt = stmt.where(MaintenanceRuleModel.start_at <= start_at)
 
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]

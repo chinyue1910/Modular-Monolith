@@ -25,23 +25,23 @@ class GetPlantApprovedMaintenanceRulesQuery(Query[list[MaintenanceRuleDto]]):
     date_filter_type: Literal["created_at", "reviewed_at"] | None = field(
         default=None, metadata={"description": "日期過濾類型"}
     )
-    start_datetime: datetime | None = field(default=None, metadata={"description": "開始日期"})
-    end_datetime: datetime | None = field(default=None, metadata={"description": "結束日期"})
+    start_at: datetime | None = field(default=None, metadata={"description": "開始日期"})
+    end_at: datetime | None = field(default=None, metadata={"description": "結束日期"})
     recurrence_type: Literal["single", "recurring"] | None = field(
         default=None, metadata={"description": "重複規則類型"}
     )
     search: str | None = field(default=None, metadata={"description": "搜索"})
 
     def __post_init__(self):
-        if self.date_filter_type and (self.start_datetime is None or self.end_datetime is None):
+        if self.date_filter_type and (self.start_at is None or self.end_at is None):
             raise ValueError(
-                "When date_filter_type is provided, both start_datetime and end_datetime must be provided"
+                "When date_filter_type is provided, both start_at and end_at must be provided"
             )
 
-        if (self.start_datetime is not None and self.end_datetime is not None) and (
-            self.start_datetime > self.end_datetime
+        if (self.start_at is not None and self.end_at is not None) and (
+            self.start_at > self.end_at
         ):
-            raise ValueError("start_datetime cannot be later than end_datetime")
+            raise ValueError("start_at cannot be later than end_at")
 
 
 @work_order_module.register_handler(GetPlantApprovedMaintenanceRulesQuery)
@@ -66,8 +66,8 @@ async def get_plant_approved_maintenance_rules(
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
                 date_filter_type=query.date_filter_type,
-                start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
+                start_at=query.start_at,
+                end_at=query.end_at,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
             )
@@ -78,8 +78,8 @@ async def get_plant_approved_maintenance_rules(
                 device_ids=query.device_ids,
                 created_by_ids=query.created_by_ids,
                 date_filter_type=query.date_filter_type,
-                start_datetime=query.start_datetime,
-                end_datetime=query.end_datetime,
+                start_at=query.start_at,
+                end_at=query.end_at,
                 recurrence_type=query.recurrence_type,
                 search=query.search,
             )
@@ -96,8 +96,8 @@ async def get_plant_approved_maintenance_rules(
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
             date_filter_type=query.date_filter_type,
-            start_datetime=query.start_datetime,
-            end_datetime=query.end_datetime,
+            start_at=query.start_at,
+            end_at=query.end_at,
             recurrence_type=query.recurrence_type,
             search=query.search,
             page=pagination.page,
@@ -110,8 +110,8 @@ async def get_plant_approved_maintenance_rules(
             device_ids=query.device_ids,
             created_by_ids=query.created_by_ids,
             date_filter_type=query.date_filter_type,
-            start_datetime=query.start_datetime,
-            end_datetime=query.end_datetime,
+            start_at=query.start_at,
+            end_at=query.end_at,
             recurrence_type=query.recurrence_type,
             search=query.search,
             page=pagination.page,

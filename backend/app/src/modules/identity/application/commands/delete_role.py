@@ -14,7 +14,7 @@ from ...domain.services import AccessPolicyService
 
 @dataclass
 class DeleteRoleCommand(Command):
-    role_id: GenericUUID = field(metadata={"description": "The ID of the role to delete"})
+    role_id: GenericUUID = field(metadata={"description": "角色 ID"})
 
 
 @identity_module.register_handler(DeleteRoleCommand)

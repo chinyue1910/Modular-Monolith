@@ -1,14 +1,11 @@
 from typing import overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, joinedload, selectinload
+from sqlalchemy.sql import Select
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.value_objects import GenericUUID, DeviceTypeEnum
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -16,16 +13,22 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Node as NodeEntity
 from ....domain.repositories import NodeRepository
-from ...models import (
-    Node as NodeModel,
-)
-from ...models import (
-    Plant as PlantModel,
-)
+from ...models import Node as NodeModel
+from ...models import Plant as PlantModel
+from ...models import Device as DeviceModel
 
 
 class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeEntity, NodeModel]):
     orm_model: type[NodeModel] = NodeModel
+
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[NodeModel]]:
+        return select(NodeModel).options(
+            selectinload(NodeModel.children),
+            selectinload(NodeModel.devices),
+            joinedload(NodeModel.created_by),
+        )
 
     @override
     async def get_ancestors(
@@ -69,17 +72,10 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         page: int | None = None,
         size: int | None = None,
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
-        if device_type is None:
-            stmt = select(NodeModel).where(NodeModel.plant_id == plant_id)
-        else:
-            cte = (
-                select(NodeModel)
-                .where(NodeModel.plant_id == plant_id, NodeModel.device_type == device_type)
-                .cte(name="ancestors", recursive=True)
-            )
-            recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
-            cte = aliased(NodeModel, cte.union_all(recursive))
-            stmt = select(cte)
+        stmt = self._default_stmt.where(NodeModel.plant_id == plant_id)
+
+        if device_type is not None:
+            stmt = stmt.where(NodeModel.devices.any(DeviceModel.device_type == device_type))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -114,31 +110,16 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         page: int | None = None,
         size: int | None = None,
     ) -> list[NodeEntity] | tuple[int, list[NodeEntity]]:
-        if device_type is None:
-            stmt = (
-                select(NodeModel)
-                .join(NodeModel.plant)
-                .join(PlantModel.roles)
-                .where(
-                    RoleModel.users.any(UserModel.id == user_id),
-                    RoleModel.active.is_(True),
-                )
+        stmt = (
+            self._default_stmt.join(NodeModel.plant)
+            .join(PlantModel.roles)
+            .where(
+                RoleModel.users.any(UserModel.id == user_id),
+                RoleModel.active.is_(True),
             )
-        else:
-            cte = (
-                select(NodeModel)
-                .join(NodeModel.plant)
-                .join(PlantModel.roles)
-                .where(
-                    RoleModel.users.any(UserModel.id == user_id),
-                    RoleModel.active.is_(True),
-                    NodeModel.device_type == device_type,
-                )
-                .cte(name="ancestors", recursive=True)
-            )
-            recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
-            cte = aliased(NodeModel, cte.union_all(recursive))
-            stmt = select(cte)
+        )
+        if device_type is not None:
+            stmt = stmt.where(NodeModel.devices.any(DeviceModel.device_type == device_type))
 
         if page is not None and size is not None:
             total, items = await self._paginate(stmt, page, size)
@@ -151,6 +132,8 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
     async def _entity_to_model(self, entity: NodeEntity) -> NodeModel:
         stmt = select(NodeModel).where(NodeModel.id.in_(entity.node_ids))
         nodes = self._session.scalars(stmt).all()
+        stmt = select(DeviceModel).where(DeviceModel.id.in_(entity.device_ids))
+        devices = self._session.scalars(stmt).all()
 
         if (instance := self._session.get(NodeModel, entity.id)) is None:
             instance = NodeModel(
@@ -159,6 +142,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
                 plant_id=entity.plant_id,
                 parent_id=entity.parent_id,
                 children=nodes,
+                devices=devices,
             )
         else:
             instance.name = entity.name
@@ -166,6 +150,8 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             instance.parent_id = entity.parent_id
             instance.children.clear()
             instance.children.extend(nodes)
+            instance.devices.clear()
+            instance.devices.extend(devices)
 
         return instance
 
@@ -177,6 +163,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
             plant_id=GenericUUID(model.plant_id.hex),
             parent_id=GenericUUID(model.parent_id.hex) if model.parent_id else None,
             node_ids=[GenericUUID(node.id.hex) for node in model.children],
+            device_ids=[GenericUUID(device.id.hex) for device in model.devices],
             creator=(
                 CreatorEntity(id=GenericUUID(model.created_by_id.hex), name=model.creator)
                 if model.created_by and model.created_by_id

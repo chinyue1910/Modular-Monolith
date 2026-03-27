@@ -23,8 +23,8 @@ class ConsumptionDataProcessor(ABC):
     def regularize_minutely_with_flags(
         self,
         df_raw: pd.DataFrame,
-        start: datetime,
-        end: datetime,
+        start_at: datetime,
+        end_at: datetime,
         ts_col: str = "timestamp",
         kwh_col: str = "value",
         maximum_interpolation_gap_minutes: int = 30,
@@ -40,8 +40,8 @@ class ConsumptionDataProcessor(ABC):
             - usable_for_demand: 是否可用於需量（含 block / rolling)
         參數:
             - df_raw: 原始資料
-            - start: 指定的起始時間 (datetime type)
-            - end: 指定的結束時間 (datetime type)
+            - start_at: 指定的起始時間 (datetime type)
+            - end_at: 指定的結束時間 (datetime type)
             - maximum_interpolation_gap_minutes: 最大插值間隔 (分鐘)
             - neighbor_padding_minutes: 鄰近填補間隔 (分鐘)
             - strict_drop: 是否嚴格刪除非指定日期的資料
@@ -76,20 +76,20 @@ class ConsumptionDataProcessor(ABC):
 
         # ---------------- 2) 當日窗口 ± 邊界鄰點 ----------------
         day_start = pd.Timestamp(
-            year=start.year,
-            month=start.month,
-            day=start.day,
-            hour=start.hour,
-            minute=start.minute,
+            year=start_at.year,
+            month=start_at.month,
+            day=start_at.day,
+            hour=start_at.hour,
+            minute=start_at.minute,
             second=0,
             tz="Asia/Taipei",
         )
         day_end = pd.Timestamp(
-            year=end.year,
-            month=end.month,
-            day=end.day,
-            hour=end.hour,
-            minute=end.minute,
+            year=end_at.year,
+            month=end_at.month,
+            day=end_at.day,
+            hour=end_at.hour,
+            minute=end_at.minute,
             second=0,
             tz="Asia/Taipei",
         ) + pd.Timedelta(minutes=1)

@@ -1,14 +1,14 @@
 from typing import override
 
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
+
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import (
-    ScadaModule as ScadaModuleEntity,
-)
-from ....domain.entities import (
-    ScadaModuleItem as ScadaModuleItemEntity,
-)
+from ....domain.entities import ScadaModule as ScadaModuleEntity
+from ....domain.entities import ScadaModuleItem as ScadaModuleItemEntity
 from ....domain.repositories import ScadaModuleRepository
 from ...models import ScadaModule as ScadaModuleModel
 from ...models import ScadaModuleItem as ScadaModuleItemModel
@@ -18,6 +18,13 @@ class SqlAlchemyScadaModuleRepository(
     ScadaModuleRepository, SqlAlchemyGenericRepository[ScadaModuleEntity, ScadaModuleModel]
 ):
     orm_model: type[ScadaModuleModel] = ScadaModuleModel
+
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[ScadaModuleModel]]:
+        return select(ScadaModuleModel).options(
+            selectinload(ScadaModuleModel.scada_module_items),
+        )
 
     @override
     async def _entity_to_model(self, entity: ScadaModuleEntity) -> ScadaModuleModel:

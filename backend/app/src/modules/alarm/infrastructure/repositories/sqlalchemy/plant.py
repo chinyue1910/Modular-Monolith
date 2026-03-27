@@ -1,14 +1,13 @@
 from typing import override
 
 from sqlalchemy import and_, select
+from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.sql import Select
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
@@ -24,9 +23,17 @@ class SqlAlchemyPlantRepository(
 ):
     orm_model: type[PlantModel] = PlantModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[PlantModel]]:
+        return select(PlantModel).options(
+            selectinload(PlantModel.alarm_notifications),
+            selectinload(PlantModel.sensor_tags).options(joinedload(SensorTagModel.device)),
+        )
+
     @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[PlantEntity]:
-        stmt = select(PlantModel).where(
+        stmt = self._default_stmt.where(
             PlantModel.roles.any(
                 and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
             )

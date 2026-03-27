@@ -4,7 +4,7 @@ from datetime import date
 from src.seedwork.domain.repositories import GenericRepository
 from src.seedwork.domain.value_objects import GenericUUID
 
-from .entities import Area, Plant, TimeOfUse
+from .entities import Plant, TimeOfUse
 
 
 class TimeOfUseRepository(GenericRepository[TimeOfUse], ABC):
@@ -21,6 +21,3 @@ class PlantRepository(GenericRepository[Plant], ABC):
     @abstractmethod
     async def get_by_user_id(self, user_id: GenericUUID) -> list[Plant]:
         raise NotImplementedError()
-
-
-class AreaRepository(GenericRepository[Area], ABC): ...

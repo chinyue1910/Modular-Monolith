@@ -12,9 +12,7 @@ from ..assemblers import ScadaAssembler
 
 @dataclass
 class GetPlantScadasQuery(Query[list[ScadaDto]]):
-    plant_id: GenericUUID | None = field(
-        default=None, metadata={"description": "The ID of the plant to filter SCADA systems"}
-    )
+    plant_id: GenericUUID | None = field(default=None, metadata={"description": "案場 ID"})
 
 
 @iot_infra_module.register_handler(GetPlantScadasQuery)

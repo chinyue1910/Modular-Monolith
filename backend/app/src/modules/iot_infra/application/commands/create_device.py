@@ -39,9 +39,7 @@ async def create_device(
 
     sensor_tags = await sensor_tag_repository.get_by_plant_id(plant_id=plant.id)
     if set(command.sensor_tag_metadata.keys()) - {tag.id for tag in sensor_tags}:
-        raise ApplicationException(
-            detail="Some sensor tags do not belong to the specified plant.", status_code=400
-        )
+        raise ApplicationException(detail="部分感測標籤不屬於指定的案場。", status_code=400)
 
     device = Device.create(
         name=command.name,

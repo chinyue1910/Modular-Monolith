@@ -13,14 +13,14 @@ from ..dtos import DeviceStatusDto, DeviceUptimeDto
 @dataclass
 class GetDeviceUptimeQuery(Query[DeviceStatusDto]):
     device_id: GenericUUID = field(metadata={"description": "設備ID"})
-    start: date = field(metadata={"description": "開始日期"})
-    end: date = field(metadata={"description": "結束日期"})
-    start_time: datetime = field(init=False, metadata={"description": "開始時間"})
-    end_time: datetime = field(init=False, metadata={"description": "結束時間"})
+    start_date: date = field(metadata={"description": "開始日期"})
+    end_date: date = field(metadata={"description": "結束日期"})
+    start_at: datetime = field(init=False, metadata={"description": "開始時間"})
+    end_at: datetime = field(init=False, metadata={"description": "結束時間"})
 
     def __post_init__(self):
-        self.start_time = datetime.combine(self.start, datetime.min.time())
-        self.end_time = datetime.combine(self.end, datetime.max.time())
+        self.start_at = datetime.combine(self.start_date, datetime.min.time())
+        self.end_at = datetime.combine(self.end_date, datetime.max.time())
 
 
 @iot_infra_module.register_handler(GetDeviceUptimeQuery)
@@ -36,7 +36,7 @@ async def get_device_uptime(
     )
 
     time_series = await sensor_tag_repository.get_latest_values(
-        device.sensor_tag_ids, query.start_time, query.end_time
+        device.sensor_tag_ids, query.start_at, query.end_at
     )
 
     return DeviceStatusDto(
@@ -49,13 +49,13 @@ async def get_device_uptime(
         else None,
         uptime=[
             DeviceUptimeDto(
-                timestamp=(timestamp := query.start_time + timedelta(minutes=i)),
+                timestamp=(timestamp := query.start_at + timedelta(minutes=i)),
                 connected=any(
                     time_series[sensor_tag_id].get(timestamp) is not None
                     for sensor_tag_id in device.sensor_tag_ids
                 ),
             )
-            for i in range(((query.end - query.start).days + 1) * 60 * 24)
+            for i in range(((query.end_date - query.start_date).days + 1) * 60 * 24)
         ],
         updated_at=device.timestamp.updated_at,
     )

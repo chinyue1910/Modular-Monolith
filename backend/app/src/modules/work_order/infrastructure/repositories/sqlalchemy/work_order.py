@@ -3,11 +3,12 @@ from typing import Literal, overload, override
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
-from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.modules.shared.application.providers import EmbedProvider
@@ -29,6 +30,14 @@ class SqlAlchemyWorkOrderRepository(
 ):
     orm_model: type[WorkOrderModel] = WorkOrderModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[WorkOrderModel]]:
+        return select(WorkOrderModel).options(
+            joinedload(WorkOrderModel.device),
+            selectinload(WorkOrderModel.pictures),
+        )
+
     def __init__(self, session: Session, embed_provider: EmbedProvider):
         super().__init__(session)
         self.embed_provider: EmbedProvider = embed_provider
@@ -40,8 +49,8 @@ class SqlAlchemyWorkOrderRepository(
         work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
         date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         is_completed: bool | None = None,
         page: None = None,
@@ -55,8 +64,8 @@ class SqlAlchemyWorkOrderRepository(
         work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
         date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         is_completed: bool | None = None,
         page: int = 1,
@@ -70,14 +79,14 @@ class SqlAlchemyWorkOrderRepository(
         work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
         date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         is_completed: bool | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
-        stmt = select(WorkOrderModel).where(
+        stmt = self._default_stmt.where(
             WorkOrderModel.device.has(DeviceModel.plant_id == plant_id)
         )
 
@@ -93,15 +102,15 @@ class SqlAlchemyWorkOrderRepository(
 
         if date_filter_type is not None:
             if date_filter_type == "dispatched_at":
-                if start_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.dispatched_at >= start_datetime)
-                if end_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.dispatched_at <= end_datetime)
+                if start_at is not None:
+                    stmt = stmt.where(WorkOrderModel.dispatched_at >= start_at)
+                if end_at is not None:
+                    stmt = stmt.where(WorkOrderModel.dispatched_at <= end_at)
             elif date_filter_type == "expect_completed_at":
-                if start_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.expect_completed_at >= start_datetime)
-                if end_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_datetime)
+                if start_at is not None:
+                    stmt = stmt.where(WorkOrderModel.expect_completed_at >= start_at)
+                if end_at is not None:
+                    stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_at)
 
         if search is not None:
             stmt = stmt.where(
@@ -130,8 +139,8 @@ class SqlAlchemyWorkOrderRepository(
         work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
         date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         is_completed: bool | None = None,
         page: None = None,
@@ -145,8 +154,8 @@ class SqlAlchemyWorkOrderRepository(
         work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
         date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         is_completed: bool | None = None,
         page: int = 1,
@@ -160,15 +169,15 @@ class SqlAlchemyWorkOrderRepository(
         work_order_type: WorkOrderType | None = None,
         status: list[WorkOrderStatus] | None = None,
         date_filter_type: Literal["dispatched_at", "expect_completed_at"] | None = None,
-        start_datetime: datetime | None = None,
-        end_datetime: datetime | None = None,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
         search: str | None = None,
         is_completed: bool | None = None,
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
         stmt = (
-            select(WorkOrderModel)
+            self._default_stmt
             .join(WorkOrderModel.device)
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
@@ -190,15 +199,15 @@ class SqlAlchemyWorkOrderRepository(
 
         if date_filter_type is not None:
             if date_filter_type == "dispatched_at":
-                if start_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.dispatched_at >= start_datetime)
-                if end_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.dispatched_at <= end_datetime)
+                if start_at is not None:
+                    stmt = stmt.where(WorkOrderModel.dispatched_at >= start_at)
+                if end_at is not None:
+                    stmt = stmt.where(WorkOrderModel.dispatched_at <= end_at)
             elif date_filter_type == "expect_completed_at":
-                if start_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.expect_completed_at >= start_datetime)
-                if end_datetime is not None:
-                    stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_datetime)
+                if start_at is not None:
+                    stmt = stmt.where(WorkOrderModel.expect_completed_at >= start_at)
+                if end_at is not None:
+                    stmt = stmt.where(WorkOrderModel.expect_completed_at <= end_at)
 
         if search is not None:
             stmt = stmt.where(
@@ -224,7 +233,7 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_maintenance_rule_id(
         self, maintenance_rule_id: GenericUUID
     ) -> list[WorkOrderEntity]:
-        stmt = select(WorkOrderModel).where(
+        stmt = self._default_stmt.where(
             WorkOrderModel.maintenance_rule_id == maintenance_rule_id
         )
         instances = self._session.scalars(stmt).all()

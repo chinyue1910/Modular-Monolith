@@ -70,3 +70,4 @@ line-length = 100
 venvPath = "."
 venv = ".venv"
 exclude = ["__pypackages__", ".venv"]
+extraPaths = ["app"]

@@ -11,7 +11,7 @@ from ..dtos import NodeDto
 
 @dataclass
 class GetNodeQuery(Query[NodeDto]):
-    node_id: GenericUUID = field(metadata={"description": "The ID of the node to retrieve"})
+    node_id: GenericUUID = field(metadata={"description": "節點 ID"})
 
 
 @iot_infra_module.register_handler(GetNodeQuery)

@@ -1,7 +1,3 @@
-from .sqlalchemy import (
-    SqlAlchemyAreaRepository,
-    SqlAlchemyPlantRepository,
-    SqlAlchemyTimeOfUseRepository,
-)
+from .sqlalchemy import SqlAlchemyPlantRepository, SqlAlchemyTimeOfUseRepository
 
-__all__ = ["SqlAlchemyAreaRepository", "SqlAlchemyPlantRepository", "SqlAlchemyTimeOfUseRepository"]
+__all__ = ["SqlAlchemyPlantRepository", "SqlAlchemyTimeOfUseRepository"]

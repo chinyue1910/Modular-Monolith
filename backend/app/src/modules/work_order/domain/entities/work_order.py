@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import final, override, cast
 
@@ -239,41 +239,26 @@ class WorkOrder(EventSourced):
 
     def _when_work_order_assigned(self, event: WorkOrderAssignedEvent):
         self.assignee = event.assignee
-        self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
+        self.info = replace(self.info, remark=event.remark)
         self.picture_ids = event.picture_ids
-        self.process_life_cycle = ProcessLifeCycle(
-            dispatched_at=self.process_life_cycle.dispatched_at,
-            expect_completed_at=event.expect_completed_at,
+        self.process_life_cycle = replace(
+            self.process_life_cycle, expect_completed_at=event.expect_completed_at
         )
 
     def _when_work_order_started(self, event: WorkOrderStartedEvent):
         self.status = WorkOrderStatus.in_progress
-        self.process_life_cycle = ProcessLifeCycle(
-            dispatched_at=self.process_life_cycle.dispatched_at,
-            started_at=event.occurred_on,
-            expect_completed_at=self.process_life_cycle.expect_completed_at,
-        )
-        self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
+        self.process_life_cycle = replace(self.process_life_cycle, started_at=event.occurred_on)
+        self.info = replace(self.info, remark=event.remark)
         self.picture_ids = event.picture_ids
 
     def _when_work_order_completed(self, event: WorkOrderCompletedEvent):
         self.status = WorkOrderStatus.completed
-        self.process_life_cycle = ProcessLifeCycle(
-            dispatched_at=self.process_life_cycle.dispatched_at,
-            started_at=self.process_life_cycle.started_at,
-            expect_completed_at=self.process_life_cycle.expect_completed_at,
-            completed_at=event.occurred_on,
-        )
-        self.info = WorkOrderInfo(info=self.info.info, remark=event.remark)
+        self.process_life_cycle = replace(self.process_life_cycle, completed_at=event.occurred_on)
+        self.info = replace(self.info, remark=event.remark)
         self.picture_ids = event.picture_ids
 
     def _when_work_order_cancelled(self, event: WorkOrderCancelledEvent):
         self.status = WorkOrderStatus.cancelled
-        self.process_life_cycle = ProcessLifeCycle(
-            dispatched_at=self.process_life_cycle.dispatched_at,
-            started_at=self.process_life_cycle.started_at,
-            expect_completed_at=self.process_life_cycle.expect_completed_at,
-            completed_at=self.process_life_cycle.completed_at,
-            cancelled_at=event.occurred_on,
-            cancelled_message=event.message,
+        self.process_life_cycle = replace(
+            self.process_life_cycle, cancelled_at=event.occurred_on, cancelled_message=event.message
         )

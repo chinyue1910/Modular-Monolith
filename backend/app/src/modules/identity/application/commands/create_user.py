@@ -13,12 +13,14 @@ from ...domain.repositories import RoleRepository, UserRepository
 
 @dataclass
 class CreateUserCommand(Command):
-    account: str = field(metadata={"description": "帳號"})
-    name: str = field(metadata={"description": "名稱"})
-    email: str = field(metadata={"description": "電子郵件"})
-    password: str = field(metadata={"description": "密碼"})
-    two_factor: str | None = field(default=None, metadata={"description": "雙因素驗證"})
-    role_ids: list[GenericUUID] = field(default_factory=list, metadata={"description": "角色"})
+    account: str = field(metadata={"description": "使用者帳號"})
+    name: str = field(metadata={"description": "使用者名稱"})
+    email: str = field(metadata={"description": "使用者電子郵件"})
+    password: str = field(metadata={"description": "使用者密碼"})
+    two_factor: str | None = field(default=None, metadata={"description": "雙因素驗證密鑰"})
+    role_ids: list[GenericUUID] = field(
+        default_factory=list, metadata={"description": "List of role IDs"}
+    )
 
     def __post_init__(self):
         if re.fullmatch(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", self.password) is None:

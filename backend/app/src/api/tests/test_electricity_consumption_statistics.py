@@ -2,7 +2,7 @@ from collections import defaultdict
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from typing import AsyncContextManager, ContextManager, Literal
 
 import pytest
@@ -20,13 +20,15 @@ from src.modules.iot_infra.application.commands import (
     CreateGatewayCommand,
     CreatePlantCommand,
     CreateSensorTagCommand,
+    CreateNodeCommand,
 )
-from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto
+from src.modules.iot_infra.application.dtos import DeviceDto, PlantDto, NodeDto
 from src.modules.iot_infra.application.queries import (
     GetGatewayQuery,
     GetPlantDevicesQuery,
     GetPlantSensorTagsQuery,
     GetPlantsQuery,
+    GetPlantNodesQuery,
 )
 from src.seedwork.domain.registries import DeviceTypeRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
@@ -107,6 +109,30 @@ async def setup_device_for_electricity_consumption_statistics(
         ) is not None
 
         return device
+
+
+@pytest.fixture(scope="module")
+async def setup_node_for_electricity_consumption_statistics(
+    create_transaction_context: Callable[[str], AsyncContextManager[TransactionContext]],
+    setup_plant_for_electricity_consumption_statistics: PlantDto,
+    setup_device_for_electricity_consumption_statistics: DeviceDto,
+) -> NodeDto:
+    async with create_transaction_context("root") as ctx:
+        create_node_command = CreateNodeCommand(
+            plant_id=setup_plant_for_electricity_consumption_statistics.id,
+            name=uuid.uuid4().hex,
+            device_ids=[setup_device_for_electricity_consumption_statistics.id],
+        )
+        await ctx.execute_command(create_node_command)
+
+        nodes = await ctx.execute_query(
+            GetPlantNodesQuery(plant_id=setup_plant_for_electricity_consumption_statistics.id)
+        )
+        assert (
+            node := next((node for node in nodes if node.name == create_node_command.name), None)
+        ) is not None
+
+        return node
 
 
 @pytest.fixture(scope="module")
@@ -207,6 +233,7 @@ async def test_get_plant_areas(
         [], AsyncContextManager[TransactionContext]
     ],
     setup_plant_for_electricity_consumption_statistics: PlantDto,
+    setup_node_for_electricity_consumption_statistics: NodeDto,
     setup_device_for_electricity_consumption_statistics: DeviceDto,
     create_api_client: Callable[[str], ContextManager[AsyncClient]],
 ) -> None:
@@ -218,12 +245,21 @@ async def test_get_plant_areas(
             f"/electricity_consumption_statistics/plants/{setup_plant_for_electricity_consumption_statistics.id}/areas"
         )
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "id": str(setup_device_for_electricity_consumption_statistics.id),
-            "name": setup_device_for_electricity_consumption_statistics.name,
-        }
-    ]
+    actual_sorted = sorted(response.json(), key=lambda x: str(x["id"]))
+    expected_sorted = sorted(
+        [
+            {
+                "id": str(setup_node_for_electricity_consumption_statistics.id),
+                "name": setup_node_for_electricity_consumption_statistics.name,
+            },
+            {
+                "id": str(setup_device_for_electricity_consumption_statistics.id),
+                "name": setup_device_for_electricity_consumption_statistics.name,
+            },
+        ],
+        key=lambda x: str(x["id"]),
+    )
+    assert actual_sorted == expected_sorted
 
 
 @pytest.mark.parametrize("group_type", ["days", "months"])
@@ -244,8 +280,8 @@ async def test_get_kwh_usage(
 
         kwh_usages = await ctx.execute_query(
             GetKwhUsageTrendQuery(
-                start=datetime.now() - timedelta(days=1),
-                end=datetime.now(),
+                start_date=date.today() - timedelta(days=1),
+                end_date=date.today(),
                 area_ids=[setup_device_for_electricity_consumption_statistics.id],
                 group_type=group_type,
             )
@@ -255,8 +291,8 @@ async def test_get_kwh_usage(
         response = await client.get(
             "/electricity_consumption_statistics/get_kwh_usage",
             params={
-                "start": (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d"),
-                "end": datetime.now().strftime("%Y-%m-%d"),
+                "start_date": (date.today() - timedelta(days=1)).strftime("%Y-%m-%d"),
+                "end_date": date.today().strftime("%Y-%m-%d"),
                 "area_ids": [str(setup_device_for_electricity_consumption_statistics.id)],
                 "range_type": group_type,
             },

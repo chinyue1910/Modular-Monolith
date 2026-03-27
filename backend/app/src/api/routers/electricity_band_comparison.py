@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from src.modules.iot_infra.application.queries import GetPlantNodesQuery
+from src.modules.iot_infra.application.queries import GetPlantNodesQuery, GetPlantDevicesQuery
 from src.modules.ems.application.queries import GetBandSummaryQuery, GetTariffsQuery
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 
@@ -39,8 +39,10 @@ async def get_tariffs(application: ApplicationDep, timestamp: date):
 )
 async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
     query = GetPlantNodesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
-    areas = await application.execute(query)
-    return [AreaInfo(**asdict(area)) for area in areas]
+    nodes = await application.execute(query)
+    query = GetPlantDevicesQuery(plant_id=plant_id, device_type=DeviceTypeEnum.power_meter)
+    devices = await application.execute(query)
+    return [AreaInfo(**asdict(area)) for area in nodes + devices]
 
 
 @router.get(

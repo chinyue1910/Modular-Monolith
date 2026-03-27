@@ -93,8 +93,8 @@ async def get_plant_devices_status(
     response_model=list[UptimeInfo],
 )
 async def get_device_uptime(
-    application: ApplicationDep, device_id: GenericUUID, start: date, end: date
+    application: ApplicationDep, device_id: GenericUUID, start_date: date, end_date: date
 ):
-    query = GetDeviceUptimeQuery(device_id=device_id, start=start, end=end)
+    query = GetDeviceUptimeQuery(device_id=device_id, start_date=start_date, end_date=end_date)
     device_status = await application.execute(query)
     return [UptimeInfo(**asdict(device_uptime)) for device_uptime in device_status.uptime]

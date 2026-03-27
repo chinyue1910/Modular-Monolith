@@ -10,13 +10,9 @@ from ...domain.services import AccessPolicyService
 
 @dataclass(kw_only=True)
 class UpdateSensorTagCommand(Command):
-    sensor_tag_id: GenericUUID = field(
-        metadata={"description": "The ID of the sensor tag to be updated"}
-    )
-    name: str = field(metadata={"description": "The new name of the sensor tag"})
-    control: bool | None = field(
-        default=None, metadata={"description": "Indicates whether the sensor tag is controllable"}
-    )
+    sensor_tag_id: GenericUUID = field(metadata={"description": "感測點 ID"})
+    name: str = field(metadata={"description": "感測點名稱"})
+    control: bool | None = field(default=None, metadata={"description": "是否可控制"})
 
 
 @iot_infra_module.register_handler(UpdateSensorTagCommand)

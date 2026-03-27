@@ -22,6 +22,9 @@ class Plant(AggregateRoot):
     node_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of node IDs"}
     )
+    device_ids: list[GenericUUID] = field(
+        default_factory=list, repr=False, metadata={"description": "List of device IDs"}
+    )
     gateway_ids: list[GenericUUID] = field(
         default_factory=list, repr=False, metadata={"description": "List of gateway IDs"}
     )
