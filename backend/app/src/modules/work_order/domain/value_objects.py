@@ -101,13 +101,9 @@ class RecurrenceRule(ValueObject, ABC):
 
 @dataclass(kw_only=True, frozen=True)
 class IntervalDaysRule(RecurrenceRule):
+    type: RecurrenceType = field(default=RecurrenceType.interval_days, init=False)
     period: int = field(metadata={"description": "間隔"})
     unit: IntervalUnit = field(metadata={"description": "間隔單位"})
-
-    def __init__(self, period: int, unit: IntervalUnit):
-        super().__init__(type=RecurrenceType.interval_days)
-        object.__setattr__(self, "period", period)
-        object.__setattr__(self, "unit", unit)
 
     @property
     def delta(self) -> relativedelta:
@@ -126,11 +122,8 @@ class IntervalDaysRule(RecurrenceRule):
 
 @dataclass(kw_only=True, frozen=True)
 class RunningHoursRule(RecurrenceRule):
+    type: RecurrenceType = field(default=RecurrenceType.running_hours, init=False)
     hours: int = field(metadata={"description": "間隔小時"})
-
-    def __init__(self, hours: int):
-        super().__init__(type=RecurrenceType.running_hours)
-        object.__setattr__(self, "hours", hours)
 
     def should_trigger(self, running_accumulated_hours: float | None = None) -> bool:
         if running_accumulated_hours is None:
@@ -149,11 +142,8 @@ class EndRule(ValueObject, ABC):
 
 @dataclass(kw_only=True, frozen=True)
 class TimesEndRule(EndRule):
+    type: EndRuleType = field(default=EndRuleType.times, init=False)
     times: int = field(metadata={"description": "結束次數"})
-
-    def __init__(self, times: int):
-        super().__init__(type=EndRuleType.times)
-        object.__setattr__(self, "times", times)
 
     @override
     def is_finished(self, occurrences: int | None = None) -> bool:
@@ -162,11 +152,8 @@ class TimesEndRule(EndRule):
 
 @dataclass(kw_only=True, frozen=True)
 class UntilEndRule(EndRule):
+    type: EndRuleType = field(default=EndRuleType.until, init=False)
     end_at: date = field(metadata={"description": "結束日期"})
-
-    def __init__(self, end_at: date):
-        super().__init__(type=EndRuleType.until)
-        object.__setattr__(self, "end_at", end_at)
 
     @override
     def is_finished(self, occurrences: int | None = None) -> bool:

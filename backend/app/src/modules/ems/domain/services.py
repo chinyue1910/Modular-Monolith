@@ -13,8 +13,7 @@ class AccessPolicyService(DomainService):
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
 
-        plant = next((plant for plant in plants if plant.id == plant_id), None)
-        if not plant:
+        if (plant := next((plant for plant in plants if plant.id == plant_id), None)) is None:
             raise EntityNotFoundException(
                 self._plant_repository.__class__.__name__, entity_id=plant_id
             )

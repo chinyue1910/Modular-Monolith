@@ -67,7 +67,7 @@ class PermissionRegistry:
         "pgm": Module(en_name="pgm", zh_name="發電管理"),
         "ems": Module(en_name="ems", zh_name="電能管理"),
         "work_order": Module(en_name="work_order", zh_name="維運管理"),
-        "assets": Module(en_name="assets", zh_name="資產管理"),
+        "eam": Module(en_name="eam", zh_name="資產管理"),
         "file_manage": Module(en_name="file_manage", zh_name="檔案管理"),
         "income": Module(en_name="income", zh_name="收益管理"),
         "plant_manage": Module(en_name="plant_manage", zh_name="案場管理"),
@@ -232,25 +232,25 @@ class PermissionRegistry:
             zh_name="告警統計",
             module=_modules["alert"],
         ),
-        "assets_list": ModuleItem(
-            en_name="assets_list",
+        "asset_list": ModuleItem(
+            en_name="asset_list",
             zh_name="資產清單",
-            module=_modules["assets"],
+            module=_modules["eam"],
         ),
-        "assets_inventory": ModuleItem(
-            en_name="assets_inventory",
+        "asset_inventory": ModuleItem(
+            en_name="asset_inventory",
             zh_name="資產盤點",
-            module=_modules["assets"],
+            module=_modules["eam"],
         ),
-        "assets_map": ModuleItem(
-            en_name="assets_map",
+        "asset_map": ModuleItem(
+            en_name="asset_map",
             zh_name="場外資產位置圖",
-            module=_modules["assets"],
+            module=_modules["eam"],
         ),
-        "assets_custody": ModuleItem(
-            en_name="assets_custody",
+        "asset_custody": ModuleItem(
+            en_name="asset_custody",
             zh_name="我的保管資產",
-            module=_modules["assets"],
+            module=_modules["eam"],
         ),
         "file_manage": ModuleItem(
             en_name="file_manage",
@@ -704,6 +704,56 @@ class PermissionRegistry:
             en_name="view_page",
             zh_name="查看頁面",
             module_item=_module_items["alarm_statistics"],
+        ),
+        "asset_list:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:create_asset_type": Permission(
+            en_name="create_asset_type",
+            zh_name="建立資產類別",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:update_asset_type": Permission(
+            en_name="update_asset_type",
+            zh_name="更新資產類別",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:delete_asset_type": Permission(
+            en_name="delete_asset_type",
+            zh_name="刪除資產類別",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:create_asset": Permission(
+            en_name="create_asset",
+            zh_name="建立資產",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:update_asset": Permission(
+            en_name="update_asset",
+            zh_name="更新資產",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_list:delete_asset": Permission(
+            en_name="delete_asset",
+            zh_name="刪除資產",
+            module_item=_module_items["asset_list"],
+        ),
+        "asset_inventory:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["asset_inventory"],
+        ),
+        "asset_map:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["asset_map"],
+        ),
+        "asset_custody:view_page": Permission(
+            en_name="view_page",
+            zh_name="查看頁面",
+            module_item=_module_items["asset_custody"],
         ),
     }
 

@@ -62,6 +62,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def get_descendants(
         self,
         user_id: GenericUUID,
+        plant_id: GenericUUID | None = None,
         page: None = None,
         size: None = None,
         skip_filter: bool = False,
@@ -72,6 +73,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def get_descendants(
         self,
         user_id: GenericUUID,
+        plant_id: GenericUUID | None = None,
         page: int = 1,
         size: int = 10,
         skip_filter: bool = False,
@@ -82,6 +84,7 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def get_descendants(
         self,
         user_id: GenericUUID,
+        plant_id: GenericUUID | None = None,
         page: int | None = None,
         size: int | None = None,
         skip_filter: bool = False,
@@ -97,6 +100,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
         if not include_self:
             stmt = stmt.where(cte.id != user_id)
+
+        if plant_id:
+            stmt = stmt.join(UserModel.roles).where(
+                RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id)
+            )
 
         if page is not None and size is not None:
             total, users = await self._paginate(stmt, page, size)
