@@ -11,16 +11,16 @@ from ..dtos import TimeOfUseDto
 
 @dataclass
 class GetTimeOfUseQuery(Query[TimeOfUseDto]):
-    date: "date" = field(metadata={"description": "日期"})
+    timestamp: date = field(metadata={"description": "日期"})
 
 
 @ems_module.register_handler(GetTimeOfUseQuery)
 async def get_time_of_use(
     query: GetTimeOfUseQuery, time_of_use_repository: TimeOfUseRepository
 ) -> TimeOfUseDto:
-    time_of_use = await time_of_use_repository.get_by_start_date(query.date)
+    time_of_use = await time_of_use_repository.get_by_start_date(query.timestamp)
     if not time_of_use:
-        raise ApplicationException(f"找不到日期 {query.date} 對應的時段方案")
+        raise ApplicationException(f"找不到日期 {query.timestamp} 對應的時段方案")
     return TimeOfUseDto(
         id=time_of_use.id,
         version=time_of_use.version,

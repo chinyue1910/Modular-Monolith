@@ -1,11 +1,8 @@
-from abc import ABC
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
 from enum import StrEnum
-from typing import Literal
 
-from src.seedwork.domain.value_objects import ValueObject, GenericUUID
+from src.seedwork.domain.value_objects import ValueObject
 
 
 class AssetStatus(StrEnum):
@@ -15,9 +12,10 @@ class AssetStatus(StrEnum):
     sold = "sold"
 
 
-class InventoryType(StrEnum):
-    routine = "routine"
-    emergency = "emergency"
+class InventoryRecordStatus(StrEnum):
+    pending = "pending"
+    missing = "missing"
+    completed = "completed"
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -45,31 +43,3 @@ class Geolocation(ValueObject):
             raise ValueError("Longitude must be between -180 and 180.")
         if self.latitude is not None and not (-90 <= self.latitude <= 90):
             raise ValueError("Latitude must be between -90 and 90.")
-
-
-@dataclass(kw_only=True, frozen=True)
-class InventoryLevel(ValueObject):
-    quantity: Decimal = field(default=Decimal(0), metadata={"description": "數量"})
-    safety_stock: Decimal = field(default=Decimal(0), metadata={"description": "安全庫存"})
-    is_low_stock: bool = field(init=False, metadata={"description": "是否低於安全庫存"})
-
-    def __post_init__(self):
-        object.__setattr__(self, "is_low_stock", self.quantity < self.safety_stock)
-
-
-@dataclass(kw_only=True, frozen=True)
-class InventoryRecord(ValueObject, ABC):
-    type: Literal["asset", "material"] = field(metadata={"description": "盤點類型"})
-    completed_at: datetime | None = field(default=None, metadata={"description": "完成時間"})
-
-
-@dataclass(kw_only=True, frozen=True)
-class AssetInventoryRecord(InventoryRecord):
-    type: Literal["asset"] = field(default="asset", init=False)
-    asset_id: GenericUUID = field(metadata={"description": "資產ID"})
-
-
-@dataclass(kw_only=True, frozen=True)
-class MaterialInventoryRecord(InventoryRecord):
-    type: Literal["material"] = field(default="material", init=False)
-    material_id: GenericUUID = field(metadata={"description": "物料ID"})

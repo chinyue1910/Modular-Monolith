@@ -15,8 +15,11 @@ class AccessPolicyService(DomainService):
     ) -> LineBot:
         line_bots = await self._line_bot_repository.get_by_user_id(current_user_id)
 
-        line_bot = next((line_bot for line_bot in line_bots if line_bot.id == line_bot_id), None)
-        if not line_bot:
+        if (
+            line_bot := next(
+                (line_bot for line_bot in line_bots if line_bot.id == line_bot_id), None
+            )
+        ) is None:
             raise EntityNotFoundException(
                 self._line_bot_repository.__class__.__name__, entity_id=line_bot_id
             )

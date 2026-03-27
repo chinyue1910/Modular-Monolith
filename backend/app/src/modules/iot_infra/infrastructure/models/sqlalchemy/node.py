@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, UniqueConstraint
+from sqlalchemy import ForeignKey, UniqueConstraint, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from src.seedwork.domain.value_objects import DeviceTypeEnum
 from src.seedwork.infrastructure.database import Base, OperationMixin, TimestampMixin
 
 if TYPE_CHECKING:
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 class Node(Base, TimestampMixin, OperationMixin):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
-    device_type: Mapped[str | None] = mapped_column(nullable=True)
+    device_type: Mapped[DeviceTypeEnum | None] = mapped_column(Enum(DeviceTypeEnum), nullable=True)
 
     plant_id: Mapped[UUID] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     plant: Mapped["Plant"] = relationship(back_populates="nodes")

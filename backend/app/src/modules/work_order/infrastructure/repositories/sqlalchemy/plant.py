@@ -2,28 +2,16 @@ from typing import override
 
 from sqlalchemy import and_, select
 
-from src.modules.identity.infrastructure.models import (
-    Role as RoleModel,
-)
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as DeviceModel
-from src.modules.iot_infra.infrastructure.models import (
-    Plant as PlantModel,
-)
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import (
-    Device as DeviceEntity,
-)
-from ....domain.entities import (
-    Notification as NotificationEntity,
-)
-from ....domain.entities import (
-    Plant as PlantEntity,
-)
+from ....domain.entities import Device as DeviceEntity
+from ....domain.entities import Notification as NotificationEntity
+from ....domain.entities import Plant as PlantEntity
 from ....domain.repositories import PlantRepository
 from ....domain.value_objects import NotificationConfig
 from ...models import WorkOrderNotification as WorkOrderNotificationModel

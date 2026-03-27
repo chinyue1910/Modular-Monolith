@@ -24,6 +24,7 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_descendants(
         self,
         user_id: GenericUUID,
+        plant_id: GenericUUID | None = None,
         page: None = None,
         size: None = None,
         skip_filter: bool = False,
@@ -34,6 +35,7 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_descendants(
         self,
         user_id: GenericUUID,
+        plant_id: GenericUUID | None = None,
         page: int = 1,
         size: int = 10,
         skip_filter: bool = False,
@@ -44,6 +46,7 @@ class UserRepository(GenericRepository[User], ABC):
     async def get_descendants(
         self,
         user_id: GenericUUID,
+        plant_id: GenericUUID | None = None,
         page: int | None = None,
         size: int | None = None,
         skip_filter: bool = False,

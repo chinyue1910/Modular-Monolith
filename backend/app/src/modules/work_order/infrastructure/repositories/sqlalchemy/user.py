@@ -1,15 +1,11 @@
 from typing import override
 
-from src.modules.identity.infrastructure.models import (
-    User as UserModel,
-)
+from src.modules.identity.infrastructure.models import User as UserModel
 from src.seedwork.domain.exceptions import EntityNotFoundException
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 
-from ....domain.entities import (
-    User as UserEntity,
-)
+from ....domain.entities import User as UserEntity
 from ....domain.repositories import UserRepository
 
 

@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, date
 from typing import cast, final, override
 
@@ -29,41 +29,51 @@ from ..rules import (
 )
 from ..value_objects import AssetStatus, FinancialInfo, Geolocation, Specification
 from .depository import Depository
+from .inventory_record import InventoryRecord
 
 
 @final
 @dataclass(kw_only=True)
 class Asset(EventSourced):
-    asset_uid: str = field(metadata={"description": "資產編號"})
+    _active_transfer_id: GenericUUID | None = field(default=None, init=False)
+
+    code: str = field(metadata={"description": "資產編號"})
     asset_type_id: GenericUUID = field(metadata={"description": "資產類別"})
     status: AssetStatus = field(default=AssetStatus.general, metadata={"description": "狀態"})
     name: str = field(metadata={"description": "名稱"})
     specification: Specification = field(metadata={"description": "規格"})
     financial_info: FinancialInfo = field(metadata={"description": "財務資訊"})
-    geolocation: Geolocation | None = field(default=None, metadata={"description": "地理位置"})
+    geolocation: Geolocation = field(metadata={"description": "地理位置"})
     custodian_id: GenericUUID = field(metadata={"description": "保管人"})
     depository: Depository = field(metadata={"description": "存放位置"})
     remark: str | None = field(default=None, metadata={"description": "備註"})
     picture_ids: list[GenericUUID] | None = field(default=None, metadata={"description": "照片"})
+    inventory_records: list[InventoryRecord] = field(
+        default_factory=list, metadata={"description": "盤點紀錄"}
+    )
     is_deleted: bool = field(default=False, metadata={"description": "是否已刪除"})
     audit_logs: list[DomainEvent] = field(
         default_factory=list, metadata={"description": "異動紀錄"}
     )
 
     @property
-    def transferring_custodian_id(self) -> GenericUUID | None:
+    def transferring_event(self) -> AssetTransferredEvent | None:
+        if self._active_transfer_id is None:
+            return None
+
         return next(
             (
-                event.new_custodian_id
-                for event in sorted(self.audit_logs, key=lambda x: x.version, reverse=True)
+                event
+                for event in self.audit_logs
                 if isinstance(event, AssetTransferredEvent)
+                and event.transaction_id == self._active_transfer_id
             ),
             None,
         )
 
     @staticmethod
     def create(
-        asset_uid: str,
+        code: str,
         asset_type_id: GenericUUID,
         name: str,
         custodian_id: GenericUUID,
@@ -81,7 +91,7 @@ class Asset(EventSourced):
         picture_ids: list[GenericUUID] | None = None,
     ) -> "Asset":
         asset = Asset(
-            asset_uid=asset_uid,
+            code=code,
             asset_type_id=asset_type_id,
             name=name,
             specification=Specification(
@@ -106,7 +116,7 @@ class Asset(EventSourced):
             aggregate_type=Asset.__name__,
             event_type=AssetCreatedEvent.__name__,
             version=asset._version + 1,
-            asset_uid=asset_uid,
+            code=code,
             asset_type_id=asset_type_id,
             name=name,
             custodian_id=custodian_id,
@@ -130,7 +140,7 @@ class Asset(EventSourced):
 
     def update(
         self,
-        asset_uid: str,
+        code: str,
         asset_type_id: GenericUUID,
         name: str,
         depository_id: GenericUUID,
@@ -151,7 +161,7 @@ class Asset(EventSourced):
             aggregate_type=Asset.__name__,
             event_type=AssetUpdatedEvent.__name__,
             version=self._version + 1,
-            asset_uid=asset_uid,
+            code=code,
             asset_type_id=asset_type_id,
             name=name,
             depository_id=depository_id,
@@ -186,9 +196,11 @@ class Asset(EventSourced):
 
     def accept(self, current_user_id: GenericUUID) -> None:
         self.check_rule(OnlyTransferringAssetCanBeAcceptedRule(asset=self))
+        assert self.transferring_event is not None
         self.check_rule(
             OnlyTransferringAssetCanBeAcceptedByCustodianRule(
-                custodian_id=self.transferring_custodian_id, current_user_id=current_user_id
+                custodian_id=self.transferring_event.new_custodian_id,
+                current_user_id=current_user_id,
             )
         )
         event = AssetTransferAcceptedEvent(
@@ -196,15 +208,19 @@ class Asset(EventSourced):
             aggregate_type=Asset.__name__,
             event_type=AssetTransferAcceptedEvent.__name__,
             version=self._version + 1,
+            transaction_id=self.transferring_event.transaction_id,
+            created_by_id=current_user_id,
         )
         self.register_event(event)
         self.apply(event)
 
     def reject(self, current_user_id: GenericUUID) -> None:
         self.check_rule(OnlyTransferringAssetCanBeRejectedRule(asset=self))
+        assert self.transferring_event is not None
         self.check_rule(
             OnlyTransferringAssetCanBeRejectedByCustodianRule(
-                custodian_id=self.transferring_custodian_id, current_user_id=current_user_id
+                custodian_id=self.transferring_event.new_custodian_id,
+                current_user_id=current_user_id,
             )
         )
         event = AssetTransferRejectedEvent(
@@ -212,11 +228,12 @@ class Asset(EventSourced):
             aggregate_type=Asset.__name__,
             event_type=AssetTransferRejectedEvent.__name__,
             version=self._version + 1,
+            transaction_id=self.transferring_event.transaction_id,
         )
         self.register_event(event)
         self.apply(event)
 
-    def sale(self, reason: str, price: Money, date: date, buyer: str) -> None:
+    def sell(self, reason: str, price: float, timestamp: date, buyer: str) -> None:
         self.check_rule(ScrappedOrSoldAssetCannotBeSoldRule(asset=self))
         event = AssetSoldEvent(
             aggregate_id=self.id,
@@ -224,20 +241,22 @@ class Asset(EventSourced):
             event_type=AssetSoldEvent.__name__,
             version=self._version + 1,
             reason=reason,
-            price=price,
-            date=date,
+            price=Money(price),
+            timestamp=timestamp,
             buyer=buyer,
         )
         self.register_event(event)
         self.apply(event)
 
-    def scrap(self) -> None:
+    def scrap(self, reason: str, timestamp: date) -> None:
         self.check_rule(ScrappedOrSoldAssetCannotBeScrappedRule(asset=self))
         event = AssetScrappedEvent(
             aggregate_id=self.id,
             aggregate_type=Asset.__name__,
             event_type=AssetScrappedEvent.__name__,
             version=self._version + 1,
+            reason=reason,
+            timestamp=timestamp,
         )
         self.register_event(event)
         self.apply(event)
@@ -260,9 +279,9 @@ class Asset(EventSourced):
             case AssetUpdatedEvent.__name__:
                 self._when_asset_updated(cast(AssetUpdatedEvent, event))
             case AssetTransferredEvent.__name__:
-                self._when_asset_transferred()
+                self._when_asset_transferred(cast(AssetTransferredEvent, event))
             case AssetTransferAcceptedEvent.__name__:
-                self._when_asset_transfer_accepted()
+                self._when_asset_transfer_accepted(cast(AssetTransferAcceptedEvent, event))
             case AssetTransferRejectedEvent.__name__:
                 self._when_asset_transfer_rejected()
             case AssetSoldEvent.__name__:
@@ -277,54 +296,69 @@ class Asset(EventSourced):
         self._version = event.version
 
     def _when_asset_created(self, event: AssetCreatedEvent) -> None:
-        self.asset_uid = event.asset_uid
+        self.code = event.code
         self.asset_type_id = event.asset_type_id
         self.name = event.name
-        self.specification = Specification(
+        self.specification = replace(
+            self.specification,
             vendor=event.vendor,
             model=event.model,
             serial_number=event.serial_number,
         )
-        self.financial_info = FinancialInfo(
+        self.financial_info = replace(
+            self.financial_info,
             manufactured_date=event.manufactured_date,
             purchase_date=event.purchase_date,
             purchase_price=event.purchase_price,
             useful_life=event.useful_life,
         )
-        self.geolocation = Geolocation(longitude=event.longitude, latitude=event.latitude)
+        self.geolocation = replace(
+            self.geolocation, longitude=event.longitude, latitude=event.latitude
+        )
         self.custodian_id = event.custodian_id
         self.depository = Depository(id=event.depository_id)
         self.remark = event.remark
         self.picture_ids = event.picture_ids
 
     def _when_asset_updated(self, event: AssetUpdatedEvent) -> None:
-        self.asset_uid = event.asset_uid
+        self.code = event.code
         self.asset_type_id = event.asset_type_id
         self.name = event.name
-        self.specification = Specification(
+        self.specification = replace(
+            self.specification,
             vendor=event.vendor,
             model=event.model,
             serial_number=event.serial_number,
         )
-        self.financial_info = FinancialInfo(
+        self.financial_info = replace(
+            self.financial_info,
             manufactured_date=event.manufactured_date,
             purchase_date=event.purchase_date,
             purchase_price=event.purchase_price,
             useful_life=event.useful_life,
         )
-        self.geolocation = Geolocation(longitude=event.longitude, latitude=event.latitude)
+        self.geolocation = replace(
+            self.geolocation,
+            longitude=event.longitude,
+            latitude=event.latitude,
+        )
         self.depository = Depository(id=event.depository_id)
         self.remark = event.remark
         self.picture_ids = event.picture_ids
 
-    def _when_asset_transferred(self) -> None:
+    def _when_asset_transferred(self, event: AssetTransferredEvent) -> None:
         self.status = AssetStatus.transferring
+        self._active_transfer_id = event.transaction_id
 
-    def _when_asset_transfer_accepted(self) -> None:
+    def _when_asset_transfer_accepted(self, event: AssetTransferAcceptedEvent) -> None:
         self.status = AssetStatus.general
+        self._active_transfer_id = None
+        if event.created_by_id is not None:
+            self.custodian_id = event.created_by_id
 
     def _when_asset_transfer_rejected(self) -> None:
         self.status = AssetStatus.general
+        self._active_transfer_id = None
 
     def _when_asset_sold(self) -> None:
         self.status = AssetStatus.sold

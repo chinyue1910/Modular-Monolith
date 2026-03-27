@@ -18,33 +18,29 @@ class InventoryRule(EventSourced):
     inventory_type: InventoryType = field(metadata={"description": "盤點類型"})
     start: date = field(metadata={"description": "開始日期"})
     end: date = field(metadata={"description": "結束日期"})
-    inventor_id: GenericUUID = field(metadata={"description": "盤點人ID"})
+    stocktaker_id: GenericUUID = field(metadata={"description": "盤點人ID"})
     interval: relativedelta = field(metadata={"description": "間隔"})
     inventory_time: time = field(metadata={"description": "盤點時間"})
-    asset_ids: list[GenericUUID] = field(metadata={"description": "資產ID列表"})
-    material_ids: list[GenericUUID] = field(metadata={"description": "物料ID列表"})
-    active: bool = field(default=True, metadata={"description": "是否啟用"})
+    inventory_item_ids: list[GenericUUID] = field(metadata={"description": "盤點物ID列表"})
 
     @staticmethod
     def create(
         inventory_type: InventoryType,
         start: date,
         end: date,
-        inventor_id: GenericUUID,
+        stocktaker_id: GenericUUID,
         interval: relativedelta,
         inventory_time: time,
-        asset_ids: list[GenericUUID],
-        material_ids: list[GenericUUID],
+        inventory_item_ids: list[GenericUUID],
     ) -> "InventoryRule":
         inventory_rule = InventoryRule(
             inventory_type=inventory_type,
             start=start,
             end=end,
-            inventor_id=inventor_id,
+            stocktaker_id=stocktaker_id,
             interval=interval,
             inventory_time=inventory_time,
-            asset_ids=asset_ids,
-            material_ids=material_ids,
+            inventory_item_ids=inventory_item_ids,
         )
         event = InventoryRuleCreatedEvent(
             aggregate_id=inventory_rule.id,
@@ -54,11 +50,10 @@ class InventoryRule(EventSourced):
             inventory_type=inventory_type,
             start=start,
             end=end,
-            inventor_id=inventor_id,
+            stocktaker_id=stocktaker_id,
             interval=interval,
             inventory_time=inventory_time,
-            asset_ids=asset_ids,
-            material_ids=material_ids,
+            inventory_item_ids=inventory_item_ids,
         )
         inventory_rule.register_event(event)
         inventory_rule.apply(event)
@@ -68,11 +63,10 @@ class InventoryRule(EventSourced):
         self,
         start: date,
         end: date,
-        inventor_id: GenericUUID,
+        stocktaker_id: GenericUUID,
         interval: relativedelta,
         inventory_time: time,
-        asset_ids: list[GenericUUID],
-        material_ids: list[GenericUUID],
+        inventory_item_ids: list[GenericUUID],
     ) -> None:
         event = InventoryRuleUpdatedEvent(
             aggregate_id=self.id,
@@ -81,20 +75,13 @@ class InventoryRule(EventSourced):
             version=self._version + 1,
             start=start,
             end=end,
-            inventor_id=inventor_id,
+            stocktaker_id=stocktaker_id,
             interval=interval,
             inventory_time=inventory_time,
-            asset_ids=asset_ids,
-            material_ids=material_ids,
+            inventory_item_ids=inventory_item_ids,
         )
         self.register_event(event)
         self.apply(event)
-
-    def enable_rule(self) -> None:
-        self.active = True
-
-    def disable_rule(self) -> None:
-        self.active = False
 
     @override
     def apply(self, event: DomainEvent) -> None:
@@ -109,17 +96,15 @@ class InventoryRule(EventSourced):
     def _when_inventory_rule_created(self, event: InventoryRuleCreatedEvent) -> None:
         self.start = event.start
         self.end = event.end
-        self.inventor_id = event.inventor_id
+        self.stocktaker_id = event.stocktaker_id
         self.interval = event.interval
         self.inventory_time = event.inventory_time
-        self.asset_ids = event.asset_ids
-        self.material_ids = event.material_ids
+        self.inventory_item_ids = event.inventory_item_ids
 
     def _when_inventory_rule_updated(self, event: InventoryRuleUpdatedEvent) -> None:
         self.start = event.start
         self.end = event.end
-        self.inventor_id = event.inventor_id
+        self.stocktaker_id = event.stocktaker_id
         self.interval = event.interval
         self.inventory_time = event.inventory_time
-        self.asset_ids = event.asset_ids
-        self.material_ids = event.material_ids
+        self.inventory_item_ids = event.inventory_item_ids

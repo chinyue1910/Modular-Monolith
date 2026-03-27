@@ -54,7 +54,7 @@ from src.modules.work_order.infrastructure.models import (
 )
 from src.modules.document.infrastructure.models import Document
 from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
-from src.seedwork.domain.value_objects import GenericUUID
+from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure.database import Base, engine
 
 fake = Faker()
@@ -396,7 +396,7 @@ async def _init_devices(plants: list[Plant], session: Session):
             Node(
                 id=GenericUUID.next_id(),
                 name=fake.name(),
-                device_type=device_category.en_name,
+                device_type=DeviceTypeEnum(device_category.en_name),
                 plant_id=plant.id,
                 sensor_tags=[
                     SensorTag(

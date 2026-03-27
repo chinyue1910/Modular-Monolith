@@ -1,4 +1,4 @@
-from .devcie import DeviceAssembler
+from .device import DeviceAssembler
 from .gateway import GatewayAssembler
 from .node import NodeAssembler
 from .plant import PlantAssembler

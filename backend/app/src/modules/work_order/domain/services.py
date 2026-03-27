@@ -6,7 +6,7 @@ from src.seedwork.domain.services import DomainService
 from src.seedwork.domain.value_objects import GenericUUID
 
 from .events import WorkOrderCreatedEvent
-from .entities import Device, MaintenanceRule, Plant, WorkOrder, AuditLog
+from .entities import Device, MaintenanceRule, Plant, WorkOrder, AuditLog, User
 from .repositories import (
     MaintenanceRuleRepository,
     PlantRepository,
@@ -33,8 +33,7 @@ class AccessPolicyService(DomainService):
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
 
-        plant = next((plant for plant in plants if plant.id == plant_id), None)
-        if not plant:
+        if (plant := next((plant for plant in plants if plant.id == plant_id), None)) is None:
             raise EntityNotFoundException(
                 repository_name=self._plant_repository.__class__.__name__, entity_id=plant_id
             )
@@ -46,15 +45,17 @@ class AccessPolicyService(DomainService):
     ) -> Device:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
 
-        devcie = next(
-            (device for plant in plants for device in plant.devices if device.id == device_id), None
-        )
-        if not devcie:
+        if (
+            device := next(
+                (device for plant in plants for device in plant.devices if device.id == device_id),
+                None,
+            )
+        ) is None:
             raise EntityNotFoundException(
                 repository_name=self._plant_repository.__class__.__name__, entity_id=device_id
             )
 
-        return devcie
+        return device
 
     async def can_access_work_order(
         self, work_order_id: GenericUUID, current_user_id: GenericUUID
@@ -95,10 +96,11 @@ class AccessPolicyService(DomainService):
 
         work_orders = await self._work_order_repository.get_by_user_id(current_user_id)
 
-        work_order = next(
-            (work_order for work_order in work_orders if work_order.id == work_order_id), None
-        )
-        if not work_order:
+        if (
+            work_order := next(
+                (work_order for work_order in work_orders if work_order.id == work_order_id), None
+            )
+        ) is None:
             raise EntityNotFoundException(
                 repository_name=self._work_order_repository.__class__.__name__,
                 entity_id=work_order_id,
@@ -111,15 +113,16 @@ class AccessPolicyService(DomainService):
     ) -> MaintenanceRule:
         maintenance_rules = await self._maintenance_rule_repository.get_by_user_id(current_user_id)
 
-        maintenance_rule = next(
-            (
-                maintenance_rule
-                for maintenance_rule in maintenance_rules
-                if maintenance_rule.id == maintenance_rule_id
-            ),
-            None,
-        )
-        if not maintenance_rule:
+        if (
+            maintenance_rule := next(
+                (
+                    maintenance_rule
+                    for maintenance_rule in maintenance_rules
+                    if maintenance_rule.id == maintenance_rule_id
+                ),
+                None,
+            )
+        ) is None:
             raise EntityNotFoundException(
                 repository_name=self._maintenance_rule_repository.__class__.__name__,
                 entity_id=maintenance_rule_id,
@@ -144,9 +147,9 @@ class MaintenanceRuleReviewService(DomainService):
     def _should_auto_approve(
         self,
         maintenance_rule: MaintenanceRule,
-        current_user_permissions: list[str],
+        current_user: User,
     ) -> bool:
-        if MaintenanceRuleReviewService.MANAGER_PERMISSION in current_user_permissions:
+        if current_user.has_permission(MaintenanceRuleReviewService.MANAGER_PERMISSION):
             return True
 
         if maintenance_rule.work_order_type == WorkOrderType.incident:
@@ -168,9 +171,7 @@ class MaintenanceRuleReviewService(DomainService):
                 repository_name=self._user_repository.__class__.__name__, entity_id=current_user_id
             )
 
-        if not self._should_auto_approve(
-            maintenance_rule=maintenance_rule, current_user_permissions=user.permissions
-        ):
+        if not self._should_auto_approve(maintenance_rule=maintenance_rule, current_user=user):
             return
 
         maintenance_rule.approve()

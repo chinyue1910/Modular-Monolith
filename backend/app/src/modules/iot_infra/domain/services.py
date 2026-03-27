@@ -33,8 +33,7 @@ class AccessPolicyService(DomainService):
     async def can_access_plant(self, plant_id: GenericUUID, current_user_id: GenericUUID) -> Plant:
         plants = await self._plant_repository.get_by_user_id(current_user_id)
 
-        plant = next((plant for plant in plants if plant.id == plant_id), None)
-        if not plant:
+        if (plant := next((plant for plant in plants if plant.id == plant_id), None)) is None:
             raise EntityNotFoundException(
                 self._plant_repository.__class__.__name__, entity_id=plant_id
             )
@@ -46,8 +45,9 @@ class AccessPolicyService(DomainService):
     ) -> Gateway:
         gateways = await self._gateway_repository.get_by_user_id(current_user_id)
 
-        gateway = next((gateway for gateway in gateways if gateway.id == gateway_id), None)
-        if not gateway:
+        if (
+            gateway := next((gateway for gateway in gateways if gateway.id == gateway_id), None)
+        ) is None:
             raise EntityNotFoundException(
                 self._gateway_repository.__class__.__name__, entity_id=gateway_id
             )
@@ -59,10 +59,11 @@ class AccessPolicyService(DomainService):
     ) -> SensorTag:
         sensor_tags = await self._sensor_tag_repository.get_by_user_id(current_user_id)
 
-        sensor_tag = next(
-            (sensor_tag for sensor_tag in sensor_tags if sensor_tag.id == sensor_tag_id), None
-        )
-        if not sensor_tag:
+        if (
+            sensor_tag := next(
+                (sensor_tag for sensor_tag in sensor_tags if sensor_tag.id == sensor_tag_id), None
+            )
+        ) is None:
             raise EntityNotFoundException(
                 self._sensor_tag_repository.__class__.__name__, entity_id=sensor_tag_id
             )
@@ -72,8 +73,7 @@ class AccessPolicyService(DomainService):
     async def can_access_scada(self, scada_id: GenericUUID, current_user_id: GenericUUID) -> Scada:
         scadas = await self._scada_repository.get_by_user_id(current_user_id)
 
-        scada = next((scada for scada in scadas if scada.id == scada_id), None)
-        if not scada:
+        if (scada := next((scada for scada in scadas if scada.id == scada_id), None)) is None:
             raise EntityNotFoundException(
                 self._scada_repository.__class__.__name__, entity_id=scada_id
             )
@@ -85,8 +85,7 @@ class AccessPolicyService(DomainService):
     ) -> Device:
         devices = await self._device_repository.get_by_user_id(current_user_id)
 
-        device = next((device for device in devices if device.id == device_id), None)
-        if not device:
+        if (device := next((device for device in devices if device.id == device_id), None)) is None:
             raise EntityNotFoundException(
                 self._node_repository.__class__.__name__, entity_id=device_id
             )
@@ -96,8 +95,7 @@ class AccessPolicyService(DomainService):
     async def can_access_node(self, node_id: GenericUUID, current_user_id: GenericUUID) -> Node:
         nodes = await self._node_repository.get_by_user_id(current_user_id)
 
-        node = next((node for node in nodes if node.id == node_id), None)
-        if not node:
+        if (node := next((node for node in nodes if node.id == node_id), None)) is None:
             raise EntityNotFoundException(
                 self._node_repository.__class__.__name__, entity_id=node_id
             )

@@ -15,8 +15,11 @@ class AccessPolicyService(DomainService):
     ) -> Document:
         documents = await self._document_repository.get_by_creator(current_user_id)
 
-        document = next((document for document in documents if document.id == document_id), None)
-        if not document:
+        if (
+            document := next(
+                (document for document in documents if document.id == document_id), None
+            )
+        ) is None:
             raise EntityNotFoundException(
                 repository_name=self._document_repository.__class__.__name__,
                 entity_id=document_id,

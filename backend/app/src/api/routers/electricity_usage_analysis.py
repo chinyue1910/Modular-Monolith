@@ -37,8 +37,8 @@ router = APIRouter(
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=list[TariffInfo],
 )
-async def get_tariffs(application: ApplicationDep, date: "date"):
-    query = GetTariffsQuery(date=date)
+async def get_tariffs(application: ApplicationDep, timestamp: date):
+    query = GetTariffsQuery(timestamp=timestamp)
     tariffs = await application.execute(query)
     return [TariffInfo(**asdict(tariff)) for tariff in tariffs]
 
@@ -49,8 +49,8 @@ async def get_tariffs(application: ApplicationDep, date: "date"):
     dependencies=[Depends(authenticate(module_item=module_item, permissions=["view_page"]))],
     response_model=TimeOfUseResponse,
 )
-async def get_time_of_use(application: ApplicationDep, date: "date"):
-    query = GetTimeOfUseQuery(date=date)
+async def get_time_of_use(application: ApplicationDep, timestamp: date):
+    query = GetTimeOfUseQuery(timestamp=timestamp)
     time_of_use = await application.execute(query)
     return TimeOfUseResponse(**asdict(time_of_use))
 
@@ -75,12 +75,12 @@ async def get_plant_areas(application: ApplicationDep, plant_id: GenericUUID):
 )
 async def get_hourly_fee_predict(
     application: ApplicationDep,
-    date: "date",
+    timestamp: date,
     tariff_id: GenericUUID,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetFeePredictQuery(
-        start=date, end=date, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
+        start=timestamp, end=timestamp, tariff_id=tariff_id, area_ids=area_ids, group_type="hours"
     )
     hourly_fee_predict = await application.execute(query)
     return [
@@ -97,12 +97,12 @@ async def get_hourly_fee_predict(
 )
 async def get_demand_kw(
     application: ApplicationDep,
-    date: "date",
+    timestamp: date,
     area_ids: Annotated[list[GenericUUID], Query(min_length=1)],
 ):
     query = GetDemandKwTrendQuery(
-        start=datetime.combine(date, datetime.min.time()),
-        end=datetime.combine(date, datetime.max.time()),
+        start=datetime.combine(timestamp, datetime.min.time()),
+        end=datetime.combine(timestamp, datetime.max.time()),
         area_ids=area_ids,
         group_type="hours",
     )

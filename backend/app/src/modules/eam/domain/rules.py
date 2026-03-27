@@ -7,7 +7,7 @@ from src.seedwork.domain.value_objects import GenericUUID
 from .value_objects import AssetStatus
 
 if TYPE_CHECKING:
-    from .entities import Asset, Inventory
+    from .entities import Asset
 
 
 @dataclass(kw_only=True)
@@ -23,7 +23,7 @@ class OnlyGeneralAssetCanBeTransferredRule(BusinessRule):
 
 @dataclass(kw_only=True)
 class AssetCannotBeTransferredToItselfRule(BusinessRule):
-    _message: str = "資產不能轉移給自己"
+    _message: str = "資產不能轉移給原保管人"
 
     asset: "Asset" = field(metadata={"description": "The status of the asset to check"})
     custodian_id: GenericUUID = field(
@@ -37,7 +37,7 @@ class AssetCannotBeTransferredToItselfRule(BusinessRule):
 
 @dataclass(kw_only=True)
 class ScrappedOrSoldAssetCannotBeSoldRule(BusinessRule):
-    _message: str = "報廢或售出資產不能被出售"
+    _message: str = "報廢或已售出資產不能被出售"
 
     asset: "Asset" = field(metadata={"description": "The status of the asset to check"})
 
@@ -48,7 +48,7 @@ class ScrappedOrSoldAssetCannotBeSoldRule(BusinessRule):
 
 @dataclass(kw_only=True)
 class ScrappedOrSoldAssetCannotBeScrappedRule(ScrappedOrSoldAssetCannotBeSoldRule):
-    _message: str = "報廢或售出資產不能被報廢"
+    _message: str = "報廢或已售出資產不能被報廢"
 
 
 @dataclass(kw_only=True)
@@ -59,7 +59,9 @@ class OnlyTransferringAssetCanBeAcceptedRule(BusinessRule):
 
     @override
     def is_broken(self) -> bool:
-        return self.asset.status != AssetStatus.transferring
+        return (
+            self.asset.status != AssetStatus.transferring or self.asset.transferring_event is None
+        )
 
 
 @dataclass(kw_only=True)
@@ -88,14 +90,3 @@ class OnlyTransferringAssetCanBeRejectedByCustodianRule(
     OnlyTransferringAssetCanBeAcceptedByCustodianRule
 ):
     _message: str = "僅有指定的資產接收者能拒絕轉移"
-
-
-@dataclass(kw_only=True)
-class OnlyPendingInventoryCanBeUpdatedRule(BusinessRule):
-    _message: str = "僅有未處理的盤點能被更新"
-
-    inventory: "Inventory" = field(metadata={"description": "The inventory to check"})
-
-    @override
-    def is_broken(self) -> bool:
-        return self.inventory.is_processing or self.inventory.is_completed

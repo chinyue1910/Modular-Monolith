@@ -74,7 +74,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         else:
             cte = (
                 select(NodeModel)
-                .where(NodeModel.plant_id == plant_id, NodeModel.device_type == device_type.value)
+                .where(NodeModel.plant_id == plant_id, NodeModel.device_type == device_type)
                 .cte(name="ancestors", recursive=True)
             )
             recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
@@ -132,7 +132,7 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
                 .where(
                     RoleModel.users.any(UserModel.id == user_id),
                     RoleModel.active.is_(True),
-                    NodeModel.device_type == device_type.value,
+                    NodeModel.device_type == device_type,
                 )
                 .cte(name="ancestors", recursive=True)
             )

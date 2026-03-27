@@ -10,14 +10,14 @@ from ..dtos import TariffDto
 
 @dataclass
 class GetTariffsQuery(Query[list[TariffDto]]):
-    date: "date" = field(metadata={"description": "日期"})
+    timestamp: date = field(metadata={"description": "日期"})
 
 
 @ems_module.register_handler(GetTariffsQuery)
 async def get_tariffs(
     query: GetTariffsQuery, time_of_use_repository: TimeOfUseRepository
 ) -> list[TariffDto]:
-    time_of_use = await time_of_use_repository.get_by_start_date(query.date)
+    time_of_use = await time_of_use_repository.get_by_start_date(query.timestamp)
     return (
         [TariffDto(id=tariff.id, name=tariff.name) for tariff in time_of_use.tariffs]
         if time_of_use

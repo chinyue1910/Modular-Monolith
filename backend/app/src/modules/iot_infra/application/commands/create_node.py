@@ -13,7 +13,7 @@ from ...domain.services import AccessPolicyService
 @dataclass(kw_only=True)
 class CreateNodeCommand(Command):
     plant_id: GenericUUID = field(metadata={"description": "案場 ID"})
-    name: str = field(metadata={"description": "節點名稱"})
+    name: str = field(metadata={"description": "群組名稱"})
     node_ids: list[GenericUUID] = field(metadata={"description": "群組節點 ID 列表"})
 
     def __post_init__(self):
