@@ -7,6 +7,7 @@ from sqlalchemy.sql import Select
 from src.modules.alarm.domain.value_objects import AlertSeverity
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
+from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -23,7 +24,10 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     @override
     def _default_stmt(self) -> Select[tuple[UserModel]]:
         return select(UserModel).options(
-            selectinload(UserModel.roles).options(selectinload(RoleModel.plants)),
+            selectinload(UserModel.roles)
+            .load_only(RoleModel.id, RoleModel.active)
+            .selectinload(RoleModel.plants)
+            .load_only(PlantModel.id),
         )
 
     @override

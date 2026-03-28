@@ -18,8 +18,9 @@ async def get_asset_custodians(
     custodian_repository: CustodianRepository,
     current_user: CurrentUser,
 ) -> list[CustodianDto]:
-    custodians = await custodian_repository.get_all()
-    custodian_map = {custodian.id: custodian.name for custodian in custodians}
+    custodian_map = {
+        custodian.id: custodian.name for custodian in await custodian_repository.get_all()
+    }
     assets = await asset_repository.get_by_user_id(current_user.id)
     return [
         CustodianDto(id=asset.custodian_id, name=custodian_map[asset.custodian_id])

@@ -24,7 +24,7 @@ class SqlAlchemyDocumentRepository(
     @override
     def _default_stmt(self) -> Select[tuple[DocumentModel]]:
         return select(DocumentModel).options(
-            joinedload(DocumentModel.created_by),
+            joinedload(DocumentModel.created_by).load_only(UserModel.id, UserModel.name),
         )
 
     @overload

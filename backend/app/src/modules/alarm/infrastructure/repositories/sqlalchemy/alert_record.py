@@ -7,8 +7,10 @@ from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
+from src.modules.work_order.infrastructure.models import WorkOrder as WorkOrderModel
 from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -34,11 +36,27 @@ class SqlAlchemyAlertRecordRepository(
     @override
     def _default_stmt(self) -> Select[tuple[AlertRecordModel]]:
         return select(AlertRecordModel).options(
-            selectinload(AlertRecordModel.observed_values).options(
-                joinedload(ObservedValueModel.sensor_tag).options(joinedload(SensorTagModel.device))
+            joinedload(AlertRecordModel.acknowledged_by).load_only(UserModel.id, UserModel.name),
+            selectinload(AlertRecordModel.observed_values)
+            .load_only(
+                ObservedValueModel.id,
+                ObservedValueModel.value,
+                ObservedValueModel.trigger,
+                ObservedValueModel.sensor_tag_id,
+            )
+            .joinedload(ObservedValueModel.sensor_tag)
+            .load_only(
+                SensorTagModel.id,
+                SensorTagModel.name,
+                SensorTagModel.device_id,
+                SensorTagModel.data_type,
+                SensorTagModel.topic,
+            )
+            .joinedload(SensorTagModel.device)
+            .load_only(DeviceModel.id, DeviceModel.name),
+            selectinload(AlertRecordModel.work_orders).load_only(
+                WorkOrderModel.id, WorkOrderModel.status
             ),
-            selectinload(AlertRecordModel.work_orders),
-            joinedload(AlertRecordModel.acknowledged_by),
         )
 
     def __init__(self, session: Session, embed_provider: EmbedProvider):
@@ -287,7 +305,9 @@ class SqlAlchemyAlertRecordRepository(
                         device_id=GenericUUID(observed_value.sensor_tag.device_id.hex)
                         if observed_value.sensor_tag.device_id
                         else None,
-                        device_name=observed_value.sensor_tag.device.name,
+                        device_name=observed_value.sensor_tag.device.name
+                        if observed_value.sensor_tag.device
+                        else None,
                         data_type=observed_value.sensor_tag.data_type,
                         topic=observed_value.sensor_tag.topic,
                     ),

@@ -49,10 +49,19 @@ class SqlAlchemyMaintenanceRuleRepository(
     @override
     def _default_stmt(self) -> Select[tuple[MaintenanceRuleModel]]:
         return select(MaintenanceRuleModel).options(
-            joinedload(MaintenanceRuleModel.device),
-            selectinload(MaintenanceRuleModel.maintenance_rule_exceptions).options(
-                joinedload(MaintenanceRuleExceptionModel.device)
-            ),
+            joinedload(MaintenanceRuleModel.device).load_only(DeviceModel.id, DeviceModel.name),
+            selectinload(MaintenanceRuleModel.maintenance_rule_exceptions)
+            .load_only(
+                MaintenanceRuleExceptionModel.id,
+                MaintenanceRuleExceptionModel.recurrence_at,
+                MaintenanceRuleExceptionModel.info,
+                MaintenanceRuleExceptionModel.remark,
+                MaintenanceRuleExceptionModel.device_id,
+                MaintenanceRuleExceptionModel.dispatched_at,
+                MaintenanceRuleExceptionModel.is_cancelled,
+            )
+            .joinedload(MaintenanceRuleExceptionModel.device)
+            .load_only(DeviceModel.id, DeviceModel.name),
         )
 
     def __init__(self, session: Session, embed_provider: EmbedProvider):
@@ -274,8 +283,7 @@ class SqlAlchemyMaintenanceRuleRepository(
         size: int | None = None,
     ) -> list[MaintenanceRuleEntity] | tuple[int, list[MaintenanceRuleEntity]]:
         stmt = (
-            self._default_stmt
-            .join(MaintenanceRuleModel.device)
+            self._default_stmt.join(MaintenanceRuleModel.device)
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
             .where(
@@ -448,8 +456,7 @@ class SqlAlchemyMaintenanceRuleRepository(
         start_at: datetime | None = None,
     ) -> list[MaintenanceRuleEntity]:
         stmt = (
-            self._default_stmt
-            .join(MaintenanceRuleModel.device)
+            self._default_stmt.join(MaintenanceRuleModel.device)
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
             .where(

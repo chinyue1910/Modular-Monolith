@@ -72,6 +72,14 @@ class Asset(EventSourced):
         )
 
     @property
+    def transferred_events(self) -> list[AssetTransferredEvent]:
+        return [event for event in self.audit_logs if isinstance(event, AssetTransferredEvent)]
+
+    @property
+    def accepted_events(self) -> list[AssetTransferAcceptedEvent]:
+        return [event for event in self.audit_logs if isinstance(event, AssetTransferAcceptedEvent)]
+
+    @property
     def sold_event(self) -> AssetSoldEvent | None:
         return next(
             (event for event in self.audit_logs if isinstance(event, AssetSoldEvent)),

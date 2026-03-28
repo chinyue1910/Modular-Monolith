@@ -26,7 +26,7 @@ class SqlAlchemyGatewayRepository(
     @override
     def _default_stmt(self) -> Select[tuple[GatewayModel]]:
         return select(GatewayModel).options(
-            selectinload(GatewayModel.sensor_tags),
+            selectinload(GatewayModel.sensor_tags).load_only(SensorTagModel.id),
         )
 
     @overload
@@ -67,8 +67,7 @@ class SqlAlchemyGatewayRepository(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[GatewayEntity] | tuple[int, list[GatewayEntity]]:
         stmt = (
-            self._default_stmt
-            .join(GatewayModel.plant)
+            self._default_stmt.join(GatewayModel.plant)
             .join(PlantModel.roles)
             .where(
                 RoleModel.users.any(UserModel.id == user_id),

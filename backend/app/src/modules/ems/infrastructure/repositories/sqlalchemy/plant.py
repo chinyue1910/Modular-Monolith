@@ -9,6 +9,7 @@ from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.domain.value_objects import EmissionFactorCategory
 from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
+from src.modules.iot_infra.infrastructure.models import EmissionFactor as EmissionFactorModel
 from src.modules.iot_infra.infrastructure.models import Node as NodeModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
@@ -40,10 +41,25 @@ class SqlAlchemyPlantRepository(
     @override
     def _default_stmt(self) -> Select[tuple[PlantModel]]:
         return select(PlantModel).options(
-            selectinload(PlantModel.nodes).selectinload(NodeModel.devices),
-            selectinload(PlantModel.devices).selectinload(DeviceModel.sensor_tags),
-            selectinload(PlantModel.contracted_demands),
-            selectinload(PlantModel.emission_factors),
+            selectinload(PlantModel.nodes)
+            .load_only(NodeModel.id, NodeModel.name)
+            .selectinload(NodeModel.devices)
+            .load_only(DeviceModel.id, DeviceModel.name),
+            selectinload(PlantModel.devices)
+            .load_only(DeviceModel.id, DeviceModel.name)
+            .selectinload(DeviceModel.sensor_tags)
+            .load_only(SensorTagModel.id),
+            selectinload(PlantModel.contracted_demands).load_only(
+                ContractedDemandModel.id,
+                ContractedDemandModel.effective_date,
+                ContractedDemandModel.demand_kw,
+            ),
+            selectinload(PlantModel.emission_factors).load_only(
+                EmissionFactorModel.id,
+                EmissionFactorModel.effective_date,
+                EmissionFactorModel.factor,
+                EmissionFactorModel.category,
+            ),
             with_loader_criteria(
                 DeviceModel, DeviceModel.device_type == DeviceTypeEnum.power_meter
             ),

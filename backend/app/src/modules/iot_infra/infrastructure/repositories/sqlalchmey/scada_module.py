@@ -23,7 +23,12 @@ class SqlAlchemyScadaModuleRepository(
     @override
     def _default_stmt(self) -> Select[tuple[ScadaModuleModel]]:
         return select(ScadaModuleModel).options(
-            selectinload(ScadaModuleModel.scada_module_items),
+            selectinload(ScadaModuleModel.scada_module_items).load_only(
+                ScadaModuleItemModel.id,
+                ScadaModuleItemModel.item_en_name,
+                ScadaModuleItemModel.item_zh_name,
+                ScadaModuleItemModel.image_name,
+            ),
         )
 
     @override

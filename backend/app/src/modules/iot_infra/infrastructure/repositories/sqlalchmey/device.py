@@ -30,8 +30,8 @@ class SqlAlchemyDeviceRepository(
     @override
     def _default_stmt(self) -> Select[tuple[DeviceModel]]:
         return select(DeviceModel).options(
-            selectinload(DeviceModel.sensor_tags),
-            joinedload(DeviceModel.created_by),
+            selectinload(DeviceModel.sensor_tags).load_only(SensorTagModel.id),
+            joinedload(DeviceModel.created_by).load_only(UserModel.id, UserModel.name),
         )
 
     @overload
@@ -104,11 +104,9 @@ class SqlAlchemyDeviceRepository(
         recursive = select(NodeModel).join(cte, NodeModel.parent_id == cte.c.id)
         cte = aliased(NodeModel, cte.union_all(recursive))
 
-        stmt = (
-            select(DeviceModel)
-            .join(NodeDeviceModel, DeviceModel.id == NodeDeviceModel.device_id)
-            .join(cte, NodeDeviceModel.node_id == cte.id)
-        )
+        stmt = self._default_stmt.join(
+            NodeDeviceModel, DeviceModel.id == NodeDeviceModel.device_id
+        ).join(cte, NodeDeviceModel.node_id == cte.id)
         if device_type is not None:
             stmt = stmt.where(DeviceModel.device_type == device_type)
 

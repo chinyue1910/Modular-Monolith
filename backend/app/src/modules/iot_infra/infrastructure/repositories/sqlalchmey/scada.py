@@ -27,7 +27,7 @@ class SqlAlchemyScadaRepository(
     @override
     def _default_stmt(self) -> Select[tuple[ScadaModel]]:
         return select(ScadaModel).options(
-            joinedload(ScadaModel.created_by),
+            joinedload(ScadaModel.created_by).load_only(UserModel.id, UserModel.name),
         )
 
     @overload
@@ -68,8 +68,7 @@ class SqlAlchemyScadaRepository(
         self, user_id: GenericUUID, page: int | None = None, size: int | None = None
     ) -> list[ScadaEntity] | tuple[int, list[ScadaEntity]]:
         stmt = (
-            self._default_stmt
-            .join(ScadaModel.plant)
+            self._default_stmt.join(ScadaModel.plant)
             .join(PlantModel.roles)
             .where(
                 RoleModel.users.any(UserModel.id == user_id),

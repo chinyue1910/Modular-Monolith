@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from typing import Literal, cast, overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
@@ -39,10 +39,27 @@ class SqlAlchemyAlertRuleRepository(
     @override
     def _default_stmt(self) -> Select[tuple[AlertRuleModel]]:
         return select(AlertRuleModel).options(
-            selectinload(AlertRuleModel.conditions).options(
-                joinedload(ConditionModel.sensor_tag).options(joinedload(SensorTagModel.device))
-            ),
-            joinedload(AlertRuleModel.plant),
+            selectinload(AlertRuleModel.conditions)
+            .load_only(
+                ConditionModel.id,
+                ConditionModel.sensor_tag_id,
+                ConditionModel.evaluation_type,
+                ConditionModel.operator,
+                ConditionModel.value,
+                ConditionModel.percentage,
+                ConditionModel.offset,
+            )
+            .joinedload(ConditionModel.sensor_tag)
+            .load_only(
+                SensorTagModel.id,
+                SensorTagModel.name,
+                SensorTagModel.device_id,
+                SensorTagModel.data_type,
+                SensorTagModel.topic,
+            )
+            .joinedload(SensorTagModel.device)
+            .load_only(DeviceModel.id, DeviceModel.name),
+            joinedload(AlertRuleModel.plant).load_only(PlantModel.id),
         )
 
     def __init__(self, session: Session, embed_provider: EmbedProvider):
@@ -273,7 +290,9 @@ class SqlAlchemyAlertRuleRepository(
                         device_id=GenericUUID(condition.sensor_tag.device_id.hex)
                         if condition.sensor_tag.device_id
                         else None,
-                        device_name=condition.sensor_tag.device.name,
+                        device_name=condition.sensor_tag.device.name
+                        if condition.sensor_tag.device
+                        else None,
                         data_type=condition.sensor_tag.data_type,
                         topic=condition.sensor_tag.topic,
                     ),

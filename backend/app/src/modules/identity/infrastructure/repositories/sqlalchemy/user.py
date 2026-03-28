@@ -25,15 +25,13 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     @override
     def _default_stmt(self) -> Select[tuple[UserModel]]:
         return select(UserModel).options(
-            selectinload(UserModel.roles),
+            selectinload(UserModel.roles).load_only(RoleModel.id, RoleModel.active),
         )
 
     @override
     async def get_by_account(self, account: str, skip_filter: bool = False) -> UserEntity | None:
-        stmt = (
-            self._default_stmt
-            .where(UserModel.account == account)
-            .execution_options(skip_filter=skip_filter)
+        stmt = self._default_stmt.where(UserModel.account == account).execution_options(
+            skip_filter=skip_filter
         )
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
@@ -42,21 +40,21 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     async def get_creator_by_plant_id(self, plant_id: GenericUUID) -> UserEntity | None:
         stmt = select(PlantModel).where(PlantModel.id == plant_id)
         instance = self._session.scalar(stmt)
-        return (
-            await self._get_entity(instance.created_by)
-            if instance and instance.created_by
-            else None
-        )
+        if instance is None or instance.created_by_id is None:
+            return None
+        stmt = self._default_stmt.where(UserModel.id == instance.created_by_id)
+        creator = self._session.scalar(stmt)
+        return await self._get_entity(creator) if creator else None
 
     @override
     async def get_creator_by_scada_id(self, scada_id: GenericUUID) -> UserEntity | None:
         stmt = select(ScadaModel).where(ScadaModel.id == scada_id)
         instance = self._session.scalar(stmt)
-        return (
-            await self._get_entity(instance.created_by)
-            if instance and instance.created_by
-            else None
-        )
+        if instance is None or instance.created_by_id is None:
+            return None
+        stmt = self._default_stmt.where(UserModel.id == instance.created_by_id)
+        creator = self._session.scalar(stmt)
+        return await self._get_entity(creator) if creator else None
 
     @overload
     async def get_descendants(
@@ -96,7 +94,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         recursive = select(UserModel).join(cte, UserModel.created_by_id == cte.c.id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
-        stmt = select(cte).execution_options(skip_filter=skip_filter)
+        stmt = (
+            select(cte)
+            .options(selectinload(cte.roles).load_only(RoleModel.id, RoleModel.active))
+            .execution_options(skip_filter=skip_filter)
+        )
 
         if not include_self:
             stmt = stmt.where(cte.id != user_id)
@@ -127,10 +129,8 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
 
     @override
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[UserEntity]:
-        stmt = (
-            self._default_stmt
-            .join(UserModel.roles)
-            .where(RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id))
+        stmt = self._default_stmt.join(UserModel.roles).where(
+            RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id)
         )
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
@@ -143,7 +143,11 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
         recursive = select(UserModel).join(cte, UserModel.id == cte.c.created_by_id)
         cte = aliased(UserModel, cte.union_all(recursive))
 
-        stmt = select(cte).execution_options(skip_filter=skip_filter)
+        stmt = (
+            select(cte)
+            .options(selectinload(cte.roles).load_only(RoleModel.id, RoleModel.active))
+            .execution_options(skip_filter=skip_filter)
+        )
 
         if not include_self:
             stmt = stmt.where(cte.id != user_id)

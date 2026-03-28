@@ -30,10 +30,27 @@ class SqlAlchemyLineBotRepository(
     @override
     def _default_stmt(self) -> Select[tuple[LineBotModel]]:
         return select(LineBotModel).options(
-            selectinload(LineBotModel.plants),
-            selectinload(LineBotModel.rich_menus),
-            selectinload(LineBotModel.line_account_links).options(
-                selectinload(LineBotAccountModel.line_account)
+            selectinload(LineBotModel.plants).load_only(PlantModel.id, PlantModel.name),
+            selectinload(LineBotModel.rich_menus).load_only(
+                RichMenuModel.id,
+                RichMenuModel.rich_menu_id,
+                RichMenuModel.rich_menu_setting,
+                RichMenuModel.rich_menu_type,
+                RichMenuModel.image,
+            ),
+            selectinload(LineBotModel.line_account_links)
+            .load_only(
+                LineBotAccountModel.line_account_id,
+                LineBotAccountModel.active,
+            )
+            .selectinload(LineBotAccountModel.line_account)
+            .load_only(
+                LineAccountModel.id,
+                LineAccountModel.line_id,
+                LineAccountModel.name,
+                LineAccountModel.remark,
+                LineAccountModel.user_id,
+                LineAccountModel.created_at,
             ),
         )
 

@@ -2,12 +2,19 @@ from datetime import date
 from typing import overload, override
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.iot_infra.infrastructure.models import Node as NodeModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
+from src.modules.inventory.infrastructure.models.sqlalchemy.inventory import (
+    Inventory as InventoryModel,
+)
+from src.modules.inventory.infrastructure.models.sqlalchemy.inventory_record import (
+    InventoryRecord as InventoryRecordModel,
+)
 from src.modules.shared.application.providers import EmbedProvider
 from src.seedwork.domain.value_objects import GenericUUID
 from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
@@ -37,13 +44,32 @@ class SqlAlchemyAssetRepository(
 ):
     orm_model: type[AssetModel] = AssetModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[AssetModel]]:
+        return select(AssetModel).options(
+            selectinload(AssetModel.pictures).load_only(AssetPictureModel.id),
+            selectinload(AssetModel.inventory_records)
+            .load_only(
+                InventoryRecordModel.id,
+                InventoryRecordModel.inventory_id,
+                InventoryRecordModel.completed_at,
+                InventoryRecordModel.status,
+            )
+            .joinedload(InventoryRecordModel.inventory)
+            .load_only(InventoryModel.id, InventoryModel.stocktaker_id),
+            selectinload(AssetModel.inventory_records)
+            .joinedload(InventoryRecordModel.asset)
+            .load_only(AssetModel.id, AssetModel.depository_id),
+        )
+
     def __init__(self, session: Session, embed_provider: EmbedProvider):
         super().__init__(session)
         self.embed_provider: EmbedProvider = embed_provider
 
     @override
     async def get_by_code(self, code: str) -> AssetEntity | None:
-        stmt = select(AssetModel).where(AssetModel.code == code)
+        stmt = self._default_stmt.where(AssetModel.code == code)
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
@@ -88,7 +114,7 @@ class SqlAlchemyAssetRepository(
         page: int | None = None,
         size: int | None = None,
     ) -> list[AssetEntity] | tuple[int, list[AssetEntity]]:
-        stmt = select(AssetModel).where(AssetModel.depository.has(NodeModel.plant_id == plant_id))
+        stmt = self._default_stmt.where(AssetModel.depository.has(NodeModel.plant_id == plant_id))
 
         if asset_type_id is not None:
             stmt = stmt.where(AssetModel.asset_type_id == asset_type_id)
@@ -157,8 +183,7 @@ class SqlAlchemyAssetRepository(
         size: int | None = None,
     ) -> list[AssetEntity] | tuple[int, list[AssetEntity]]:
         stmt = (
-            select(AssetModel)
-            .join(AssetModel.depository)
+            self._default_stmt.join(AssetModel.depository)
             .join(NodeModel.plant)
             .join(PlantModel.roles)
             .where(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))

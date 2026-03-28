@@ -1,11 +1,12 @@
 from typing import override
 
 from sqlalchemy import and_, select
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
+from src.modules.iot_infra.infrastructure.models import Device as DeviceModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
 from src.modules.iot_infra.infrastructure.models import SensorTag as SensorTagModel
 from src.seedwork.domain.value_objects import GenericUUID
@@ -27,8 +28,21 @@ class SqlAlchemyPlantRepository(
     @override
     def _default_stmt(self) -> Select[tuple[PlantModel]]:
         return select(PlantModel).options(
-            selectinload(PlantModel.alarm_notifications),
-            selectinload(PlantModel.sensor_tags).options(joinedload(SensorTagModel.device)),
+            selectinload(PlantModel.alarm_notifications).load_only(
+                AlarmNotificationModel.id,
+                AlarmNotificationModel.email_notify,
+                AlarmNotificationModel.line_notify,
+            ),
+            selectinload(PlantModel.sensor_tags)
+            .load_only(
+                SensorTagModel.id,
+                SensorTagModel.name,
+                SensorTagModel.device_id,
+                SensorTagModel.data_type,
+                SensorTagModel.topic,
+            )
+            .joinedload(SensorTagModel.device)
+            .load_only(DeviceModel.id, DeviceModel.name),
         )
 
     @override
@@ -75,7 +89,7 @@ class SqlAlchemyPlantRepository(
                     device_id=GenericUUID(sensor_tag.device_id.hex)
                     if sensor_tag.device_id
                     else None,
-                    device_name=sensor_tag.device.name,
+                    device_name=sensor_tag.device.name if sensor_tag.device else None,
                     data_type=sensor_tag.data_type,
                     topic=sensor_tag.topic,
                 )

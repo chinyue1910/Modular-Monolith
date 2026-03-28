@@ -18,6 +18,7 @@ from ....infrastructure.models import Device as DeviceModel
 from ....infrastructure.models import Gateway as GatewayModel
 from ....infrastructure.models import Node as NodeModel
 from ....infrastructure.models import Plant as PlantModel
+from ....infrastructure.models import SensorTag as SensorTagModel
 
 
 class SqlAlchemyPlantRepository(
@@ -29,11 +30,11 @@ class SqlAlchemyPlantRepository(
     @override
     def _default_stmt(self) -> Select[tuple[PlantModel]]:
         return select(PlantModel).options(
-            selectinload(PlantModel.nodes),
-            selectinload(PlantModel.devices),
-            selectinload(PlantModel.gateways),
-            selectinload(PlantModel.sensor_tags),
-            joinedload(PlantModel.created_by),
+            selectinload(PlantModel.nodes).load_only(NodeModel.id),
+            selectinload(PlantModel.devices).load_only(DeviceModel.id),
+            selectinload(PlantModel.gateways).load_only(GatewayModel.id),
+            selectinload(PlantModel.sensor_tags).load_only(SensorTagModel.id),
+            joinedload(PlantModel.created_by).load_only(UserModel.id, UserModel.name),
         )
 
     @override

@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from datetime import date
 from typing import override
 
@@ -26,7 +25,11 @@ class SqlAlchemyTimeOfUseRepository(
     @override
     def _default_stmt(self) -> Select[tuple[TimeOfUseModel]]:
         return select(TimeOfUseModel).options(
-            selectinload(TimeOfUseModel.tariffs),
+            selectinload(TimeOfUseModel.tariffs).load_only(
+                TariffModel.id,
+                TariffModel.name,
+                TariffModel.config,
+            ),
         )
 
     @override

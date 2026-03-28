@@ -1,6 +1,8 @@
 from typing import override
 
 from sqlalchemy import and_, select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
 from src.modules.identity.infrastructure.models import User as UserModel
@@ -20,20 +22,22 @@ class SqlAlchemyPlantRepository(
 ):
     orm_model: type[PlantModel] = PlantModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[PlantModel]]:
+        return select(PlantModel).options(
+            selectinload(PlantModel.nodes).load_only(NodeModel.id, NodeModel.name)
+        )
+
     @override
     async def get_by_depository_id(self, depository_id: GenericUUID) -> PlantEntity | None:
-        stmt = select(PlantModel).where(
-            and_(
-                PlantModel.nodes.any(NodeModel.id == depository_id),
-                NodeModel.device_type.is_(None),
-            )
-        )
+        stmt = self._default_stmt.where(PlantModel.nodes.any(NodeModel.id == depository_id))
         instance = self._session.scalar(stmt)
         return await self._get_entity(instance) if instance else None
 
     @override
     async def get_by_user_id(self, user_id: GenericUUID) -> list[PlantEntity]:
-        stmt = select(PlantModel).where(
+        stmt = self._default_stmt.where(
             PlantModel.roles.any(
                 and_(RoleModel.users.any(UserModel.id == user_id), RoleModel.active.is_(True))
             )
@@ -55,6 +59,5 @@ class SqlAlchemyPlantRepository(
             depositories=[
                 DepositoryEntity(id=GenericUUID(node.id.hex), name=node.name)
                 for node in model.nodes
-                if node.device_type is None
             ],
         )

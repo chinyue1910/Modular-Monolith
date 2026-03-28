@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import RolePermission as RolePermissionModel
 from src.modules.identity.infrastructure.models import User as UserModel
 from src.modules.shared.domain.value_objects import TwoFactorAuthSecret
 from src.seedwork.domain.value_objects import GenericUUID
@@ -23,7 +24,10 @@ class SqlAlchemyUserRepository(UserRepository, SqlAlchemyGenericRepository[UserE
     @override
     def _default_stmt(self) -> Select[tuple[UserModel]]:
         return select(UserModel).options(
-            selectinload(UserModel.roles).options(selectinload(RoleModel.permission_links)),
+            selectinload(UserModel.roles)
+            .load_only(RoleModel.id, RoleModel.active)
+            .selectinload(RoleModel.permission_links)
+            .load_only(RolePermissionModel.name),
         )
 
     @override

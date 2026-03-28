@@ -26,9 +26,11 @@ class SqlAlchemyRoleRepository(RoleRepository, SqlAlchemyGenericRepository[RoleE
     @override
     def _default_stmt(self) -> Select[tuple[RoleModel]]:
         return select(RoleModel).options(
-            selectinload(RoleModel.permission_links),
-            selectinload(RoleModel.plants),
-            selectinload(RoleModel.scadas),
+            selectinload(RoleModel.permission_links).load_only(RolePermissionModel.name),
+            selectinload(RoleModel.plants).load_only(PlantModel.id, PlantModel.name),
+            selectinload(RoleModel.scadas).load_only(
+                ScadaModel.id, ScadaModel.name, ScadaModel.plant_id
+            ),
         )
 
     @overload

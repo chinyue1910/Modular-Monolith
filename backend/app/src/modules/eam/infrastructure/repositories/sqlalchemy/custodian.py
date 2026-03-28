@@ -1,9 +1,11 @@
 from typing import override
 
 from sqlalchemy import select
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, selectinload
+from sqlalchemy.sql import Select
 
 from src.modules.identity.infrastructure.models import Role as RoleModel
+from src.modules.identity.infrastructure.models import RolePermission as RolePermissionModel
 from src.modules.identity.infrastructure.models import User as CustodianModel
 from src.modules.iot_infra.infrastructure.models import Node as NodeModel
 from src.modules.iot_infra.infrastructure.models import Plant as PlantModel
@@ -20,6 +22,16 @@ class SqlAlchemyCustodianRepository(
 ):
     orm_model: type[CustodianModel] = CustodianModel
 
+    @property
+    @override
+    def _default_stmt(self) -> Select[tuple[CustodianModel]]:
+        return select(CustodianModel).options(
+            selectinload(CustodianModel.roles)
+            .load_only(RoleModel.id, RoleModel.active)
+            .selectinload(RoleModel.permission_links)
+            .load_only(RolePermissionModel.name)
+        )
+
     @override
     async def get_descendants(
         self, custodian_id: GenericUUID, plant_id: GenericUUID | None = None
@@ -32,7 +44,12 @@ class SqlAlchemyCustodianRepository(
         recursive = select(CustodianModel).join(cte, CustodianModel.created_by_id == cte.c.id)
         cte = aliased(CustodianModel, cte.union_all(recursive))
 
-        stmt = select(cte)
+        stmt = select(cte).options(
+            selectinload(cte.roles)
+            .load_only(RoleModel.id, RoleModel.active)
+            .selectinload(RoleModel.permission_links)
+            .load_only(RolePermissionModel.name)
+        )
 
         if plant_id:
             stmt = stmt.join(CustodianModel.roles).where(
@@ -44,10 +61,8 @@ class SqlAlchemyCustodianRepository(
 
     @override
     async def get_by_plant_id(self, plant_id: GenericUUID) -> list[CustodianEntity]:
-        stmt = (
-            select(CustodianModel)
-            .join(CustodianModel.roles)
-            .where(RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id))
+        stmt = self._default_stmt.join(CustodianModel.roles).where(
+            RoleModel.active.is_(True), RoleModel.plants.any(PlantModel.id == plant_id)
         )
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
@@ -55,8 +70,7 @@ class SqlAlchemyCustodianRepository(
     @override
     async def get_by_depository_id(self, depository_id: GenericUUID) -> list[CustodianEntity]:
         stmt = (
-            select(CustodianModel)
-            .join(CustodianModel.roles)
+            self._default_stmt.join(CustodianModel.roles)
             .join(RoleModel.plants)
             .where(RoleModel.active.is_(True), PlantModel.nodes.any(NodeModel.id == depository_id))
         )

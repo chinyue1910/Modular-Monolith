@@ -34,8 +34,8 @@ class SqlAlchemyWorkOrderRepository(
     @override
     def _default_stmt(self) -> Select[tuple[WorkOrderModel]]:
         return select(WorkOrderModel).options(
-            joinedload(WorkOrderModel.device),
-            selectinload(WorkOrderModel.pictures),
+            joinedload(WorkOrderModel.device).load_only(DeviceModel.id, DeviceModel.name),
+            selectinload(WorkOrderModel.pictures).load_only(WorkOrderPictureModel.id),
         )
 
     def __init__(self, session: Session, embed_provider: EmbedProvider):
@@ -86,9 +86,7 @@ class SqlAlchemyWorkOrderRepository(
         page: int | None = None,
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
-        stmt = self._default_stmt.where(
-            WorkOrderModel.device.has(DeviceModel.plant_id == plant_id)
-        )
+        stmt = self._default_stmt.where(WorkOrderModel.device.has(DeviceModel.plant_id == plant_id))
 
         if work_order_type is not None:
             stmt = stmt.where(
@@ -177,8 +175,7 @@ class SqlAlchemyWorkOrderRepository(
         size: int | None = None,
     ) -> list[WorkOrderEntity] | tuple[int, list[WorkOrderEntity]]:
         stmt = (
-            self._default_stmt
-            .join(WorkOrderModel.device)
+            self._default_stmt.join(WorkOrderModel.device)
             .join(DeviceModel.plant)
             .join(PlantModel.roles)
             .where(
@@ -233,9 +230,7 @@ class SqlAlchemyWorkOrderRepository(
     async def get_by_maintenance_rule_id(
         self, maintenance_rule_id: GenericUUID
     ) -> list[WorkOrderEntity]:
-        stmt = self._default_stmt.where(
-            WorkOrderModel.maintenance_rule_id == maintenance_rule_id
-        )
+        stmt = self._default_stmt.where(WorkOrderModel.maintenance_rule_id == maintenance_rule_id)
         instances = self._session.scalars(stmt).all()
         return [await self._get_entity(instance) for instance in instances]
 

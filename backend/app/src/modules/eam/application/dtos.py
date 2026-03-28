@@ -75,3 +75,14 @@ class AssetInventoryDto:
     completed_at: datetime | None
     stocktaker: str | None
     depository: str | None
+
+
+@dataclass(kw_only=True)
+class AssetTransferredDto:
+    id: GenericUUID
+    code: str
+    name: str
+    original_custodian: str | None
+    new_custodian: str | None
+    begin_at: datetime
+    completed_at: datetime

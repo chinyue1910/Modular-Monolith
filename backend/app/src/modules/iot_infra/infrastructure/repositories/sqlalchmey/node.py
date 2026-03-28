@@ -13,9 +13,9 @@ from src.seedwork.infrastructure.repositories import SqlAlchemyGenericRepository
 from ....domain.entities import Creator as CreatorEntity
 from ....domain.entities import Node as NodeEntity
 from ....domain.repositories import NodeRepository
+from ...models import Device as DeviceModel
 from ...models import Node as NodeModel
 from ...models import Plant as PlantModel
-from ...models import Device as DeviceModel
 
 
 class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeEntity, NodeModel]):
@@ -25,9 +25,9 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
     @override
     def _default_stmt(self) -> Select[tuple[NodeModel]]:
         return select(NodeModel).options(
-            selectinload(NodeModel.children),
-            selectinload(NodeModel.devices),
-            joinedload(NodeModel.created_by),
+            selectinload(NodeModel.children).load_only(NodeModel.id),
+            selectinload(NodeModel.devices).load_only(DeviceModel.id),
+            joinedload(NodeModel.created_by).load_only(UserModel.id, UserModel.name),
         )
 
     @override
@@ -38,7 +38,11 @@ class SqlAlchemyNodeRepository(NodeRepository, SqlAlchemyGenericRepository[NodeE
         recursive = select(NodeModel).join(cte, NodeModel.id == cte.c.parent_id)
         cte = aliased(NodeModel, cte.union_all(recursive))
 
-        stmt = select(cte)
+        stmt = select(cte).options(
+            selectinload(cte.children).load_only(NodeModel.id),
+            selectinload(cte.devices).load_only(DeviceModel.id),
+            joinedload(cte.created_by).load_only(UserModel.id, UserModel.name),
+        )
 
         if not include_self:
             stmt = stmt.where(cte.id != node_id)

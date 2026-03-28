@@ -28,8 +28,20 @@ class SqlAlchemyPlantRepository(
     @override
     def _default_stmt(self) -> Select[tuple[PlantModel]]:
         return select(PlantModel).options(
-            selectinload(PlantModel.work_order_notifications),
-            selectinload(PlantModel.devices),
+            selectinload(PlantModel.work_order_notifications).load_only(
+                WorkOrderNotificationModel.id,
+                WorkOrderNotificationModel.email_notify,
+                WorkOrderNotificationModel.line_notify,
+                WorkOrderNotificationModel.reject_notify,
+                WorkOrderNotificationModel.dispatch_notify,
+                WorkOrderNotificationModel.dispatch_offset_minutes,
+                WorkOrderNotificationModel.dispatch_notify_at,
+                WorkOrderNotificationModel.overdue_notify,
+                WorkOrderNotificationModel.overdue_offset_minutes,
+                WorkOrderNotificationModel.overdue_notify_at,
+                WorkOrderNotificationModel.cancel_notify,
+            ),
+            selectinload(PlantModel.devices).load_only(DeviceModel.id, DeviceModel.name),
         )
 
     @override
