@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, override
 
+from src.modules.work_order.domain.entities import work_order
 from src.seedwork.domain.rules import BusinessRule
 from src.seedwork.domain.value_objects import GenericUUID
 
@@ -48,7 +49,8 @@ class WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule(BusinessRul
     def is_broken(self) -> bool:
         return (
             self.work_order.assignee is None
-            or self.work_order.process_life_cycle.expect_completed_at is None
+            or self.work_order.type == WorkOrderType.maintenance
+            and self.work_order.process_life_cycle.expect_completed_at is None
         )
 
 
