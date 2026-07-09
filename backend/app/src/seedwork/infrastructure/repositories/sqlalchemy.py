@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar, overload, override
+from typing import overload, override
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -15,9 +15,6 @@ from ...domain.value_objects import GenericUUID
 from ...infrastructure.models import DomainEvent as DomainEventModel
 from ..database import Base
 
-TEntity = TypeVar("TEntity", bound=AggregateRoot)
-TModel = TypeVar("TModel", bound=Base)
-
 
 class Removed:
     @override
@@ -32,7 +29,9 @@ class Removed:
 REMOVED = Removed()
 
 
-class SqlAlchemyGenericRepository(GenericRepository[TEntity], Generic[TEntity, TModel], ABC):
+class SqlAlchemyGenericRepository[TEntity: AggregateRoot, TModel: Base](
+    GenericRepository[TEntity], ABC
+):
     orm_model: type[TModel]
 
     @property

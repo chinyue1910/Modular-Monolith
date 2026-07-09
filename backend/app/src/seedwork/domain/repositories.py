@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Generic, TypeVar, overload
+from typing import TYPE_CHECKING, overload
 
 from .entities import Entity as DomainEntity
 from .value_objects import GenericUUID
@@ -7,10 +7,8 @@ from .value_objects import GenericUUID
 if TYPE_CHECKING:
     from .events import DomainEvent
 
-TEntity = TypeVar("TEntity", bound=DomainEntity)
 
-
-class GenericRepository(Generic[TEntity], ABC):
+class GenericRepository[TEntity: DomainEntity](ABC):
     """An interface for a generic repository"""
 
     @abstractmethod

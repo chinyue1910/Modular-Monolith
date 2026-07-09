@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from functools import partial
 from logging import Logger
 from types import TracebackType, UnionType
-from typing import Annotated, Any, Protocol, TypeVar, cast, get_args, get_origin, overload
+from typing import Annotated, Any, cast, get_args, get_origin, overload
 from zoneinfo import ZoneInfo
 
 from celery import Celery
@@ -23,42 +23,20 @@ from ..domain.value_objects import GenericUUID
 from ..infrastructure.database import DataBaseSession, get_generic_session
 from ..infrastructure.logging import logger
 
-TResult = TypeVar("TResult")
-TDependency = TypeVar("TDependency")
-
 
 class DependencyOverridesProvider:
     def __init__(self, overrides: dict[Callable[..., Any], Callable[..., Any]]) -> None:
         self.dependency_overrides: dict[Callable[..., Any], Callable[..., Any]] = overrides
 
 
-class HandlerIteratorProvider(Protocol):
-    @overload
-    def __call__(
-        self, message: Command
-    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
-
-    @overload
-    def __call__(
-        self, message: Query[Any]
-    ) -> Generator[Callable[..., Awaitable[Any]], None, None]: ...
-
-    @overload
-    def __call__(
-        self, message: DomainEvent
-    ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
-
-
 class TransactionContext:
     def __init__(
         self,
         active_request: ContextVar[Request],
-        handlers_iterator: HandlerIteratorProvider,
         dependencies: dict[type, object] | None = None,
         dependency_overrides_provider: DependencyOverridesProvider | None = None,
     ):
         self._active_request: ContextVar[Request] = active_request
-        self._handlers_iterator: HandlerIteratorProvider = handlers_iterator
         self._dependencies: dict[type, object] = dependencies or {}
         self._dependency_overrides_provider: DependencyOverridesProvider | None = (
             dependency_overrides_provider
@@ -68,6 +46,13 @@ class TransactionContext:
         self.metadata: dict[str, Any] = {}
         self._solved_dependencies: dict[type | str, Any] = {}
         self._dependency_cache: dict[tuple[Callable[..., Any], tuple[str]], Any] = {}
+        self._handlers_iterator: (
+            Callable[
+                [Command | Query[Any] | DomainEvent],
+                Generator[Callable[..., Awaitable[None] | Awaitable[Any]], None, None],
+            ]
+            | None
+        ) = None
         self._on_enter_transaction_context: (
             Callable[["TransactionContext"], Awaitable[None]] | None
         ) = None
@@ -85,6 +70,10 @@ class TransactionContext:
 
     def configure(
         self,
+        handlers_iterator: Callable[
+            [Command | Query[Any] | DomainEvent],
+            Generator[Callable[..., Awaitable[None] | Awaitable[Any]], None, None],
+        ],
         on_enter_transaction_context: Callable[["TransactionContext"], Awaitable[None]]
         | None = None,
         on_publish_scheduled_event: Callable[[DomainEvent], Awaitable[None]] | None = None,
@@ -97,15 +86,16 @@ class TransactionContext:
         ]
         | None = None,
     ) -> None:
+        self._handlers_iterator = handlers_iterator
         self._on_enter_transaction_context = on_enter_transaction_context
         self._on_publish_scheduled_event = on_publish_scheduled_event
         self._on_exit_transaction_context = on_exit_transaction_context
         self._middlewares = middlewares or []
 
-    def set_dependency(self, key: type[TDependency] | str, value: TDependency) -> None:
+    def set_dependency[TDependency](self, key: type[TDependency] | str, value: TDependency) -> None:
         self._solved_dependencies[key] = value
 
-    def get_dependency(self, key: type[TDependency] | str) -> TDependency:
+    def get_dependency[TDependency](self, key: type[TDependency] | str) -> TDependency:
         return self._solved_dependencies[key]
 
     async def __aenter__(self) -> "TransactionContext":
@@ -122,7 +112,7 @@ class TransactionContext:
         if self._on_exit_transaction_context:
             await self._on_exit_transaction_context(self, exc_val)
 
-    async def _proxy_handler_dependency(
+    async def _proxy_handler_dependency[TResult](
         self,
         handler: Callable[..., Awaitable[TResult | tuple[int, TResult]]]
         | Callable[..., Awaitable[None]],
@@ -151,7 +141,7 @@ class TransactionContext:
         proxy.__signature__ = new_sinature  # pyright: ignore[reportFunctionMemberAccess]
         return proxy
 
-    async def _resolve_parameters(
+    async def _resolve_parameters[TResult](
         self,
         handler: Callable[..., Awaitable[TResult]]
         | Callable[..., Awaitable[tuple[int, TResult]]]
@@ -235,7 +225,7 @@ class TransactionContext:
     ) -> None: ...
 
     @overload
-    async def call(
+    async def call[TResult](
         self,
         handler: Callable[..., Awaitable[TResult]],
         message: Query[TResult],
@@ -243,7 +233,7 @@ class TransactionContext:
     ) -> TResult: ...
 
     @overload
-    async def call(
+    async def call[TResult](
         self,
         handler: Callable[..., Awaitable[tuple[int, TResult]]],
         message: Query[TResult],
@@ -258,11 +248,11 @@ class TransactionContext:
         pagination: None = None,
     ) -> None: ...
 
-    async def call(
+    async def call[TResult](
         self,
-        handler: Callable[..., Awaitable[None]]
-        | Callable[..., Awaitable[TResult]]
-        | Callable[..., Awaitable[tuple[int, TResult]]],
+        handler: Callable[
+            ..., Awaitable[None] | Awaitable[TResult] | Awaitable[tuple[int, TResult]]
+        ],
         message: Command | Query[TResult] | DomainEvent,
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult] | None:
@@ -276,6 +266,8 @@ class TransactionContext:
         return await call_next()
 
     async def execute_command(self, command: Command) -> None:
+        assert self._handlers_iterator is not None
+
         try:
             for handler in self._handlers_iterator(command):
                 return await self.call(handler, command)
@@ -288,21 +280,41 @@ class TransactionContext:
         )
 
     @overload
-    async def execute_query(self, query: Query[TResult], pagination: None = None) -> TResult: ...
+    async def execute_query[TResult](
+        self, query: Query[TResult], pagination: None = None
+    ) -> TResult: ...
 
     @overload
-    async def execute_query(
+    async def execute_query[TResult](
         self, query: Query[TResult], pagination: PaginationQuery
     ) -> tuple[int, TResult]: ...
 
-    async def execute_query(
+    async def execute_query[TResult](
         self,
         query: Query[TResult],
         pagination: PaginationQuery | None = None,
     ) -> TResult | tuple[int, TResult]:
+        assert self._handlers_iterator is not None
+
         try:
             for handler in self._handlers_iterator(query):
-                return await self.call(handler, query, pagination)
+                if pagination is None:
+                    return await self.call(
+                        cast(Callable[[Query[TResult], None], Awaitable[TResult]], handler),
+                        query,
+                        None,
+                    )
+                else:
+                    return await self.call(
+                        cast(
+                            Callable[
+                                [Query[TResult], PaginationQuery], Awaitable[tuple[int, TResult]]
+                            ],
+                            handler,
+                        ),
+                        query,
+                        pagination,
+                    )
         except ApplicationException as ex:
             logger.error(f"Executing query {query} failed with error: {ex.detail}")
             raise
@@ -310,6 +322,8 @@ class TransactionContext:
         raise ApplicationException(detail=f"No handler found for query: {query}", status_code=500)
 
     async def publish_event(self, message: DomainEvent) -> None:
+        assert self._handlers_iterator is not None
+
         message.correlation_id = self.correlation_id
 
         if message.eta is not None and self._on_publish_scheduled_event:
@@ -370,14 +384,16 @@ class Application(ApplicationModule):
     async def execute(self, message: Command, pagination: None = None) -> None: ...
 
     @overload
-    async def execute(self, message: Query[TResult], pagination: None = None) -> TResult: ...
+    async def execute[TResult](
+        self, message: Query[TResult], pagination: None = None
+    ) -> TResult: ...
 
     @overload
-    async def execute(
+    async def execute[TResult](
         self, message: Query[TResult], pagination: PaginationQuery
     ) -> tuple[int, TResult]: ...
 
-    async def execute(
+    async def execute[TResult](
         self,
         message: Command | Query[TResult],
         pagination: PaginationQuery | None = None,
@@ -435,7 +451,6 @@ class Application(ApplicationModule):
     def transaction_context(self) -> TransactionContext:
         ctx = TransactionContext(
             active_request=self._active_request,
-            handlers_iterator=self.iterate_handlers,
             dependencies=self.dependencies,
             dependency_overrides_provider=DependencyOverridesProvider(
                 # 測試環境需要
@@ -446,6 +461,7 @@ class Application(ApplicationModule):
         )
         ctx.set_dependency(Logger, logger)
         ctx.configure(
+            handlers_iterator=self.get_handler_iterater,
             on_enter_transaction_context=self._on_enter_transaction_context,
             on_publish_scheduled_event=self._on_publish_scheduled_event,
             on_exit_transaction_context=self._on_exit_transaction_context,

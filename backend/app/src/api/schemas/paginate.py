@@ -1,10 +1,7 @@
 from pydantic import BaseModel, Field
-from typing import TypeVar, Generic
-
-SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 
-class PaginationResponse(BaseModel, Generic[SchemaT]):
+class PaginationResponse[SchemaT: BaseModel](BaseModel):
     page: int = Field(..., description="當前頁碼")
     size: int = Field(..., description="每頁筆數")
     total: int = Field(..., description="總筆數")

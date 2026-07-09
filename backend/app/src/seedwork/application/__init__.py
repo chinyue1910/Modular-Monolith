@@ -1,13 +1,10 @@
 from collections import defaultdict
-from collections.abc import Awaitable, AsyncGenerator, Generator
-from typing import Any, Callable, TypeVar, overload
+from collections.abc import AsyncGenerator, Awaitable, Generator
+from typing import Any, Callable, overload
 
 from ..domain.events import DomainEvent
 from .commands import Command
 from .queries import Query
-
-TResult = TypeVar("TResult")
-TInterface = TypeVar("TInterface")
 
 
 class ApplicationModule:
@@ -25,7 +22,7 @@ class ApplicationModule:
     def include_module(self, module: "ApplicationModule"):
         self._sub_modules.add(module)
 
-    def register_dependency(self, interface: type[TInterface]):
+    def register_dependency[TInterface](self, interface: type[TInterface]):
         def decorator(
             func: Callable[..., Awaitable[TInterface] | AsyncGenerator[TInterface, None]],
         ):
@@ -34,7 +31,7 @@ class ApplicationModule:
 
         return decorator
 
-    def register_handler(self, message_type: type[Command | DomainEvent | Query[TResult]]):
+    def register_handler[TResult](self, message_type: type[Command | DomainEvent | Query[TResult]]):
         def decorator(
             func: Callable[..., Awaitable[None] | Awaitable[Any]],
         ):
@@ -44,24 +41,24 @@ class ApplicationModule:
         return decorator
 
     @overload
-    def iterate_handlers(
+    def _iterate_handlers(
         self, message: Command
     ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
 
     @overload
-    def iterate_handlers(
+    def _iterate_handlers[TResult](
         self, message: Query[TResult]
-    ) -> Generator[Callable[..., Awaitable[Any]], None, None]: ...
+    ) -> Generator[Callable[..., Awaitable[TResult]], None, None]: ...
 
     @overload
-    def iterate_handlers(
+    def _iterate_handlers(
         self, message: DomainEvent
     ) -> Generator[Callable[..., Awaitable[None]], None, None]: ...
 
-    def iterate_handlers(
+    def _iterate_handlers[TResult](
         self, message: Command | Query[TResult] | DomainEvent
     ) -> Generator[
-        Callable[..., Awaitable[None]] | Callable[..., Awaitable[Any]],
+        Callable[..., Awaitable[None]] | Callable[..., Awaitable[TResult]],
         None,
         None,
     ]:
@@ -69,4 +66,9 @@ class ApplicationModule:
             yield from self._handlers[type(message)]
 
         for sub_module in self._sub_modules:
-            yield from sub_module.iterate_handlers(message)
+            yield from sub_module._iterate_handlers(message)
+
+    def get_handler_iterater[TResult](
+        self, message: Command | DomainEvent | Query[TResult]
+    ) -> Generator[Callable[..., Awaitable[None]] | Callable[..., Awaitable[TResult]], None, None]:
+        return self._iterate_handlers(message)

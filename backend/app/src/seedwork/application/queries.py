@@ -1,13 +1,10 @@
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar
 
 from ..domain.value_objects import GenericUUID
 
-TResult = TypeVar("TResult")
-
 
 @dataclass(kw_only=True)
-class Query(Generic[TResult]):
+class Query[TResult]:
     id: GenericUUID = field(default_factory=GenericUUID.next_id)
 
 
