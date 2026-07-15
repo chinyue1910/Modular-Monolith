@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import final, override, cast
+from typing import cast, final, override
 
 from src.modules.shared.domain.value_objects import TimestampMetaData
 from src.seedwork.domain.entities import EventSourced
@@ -12,25 +12,25 @@ from ..events import (
     WorkOrderCancelledEvent,
     WorkOrderCompletedEvent,
     WorkOrderCreatedEvent,
-    WorkOrderStartedEvent,
     WorkOrderOverdueScheduledEvent,
+    WorkOrderStartedEvent,
 )
 from ..rules import (
-    OnlyPendingAndInProgresWorkOrderCanBeCancelledRule,
     OnlyInProgresWorkOrderCanBeCompletedRule,
+    OnlyPendingAndInProgresWorkOrderCanBeCancelledRule,
     OnlyPendingWorkOrderCanBeModifiedRule,
     OnlyPendingWorkOrderCanBeStartedRule,
     WorkOrderMustHaveAssigneeAndExpectCompletedTimeBeforeStartRule,
 )
 from ..value_objects import (
-    WorkOrderInfo,
+    NotificationConfig,
     ProcessLifeCycle,
+    WorkOrderInfo,
     WorkOrderStatus,
     WorkOrderType,
-    NotificationConfig,
 )
-from .device import Device
 from .audit_log import AuditLog
+from .device import Device
 
 
 @final
@@ -52,7 +52,7 @@ class WorkOrder(EventSourced):
         default=None, metadata={"description": "工單相關圖片 ID 列表"}
     )
     audit_logs: list[AuditLog] = field(
-        default_factory=list, metadata={"description": "操作日誌列表"}
+        default_factory=list[AuditLog], metadata={"description": "操作日誌列表"}
     )
 
     @property

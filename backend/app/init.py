@@ -7,52 +7,57 @@ from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 from src.config import redis_settings
 from src.modules.alarm.infrastructure.models import (
-    AlertRecord,
-    AlertRule,
-    Condition,
-    ObservedValue,
-    AlarmNotification,
+    AlarmNotification,  # type: ignore  # noqa: F401
+    AlertRecord,  # type: ignore  # noqa: F401
+    AlertRule,  # type: ignore  # noqa: F401
+    Condition,  # type: ignore  # noqa: F401
+    ObservedValue,  # type: ignore  # noqa: F401
+)
+from src.modules.document.infrastructure.models import Document  # type: ignore  # noqa: F401
+from src.modules.ems.infrastructure.models import (
+    ContractedDemand,  # type: ignore  # noqa: F401
+    Tariff,
+    TimeOfUse,
 )
 from src.modules.identity.infrastructure.models import (
     Role,
     RolePermission,
-    RolePlant,
-    RoleScada,
+    RolePlant,  # type: ignore  # noqa: F401
+    RoleScada,  # type: ignore  # noqa: F401
     User,
-    UserRole,
+    UserRole,  # type: ignore  # noqa: F401
 )
 from src.modules.iot_infra.infrastructure.models import (
+    Device,
+    EmissionFactor,  # type: ignore  # noqa: F401
     Gateway,
     Node,
     Plant,
-    ScadaModuleItem,
-    ScadaModule,
     Scada,
+    ScadaModule,
+    ScadaModuleItem,
     SensorTag,
     TimeSeries,
-    EmissionFactor,
 )
 from src.modules.notification.infrastructure.models import (
-    LineAccount,
-    LineBotAccount,
-    LineBot,
-    PlantLineBot,
-    RichMenu,
+    LineAccount,  # type: ignore  # noqa: F401
+    LineBot,  # type: ignore  # noqa: F401
+    LineBotAccount,  # type: ignore  # noqa: F401
+    PlantLineBot,  # type: ignore  # noqa: F401
+    RichMenu,  # type: ignore  # noqa: F401
 )
 from src.modules.shared.infrastructure.providers import (
     PwdlibPasswordProvider,
     RedisCacheProvider,
     TotpProvider,
 )
-from src.modules.ems.infrastructure.models import TimeOfUse, ContractedDemand, Tariff
 from src.modules.work_order.infrastructure.models import (
-    MaintenanceRule,
-    MaintenanceRuleException,
-    WorkOrder,
-    WorkOrderNotification,
-    WorkOrderPicture,
+    MaintenanceRule,  # type: ignore  # noqa: F401
+    MaintenanceRuleException,  # type: ignore  # noqa: F401
+    WorkOrder,  # type: ignore  # noqa: F401
+    WorkOrderNotification,  # type: ignore  # noqa: F401
+    WorkOrderPicture,  # type: ignore  # noqa: F401
 )
-from src.modules.document.infrastructure.models import Document
 from src.seedwork.domain.registries import DeviceTypeRegistry, PermissionRegistry
 from src.seedwork.domain.value_objects import DeviceTypeEnum, GenericUUID
 from src.seedwork.infrastructure.database import Base, engine
@@ -393,7 +398,7 @@ async def init_platform(session: Session) -> None:
 async def _init_devices(plants: list[Plant], session: Session):
     session.add_all(
         [
-            Node(
+            Device(
                 id=GenericUUID.next_id(),
                 name=fake.name(),
                 device_type=DeviceTypeEnum(device_category.en_name),
@@ -430,7 +435,7 @@ async def _init_group_nodes(plants: list[Plant], session: Session):
                     id=GenericUUID.next_id(),
                     name=fake.unique.word(),
                     plant_id=plant.id,
-                    children=[node for node in plant.nodes if node.is_device],
+                    devices=[device for device in plant.devices],
                 )
                 for plant in plants
                 for _ in range(5)
